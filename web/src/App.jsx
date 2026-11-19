@@ -8,6 +8,7 @@ import Catalogo from './paginas/Catalogo.jsx'
 import Empresa from './paginas/Empresa.jsx'
 import Importacion from './paginas/Importacion.jsx'
 import Panel from './paginas/Panel.jsx'
+import { MUESTRA } from './muestra.js'
 import { puedeVer, seccionesDe } from './secciones.js'
 import { borrarSesion, debeCambiarClave, haySesion, inicioSegunRol, leerSesion } from './servicios/sesion.js'
 
@@ -27,7 +28,7 @@ const PlataformaTributario = lazy(() => import('./paginas/plataforma-tributario/
 /** Qué página atiende cada ruta de la tabla de secciones. */
 const paginas = {
   '/caja': Caja,
-  '/caja/turnos': Turnos,
+  ...(MUESTRA.cierreDeTurno ? { '/caja/turnos': Turnos } : {}),
   '/panel': Panel,
   '/catalogo': Catalogo,
   '/importar': Importacion,

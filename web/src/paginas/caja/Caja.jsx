@@ -11,6 +11,7 @@ import { useDatos } from '../../hooks/useDatos.js'
 import {
   abrirTurno, datosDeLaEmpresa, mediosDePago, saldoDeCliente, turnoActual,
 } from '../../servicios/api/caja.js'
+import { MUESTRA } from '../../muestra.js'
 import { PESOS } from '../../servicios/formato.js'
 import { esAdministrador, leerSesion } from '../../servicios/sesion.js'
 import '../../estilos/caja.css'
@@ -126,7 +127,8 @@ function Venta({ turno }) {
   }, [recibo])
 
   useEffect(() => {
-    if (!cliente) {
+    // Muestra: el saldo a favor llega con la tarea 9; sin la ruta, el saldo es siempre cero.
+    if (!cliente || !MUESTRA.saldoDelCliente) {
       setSaldo(0)
       return undefined
     }
@@ -379,7 +381,7 @@ export default function Caja() {
             {actual?.cajero ? `Turno de ${actual.cajero} · base ${PESOS.format(actual.baseEfectivo)}` : 'Vender y cobrar en el mostrador.'}
           </p>
         </div>
-        {actual && (
+        {actual && MUESTRA.cierreDeTurno && (
           <div className="caja-cabecera-acciones">
             <Link to="/caja/mis-cierres" className="boton secundario enlace-boton">Mis cierres</Link>
             <Link to="/caja/cierre" className="boton secundario enlace-boton">Cerrar turno</Link>

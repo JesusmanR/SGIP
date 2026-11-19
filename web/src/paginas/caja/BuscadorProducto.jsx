@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { MUESTRA } from '../../muestra.js'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import { BusquedaAgotada, productoPorCodigo, productosPorTexto } from '../../servicios/api/caja.js'
 import '../../estilos/caja.css'
@@ -228,13 +229,16 @@ export default function BuscadorProducto({ alAgregar, alCrearProducto, entradaRe
             >
               Buscar por nombre
             </button>
-            <button
-              type="button" className="boton secundario"
-              aria-label={`Crear producto (requiere administrador) para el código ${codigo}`}
-              onClick={() => { olvidar(codigo); alCrearProducto(codigo) }}
-            >
-              Crear producto (requiere administrador)
-            </button>
+            {/* oculto en la muestra: IVA del producto nuevo pendiente de integrar */}
+            {MUESTRA.productoNuevo && (
+              <button
+                type="button" className="boton secundario"
+                aria-label={`Crear producto (requiere administrador) para el código ${codigo}`}
+                onClick={() => { olvidar(codigo); alCrearProducto(codigo) }}
+              >
+                Crear producto (requiere administrador)
+              </button>
+            )}
             <button type="button" className="enlace" aria-label={`Descartar el código ${codigo}`} onClick={() => olvidar(codigo)}>
               Descartar
             </button>

@@ -11,6 +11,9 @@ import App from './App.jsx'
 import { secciones } from './secciones.js'
 import { guardarSesion } from './servicios/sesion.js'
 
+// La muestra esconde estas funciones; aquí se prueban encendidas (las banderas reales, en muestra.prueba.jsx).
+vi.mock('./muestra.js', () => ({ MUESTRA: { productoNuevo: true, cierreDeTurno: true, saldoDelCliente: true } }))
+
 vi.mock('./servicios/api.js', () => ({ api: { salir: vi.fn() }, ErrorApi: class extends Error {} }))
 
 vi.mock('./paginas/Acceso.jsx', () => ({ default: () => <p>pagina:/acceso</p> }))

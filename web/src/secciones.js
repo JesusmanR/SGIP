@@ -13,6 +13,8 @@
  *   entrada de menú: cuelgan de /caja.
  * - Todo lo demás es de ADMINISTRADOR.
  */
+import { MUESTRA } from './muestra.js'
+
 const ADMIN = ['ADMINISTRADOR']
 const VENDEN = ['ADMINISTRADOR', 'VENDEDOR']
 const DE_EMPRESA = ['ADMINISTRADOR', 'VENDEDOR', 'CLIENTE']
@@ -20,7 +22,10 @@ const PLATAFORMA = ['SUPER_ADMIN']
 
 export const secciones = [
   { ruta: '/caja', etiqueta: 'Caja', roles: VENDEN, grupo: 'Operación' },
-  { ruta: '/caja/turnos', etiqueta: 'Turnos de caja', roles: ADMIN, grupo: 'Operación' },
+  // Muestra: la lista de turnos (GET /caja/turnos) es de la tarea 10 y el servidor aún no la tiene.
+  ...(MUESTRA.cierreDeTurno
+    ? [{ ruta: '/caja/turnos', etiqueta: 'Turnos de caja', roles: ADMIN, grupo: 'Operación' }]
+    : []),
   { ruta: '/panel', etiqueta: 'Panel', roles: ADMIN, grupo: 'Operación' },
   { ruta: '/catalogo', etiqueta: 'Catálogo', roles: DE_EMPRESA, grupo: 'Operación' },
   { ruta: '/importar', etiqueta: 'Importar precios', roles: ADMIN, grupo: 'Operación' },

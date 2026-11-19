@@ -6,6 +6,9 @@
 import { describe, expect, it } from 'vitest'
 import { puedeVer, seccionDe, secciones, seccionesDe } from './secciones.js'
 
+// La muestra esconde estas funciones; aquí se prueban encendidas (las banderas reales, en muestra.prueba.jsx).
+vi.mock('./muestra.js', () => ({ MUESTRA: { productoNuevo: true, cierreDeTurno: true, saldoDelCliente: true } }))
+
 const ADMIN = ['ADMINISTRADOR']
 const VENDEN = ['ADMINISTRADOR', 'VENDEDOR']
 const TODOS = ['ADMINISTRADOR', 'VENDEDOR', 'CLIENTE']

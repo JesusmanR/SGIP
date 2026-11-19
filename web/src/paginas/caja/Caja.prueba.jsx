@@ -10,6 +10,9 @@ import {
 import { ANA, LLAVE_A, LLAVE_B, PINTURA, TORNILLO, entrar, errorApi, pesos, prepararApi, ventaDelServidor } from './ayuda.js'
 import Caja from './Caja.jsx'
 
+// La muestra esconde estas funciones; aquí se prueban encendidas (las banderas reales, en muestra.prueba.jsx).
+vi.mock('../../muestra.js', () => ({ MUESTRA: { productoNuevo: true, cierreDeTurno: true, saldoDelCliente: true } }))
+
 vi.mock('../../servicios/api/caja.js')
 
 beforeEach(() => {
