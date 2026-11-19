@@ -1,6 +1,7 @@
 package co.com.bspstore.sgip.api;
 
 import co.com.bspstore.sgip.logica.ClaveActualIncorrectaException;
+import co.com.bspstore.sgip.logica.ClaveDeIdempotenciaEnUsoException;
 import co.com.bspstore.sgip.logica.ClaveNuevaInvalidaException;
 import co.com.bspstore.sgip.logica.CorreoRepetidoException;
 import co.com.bspstore.sgip.logica.NitRepetidoException;
@@ -84,6 +85,16 @@ class ManejadorErroresTest {
         assertEquals(423, p.getStatus());
         assertEquals("Cuenta bloqueada", p.getTitle());
         assertTrue(p.getDetail().contains("15 minutos"), p.getDetail());
+    }
+
+    /** La caja reconoce este 409 por su `type`, no por el texto: es el que cierra la venta sin reintento. */
+    @Test
+    void unaClaveDeIdempotenciaEnUsoEsUn409ConSuTypePropio() {
+        ProblemDetail p = manejador.claveDeIdempotenciaEnUso(new ClaveDeIdempotenciaEnUsoException());
+
+        assertEquals(409, p.getStatus());
+        assertEquals(java.net.URI.create("urn:sgip:caja:clave-en-uso"), p.getType());
+        assertEquals("Clave de idempotencia en uso", p.getTitle());
     }
 
     @Test
