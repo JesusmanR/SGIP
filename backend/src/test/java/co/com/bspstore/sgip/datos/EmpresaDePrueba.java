@@ -19,10 +19,15 @@ import java.util.UUID;
  */
 final class EmpresaDePrueba {
 
-    private static final List<String> TABLAS = List.of("recepciones", "orden_compra_items",
+    // De las hojas a la raíz: lo de la caja (pagos, líneas, ventas, consecutivos) cuelga de los
+    // turnos, los clientes, los medios, los productos y los usuarios, así que va antes que ellos.
+    private static final List<String> TABLAS = List.of("pagos_venta", "venta_items", "domicilios_venta", "ventas",
+            "consecutivos", "recepciones", "orden_compra_items",
             "ordenes_compra", "historico_costos", "detalle_carga_precios", "cargas_precios",
             "movimientos_inventario", "reglas_iva", "reglas_margen", "productos", "proveedores",
-            "categorias", "usuarios", "empresa_config", "empresas");
+            "categorias", "cierres_caja", "clientes", "medios_pago", "usuarios", "suscripciones",
+            "empresa_config",
+            "empresas");
 
     final Integer empresaId;
     final Integer usuarioId;
