@@ -92,6 +92,8 @@ public class ManejadorErrores {
     public static final URI TIPO_NIT_REPETIDO = URI.create("urn:sgip:nit-repetido");
     public static final URI TIPO_CORREO_REPETIDO = URI.create("urn:sgip:correo-repetido");
     public static final URI TIPO_CLAVE_ACTUAL_INCORRECTA = URI.create("urn:sgip:clave-actual-incorrecta");
+    /** La caja lo reconoce por este valor: la clave ya registró otra venta y no se reintenta con ella. */
+    public static final URI TIPO_CLAVE_EN_USO = URI.create("urn:sgip:caja:clave-en-uso");
 
     // Códigos de error de MySQL (no los SQLState, que son los mismos
     // 23000 para casi todo y no distinguen un duplicado de una referencia).
@@ -420,6 +422,7 @@ public class ManejadorErrores {
     public ProblemDetail claveDeIdempotenciaEnUso(ClaveDeIdempotenciaEnUsoException e) {
         // 409: la clave ya registró otra venta. Texto fijo, sin la clave.
         ProblemDetail p = ProblemDetail.forStatus(HttpStatus.CONFLICT);
+        p.setType(TIPO_CLAVE_EN_USO);
         p.setTitle("Clave de idempotencia en uso");
         p.setDetail(e.getMessage());
         return p;
