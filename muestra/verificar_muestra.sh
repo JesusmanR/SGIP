@@ -55,21 +55,78 @@ contar() { # contar "SQL" -> número
   mysql_muestra -N -B -e "$1" sgip 2>/dev/null | tr -d '\r'
 }
 
-# Gancho de la rama de la muestra: allí existe la caja y esta función abre
-# un turno con base 0 y registra una venta de contado (esperando 201).
-# En develop todavía no existe /api/v1/caja/turnos y se omite.
-verificar_caja() { # verificar_caja token_vendedor
-  local codigo
-  codigo=$(curl -s -m 10 -o /dev/null -w '%{http_code}' \
-    -H "Authorization: Bearer $1" "http://127.0.0.1:$BACK_PUERTO/api/v1/caja/turnos")
-  if [[ "$codigo" == "404" ]]; then
-    echo "  OMITIDO la caja: /api/v1/caja/turnos no existe en esta rama"
-    return 0
+# La caja de esta rama: abre el turno del vendedor con base 0 (o reutiliza el que
+# haya quedado abierto de una corrida anterior), vende 1 unidad en efectivo,
+# repite la misma petición con la misma clave y comprueba que el inventario
+# bajó exactamente 1 (la repetición no es una segunda venta).
+api() { # api MÉTODO ruta token [cuerpo] -> imprime "CÓDIGO\ncuerpo"
+  local m="$1" r="$2" t="$3" c="${4:-}"
+  if [[ -n "$c" ]]; then
+    curl -s -m 30 -X "$m" -o - -w '\n%{http_code}' -H "Authorization: Bearer $t" \
+      -H 'Content-Type: application/json' -d "$c" "http://127.0.0.1:$BACK_PUERTO/api/v1$r"
+  else
+    curl -s -m 30 -X "$m" -o - -w '\n%{http_code}' -H "Authorization: Bearer $t" \
+      "http://127.0.0.1:$BACK_PUERTO/api/v1$r"
   fi
-  # PENDIENTE (rama de la muestra): abrir turno con base 0 y registrar una
-  # venta en efectivo de un producto del catálogo. Mientras no se escriba,
-  # fallar a propósito para que nadie dé por probada una caja que no se probó.
-  fallo "la caja existe (HTTP $codigo) pero verificar_caja() no está implementada"
+}
+codigo_de() { tail -n1 <<<"$1"; }
+cuerpo_de() { sed '$d' <<<"$1"; }
+
+verificar_caja() { # verificar_caja token_vendedor
+  local t="$1" r cod cuerpo turno_id
+
+  # 1. El turno: se reutiliza el abierto o se abre uno con base 0.
+  r=$(api GET /caja/turnos/actual "$t"); cod=$(codigo_de "$r")
+  if [[ "$cod" == "200" ]]; then
+    ok "ya había un turno abierto de otra corrida: se reutiliza"
+  elif [[ "$cod" == "204" ]]; then
+    r=$(api POST /caja/turnos "$t" '{"baseEfectivo":0}'); cod=$(codigo_de "$r")
+    if [[ "$cod" == "201" ]]; then ok "el vendedor abre el turno con base 0 (201)"; else fallo "abrir el turno respondió $cod: $(cuerpo_de "$r")"; return; fi
+  else
+    fallo "GET /caja/turnos/actual respondió $cod (la caja debe existir en esta rama)"; return
+  fi
+  turno_id=$(cuerpo_de "$(api GET /caja/turnos/actual "$t")" | json 'o.id')
+  [[ -n "$turno_id" ]] && ok "el turno actual es el $turno_id" || { fallo "no se pudo leer el turno actual"; return; }
+
+  # 2. El medio de pago en efectivo.
+  r=$(api GET /caja/medios-pago "$t")
+  local medio
+  medio=$(cuerpo_de "$r" | json 'o.find(m=>m.tipo==="EFECTIVO"&&m.activo).id')
+  [[ -n "$medio" ]] && ok "hay un medio de pago en efectivo (id $medio)" || { fallo "no hay medio de pago en efectivo activo"; return; }
+
+  # 3. Un producto del catálogo con existencia de sobra (el de más existencia).
+  local codprod
+  codprod=$(contar "SELECT codigo FROM productos WHERE empresa_id=1 ORDER BY existencia DESC, producto_id LIMIT 1")
+  r=$(api GET "/caja/productos?codigo=$codprod" "$t")
+  [[ "$(codigo_de "$r")" == "200" ]] || { fallo "el producto $codprod no se encuentra en la caja ($(codigo_de "$r"))"; return; }
+  cuerpo=$(cuerpo_de "$r")
+  local pid vendible total
+  pid=$(json 'o.id' <<<"$cuerpo"); vendible=$(json 'o.vendible' <<<"$cuerpo")
+  # Precio sin IVA más IVA redondeado a pesos (mitad hacia arriba), como el servidor.
+  total=$(json 'Math.round(Number(o.precio)*(1+Number(o.tarifaIva))+1e-9)' <<<"$cuerpo")
+  [[ "$vendible" == "true" && -n "$total" && "$total" -gt 0 ]] \
+    && ok "producto $codprod (id $pid), total a cobrar $total" || { fallo "el producto $codprod no es vendible o no tiene precio"; return; }
+
+  # 4. La venta: 1 unidad, en efectivo, con clave nueva. Espera 201.
+  local clave antes despues venta venta_id
+  clave=$(node -e 'console.log(require("crypto").randomUUID())')
+  venta="{\"claveIdempotencia\":\"$clave\",\"lineas\":[{\"productoId\":$pid,\"cantidad\":1}],\"pagos\":[{\"medioId\":$medio,\"monto\":$total,\"recibido\":$total}]}"
+  antes=$(contar "SELECT existencia FROM productos WHERE producto_id=$pid")
+  r=$(api POST /caja/ventas "$t" "$venta"); cod=$(codigo_de "$r")
+  if [[ "$cod" == "201" ]]; then ok "la venta en efectivo se registra (201)"; else fallo "la venta respondió $cod: $(cuerpo_de "$r")"; return; fi
+  venta_id=$(cuerpo_de "$r" | json 'o.id')
+  despues=$(contar "SELECT existencia FROM productos WHERE producto_id=$pid")
+  [[ "$((antes - despues))" == "1" ]] && ok "el inventario bajó exactamente 1 ($antes -> $despues)" || fallo "el inventario pasó de $antes a $despues (se esperaba bajar 1)"
+
+  # 5. La misma petición con la misma clave: se repite la respuesta, no la venta.
+  r=$(api POST /caja/ventas "$t" "$venta"); cod=$(codigo_de "$r")
+  [[ "$cod" == "200" ]] && ok "la repetición con la misma clave responde 200 (reproducción)" || fallo "la repetición respondió $cod (se esperaba 200)"
+  [[ "$(cuerpo_de "$r" | json 'o.id')" == "$venta_id" ]] && ok "es la misma venta ($venta_id)" || fallo "la repetición devolvió otra venta"
+  local final
+  final=$(contar "SELECT existencia FROM productos WHERE producto_id=$pid")
+  [[ "$final" == "$despues" ]] && ok "la repetición no tocó el inventario ($final)" || fallo "la repetición cambió el inventario ($despues -> $final)"
+  [[ "$(contar "SELECT COUNT(*) FROM ventas WHERE clave_idempotencia='$clave'")" == "1" ]] \
+    && ok "hay una sola venta con esa clave" || fallo "hay más de una venta con la clave"
 }
 
 paso "0. Un puerto en IPv6 también cuenta como ocupado"
@@ -114,12 +171,12 @@ paso "5. Detener: no queda nada escuchando"
 PRODUCTOS_1=$(contar "SELECT COUNT(*) FROM productos")
 USUARIOS_1=$(contar "SELECT COUNT(*) FROM usuarios")
 CLIENTES_1=$(contar "SELECT COUNT(*) FROM clientes")
-# Si la caja trae bloqueo de PIN, simular un bloqueo en plena demostración:
-# al reiniciar tiene que borrarse.
+# Simular un bloqueo del PIN en plena demostración: al reiniciar tiene que borrarse.
+# Las columnas son de la V42 y esta rama las tiene: si faltan, es un fallo.
 PIN_BLOQUEO=$(contar "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='sgip' AND table_name='usuarios' AND column_name IN ('pin_intentos','pin_bloqueado_en','pin_errados_emitidos','pin_emision_bloqueada_en')")
-if [[ "$PIN_BLOQUEO" == "4" ]]; then
-  mysql_muestra sgip -e "UPDATE usuarios SET pin_intentos=5, pin_bloqueado_en=NOW(), pin_errados_emitidos=3, pin_emision_bloqueada_en=NOW() WHERE correo='$MUESTRA_CORREO_ADMIN'" >/dev/null 2>&1
-fi
+[[ "$PIN_BLOQUEO" == "4" ]] && ok "la base tiene las columnas del bloqueo del PIN (V42)" || fallo "faltan columnas del bloqueo del PIN ($PIN_BLOQUEO de 4)"
+mysql_muestra sgip -e "UPDATE usuarios SET pin_intentos=5, pin_bloqueado_en=NOW(), pin_errados_emitidos=3, pin_emision_bloqueada_en=NOW() WHERE correo='$MUESTRA_CORREO_ADMIN'" >/dev/null 2>&1
+[[ "$(contar "SELECT pin_intentos FROM usuarios WHERE correo='$MUESTRA_CORREO_ADMIN'")" == "5" ]] && ok "se simuló un PIN bloqueado" || fallo "no se pudo simular el bloqueo del PIN"
 comprobar "detiene sin error" bash "$LIB" detener
 sleep 2
 for p in "${PUERTOS[@]}"; do
@@ -141,19 +198,10 @@ CLIENTES_2=$(contar "SELECT COUNT(*) FROM clientes")
 [[ -n "$CLIENTES_1" && "$CLIENTES_1" == "$CLIENTES_2" ]] && ok "clientes: $CLIENTES_2" || fallo "clientes $CLIENTES_1 -> $CLIENTES_2"
 DUP=$(contar "SELECT COUNT(*) FROM (SELECT correo FROM usuarios GROUP BY correo HAVING COUNT(*)>1) x")
 [[ "$DUP" == "0" ]] && ok "ningún correo repetido" || fallo "correos repetidos: $DUP"
-TIENE_PIN=$(contar "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='sgip' AND table_name='usuarios' AND column_name='pin_hash'")
-if [[ "$TIENE_PIN" == "1" ]]; then
-  PIN=$(contar "SELECT pin_hash IS NOT NULL FROM usuarios WHERE correo='$MUESTRA_CORREO_ADMIN'")
-  [[ "$PIN" == "1" ]] && ok "el administrador tiene PIN" || fallo "el administrador no tiene PIN"
-else
-  echo "  OMITIDO el PIN: esta rama no tiene la columna usuarios.pin_hash"
-fi
-if [[ "$PIN_BLOQUEO" == "4" ]]; then
-  LIMPIO=$(contar "SELECT pin_intentos=0 AND pin_bloqueado_en IS NULL AND pin_errados_emitidos=0 AND pin_emision_bloqueada_en IS NULL FROM usuarios WHERE correo='$MUESTRA_CORREO_ADMIN'")
-  [[ "$LIMPIO" == "1" ]] && ok "reiniciar borra el bloqueo del PIN" || fallo "el bloqueo del PIN sobrevivió al reinicio"
-else
-  echo "  OMITIDO el bloqueo del PIN: esta rama no tiene esas columnas"
-fi
+PIN=$(contar "SELECT pin_hash IS NOT NULL FROM usuarios WHERE correo='$MUESTRA_CORREO_ADMIN'")
+[[ "$PIN" == "1" ]] && ok "el administrador tiene PIN (pin_hash)" || fallo "el administrador no tiene PIN (pin_hash=$PIN)"
+LIMPIO=$(contar "SELECT pin_intentos=0 AND pin_bloqueado_en IS NULL AND pin_errados_emitidos=0 AND pin_emision_bloqueada_en IS NULL FROM usuarios WHERE correo='$MUESTRA_CORREO_ADMIN'")
+[[ "$LIMPIO" == "1" ]] && ok "reiniciar borra el bloqueo del PIN" || fallo "el bloqueo del PIN sobrevivió al reinicio"
 T2=$(ingresar "$MUESTRA_CORREO_VENDEDOR" "$MUESTRA_CLAVE_VENDEDOR")
 [[ -n "$T2" ]] && ok "el vendedor sigue entrando" || fallo "el vendedor no entra tras reiniciar"
 
