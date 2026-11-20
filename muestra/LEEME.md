@@ -21,7 +21,7 @@ y Git para Windows.
 | Vendedor | vendedor@muestra.com | Vende-Muestra-26 |
 | Plataforma | plataforma@muestra.com | Plata-Muestra-26 |
 
-PIN del administrador (cuando la caja exista en esta rama): 4829.
+PIN del administrador (lo pide la caja para autorizar descuentos y encargos): 4829.
 
 Ninguno obliga a cambiar la clave al entrar. La empresa de la muestra queda
 en estado ACTIVA, así que la prueba gratuita no la afecta.
