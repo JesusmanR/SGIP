@@ -193,13 +193,19 @@ Cierra la sesión del vendedor (**Salir**) y entra como administrador
    cerrar con su diferencia.
    *Decir:* «El dueño ve los cierres de todos los cajeros, con sus diferencias.»
 2. **Devolución de la venta que acabas de hacer.** Anota el consecutivo de la
-   venta (sale en el recibo, algo como `V-00000001`). Menú, **Devoluciones**.
+   venta (sale en el recibo, algo como `V-00000001`).
+   - **Primero abre un turno del administrador:** menú **Caja**, escribe una
+     base (por ejemplo `1100000`) y pulsa **Abrir turno**. Sin turno abierto,
+     la devolución muestra «Abre un turno de caja antes de registrar esta
+     operación».
+   - Menú, **Devoluciones**.
    - Escribe el consecutivo en «Consecutivo de la venta» y pulsa **Buscar venta**.
    - En «Productos a devolver» escribe `1` en «A devolver» (o pulsa **Anular
      toda la venta**).
    - En «Motivo de la devolución» escribe, por ejemplo, «El cliente se arrepintió».
-   - En «Devolución del dinero» reparte lo que se devuelve (por ejemplo, todo
-     en efectivo, o el mismo medio con que pagó). Debe aparecer «Todo repartido».
+   - En «Devolución del dinero» escribe todo el valor en **Efectivo** (lo más
+     sencillo). Si devuelves por tarjeta, la pantalla pide además el «N.º de
+     aprobación». Debe aparecer «Todo repartido».
    - Pulsa **Confirmar devolución**.
    - **No pide PIN:** el administrador se autoriza a sí mismo. Si lo hiciera un
      vendedor, la pantalla pediría el PIN de un administrador (4829).
