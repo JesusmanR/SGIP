@@ -107,6 +107,12 @@ verificar_caja() { # verificar_caja token_vendedor
   [[ "$vendible" == "true" && -n "$total" && "$total" -gt 0 ]] \
     && ok "producto $codprod (id $pid), total a cobrar $total" || { fallo "el producto $codprod no es vendible o no tiene precio"; return; }
 
+  local abierto_ahora=0 esperado0 base
+  [[ "$ABRIO_TURNO" == "1" ]] && abierto_ahora=1
+  r=$(api GET /caja/turnos/actual/resumen "$t")
+  [[ "$(codigo_de "$r")" == "200" ]] || { fallo "el resumen del turno respondió $(codigo_de "$r")"; return; }
+  esperado0=$(cuerpo_de "$r" | json 'o.efectivoEsperado'); base=$(cuerpo_de "$r" | json 'o.baseEfectivo')
+
   # 4. La venta: 1 unidad, en efectivo, con clave nueva. Espera 201.
   local clave antes despues venta venta_id
   clave=$(node -e 'console.log(require("crypto").randomUUID())')
@@ -127,6 +133,23 @@ verificar_caja() { # verificar_caja token_vendedor
   [[ "$final" == "$despues" ]] && ok "la repetición no tocó el inventario ($final)" || fallo "la repetición cambió el inventario ($despues -> $final)"
   [[ "$(contar "SELECT COUNT(*) FROM ventas WHERE clave_idempotencia='$clave'")" == "1" ]] \
     && ok "hay una sola venta con esa clave" || fallo "hay más de una venta con la clave"
+
+  # 6. El cierre: el efectivo esperado es la base más lo cobrado en efectivo.
+  r=$(api GET /caja/turnos/actual/resumen "$t"); local esperado
+  esperado=$(cuerpo_de "$r" | json 'o.efectivoEsperado')
+  [[ "$(node -e "console.log(Number('$esperado')===Number('$esperado0')+$total)")" == "true" ]]     && ok "el efectivo esperado subió lo vendido en efectivo ($esperado0 -> $esperado)" || fallo "el efectivo esperado fue $esperado (antes $esperado0, venta $total)"
+  if [[ "$abierto_ahora" == "1" ]]; then
+    [[ "$(node -e "console.log(Number('$esperado')===Number('$base')+$total)")" == "true" ]]       && ok "turno nuevo: esperado = base $base + venta $total" || fallo "turno nuevo: esperado $esperado distinto de base $base + venta $total"
+  fi
+  r=$(api POST /caja/turnos/actual/cierre "$t" "{\"efectivoContado\":$esperado}"); cod=$(codigo_de "$r")
+  if [[ "$cod" == "200" ]]; then ok "el cierre con el efectivo esperado responde 200"; else fallo "el cierre respondió $cod: $(cuerpo_de "$r")"; return; fi
+  [[ "$(cuerpo_de "$r" | json 'Number(o.diferencia)===0')" == "true" ]] && ok "la diferencia del cierre es 0" || fallo "la diferencia no es 0: $(cuerpo_de "$r" | json 'o.diferencia')"
+  r=$(api POST /caja/turnos/actual/cierre "$t" "{\"efectivoContado\":$esperado}"); cod=$(codigo_de "$r")
+  [[ "$cod" == "409" ]] && ok "un segundo cierre responde 409" || fallo "el segundo cierre respondió $cod (se esperaba 409)"
+
+  # 7. Se deja un turno abierto para la corrida siguiente (o para quien presente).
+  r=$(api POST /caja/turnos "$t" '{"baseEfectivo":0}'); cod=$(codigo_de "$r")
+  [[ "$cod" == "201" ]] && ok "se abre un turno nuevo para la siguiente corrida (201)" || fallo "reabrir el turno respondió $cod: $(cuerpo_de "$r")"
 }
 
 paso "0. Un puerto en IPv6 también cuenta como ocupado"
