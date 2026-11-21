@@ -2,7 +2,8 @@
 
 Esta guía es para quien va a presentar. No hace falta saber de programación.
 Todo lo que sale aquí funciona en esta copia; lo que todavía no está terminado
-está escondido a propósito y no hay que mencionarlo ni buscarlo.
+(crear un producto nuevo desde la caja) está escondido a propósito y no hay que
+mencionarlo ni buscarlo.
 
 La muestra es una copia aparte del sistema: tiene su propia base de datos y no
 toca ninguna otra información del computador.
@@ -72,12 +73,13 @@ Son claves de prueba, solo para esta muestra y solo en este computador.
 | Quién | Correo | Clave | Qué ve |
 |---|---|---|---|
 | Administrador | admin@muestra.com | Admin-Muestra-26 | Todo lo de la tienda |
-| Vendedor | vendedor@muestra.com | Vende-Muestra-26 | La caja, el catálogo y los datos de la empresa |
+| Vendedor | vendedor@muestra.com | Vende-Muestra-26 | La caja, domicilios, devoluciones, el catálogo y los datos de la empresa |
 | Plataforma | plataforma@muestra.com | Plata-Muestra-26 | Solo la administración de empresas (no se usa en el guion) |
 
 **PIN del administrador: 4829.** Lo pide la caja cuando un vendedor intenta
-algo que necesita permiso (un descuento, por ejemplo). El guion de abajo está
-armado para que **no haga falta**; si alguien pregunta, se puede mostrar.
+algo que necesita permiso (un descuento, por ejemplo). Si el administrador
+mismo hace una devolución, **no necesita el PIN**: se autoriza a sí mismo. El
+guion de abajo está armado para que **no haga falta**.
 
 La tienda de ejemplo vende equipos de cómputo y celulares. Los precios están
 en pesos, y son cifras de millones.
@@ -128,15 +130,20 @@ inicio de sesión. Tener la ventana a pantalla completa.
    *Decir:* «Antes de vender se cuenta el efectivo del cajón. Así, al final del
    día se sabe cuánto debería haber.»
 3. **Vender con la búsqueda.** En «Buscar producto o escanear código» escribe
-   `celular` (o `CEL-001`) y elige **Celular económico**.
-   *Decir:* «Se busca por nombre o código. Con un lector de código de barras
-   se escanea y entra directo; la caja también puede usar la cámara.»
-   Si hay un lector disponible, escanea un producto; si no, sigue con la
-   búsqueda. El producto aparece en el carrito; puedes cambiar la cantidad.
+   `celular` y pulsa **Buscar**: aparecen directamente los productos que
+   coinciden. Elige **Celular económico**.
+   *Decir:* «Se busca por nombre o por código. Con un lector de código de
+   barras se escanea: el código llega solo y, al pulsar Enter, el producto
+   entra directo al carrito. La caja también puede usar la cámara.»
+   Si hay un lector disponible, escanea un producto (o escribe `CEL-001` y
+   pulsa Enter, que hace lo mismo); si no, sigue con la búsqueda. El producto
+   aparece en el carrito; puedes cambiar la cantidad.
 4. **Agregar un cliente.** En la tarjeta «Cliente» pulsa **Identificar
    cliente**. Deja «Cédula de ciudadanía», escribe un número cualquiera
    (por ejemplo `1098765432`) y pulsa **Buscar cliente**. Como es nuevo,
-   llena nombre y correo (inventados) y pulsa **Guardar cliente**.
+   llena nombre y correo (inventados), **marca la casilla «El cliente autoriza
+   el tratamiento de sus datos»** (sin ella no deja guardar) y pulsa **Guardar
+   cliente**.
    *Decir:* «Si el cliente ya existe se encuentra con su documento; si no, se
    crea en el momento. También se puede vender como Consumidor final.»
 5. **Cobro mixto.** En «Resumen de la venta» mira el **Total a cobrar**.
@@ -155,15 +162,49 @@ inicio de sesión. Tener la ventana a pantalla completa.
    detalle de la venta.»
 8. **Nueva venta.** Pulsa **Nueva venta** para dejar la caja lista.
 
-### Cerrar turno (si está disponible)
+### Cerrar turno
 
-> **PENDIENTE. En esta copia el cierre de turno está escondido: no hay botón
-> «Cerrar turno» ni «Mis cierres».** No lo menciones ni lo busques. Cuando la
-> siguiente versión lo traiga, aquí va el paso: contar el efectivo del cajón,
-> escribirlo, y ver si cuadra con lo que el sistema esperaba.
-> *Mientras tanto, para cerrar la presentación basta con decir:* «Al final del
-> día el vendedor cuenta el cajón y el sistema le dice si cuadra. Esa parte
-> viene en la siguiente entrega.»
+(Puede hacerse al final de la parte B, o saltarse si falta tiempo.)
+
+1. En la caja, arriba a la derecha, pulsa **Cerrar turno**.
+2. Se abre el resumen del turno: base, efectivo esperado y lo cobrado por cada
+   medio de pago. Baja a la tarjeta **Cuenta el efectivo** («Contar el
+   efectivo»).
+3. En **Efectivo contado** escribe la cifra que la pantalla dice que se espera
+   (el «Efectivo esperado» del resumen). Debe aparecer «El efectivo cuadra».
+4. Pulsa **Cerrar turno**.
+5. Mira el resumen final: el efectivo esperado, el contado, la diferencia y lo
+   cobrado **por cada medio de pago** (efectivo y tarjeta).
+   *Decir:* «Al final del día el vendedor cuenta el cajón y el sistema le dice
+   si cuadra, y cuánto entró por cada medio de pago.»
+
+*Opcional:* si el efectivo contado no coincide con el esperado, la pantalla
+muestra cuánto sobra o falta y **exige escribir una observación** (hasta 200
+caracteres) antes de poder cerrar.
+
+Para seguir vendiendo después, vuelve a la caja y abre un turno nuevo.
+
+### Si sobra tiempo: otra vez el administrador (opcional)
+
+Cierra la sesión del vendedor (**Salir**) y entra como administrador
+(`admin@muestra.com`).
+
+1. **Turnos de caja.** Menú, **Turnos de caja**. Aparece el turno que acabas de
+   cerrar con su diferencia.
+   *Decir:* «El dueño ve los cierres de todos los cajeros, con sus diferencias.»
+2. **Devolución de la venta que acabas de hacer.** Anota el consecutivo de la
+   venta (sale en el recibo, algo como `V-00000001`). Menú, **Devoluciones**.
+   - Escribe el consecutivo en «Consecutivo de la venta» y pulsa **Buscar venta**.
+   - En «Productos a devolver» escribe `1` en «A devolver» (o pulsa **Anular
+     toda la venta**).
+   - En «Motivo de la devolución» escribe, por ejemplo, «El cliente se arrepintió».
+   - En «Devolución del dinero» reparte lo que se devuelve (por ejemplo, todo
+     en efectivo, o el mismo medio con que pagó). Debe aparecer «Todo repartido».
+   - Pulsa **Confirmar devolución**.
+   - **No pide PIN:** el administrador se autoriza a sí mismo. Si lo hiciera un
+     vendedor, la pantalla pediría el PIN de un administrador (4829).
+   *Decir:* «La devolución devuelve el dinero y el producto al inventario, y
+   queda anotada.»
 
 ### Cierre de la presentación
 
@@ -175,13 +216,11 @@ vendedor atiende en el mostrador con una caja rápida.»
 
 ## 7. Cosas que NO hay que hacer en vivo
 
-- **No vender productos agotados** («Servidor de torre» tiene existencia 0): la
-  caja lo trata como encargo y pide el PIN del administrador.
-- **No poner descuentos** como vendedor: también pide el PIN (4829). Si alguien
-  lo pide, se puede enseñar, pero conviene ensayarlo antes.
-- **No marcar «Domicilio» con «contra entrega»:** la venta se registra, pero en
-  esta copia todavía no hay pantalla para cobrar la entrega después.
-- **No buscar** «Crear producto», devoluciones, saldo a favor ni «Turnos de
-  caja»: están escondidos porque aún no están terminados.
+- **No vender «Servidor de torre» (agotado):** tiene existencia 0, la caja lo
+  trata como encargo y pide el PIN del administrador.
+- **No buscar «Crear producto»:** no aparece a propósito, porque su cálculo del
+  IVA todavía no está integrado. Si un código no existe, usa «Buscar por nombre».
+- **Descuentos como vendedor:** piden el PIN (4829). Se pueden enseñar, pero
+  conviene ensayarlo antes.
 - Después de ensayar, **borra los datos** (sección 3) para presentar con la
   tienda limpia.
