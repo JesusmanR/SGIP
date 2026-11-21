@@ -1,8 +1,7 @@
 /**
- * La copia de la muestra (rama demo/muestra-2026-11-21): lo que el backend o la pantalla aún no
- * tienen no se alcanza ni por el menú ni por una ruta ni por un botón. Aquí se fija el estado de
- * la muestra con las banderas reales de `muestra.js`; las pruebas de cada pantalla encienden las
- * banderas para seguir probando lo que está escondido.
+ * La copia de la muestra (rama demo/muestra-2026-11-21): lo que está terminado se ve y lo que no
+ * (el producto nuevo) no se alcanza. Aquí se fija el estado de la muestra con las banderas reales
+ * de `muestra.js`; las pruebas de cada pantalla las encienden todas para probar el producto nuevo.
  */
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -25,10 +24,11 @@ vi.mock('./paginas/caja/Turnos.jsx', () => ({ default: () => <p>pagina:turnos</p
 
 const MENU = {
   ADMINISTRADOR: [
-    'Caja', 'Panel', 'Catálogo', 'Importar precios', 'Proveedores', 'Órdenes de compra', 'Inventario',
-    'Reglas de ganancia', 'Impuestos', 'Usuarios', 'Mi empresa',
+    'Caja', 'Domicilios', 'Devoluciones', 'Encargos', 'Turnos de caja', 'Panel', 'Catálogo', 'Importar precios',
+    'Proveedores', 'Órdenes de compra', 'Inventario', 'Reglas de ganancia', 'Impuestos', 'Medios de pago',
+    'Usuarios', 'Mi empresa',
   ],
-  VENDEDOR: ['Caja', 'Catálogo', 'Mi empresa'],
+  VENDEDOR: ['Caja', 'Domicilios', 'Devoluciones', 'Catálogo', 'Mi empresa'],
   CLIENTE: ['Catálogo', 'Mi empresa'],
   SUPER_ADMIN: ['Empresas', 'Datos tributarios'],
 }
@@ -39,13 +39,13 @@ beforeEach(() => {
 })
 
 describe('muestra: las banderas', () => {
-  it('todo lo inacabado está apagado', () => {
-    expect(MUESTRA).toEqual({ productoNuevo: false, cierreDeTurno: false, saldoDelCliente: false })
+  it('solo el producto nuevo sigue apagado', () => {
+    expect(MUESTRA).toEqual({ productoNuevo: false, cierreDeTurno: true, saldoDelCliente: true })
   })
 })
 
 describe('muestra: el menú por rol', () => {
-  it.each(Object.entries(MENU))('%s ve solo lo que funciona', (rol, esperado) => {
+  it.each(Object.entries(MENU))('%s ve exactamente lo que funciona', (rol, esperado) => {
     guardarSesion({ token: 't', nombre: 'Ana', rol })
     render(
       <MemoryRouter initialEntries={['/x']}>
@@ -55,20 +55,6 @@ describe('muestra: el menú por rol', () => {
     const menu = within(screen.getByRole('navigation', { name: 'Principal' }))
     expect(menu.getAllByRole('link').map((a) => a.textContent)).toEqual(esperado)
   })
-
-  it('ningún rol ve turnos de caja, devoluciones, domicilios, medios de pago ni encargos', () => {
-    for (const rol of Object.keys(MENU)) {
-      guardarSesion({ token: 't', nombre: 'Ana', rol })
-      const { unmount } = render(
-        <MemoryRouter initialEntries={['/x']}>
-          <Routes><Route element={<Armazon />}><Route path="/x" element={<h1>x</h1>} /></Route></Routes>
-        </MemoryRouter>,
-      )
-      const texto = screen.getByRole('navigation', { name: 'Principal' }).textContent
-      expect(texto).not.toMatch(/turnos de caja|devoluci|domicilio|medios de pago|encargo/i)
-      unmount()
-    }
-  })
 })
 
 describe('muestra: la caja', () => {
@@ -76,23 +62,23 @@ describe('muestra: la caja', () => {
     return render(<MemoryRouter initialEntries={[ruta]}><Rutas /></MemoryRouter>)
   }
 
-  it.each(['/cierre', '/mis-cierres'])('%s no abre la pantalla de cierre: cae en la caja', async (ruta) => {
+  it.each([['/cierre', 'pagina:cierre'], ['/mis-cierres', 'pagina:turnos']])('%s abre su pantalla', async (ruta, marca) => {
     prepararApi()
     guardarSesion({ token: 't', nombre: 'Ana', rol: 'VENDEDOR' })
     ir(ruta)
-    expect(await screen.findByRole('heading', { name: 'Caja' })).toBeInTheDocument()
-    expect(screen.queryByText(/pagina:(cierre|turnos)/)).not.toBeInTheDocument()
+    expect(await screen.findByText(marca)).toBeInTheDocument()
   })
 
-  it('con turno abierto no hay enlaces a «Cerrar turno» ni «Mis cierres»', async () => {
+  it('con turno abierto hay enlaces a «Cerrar turno» y «Mis cierres»', async () => {
     prepararApi()
     guardarSesion({ token: 't', nombre: 'Ana', rol: 'VENDEDOR' })
     render(<MemoryRouter><Caja /></MemoryRouter>)
     await screen.findByLabelText(/buscar producto/i)
-    expect(screen.queryByRole('link', { name: /cerrar turno|mis cierres/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /cerrar turno/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /mis cierres/i })).toBeInTheDocument()
   })
 
-  it('al elegir cliente no se consulta un saldo que el servidor aún no sirve', async () => {
+  it('al elegir cliente se consulta su saldo a favor', async () => {
     prepararApi()
     guardarSesion({ token: 't', nombre: 'Ana', rol: 'VENDEDOR' })
     render(<MemoryRouter><Caja /></MemoryRouter>)
@@ -102,7 +88,7 @@ describe('muestra: la caja', () => {
     await userEvent.click(screen.getByRole('button', { name: /buscar cliente/i }))
     await userEvent.click(await screen.findByRole('button', { name: /usar este cliente/i }))
     expect(turnoActual).toHaveBeenCalled()
-    expect(saldoDeCliente).not.toHaveBeenCalled()
+    expect(saldoDeCliente).toHaveBeenCalled()
   })
 
   it('un código desconocido no ofrece crear un producto nuevo', async () => {
