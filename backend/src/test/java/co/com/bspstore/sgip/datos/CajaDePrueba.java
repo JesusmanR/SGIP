@@ -141,11 +141,17 @@ final class CajaDePrueba {
 
     /** Abre un turno para el cajero, sin pasar por el servicio. */
     Long abrirTurno(Integer cajero) {
+        return abrirTurno(cajero, "0");
+    }
+
+    /** Abre un turno con esa base de efectivo, sin pasar por el servicio. */
+    Long abrirTurno(Integer cajero, String base) {
         KeyHolder llave = new GeneratedKeyHolder();
         jdbc.sql("""
                 INSERT INTO cierres_caja (empresa_id, usuario_id, apertura, base_efectivo)
-                VALUES (:e, :u, '2026-11-12 08:00:00', 0)
-                """).param("e", empresa.empresaId).param("u", cajero).update(llave);
+                VALUES (:e, :u, '2026-11-12 08:00:00', :base)
+                """).param("e", empresa.empresaId).param("u", cajero).param("base", new BigDecimal(base))
+                .update(llave);
         return llave.getKeyAs(Number.class).longValue();
     }
 
@@ -268,6 +274,18 @@ final class CajaDePrueba {
                  WHERE empresa_id = :e AND producto_id = :p AND tipo = :t
                 """).param("e", empresa.empresaId).param("p", producto).param("t", tipo)
                 .query(Integer.class).single();
+    }
+
+    /** Los movimientos de kárdex de ese tipo en toda la empresa. */
+    int movimientosDeTipo(String tipo) {
+        return jdbc.sql("SELECT COUNT(*) FROM movimientos_inventario WHERE empresa_id = :e AND tipo = :t")
+                .param("e", empresa.empresaId).param("t", tipo).query(Integer.class).single();
+    }
+
+    /** Los movimientos del saldo a favor de ese tipo (ABONO o USO) en toda la empresa. */
+    int movimientosDeSaldo(String tipo) {
+        return jdbc.sql("SELECT COUNT(*) FROM movimientos_saldo WHERE empresa_id = :e AND tipo = :t")
+                .param("e", empresa.empresaId).param("t", tipo).query(Integer.class).single();
     }
 
     void borrar() {
