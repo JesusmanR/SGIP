@@ -77,11 +77,12 @@ verificar_caja() { # verificar_caja token_vendedor
 
   # 1. El turno: se reutiliza el abierto o se abre uno con base 0.
   r=$(api GET /caja/turnos/actual "$t"); cod=$(codigo_de "$r")
+  ABRIO_TURNO=0
   if [[ "$cod" == "200" ]]; then
     ok "ya había un turno abierto de otra corrida: se reutiliza"
   elif [[ "$cod" == "204" ]]; then
     r=$(api POST /caja/turnos "$t" '{"baseEfectivo":0}'); cod=$(codigo_de "$r")
-    if [[ "$cod" == "201" ]]; then ok "el vendedor abre el turno con base 0 (201)"; else fallo "abrir el turno respondió $cod: $(cuerpo_de "$r")"; return; fi
+    if [[ "$cod" == "201" ]]; then ABRIO_TURNO=1; ok "el vendedor abre el turno con base 0 (201)"; else fallo "abrir el turno respondió $cod: $(cuerpo_de "$r")"; return; fi
   else
     fallo "GET /caja/turnos/actual respondió $cod (la caja debe existir en esta rama)"; return
   fi
