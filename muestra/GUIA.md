@@ -1,9 +1,8 @@
 # Guía para presentar la muestra de SGIP
 
 Esta guía es para quien va a presentar. No hace falta saber de programación.
-Todo lo que sale aquí funciona en esta copia; lo que todavía no está terminado
-(crear un producto nuevo desde la caja) está escondido a propósito y no hay que
-mencionarlo ni buscarlo.
+Todo lo que sale aquí funciona en esta copia. Los productos nuevos los crea el
+administrador desde el **Catálogo**; la caja solo vende.
 
 La muestra es una copia aparte del sistema: tiene su propia base de datos y no
 toca ninguna otra información del computador.
@@ -212,6 +211,29 @@ Cierra la sesión del vendedor (**Salir**) y entra como administrador
    *Decir:* «La devolución devuelve el dinero y el producto al inventario, y
    queda anotada.»
 
+### Lo nuevo después de la muestra del 21 (opcional)
+
+Como administrador (`admin@muestra.com`):
+
+1. **Devolver sin abrir turno.** Menú **Devoluciones**, sin abrir caja. Se puede
+   devolver por tarjeta, transferencia o saldo a favor; el **efectivo** pide
+   abrir un turno, porque sale del cajón.
+2. **Clientes.** Menú **Clientes**: lista con buscador; **editar** cambia
+   teléfono, correo y dirección.
+3. **Mi empresa.** Menú **Mi empresa**: nombre comercial, dirección, ciudad,
+   teléfono y correo se editan y salen en los recibos nuevos. El NIT y la razón
+   social solo los cambia la plataforma (`plataforma@muestra.com`, menú
+   **Empresas**, ficha de la empresa, sección «Identidad», con un motivo).
+4. **Plantilla de precios.** Menú **Importar precios**, elige un proveedor y
+   pulsa **Descargar plantilla con mis productos**. Abre el Excel, cambia
+   algunos costos, guárdalo y súbelo: la revisión muestra el cambio antes de
+   aplicarlo. Si una fila es de otro proveedor, sale como «De otro proveedor»
+   y el resto se aplica igual.
+5. **Productos sin proveedor.** Si los hay, en el menú **Catálogo** llevan la
+   marca «Sin proveedor» y el filtro **Proveedor** los separa; con **editar**
+   se les asigna el proveedor correcto. En la tienda de ejemplo puede que no
+   haya ninguno.
+
 ### Cierre de la presentación
 
 *Decir:* «Es un sistema para varias empresas, con cada persona viendo solo lo
@@ -224,8 +246,8 @@ vendedor atiende en el mostrador con una caja rápida.»
 
 - **No vender «Servidor de torre» (agotado):** tiene existencia 0, la caja lo
   trata como encargo y pide el PIN del administrador.
-- **No buscar «Crear producto»:** no aparece a propósito, porque su cálculo del
-  IVA todavía no está integrado. Si un código no existe, usa «Buscar por nombre».
+- **La caja no crea productos:** si un código no existe, usa «Buscar por
+  nombre». Los productos nuevos se crean en el **Catálogo** (administrador).
 - **Descuentos como vendedor:** piden el PIN (4829). Se pueden enseñar, pero
   conviene ensayarlo antes.
 - Después de ensayar, **borra los datos** (sección 3) para presentar con la
