@@ -8,7 +8,9 @@ import co.com.bspstore.sgip.logica.PinNuevoInvalidoException;
 import co.com.bspstore.sgip.logica.CategoriaEnUsoException;
 import co.com.bspstore.sgip.logica.ClaveActualIncorrectaException;
 import co.com.bspstore.sgip.logica.ClaveNuevaInvalidaException;
+import co.com.bspstore.sgip.logica.CampoNoPermitidoException;
 import co.com.bspstore.sgip.logica.DatoTributarioInvalidoException;
+import co.com.bspstore.sgip.logica.DocumentoEmpresaInvalidoException;
 import co.com.bspstore.sgip.logica.EstadoDeCargaInvalidoException;
 import co.com.bspstore.sgip.logica.RecursoNoEncontradoException;
 import co.com.bspstore.sgip.logica.CorreoRepetidoException;
@@ -25,6 +27,7 @@ import co.com.bspstore.sgip.logica.DatoDeTurnoInvalidoException;
 import co.com.bspstore.sgip.logica.DescuentoInvalidoException;
 import co.com.bspstore.sgip.logica.EfectivoRecibidoInvalidoException;
 import co.com.bspstore.sgip.logica.SinTurnoAbiertoException;
+import co.com.bspstore.sgip.logica.TurnoRequeridoParaEfectivoException;
 import co.com.bspstore.sgip.logica.ClaveDeIdempotenciaEnUsoException;
 import co.com.bspstore.sgip.logica.EstadoNoAdmiteLaOperacionException;
 import co.com.bspstore.sgip.logica.ExistenciaInsuficienteException;
@@ -91,6 +94,9 @@ public class ManejadorErrores {
      */
     public static final URI TIPO_NIT_REPETIDO = URI.create("urn:sgip:nit-repetido");
     public static final URI TIPO_CORREO_REPETIDO = URI.create("urn:sgip:correo-repetido");
+    public static final URI TIPO_CAMPO_NO_PERMITIDO = URI.create("urn:sgip:campo-no-permitido");
+    public static final URI TIPO_DOCUMENTO_EMPRESA_INVALIDO =
+            URI.create("urn:sgip:empresa:documento-invalido");
     public static final URI TIPO_CLAVE_ACTUAL_INCORRECTA = URI.create("urn:sgip:clave-actual-incorrecta");
 
     /**
@@ -102,6 +108,8 @@ public class ManejadorErrores {
     public static final URI TIPO_PIN_BLOQUEADO = URI.create("urn:sgip:caja:pin-bloqueado");
     public static final URI TIPO_AUTORIZACION_REQUERIDA = URI.create("urn:sgip:caja:autorizacion-requerida");
     public static final URI TIPO_CLAVE_EN_USO = URI.create("urn:sgip:caja:clave-en-uso");
+    public static final URI TIPO_TURNO_REQUERIDO_PARA_EFECTIVO =
+            URI.create("urn:sgip:caja:turno-requerido-para-efectivo");
 
     // Códigos de error de MySQL (no los SQLState, que son los mismos
     // 23000 para casi todo y no distinguen un duplicado de una referencia).
@@ -262,6 +270,28 @@ public class ManejadorErrores {
         return p;
     }
 
+    @ExceptionHandler(DocumentoEmpresaInvalidoException.class)
+    public ProblemDetail documentoDeEmpresaInvalido(DocumentoEmpresaInvalidoException e) {
+        // 400: el cuerpo está bien formado y el número no tiene el formato (solo dígitos, de 5 a 15). Tipo
+        // propio para que el formulario marque el campo del documento. Texto fijo, sin eco de lo escrito.
+        ProblemDetail p = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        p.setType(TIPO_DOCUMENTO_EMPRESA_INVALIDO);
+        p.setTitle("Documento de la empresa inválido");
+        p.setDetail(e.getMessage());
+        return p;
+    }
+
+    @ExceptionHandler(CampoNoPermitidoException.class)
+    public ProblemDetail campoNoPermitido(CampoNoPermitidoException e) {
+        // 400: el cuerpo trae un campo que esta operación no acepta (por ejemplo el NIT en la edición de
+        // los datos de contacto). El mensaje lo arma la excepción, que limita lo que cita del cliente.
+        ProblemDetail p = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        p.setType(TIPO_CAMPO_NO_PERMITIDO);
+        p.setTitle("Campo no permitido");
+        p.setDetail(e.getMessage());
+        return p;
+    }
+
     @ExceptionHandler(RolNoAsignableException.class)
     public ProblemDetail rolNoAsignable(RolNoAsignableException e) {
         // 403 y no 400: el cuerpo está bien y el rol existe. Lo que no
@@ -379,6 +409,17 @@ public class ManejadorErrores {
         // cerró mientras tanto.
         ProblemDetail p = ProblemDetail.forStatus(HttpStatus.CONFLICT);
         p.setTitle("Sin turno abierto");
+        p.setDetail(e.getMessage());
+        return p;
+    }
+
+    @ExceptionHandler(TurnoRequeridoParaEfectivoException.class)
+    public ProblemDetail turnoRequeridoParaEfectivo(TurnoRequeridoParaEfectivoException e) {
+        // 409: el administrador puede devolver sin turno, pero no efectivo. Tipo propio para que la pantalla
+        // lo distinga del «sin turno» general. Texto fijo.
+        ProblemDetail p = ProblemDetail.forStatus(HttpStatus.CONFLICT);
+        p.setTitle("Se necesita un turno para devolver efectivo");
+        p.setType(TIPO_TURNO_REQUERIDO_PARA_EFECTIVO);
         p.setDetail(e.getMessage());
         return p;
     }

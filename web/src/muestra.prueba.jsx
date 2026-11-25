@@ -24,11 +24,11 @@ vi.mock('./paginas/caja/Turnos.jsx', () => ({ default: () => <p>pagina:turnos</p
 
 const MENU = {
   ADMINISTRADOR: [
-    'Caja', 'Domicilios', 'Devoluciones', 'Encargos', 'Turnos de caja', 'Panel', 'Catálogo', 'Importar precios',
+    'Caja', 'Domicilios', 'Devoluciones', 'Encargos', 'Turnos de caja', 'Panel', 'Catálogo', 'Clientes', 'Importar precios',
     'Proveedores', 'Órdenes de compra', 'Inventario', 'Reglas de ganancia', 'Impuestos', 'Medios de pago',
     'Usuarios', 'Mi empresa',
   ],
-  VENDEDOR: ['Caja', 'Domicilios', 'Devoluciones', 'Catálogo', 'Mi empresa'],
+  VENDEDOR: ['Caja', 'Domicilios', 'Devoluciones', 'Catálogo', 'Clientes', 'Mi empresa'],
   CLIENTE: ['Catálogo', 'Mi empresa'],
   SUPER_ADMIN: ['Empresas', 'Datos tributarios'],
 }

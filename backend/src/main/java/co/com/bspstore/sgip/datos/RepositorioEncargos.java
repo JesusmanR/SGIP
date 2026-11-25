@@ -71,6 +71,30 @@ public class RepositorioEncargos {
     }
 
     /**
+     * Toma la fila de la venta de la línea {@code FOR UPDATE} por clave primaria, hasta el fin de la
+     * transacción, y dice si la línea es un encargo de la empresa. Es lo primero que hace la entrega
+     * (véase {@link RepositorioDomicilios#bloquearVentaParaEntregar}). Una sola sentencia: la línea se lee
+     * sin bloquear (el {@code venta_id} de una línea no cambia nunca) y solo la venta ({@code OF v}) se
+     * bloquea; {@code STRAIGHT_JOIN} y {@code FORCE INDEX (PRIMARY)} fijan el camino, como en
+     * {@link RepositorioDomicilios#bloquearVenta}.
+     */
+    public boolean bloquearVentaDelEncargo(Integer empresaId, Long itemId) {
+        return jdbc.sql("""
+                        SELECT v.venta_id
+                          FROM venta_items i
+                          STRAIGHT_JOIN ventas v FORCE INDEX (PRIMARY)
+                            ON v.venta_id = i.venta_id AND v.empresa_id = i.empresa_id
+                         WHERE i.empresa_id = :empresa AND i.item_id = :item AND i.cantidad_encargo > 0
+                           FOR UPDATE OF v
+                        """)
+                .param("empresa", empresaId)
+                .param("item", itemId)
+                .query(Long.class)
+                .optional()
+                .isPresent();
+    }
+
+    /**
      * Marca la línea de encargo como entregada, <b>solo si es un encargo y todavía no lo estaba</b>: la
      * condición {@code encargo_entregado_en IS NULL} va en la propia actualización y es lo que decide quién
      * llegó primero cuando dos entregas coinciden (véase {@link RepositorioDomicilios#marcarEntregado}).

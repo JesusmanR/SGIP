@@ -16,6 +16,8 @@ import co.com.bspstore.sgip.logica.RecursoNoEncontradoException;
 import co.com.bspstore.sgip.logica.ResultadoDeVenta;
 import co.com.bspstore.sgip.logica.ServicioSesion;
 import co.com.bspstore.sgip.logica.ServicioConsultaDeVentas;
+import co.com.bspstore.sgip.logica.ReciboPdf;
+import co.com.bspstore.sgip.logica.ServicioRecibos;
 import co.com.bspstore.sgip.logica.ServicioVentas;
 import co.com.bspstore.sgip.logica.SinTurnoAbiertoException;
 import co.com.bspstore.sgip.logica.VentaInvalidaException;
@@ -89,12 +91,14 @@ class VentasAutorizacionTest {
             new BigDecimal("20000.00"), new BigDecimal("30000.00"),
             List.of(new LineaCalculada(7, 2, new BigDecimal("10000.00"), new BigDecimal("20000.00"),
                     BigDecimal.ZERO.setScale(2), new BigDecimal("20000.00"), new BigDecimal("0.0000"), "NO_GRAVADO",
-                    BigDecimal.ZERO.setScale(2), new BigDecimal("20000.00"))));
+                    BigDecimal.ZERO.setScale(2), new BigDecimal("20000.00"))), null);
 
     @Autowired MockMvc mvc;
 
     @MockitoBean ServicioVentas servicio;
     @MockitoBean ServicioConsultaDeVentas consulta;
+    @MockitoBean ServicioRecibos recibos;
+    @MockitoBean ReciboPdf reciboPdf;
     @MockitoBean ServicioSesion sesiones;
     @MockitoBean RepositorioPlataforma plataforma;
 

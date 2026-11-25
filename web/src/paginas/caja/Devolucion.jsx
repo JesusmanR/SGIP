@@ -5,7 +5,7 @@ import Campo from '../../componentes/comun/Campo.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { ErrorApi } from '../../servicios/api.js'
 import {
-  CLAVE_EN_USO, mediosDePago, registrarDevolucion, saldoDeCliente, ventaPorConsecutivo,
+  CLAVE_EN_USO, mediosDePago, registrarDevolucion, saldoDeCliente, turnoActual, ventaPorConsecutivo,
 } from '../../servicios/api/caja.js'
 import { PESOS } from '../../servicios/formato.js'
 import { esAdministrador } from '../../servicios/sesion.js'
@@ -49,6 +49,7 @@ export default function Devolucion() {
   const admin = esAdministrador()
   const enLinea = useEnLinea()
   const medios = useDatos(() => mediosDePago())
+  const turno = useDatos(() => turnoActual())
 
   const [consecutivo, setConsecutivo] = useState('')
   const [buscando, setBuscando] = useState(false)
@@ -65,10 +66,12 @@ export default function Devolucion() {
   const [enviando, setEnviando] = useState(false)
   const [hecho, setHecho] = useState(null)
   const saldoAuto = useRef('')
-  // La clave de idempotencia de la devolución que se está confirmando, con el cuerpo exacto al que
-  // pertenece (sin el PIN). El mismo cuerpo reutiliza la clave (red caída, resultado dudoso, PIN rechazado);
-  // si el cajero cambia algo, el cuerpo cambia y la clave es otra.
-  const envioActual = useRef(null)
+  // Las claves de idempotencia de esta devolución, una por cuerpo exacto (la firma, sin el PIN). El mismo
+  // cuerpo reutiliza su clave (red caída, resultado dudoso, PIN rechazado), también si en medio se mandó otro:
+  // A, B, A usa dos claves y no tres, porque el servidor pudo haber registrado A la primera vez. Si el cajero
+  // cambia algo, el cuerpo cambia y la clave es otra. Se vacía al registrar, al buscar otra venta y en
+  // «Otra devolución»; un 409 de clave en uso suelta solo la de ese cuerpo.
+  const clavesPorCuerpo = useRef(new Map())
 
   const pendiente = venta?.estadoPago === 'PENDIENTE'
   const clienteIdentificado = Boolean(venta?.cliente && !venta.cliente.consumidorFinal)
@@ -94,6 +97,13 @@ export default function Devolucion() {
 
   const mismos = venta && !pendiente ? mediosDeLaVenta(venta) : []
   const efectivo = (medios.datos ?? []).find((m) => m.tipo === 'EFECTIVO' && m.activo !== false)
+  // El administrador sin turno abierto no puede devolver efectivo (el cajón no existe). Si la consulta del
+  // turno falla, no se bloquea nada: el servidor decide.
+  const sinTurno = admin && !turno.cargando && !turno.error && !turno.datos
+  const efectivoBloqueado = !efectivo || sinTurno
+  const ayudaEfectivo = sinTurno && efectivo ? 'Para devolver efectivo, abre un turno de caja.' : efectivo ? 'Sale del cajón.' : undefined
+  // Si el turno se supo ausente cuando ya había un monto escrito, ese monto no se enviaría bien: se borra.
+  useEffect(() => { if (sinTurno) setDinero((d) => (d.efectivo ? { ...d, efectivo: '' } : d)) }, [sinTurno])
   const claves = ['efectivo', 'saldo', ...mismos.map((m) => `medio-${m.medioId}`)]
   const montos = claves.map((c) => pesosDe(dinero[c]))
   const montoInvalido = montos.some(Number.isNaN)
@@ -148,7 +158,7 @@ export default function Devolucion() {
       setMotivo('')
       setDinero({})
       saldoAuto.current = ''
-      envioActual.current = null
+      clavesPorCuerpo.current.clear()
       setReferencias({})
       setErrores({})
     } catch (error) {
@@ -212,20 +222,20 @@ export default function Devolucion() {
       reembolsos: armarReembolsos(),
     }
     const firma = JSON.stringify(cuerpo)
-    if (envioActual.current?.firma !== firma) envioActual.current = { clave: nuevaClaveDeVenta(), firma }
-    const solicitud = { clave: envioActual.current.clave, ...cuerpo }
+    if (!clavesPorCuerpo.current.has(firma)) clavesPorCuerpo.current.set(firma, nuevaClaveDeVenta())
+    const solicitud = { clave: clavesPorCuerpo.current.get(firma), ...cuerpo }
     if (autorizacion) solicitud.autorizacion = autorizacion
     try {
       // Un 200 con lo ya guardado (la misma clave y el mismo cuerpo) llega aquí igual que un 201.
       setHecho(await registrarDevolucion(solicitud))
-      envioActual.current = null
+      clavesPorCuerpo.current.clear()
       setDialogo(false)
       return null
     } catch (error) {
       setEnviando(false)
       let mensaje = error.message || 'No se pudo registrar la devolución.'
       if (error instanceof ErrorApi && error.estado === 409 && error.tipo === CLAVE_EN_USO) {
-        envioActual.current = null
+        clavesPorCuerpo.current.delete(firma)
         mensaje = 'Esta devolución ya se registró con otros datos. Revisa las devoluciones de la venta.'
       } else if (!(error instanceof ErrorApi) || error.estado >= 500 || error.estado === 408) {
         mensaje = 'No sabemos si se registró la devolución. Vuelve a confirmar: no se devolverá dos veces.'
@@ -238,7 +248,7 @@ export default function Devolucion() {
   function otra() {
     setHecho(null)
     setVenta(null)
-    envioActual.current = null
+    clavesPorCuerpo.current.clear()
     setConsecutivo('')
     setNoEncontrada(false)
     setEnviando(false)
@@ -358,9 +368,9 @@ export default function Devolucion() {
                           Se pagaron {PESOS.format(pagadoConSaldo)} con saldo a favor: esa parte solo puede volver como saldo a favor.
                         </p>
                       )}
-                      <Campo etiqueta="Efectivo" motivo={errores.efectivo} ayuda={efectivo ? 'Sale del cajón.' : undefined}>
+                      <Campo etiqueta="Efectivo" motivo={errores.efectivo} ayuda={ayudaEfectivo}>
                         <input
-                          type="text" inputMode="numeric" autoComplete="off" disabled={!efectivo}
+                          type="text" inputMode="numeric" autoComplete="off" disabled={efectivoBloqueado}
                           value={dinero.efectivo ?? ''} onChange={(e) => setDinero({ ...dinero, efectivo: e.target.value })}
                         />
                       </Campo>

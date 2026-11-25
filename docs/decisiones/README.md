@@ -50,6 +50,7 @@ nueva. La decisión original se deja tal como se escribió.
 | 0032 | El administrador autoriza en la caja con un PIN | vigente |
 | 0033 | El saldo a favor es del cliente identificado y no vence | vigente |
 | 0034 | El marco de la app pasa al diseño nuevo | vigente |
+| 0035 | El PDF del recibo se genera con Apache PDFBox | vigente |
 
 ## Las cuatro que conviene leer antes de escribir código
 

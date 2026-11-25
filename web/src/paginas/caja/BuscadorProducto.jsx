@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { MUESTRA } from '../../muestra.js'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import { BusquedaAgotada, productoPorCodigo, productosPorTexto } from '../../servicios/api/caja.js'
 import '../../estilos/caja.css'
@@ -85,9 +84,9 @@ function DialogoCamara({ alLeer, alCerrar }) {
 /**
  * El campo de la caja: un lector de código de barras es un teclado que escribe
  * el código y pulsa Enter, así que Enter busca por código. Si no existe, se
- * ofrece buscar por nombre o, con un administrador, crear el producto.
+ * ofrece buscar por nombre. La caja no crea productos: los crea el administrador en el catálogo.
  */
-export default function BuscadorProducto({ alAgregar, alCrearProducto, entradaRef, alCambiarPendientes }) {
+export default function BuscadorProducto({ alAgregar, entradaRef, alCambiarPendientes }) {
   const propia = useRef(null)
   const campo = entradaRef ?? propia
   const [texto, setTexto] = useState('')
@@ -270,16 +269,6 @@ export default function BuscadorProducto({ alAgregar, alCrearProducto, entradaRe
             >
               Buscar por nombre
             </button>
-            {/* oculto en la muestra: IVA del producto nuevo pendiente de integrar */}
-            {MUESTRA.productoNuevo && (
-              <button
-                type="button" className="boton secundario"
-                aria-label={`Crear producto (requiere administrador) para el código ${codigo}`}
-                onClick={() => { olvidar(codigo); alCrearProducto(codigo) }}
-              >
-                Crear producto (requiere administrador)
-              </button>
-            )}
             <button type="button" className="enlace" aria-label={`Descartar el código ${codigo}`} onClick={() => olvidar(codigo)}>
               Descartar
             </button>
