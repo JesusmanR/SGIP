@@ -5,6 +5,7 @@ import co.com.bspstore.sgip.logica.ClaveActualIncorrectaException;
 import co.com.bspstore.sgip.logica.PinBloqueadoException;
 import co.com.bspstore.sgip.logica.PinInvalidoException;
 import co.com.bspstore.sgip.logica.ClaveNuevaInvalidaException;
+import co.com.bspstore.sgip.logica.CodigoDeRecuperacionInvalidoException;
 import co.com.bspstore.sgip.logica.CorreoRepetidoException;
 import co.com.bspstore.sgip.logica.NitRepetidoException;
 import co.com.bspstore.sgip.logica.RegistroRepetidoException;
@@ -386,6 +387,16 @@ class ManejadorErroresTest {
         assertEquals(400, nueva.getStatus());
         assertEquals("La contraseña actual no es correcta.", actual.getDetail());
         assertEquals("La contraseña nueva debe ser distinta de la actual.", nueva.getDetail());
+    }
+
+    @Test
+    void elCodigoDeRecuperacionInvalidoEsUn400ConUnTextoUnicoQueNoDiceLaCausa() {
+        ProblemDetail p = manejador.codigoDeRecuperacionInvalido(new CodigoDeRecuperacionInvalidoException());
+
+        assertEquals(400, p.getStatus());
+        assertEquals("El código no es válido o ya venció. Pide uno nuevo.", p.getDetail());
+        // Nunca un 401: el cliente lo leería como «la sesión expiró».
+        assertNotEquals(401, p.getStatus());
     }
 
     /**

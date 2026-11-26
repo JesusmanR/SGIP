@@ -41,6 +41,18 @@ class ServicioRecuperacionTest {
     private static final String MENSAJE =
             "Si el correo está registrado, te enviamos un código. Revisa también la carpeta de spam.";
 
+    /**
+     * El servicio con la tarea dada. Los demás colaboradores son de la confirmación, que aquí no
+     * se usa (la cubren {@code ConfirmarServicioTest} y las pruebas con base): son simulados y
+     * quien pida el código no debe tocarlos.
+     */
+    static ServicioRecuperacion servicioCon(TareaDeRecuperacion tarea) {
+        return new ServicioRecuperacion(tarea, mock(UsuarioRepositorio.class),
+                mock(AuditoriaAccesoRepositorio.class), mock(RepositorioCodigosRecuperacion.class),
+                mock(co.com.bspstore.sgip.logica.ServicioSesion.class), mock(EnviadorDeCorreo.class),
+                Clock.fixed(Instant.parse("2026-11-26T15:00:00Z"), ZoneOffset.UTC));
+    }
+
     // ----------------------------------------------------------- normalizar
 
     @Test
@@ -74,7 +86,7 @@ class ServicioRecuperacionTest {
     void devuelveElMensajeFijoYEntregaLaTareaConElCorreoNormalizado() {
         TareaDeRecuperacion tarea = mock(TareaDeRecuperacion.class);
 
-        MensajeRecuperacion respuesta = new ServicioRecuperacion(tarea).solicitar(" Ana@Tienda.COM ", "10.0.0.5");
+        MensajeRecuperacion respuesta = servicioCon(tarea).solicitar(" Ana@Tienda.COM ", "10.0.0.5");
 
         assertThat(respuesta.mensaje()).isEqualTo(MENSAJE);
         verify(tarea).procesar("ana@tienda.com", "10.0.0.5");
@@ -83,7 +95,7 @@ class ServicioRecuperacionTest {
     @Test
     void elMensajeEsElMismoParaCualquierEntrada() {
         TareaDeRecuperacion tarea = mock(TareaDeRecuperacion.class);
-        var servicio = new ServicioRecuperacion(tarea);
+        var servicio = servicioCon(tarea);
 
         assertThat(servicio.solicitar(null, "10.0.0.5")).isEqualTo(servicio.solicitar("x".repeat(500), "10.0.0.5"));
         assertThat(servicio.solicitar("", "10.0.0.5").mensaje()).isEqualTo(MENSAJE);
@@ -93,7 +105,7 @@ class ServicioRecuperacionTest {
     void elOrigenSeRecortaA60UnaSolaVezParaGuardarloYParaContarlo() {
         TareaDeRecuperacion tarea = mock(TareaDeRecuperacion.class);
 
-        new ServicioRecuperacion(tarea).solicitar("ana@tienda.com", "x".repeat(100));
+        servicioCon(tarea).solicitar("ana@tienda.com", "x".repeat(100));
 
         // La tarea recibe ya el valor de 60: el mismo que se guarda en la bitácora y con el que se
         // cuenta el tope por IP. Si se recortara solo al guardar, el conteo no encontraría las filas.
@@ -104,7 +116,7 @@ class ServicioRecuperacionTest {
     void sinOrigenSeRegistraConUnTextoYNoConNulo() {
         TareaDeRecuperacion tarea = mock(TareaDeRecuperacion.class);
 
-        new ServicioRecuperacion(tarea).solicitar("ana@tienda.com", null);
+        servicioCon(tarea).solicitar("ana@tienda.com", null);
 
         verify(tarea).procesar("ana@tienda.com", "(desconocido)");
     }
@@ -202,7 +214,7 @@ class ServicioRecuperacionTest {
 
         @Bean
         ServicioRecuperacion servicio(TareaDeRecuperacion tarea) {
-            return new ServicioRecuperacion(tarea);
+            return servicioCon(tarea);
         }
     }
 
@@ -275,7 +287,7 @@ class ServicioRecuperacionTest {
 
         @Bean
         ServicioRecuperacion servicio(TareaDeRecuperacion tarea) {
-            return new ServicioRecuperacion(tarea);
+            return servicioCon(tarea);
         }
     }
 
