@@ -26,6 +26,12 @@ public class ServicioEmpresa {
         this.empresas = empresas;
     }
 
+    /** Pendiente: los datos de la empresa de la sesión, para los documentos (el PDF de la cotización). */
+    @Transactional(readOnly = true)
+    public EmpresaResumen resumen() {
+        throw new UnsupportedOperationException("pendiente");
+    }
+
     /**
      * Sustituye los cinco datos de contacto de la empresa de la sesión y devuelve cómo quedó.
      * {@code flush} para que, si la base rechazara algo, el error salga aquí y no en el cierre de la

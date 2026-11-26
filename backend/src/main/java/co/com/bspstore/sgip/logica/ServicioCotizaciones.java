@@ -246,6 +246,11 @@ public class ServicioCotizaciones {
         return new Filtro(normalizado, normalizarNumero(buscado).orElse(null), literal + "%", "%" + literal + "%");
     }
 
+    /** El número guardado de la cotización. */
+    static String numero(int consecutivo) {
+        return "COT-%08d".formatted(consecutivo);
+    }
+
     /** El número escrito como {@code COT-%08d}; vacío si no es un número que pueda existir. */
     static Optional<String> normalizarNumero(String escrito) {
         if (escrito == null) {

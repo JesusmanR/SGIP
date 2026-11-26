@@ -2,6 +2,7 @@ package co.com.bspstore.sgip.api;
 
 import co.com.bspstore.sgip.api.dto.CotizacionDetalle;
 import co.com.bspstore.sgip.api.dto.CotizacionEnLista;
+import co.com.bspstore.sgip.api.dto.EmpresaResumen;
 import co.com.bspstore.sgip.api.dto.PaginaDeCotizaciones;
 import co.com.bspstore.sgip.api.dto.LineaDeCotizacion;
 import co.com.bspstore.sgip.api.dto.SolicitudCotizacion;
@@ -12,12 +13,15 @@ import co.com.bspstore.sgip.config.FiltroSesion;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.datos.RepositorioPlataforma;
 import co.com.bspstore.sgip.logica.CotizacionNoAnulableException;
+import co.com.bspstore.sgip.logica.CotizacionPdf;
 import co.com.bspstore.sgip.logica.FiltroInvalidoException;
 import co.com.bspstore.sgip.logica.RecursoNoEncontradoException;
 import co.com.bspstore.sgip.logica.ServicioCotizaciones;
+import co.com.bspstore.sgip.logica.ServicioEmpresa;
 import co.com.bspstore.sgip.logica.ServicioSesion;
 import co.com.bspstore.sgip.logica.VentaInvalidaException;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
+import co.com.bspstore.sgip.modelo.TipoDocumentoEmpresa;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -53,6 +57,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -88,6 +93,8 @@ class CotizacionesControladorTest {
     @Autowired MockMvc mvc;
 
     @MockitoBean ServicioCotizaciones servicio;
+    @MockitoBean ServicioEmpresa empresa;
+    @MockitoBean CotizacionPdf pdf;
     @MockitoBean ServicioSesion sesiones;
     @MockitoBean RepositorioPlataforma plataforma;
 
@@ -441,5 +448,65 @@ class CotizacionesControladorTest {
         mvc.perform(anular("{\"motivo\":\"x\"}").with(como(rol))).andExpect(status().isForbidden());
 
         verifyNoInteractions(servicio);
+    }
+
+    // ------------------------------------------------------- el PDF
+
+    private static final EmpresaResumen EMPRESA = new EmpresaResumen(4, "900123456", "Black Steel Parts S.A.S.", null,
+            TipoDocumentoEmpresa.NIT, "Black Steel Parts", null, null, null, null);
+    private static final byte[] BYTES_DEL_PDF = "%PDF-1.7 prueba".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMINISTRADOR", "VENDEDOR"})
+    void elPdfSaleComoAdjuntoConElNumeroGuardadoEnElNombre(String rol) throws Exception {
+        when(servicio.detalle(4, 12L)).thenReturn(DETALLE);
+        when(empresa.resumen()).thenReturn(EMPRESA);
+        when(pdf.generar(DETALLE, EMPRESA)).thenReturn(BYTES_DEL_PDF);
+
+        mvc.perform(get(RUTA + "/12/pdf").with(como(rol)))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andExpect(header().string("Content-Disposition", "attachment; filename=\"cotizacion-COT-00000012.pdf\""))
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(content().bytes(BYTES_DEL_PDF));
+    }
+
+    @Test
+    void elPdfSePideConCualquierAccept() throws Exception {
+        when(servicio.detalle(4, 12L)).thenReturn(DETALLE);
+        when(empresa.resumen()).thenReturn(EMPRESA);
+        when(pdf.generar(DETALLE, EMPRESA)).thenReturn(BYTES_DEL_PDF);
+
+        mvc.perform(get(RUTA + "/12/pdf").accept(MediaType.APPLICATION_JSON).with(como("VENDEDOR")))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF));
+    }
+
+    @Test
+    void elPdfDeUnaDeOtraEmpresaEsUn404SinGenerarNada() throws Exception {
+        when(servicio.detalle(4, 99L)).thenThrow(new RecursoNoEncontradoException("La cotización no existe."));
+
+        mvc.perform(get(RUTA + "/99/pdf").with(como("ADMINISTRADOR")))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+
+        verifyNoInteractions(pdf, empresa);
+    }
+
+    @Test
+    void elPdfDeUnIdQueNoEsNumeroEsUn400() throws Exception {
+        mvc.perform(get(RUTA + "/abc/pdf").with(como("ADMINISTRADOR")))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(servicio, pdf, empresa);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CLIENTE", "SUPER_ADMIN"})
+    @NullSource
+    void elPdfEsSoloDelAdministradorYElVendedor(String rol) throws Exception {
+        mvc.perform(get(RUTA + "/12/pdf").with(como(rol))).andExpect(status().isForbidden());
+
+        verifyNoInteractions(servicio, pdf, empresa);
     }
 }

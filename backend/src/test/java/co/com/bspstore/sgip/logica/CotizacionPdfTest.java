@@ -1,0 +1,304 @@
+package co.com.bspstore.sgip.logica;
+
+import co.com.bspstore.sgip.api.dto.CotizacionDetalle;
+import co.com.bspstore.sgip.api.dto.EmpresaResumen;
+import co.com.bspstore.sgip.api.dto.LineaDeCotizacion;
+import co.com.bspstore.sgip.modelo.TipoDocumentoEmpresa;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.font.PDType0Font;
+import org.apache.pdfbox.text.PDFTextStripper;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * El PDF carta de la cotización (RF-39): lo que pide el requisito, la página carta, las páginas que hagan falta, la
+ * marca del estado, el IVA discriminado por tarifa y un texto cualquiera del usuario sin que rompa. No hay base: el
+ * PDF sale de {@link CotizacionDetalle} y de los datos de la empresa.
+ */
+class CotizacionPdfTest {
+
+    private final CotizacionPdf pdf = new CotizacionPdf();
+
+    private static BigDecimal d(String valor) {
+        return new BigDecimal(valor);
+    }
+
+    private static EmpresaResumen empresa() {
+        return new EmpresaResumen(4, "900123456", "Black Steel Parts S.A.S.", null, TipoDocumentoEmpresa.NIT,
+                "Black Steel Parts", "Calle 10 # 5-20", "Medellín", "3001234567", "ventas@bsp.co");
+    }
+
+    /** 1 x 12 345 al 19 %: el IVA con centavos (2 345,55) se redondea a 2 346, como en la venta. */
+    private static LineaDeCotizacion discoDeCorte() {
+        return new LineaDeCotizacion(7, "A-1", "Disco de corte", 1, d("12345.00"), d("0.1900"), "GRAVADO",
+                d("12345.00"), d("2346.00"), null, true);
+    }
+
+    private static CotizacionDetalle cotizacion(String estado, List<LineaDeCotizacion> lineas, String observaciones) {
+        BigDecimal subtotal = BigDecimal.ZERO;
+        BigDecimal iva = BigDecimal.ZERO;
+        for (LineaDeCotizacion l : lineas) {
+            subtotal = subtotal.add(l.subtotal());
+            iva = iva.add(l.valorIva());
+        }
+        return new CotizacionDetalle(1L, "COT-00000001", estado, LocalDate.of(2026, 4, 1),
+                LocalDate.of(2026, 4, 10), 5, 3, "Ferretería Ruiz", "1020304050", 7, "Ana Pérez", lineas, subtotal,
+                iva, subtotal.add(iva), observaciones, null, "ANULADA".equals(estado) ? "Ya compró en otra parte" : null);
+    }
+
+    private static CotizacionDetalle cotizacion(String estado) {
+        return cotizacion(estado, List.of(discoDeCorte()), "Entrega en el taller");
+    }
+
+    private static List<LineaDeCotizacion> lineas(int cuantas) {
+        List<LineaDeCotizacion> l = new ArrayList<>();
+        for (int i = 1; i <= cuantas; i++) {
+            l.add(new LineaDeCotizacion(i, "P-" + i, "Producto de prueba número " + i, 2, d("10000.00"),
+                    d("0.1900"), "GRAVADO", d("20000.00"), d("3800.00"), null, true));
+        }
+        return l;
+    }
+
+    private static String texto(byte[] bytes) throws IOException {
+        try (PDDocument documento = Loader.loadPDF(bytes)) {
+            return new PDFTextStripper().getText(documento);
+        }
+    }
+
+    private static String textoDeLaPagina(byte[] bytes, int pagina) throws IOException {
+        try (PDDocument documento = Loader.loadPDF(bytes)) {
+            PDFTextStripper lector = new PDFTextStripper();
+            lector.setStartPage(pagina);
+            lector.setEndPage(pagina);
+            return lector.getText(documento);
+        }
+    }
+
+    private static int veces(String texto, String patron) {
+        Matcher m = Pattern.compile(patron).matcher(texto);
+        int cuantas = 0;
+        while (m.find()) {
+            cuantas++;
+        }
+        return cuantas;
+    }
+
+    // ------------------------------------------------------- lo que pide RF-39
+
+    @Test
+    void contieneLoQuePideRf39() throws IOException {
+        String t = texto(pdf.generar(cotizacion("VIGENTE"), empresa()));
+
+        assertTrue(t.contains("Black Steel Parts"), t);
+        assertTrue(t.contains("NIT 900123456"), t);
+        assertTrue(t.contains("Ferretería Ruiz"), t);
+        assertTrue(t.contains("1020304050"), t);
+        assertTrue(t.contains("COT-00000001"), t);
+        assertTrue(t.contains("Disco de corte"), t);
+        assertTrue(t.contains("Subtotal"), t);
+        assertTrue(t.contains("$12.345"), t);
+        assertTrue(t.contains("IVA 19 %"), t);
+        assertTrue(t.contains("$2.346"), "el IVA redondeado a pesos de la línea, el de la venta convertida: " + t);
+        assertTrue(veces(t, "\\bTotal\\b") == 1 && t.contains("$14.691"), t);
+        assertTrue(t.contains("Válida hasta el 10 de abril de 2026"), t);
+        assertTrue(t.contains("1 de abril de 2026"), t);
+        assertTrue(t.contains("Entrega en el taller"), t);
+    }
+
+    @Test
+    void laEmpresaSinNombreComercialUsaLaRazonSocial() throws IOException {
+        EmpresaResumen sinComercial = new EmpresaResumen(4, "900123456", "Black Steel Parts S.A.S.", null,
+                TipoDocumentoEmpresa.NIT, null, null, null, null, null);
+
+        String t = texto(pdf.generar(cotizacion("VIGENTE"), sinComercial));
+
+        assertTrue(t.contains("Black Steel Parts S.A.S."), t);
+    }
+
+    @Test
+    void laDireccionYElTelefonoDeLaEmpresaSalenSiLosHay() throws IOException {
+        String t = texto(pdf.generar(cotizacion("VIGENTE"), empresa()));
+
+        assertTrue(t.contains("Calle 10 # 5-20"), t);
+        assertTrue(t.contains("Tel. 3001234567"), t);
+    }
+
+    @Test
+    void lasFechasVanEnEspanolAunqueElIdiomaDeLaMaquinaSeaOtro() throws IOException {
+        Locale anterior = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.US);
+            String t = texto(pdf.generar(cotizacion("VIGENTE"), empresa()));
+
+            assertTrue(t.contains("Válida hasta el 10 de abril de 2026"), t);
+            assertFalse(t.contains("April"), t);
+        } finally {
+            Locale.setDefault(anterior);
+        }
+    }
+
+    @Test
+    void elIvaSeDiscriminaPorTarifaYLasLineasSinIvaNoLoMuestran() throws IOException {
+        LineaDeCotizacion al5 = new LineaDeCotizacion(8, "B-2", "Tornillo", 10, d("1000.00"), d("0.0500"), "GRAVADO",
+                d("10000.00"), d("500.00"), null, true);
+        LineaDeCotizacion excluida = new LineaDeCotizacion(9, "C-3", "Libro técnico", 1, d("30000.00"),
+                d("0.0000"), "EXCLUIDO", d("30000.00"), d("0.00"), null, true);
+
+        String t = texto(pdf.generar(cotizacion("VIGENTE", List.of(discoDeCorte(), al5, excluida), null), empresa()));
+
+        assertTrue(t.contains("IVA 19 %"), t);
+        assertTrue(t.contains("IVA 5 %"), t);
+        assertFalse(t.contains("IVA 0 %"), t);
+        assertTrue(t.contains("$52.345"), "el subtotal: " + t);
+        assertTrue(t.contains("$2.846"), "el IVA total: " + t);
+        assertTrue(t.contains("$55.191"), "el total: " + t);
+    }
+
+    // ------------------------------------------------------- la página
+
+    @Test
+    void paginaCarta() throws IOException {
+        byte[] bytes = pdf.generar(cotizacion("VIGENTE", lineas(60), "Para el taller"), empresa());
+
+        try (PDDocument documento = Loader.loadPDF(bytes)) {
+            assertTrue(documento.getNumberOfPages() > 1);
+            for (int i = 0; i < documento.getNumberOfPages(); i++) {
+                PDRectangle caja = documento.getPage(i).getMediaBox();
+                assertEquals(PDRectangle.LETTER.getWidth(), caja.getWidth(), 0.01f, "ancho de la página " + i);
+                assertEquals(PDRectangle.LETTER.getHeight(), caja.getHeight(), 0.01f, "alto de la página " + i);
+            }
+        }
+    }
+
+    @Test
+    void veinteLineasEnMenosDeTresSegundos() {
+        CotizacionDetalle c = cotizacion("VIGENTE", lineas(20), null);
+
+        byte[] bytes = assertTimeoutPreemptively(Duration.ofSeconds(3), () -> new CotizacionPdf().generar(c, empresa()));
+
+        assertTrue(bytes.length > 0);
+    }
+
+    @Test
+    void muchasLineasPasanDePaginaYElTotalSaleUnaSolaVezEnLaUltima() throws IOException {
+        byte[] bytes = pdf.generar(cotizacion("VIGENTE", lineas(60), "Para el taller"), empresa());
+
+        try (PDDocument documento = Loader.loadPDF(bytes)) {
+            int paginas = documento.getNumberOfPages();
+            assertTrue(paginas > 1, "60 líneas caben en " + paginas + " página");
+            String todo = texto(bytes);
+            assertEquals(1, veces(todo, "\\bTotal\\b"), todo);
+            for (int p = 1; p < paginas; p++) {
+                assertEquals(0, veces(textoDeLaPagina(bytes, p), "\\bTotal\\b"), "el total aparece en la página " + p);
+            }
+            assertEquals(1, veces(textoDeLaPagina(bytes, paginas), "\\bTotal\\b"), "el total no está en la última");
+            assertTrue(textoDeLaPagina(bytes, paginas).contains("Para el taller"));
+            // la tabla repite su encabezado y cada página dice cuántas hay
+            assertTrue(textoDeLaPagina(bytes, 2).contains("Producto"), textoDeLaPagina(bytes, 2));
+            assertTrue(textoDeLaPagina(bytes, 2).contains("Página 2 de " + paginas), textoDeLaPagina(bytes, 2));
+        }
+    }
+
+    @Test
+    void lasSesentaLineasSalenTodasYEnOrden() throws IOException {
+        String t = texto(pdf.generar(cotizacion("VIGENTE", lineas(60), null), empresa()));
+
+        for (int i = 1; i <= 60; i++) {
+            assertTrue(t.contains("Producto de prueba número " + i), "falta la línea " + i);
+        }
+        assertTrue(t.indexOf("número 1\n") < t.indexOf("número 60"));
+    }
+
+    // ------------------------------------------------------- el estado
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ANULADA", "VENCIDA", "CONVERTIDA"})
+    void marcaElEstado(String estado) throws IOException {
+        String t = texto(pdf.generar(cotizacion(estado), empresa()));
+
+        assertTrue(t.contains(estado), t);
+    }
+
+    @Test
+    void unaVigenteNoLlevaMarca() throws IOException {
+        String t = texto(pdf.generar(cotizacion("VIGENTE"), empresa()));
+
+        assertFalse(t.contains("VENCIDA") || t.contains("ANULADA") || t.contains("CONVERTIDA"), t);
+    }
+
+    @Test
+    void unaAnuladaDiceElMotivo() throws IOException {
+        String t = texto(pdf.generar(cotizacion("ANULADA"), empresa()));
+
+        assertTrue(t.contains("Ya compró en otra parte"), t);
+    }
+
+    // ------------------------------------------------------- el texto del usuario
+
+    @Test
+    void unEmojiOUnAlfabetoRaroNoTumbanElPdf() throws IOException {
+        List<LineaDeCotizacion> raras = List.of(new LineaDeCotizacion(7, "A\t1", "Disco 😀 de corte 漢字", 1,
+                d("12345.00"), d("0.1900"), "GRAVADO", d("12345.00"), d("2346.00"), null, true));
+        CotizacionDetalle c = cotizacion("VIGENTE", raras, "Entrega 😀 antes del lunes\ny sin falta\t🚚");
+        CotizacionDetalle conCliente = new CotizacionDetalle(c.id(), c.numero(), c.estado(), c.fechaEmision(),
+                c.fechaVencimiento(), c.vigenciaDias(), c.clienteId(), "Ferretería 😀 Ruiz", c.clienteIdentificacion(),
+                c.usuarioId(), c.creadaPor(), c.lineas(), c.subtotal(), c.iva(), c.total(), c.observaciones(),
+                c.ventaId(), c.motivoAnulacion());
+
+        byte[] bytes = assertDoesNotThrow(() -> pdf.generar(conCliente, empresa()));
+        String t = texto(bytes);
+
+        assertTrue(t.contains("Entrega ? antes del lunes y sin falta ?"), t);
+        assertTrue(t.contains("Ferretería ? Ruiz"), t);
+    }
+
+    @Test
+    void unaObservacionMuyLargaSeParteEnRenglonesYSigueEnLaPagina() throws IOException {
+        String larga = ("Condiciones de entrega y de pago acordadas con el cliente. ").repeat(40);
+
+        byte[] bytes = pdf.generar(cotizacion("VIGENTE", lineas(3), larga), empresa());
+
+        try (PDDocument documento = Loader.loadPDF(bytes)) {
+            assertTrue(texto(bytes).contains("Condiciones de entrega"));
+            assertEquals(PDRectangle.LETTER.getWidth(), documento.getPage(0).getMediaBox().getWidth(), 0.01f);
+        }
+    }
+
+    // ------------------------------------------------------- la fuente
+
+    @Test
+    void elPdfIncrustaUnaFuenteTrueTypeYNoUsaLasEstandar() throws IOException {
+        try (PDDocument documento = Loader.loadPDF(pdf.generar(cotizacion("VENCIDA", lineas(2), null), empresa()))) {
+            List<COSName> nombres = new ArrayList<>();
+            documento.getPage(0).getResources().getFontNames().forEach(nombres::add);
+            assertFalse(nombres.isEmpty());
+            for (COSName nombre : nombres) {
+                PDFont fuente = documento.getPage(0).getResources().getFont(nombre);
+                assertTrue(fuente instanceof PDType0Font, "la fuente " + nombre.getName() + " es " + fuente.getClass());
+                assertTrue(fuente.isEmbedded(), "la fuente no va incrustada");
+                assertFalse(fuente.isStandard14(), "la fuente es de las estándar");
+            }
+        }
+    }
+}
