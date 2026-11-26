@@ -1,8 +1,11 @@
 package co.com.bspstore.sgip.api;
 
 import co.com.bspstore.sgip.api.dto.InformeInventario;
+import co.com.bspstore.sgip.api.dto.InformeSinMovimiento;
 import co.com.bspstore.sgip.logica.FiltroInvalidoException;
+import co.com.bspstore.sgip.logica.informes.Periodo;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeInventario;
+import co.com.bspstore.sgip.logica.informes.ServicioInformeSinMovimiento;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,9 +34,11 @@ public class InformesControlador {
     static final int LARGO_MAXIMO_DE_LA_BUSQUEDA = 100;
 
     private final ServicioInformeInventario inventario;
+    private final ServicioInformeSinMovimiento sinMovimiento;
 
-    public InformesControlador(ServicioInformeInventario inventario) {
+    public InformesControlador(ServicioInformeInventario inventario, ServicioInformeSinMovimiento sinMovimiento) {
         this.inventario = inventario;
+        this.sinMovimiento = sinMovimiento;
     }
 
     /**
@@ -64,6 +69,36 @@ public class InformesControlador {
         buscarConLargoValido(q);
         Descarga salida = new Descarga(respuesta, inventario.nombreDeArchivo());
         inventario.escribirExcel(categoriaId, q, salida);
+        salida.aplicarCabeceras();
+    }
+
+    /**
+     * Los productos sin movimiento (RF-58): los que están en bodega y no se vendieron entre {@code desde} y
+     * {@code hasta} (ambas incluidas, {@code yyyy-MM-dd}; por omisión, los últimos 90 días hasta hoy). Un
+     * período mal escrito, invertido o de más de un año es un 400. {@code tamano} por omisión es 50 y el
+     * máximo 200.
+     */
+    @GetMapping("/sin-movimiento")
+    public InformeSinMovimiento sinMovimiento(
+            @RequestParam(required = false) String desde,
+            @RequestParam(required = false) String hasta,
+            @RequestParam(required = false) Integer categoriaId,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "50") int tamano) {
+        Periodo periodo = sinMovimiento.periodo(desde, hasta);
+        return sinMovimiento.pagina(periodo, categoriaId, pagina, tamano);
+    }
+
+    /** El mismo informe como .xlsx, completo y sin paginar. El período se valida antes de abrir la descarga. */
+    @GetMapping("/sin-movimiento/excel")
+    public void sinMovimientoExcel(
+            @RequestParam(required = false) String desde,
+            @RequestParam(required = false) String hasta,
+            @RequestParam(required = false) Integer categoriaId,
+            HttpServletResponse respuesta) throws IOException {
+        Periodo periodo = sinMovimiento.periodo(desde, hasta);
+        Descarga salida = new Descarga(respuesta, sinMovimiento.nombreDeArchivo(periodo));
+        sinMovimiento.escribirExcel(periodo, categoriaId, salida);
         salida.aplicarCabeceras();
     }
 
