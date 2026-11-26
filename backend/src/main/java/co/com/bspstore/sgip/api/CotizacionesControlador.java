@@ -1,14 +1,21 @@
 package co.com.bspstore.sgip.api;
 
 import co.com.bspstore.sgip.api.dto.CotizacionDetalle;
+import co.com.bspstore.sgip.api.dto.EmpresaResumen;
 import co.com.bspstore.sgip.api.dto.PaginaDeCotizaciones;
 import co.com.bspstore.sgip.api.dto.SolicitudAnulacion;
 import co.com.bspstore.sgip.api.dto.SolicitudCotizacion;
 import co.com.bspstore.sgip.config.ContextoEmpresa;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
+import co.com.bspstore.sgip.logica.CotizacionPdf;
 import co.com.bspstore.sgip.logica.ServicioCotizaciones;
+import co.com.bspstore.sgip.logica.ServicioEmpresa;
 import jakarta.validation.Valid;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,6 +42,9 @@ import org.springframework.web.bind.annotation.RestController;
  *       {@code COT-00000012}). 404 si no existe en la empresa.</li>
  *   <li>{@code POST /{id}/anulacion}: anula una vigente o vencida con un motivo. La puede anular el administrador o
  *       el vendedor que la creó (403 si no); una anulada o convertida es un 409.</li>
+ *   <li>{@code GET /{id}/pdf} (RF-39): la cotización en PDF carta, como adjunto
+ *       {@code cotizacion-COT-00000012.pdf}. Las mismas reglas que el detalle: 404 si no es de la empresa de la
+ *       sesión. Una empresa en modo consulta también lo descarga: es una lectura.</li>
  * </ul>
  *
  * La empresa y el usuario salen de la sesión; el cuerpo nunca los trae.
@@ -45,9 +55,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class CotizacionesControlador {
 
     private final ServicioCotizaciones servicio;
+    private final ServicioEmpresa empresa;
+    private final CotizacionPdf pdf;
 
-    public CotizacionesControlador(ServicioCotizaciones servicio) {
+    public CotizacionesControlador(ServicioCotizaciones servicio, ServicioEmpresa empresa, CotizacionPdf pdf) {
         this.servicio = servicio;
+        this.empresa = empresa;
+        this.pdf = pdf;
     }
 
     @PostMapping
@@ -72,6 +86,25 @@ public class CotizacionesControlador {
     @GetMapping("/numero/{numero}")
     public CotizacionDetalle porNumero(@PathVariable String numero) {
         return servicio.porNumero(ContextoEmpresa.empresaActual(), numero);
+    }
+
+    /**
+     * El PDF no lleva {@code produces}: si lo llevara, un {@code Accept} que no lo admita convertiría en 406 los
+     * errores, que son JSON ({@code ManejadorErrores}). Se lee la cotización y los datos de la empresa, cada uno en
+     * su transacción de solo lectura, y el PDF se arma después, sin una conexión de la base ocupada. El nombre del
+     * archivo sale del número guardado, nunca de un texto del usuario. Nada se guarda en caché.
+     */
+    @GetMapping("/{id}/pdf")
+    public ResponseEntity<byte[]> pdf(@PathVariable Long id) {
+        CotizacionDetalle cotizacion = servicio.detalle(ContextoEmpresa.empresaActual(), id);
+        EmpresaResumen datosDeLaEmpresa = empresa.resumen();
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename("cotizacion-" + cotizacion.numero() + ".pdf")
+                                .build().toString())
+                .cacheControl(CacheControl.noStore())
+                .body(pdf.generar(cotizacion, datosDeLaEmpresa));
     }
 
     @PostMapping("/{id}/anulacion")

@@ -26,10 +26,12 @@ public class ServicioEmpresa {
         this.empresas = empresas;
     }
 
-    /** Pendiente: los datos de la empresa de la sesión, para los documentos (el PDF de la cotización). */
+    /** Los datos de la empresa de la sesión, los de «Mi empresa», para los documentos (el PDF de la cotización). */
     @Transactional(readOnly = true)
     public EmpresaResumen resumen() {
-        throw new UnsupportedOperationException("pendiente");
+        Integer id = ContextoEmpresa.empresaActual();
+        return EmpresaResumen.de(empresas.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("La empresa no existe.")));
     }
 
     /**

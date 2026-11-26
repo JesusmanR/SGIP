@@ -144,7 +144,7 @@ public class ServicioCotizaciones {
         LocalDate vence = vencimiento(hoy, vigenciaDias);
 
         // 7. El consecutivo, lo último antes de insertar.
-        String numero = "COT-%08d".formatted(consecutivos.tomarSiguiente(empresaId, TipoConsecutivo.COTIZACION));
+        String numero = numero(consecutivos.tomarSiguiente(empresaId, TipoConsecutivo.COTIZACION));
 
         // 8 y 9. La cabecera y las líneas.
         Long id = cotizaciones.insertarCabecera(new NuevaCotizacion(empresaId, numero, clienteId, usuarioId, hoy, vence,
@@ -246,9 +246,9 @@ public class ServicioCotizaciones {
         return new Filtro(normalizado, normalizarNumero(buscado).orElse(null), literal + "%", "%" + literal + "%");
     }
 
-    /** El número guardado de la cotización. */
-    static String numero(int consecutivo) {
-        return "COT-%08d".formatted(consecutivo);
+    /** El número guardado de la cotización; con {@code Locale.ROOT}, para que el idioma de la máquina no cambie las cifras. */
+    static String numero(long consecutivo) {
+        return String.format(Locale.ROOT, "COT-%08d", consecutivo);
     }
 
     /** El número escrito como {@code COT-%08d}; vacío si no es un número que pueda existir. */
@@ -264,7 +264,7 @@ public class ServicioCotizaciones {
         if (cifras.isEmpty() || cifras.length() > 8) {
             return Optional.empty();
         }
-        return Optional.of("COT-%08d".formatted(Integer.parseInt(cifras)));
+        return Optional.of(numero(Integer.parseInt(cifras)));
     }
 
     /** La barra invertida, el porcentaje y el guion bajo valen por sí mismos en un LIKE: se les antepone la barra. */

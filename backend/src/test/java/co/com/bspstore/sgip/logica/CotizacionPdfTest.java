@@ -171,7 +171,7 @@ class CotizacionPdfTest {
         assertTrue(t.contains("IVA 5 %"), t);
         assertFalse(t.contains("IVA 0 %"), t);
         assertTrue(t.contains("$52.345"), "el subtotal: " + t);
-        assertTrue(t.contains("$2.846"), "el IVA total: " + t);
+        assertTrue(t.contains("$2.346") && t.contains("$500"), "el IVA de cada tarifa: " + t);
         assertTrue(t.contains("$55.191"), "el total: " + t);
     }
 
