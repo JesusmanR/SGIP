@@ -1,9 +1,13 @@
 package co.com.bspstore.sgip.datos;
 
 import co.com.bspstore.sgip.api.dto.InformeSinMovimiento;
+import co.com.bspstore.sgip.api.dto.LineaSolicitada;
+import co.com.bspstore.sgip.api.dto.PagoSolicitado;
+import co.com.bspstore.sgip.api.dto.SolicitudVenta;
 import co.com.bspstore.sgip.logica.informes.Periodo;
 import co.com.bspstore.sgip.logica.informes.PeriodoInvalidoException;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeSinMovimiento;
+import co.com.bspstore.sgip.logica.ServicioVentas;
 import co.com.bspstore.sgip.modelo.Categoria;
 import co.com.bspstore.sgip.util.Hoy;
 import org.apache.poi.ss.usermodel.Cell;
@@ -31,6 +35,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -54,11 +59,14 @@ class InformeSinMovimientoConBaseTest {
     @Autowired ServicioInformeSinMovimiento informe;
     @Autowired CategoriaRepositorio categorias;
     @Autowired ProveedorRepositorio proveedores;
+    @Autowired ServicioVentas ventas;
+    @Autowired RepositorioClientes clientes;
     @Autowired RepositorioPlataforma plataforma;
     @Autowired Clock reloj;
     @MockitoSpyBean JdbcClient jdbc;
 
     private final List<EmpresaDePrueba> empresasCreadas = new ArrayList<>();
+    private final List<CajaDePrueba> cajasCreadas = new ArrayList<>();
     private EmpresaDePrueba empresa;
     private LocalDate hoy;
     private int siguiente;
@@ -74,6 +82,9 @@ class InformeSinMovimientoConBaseTest {
     void borrarLoQueCreo() {
         for (EmpresaDePrueba creada : empresasCreadas) {
             creada.borrar(jdbc);
+        }
+        for (CajaDePrueba creada : cajasCreadas) {
+            creada.borrar();
         }
     }
 
@@ -100,13 +111,13 @@ class InformeSinMovimientoConBaseTest {
         return producto(empresa, empresa.categoriaId, nombre, costo, existencia);
     }
 
-    /** Un movimiento de inventario con su fecha; el egreso lleva un documento de venta ficticio. */
+    /** Un movimiento de inventario con su fecha; el documento es ficticio y no es el de ninguna venta. */
     private void movimiento(EmpresaDePrueba de, Integer productoId, String tipo, LocalDateTime fecha) {
         boolean sale = "EGRESO".equals(tipo);
         jdbc.sql("""
                 INSERT INTO movimientos_inventario (empresa_id, producto_id, usuario_id, tipo, cantidad,
                                                     existencia_anterior, existencia_posterior, documento, fecha)
-                VALUES (:e, :p, :u, :tipo, 1, :anterior, :posterior, 'V-00000001', :fecha)
+                VALUES (:e, :p, :u, :tipo, 1, :anterior, :posterior, 'SIN-VENTA', :fecha)
                 """)
                 .param("e", de.empresaId).param("p", productoId).param("u", de.usuarioId).param("tipo", tipo)
                 .param("anterior", sale ? 6 : 5).param("posterior", sale ? 5 : 6).param("fecha", fecha).update();
@@ -163,7 +174,7 @@ class InformeSinMovimientoConBaseTest {
     }
 
     @Test
-    void existenciaCeroONegativaNoAparece() {
+    void existenciaCeroNoAparece() {
         producto("En cero", 1000, 0);
         producto("Vendido sin existencia", 1000, -3);
         Integer conExistencia = producto("Con existencia", 1000, 1);
@@ -296,7 +307,7 @@ class InformeSinMovimientoConBaseTest {
     }
 
     @Test
-    void ordenPorCapitalYDesempatePorId() {
+    void ordenPorCapital() {
         Integer pequeno = producto("Pequeño", 1000, 1);                   //  1000
         Integer primeroDelEmpate = producto("Empate uno", 1000, 5);        //  5000
         Integer segundoDelEmpate = producto("Empate dos", 500, 10);        //  5000
@@ -393,14 +404,31 @@ class InformeSinMovimientoConBaseTest {
      * venta (§5.2 del diseño). Si mañana otra cosa escribe egresos (un ajuste, una merma), la regla deja de
      * ser cierta y esta prueba falla: todo egreso tiene que llevar como {@code documento} el consecutivo de
      * una venta de su misma empresa.
+     *
+     * Hace una venta de verdad por el camino de la caja, para que la prueba mire un egreso real y no una base
+     * vacía, y confirma que el informe la ve como vendida. Después planta un egreso suelto para comprobar que
+     * la consulta que vigila la regla sí lo detecta. Nació verde: es una guarda, no un rojo.
      */
     @Test
     void soloLaVentaEscribeEgreso() {
+        CajaDePrueba caja = CajaDePrueba.crear("Egreso", jdbc, plataforma, categorias, proveedores, clientes);
+        cajasCreadas.add(caja);
+        caja.abrirTurno(caja.administradorId);
+        caja.entrarComoAdministrador();
+        Integer producto = caja.producto("A", 10, "10000");
+
+        ventas.registrar(new SolicitudVenta(UUID.randomUUID(), null,
+                List.of(new LineaSolicitada(producto, null, 2, null, null)), null,
+                List.of(new PagoSolicitado(caja.efectivoId, new BigDecimal("20000"), null, null)),
+                null, null, null));
+
+        assertEquals(1, caja.movimientosDe(producto, "EGRESO"), "la venta dejó su egreso");
         assertEquals(0, egresosQueNoSonDeUnaVenta(), "hay un EGRESO que no es de una venta: revisar el §5.2");
+        assertTrue(informe.pagina(informe.periodo(null, null), null, 0, 50).filas().isEmpty(),
+                "el producto que acaba de venderse no está sin movimiento");
 
         // La guarda no es vacua: un egreso suelto sí se detecta.
-        Integer producto = producto("Egreso suelto", 1000, 5);
-        egreso(producto, haceDias(1));
+        movimiento(caja.empresa, producto, "EGRESO", haceDias(1));
         assertEquals(1, egresosQueNoSonDeUnaVenta(), "la consulta no detecta un egreso sin venta");
     }
 
@@ -417,7 +445,7 @@ class InformeSinMovimientoConBaseTest {
     // -------------------------------------------------------------------------------- el Excel
 
     @Test
-    void excelTraeLosMismosTotales() throws IOException {
+    void excel() throws IOException {
         Integer arroz = producto("Arroz", 1000, 10);
         egreso(arroz, haceDias(100));
         producto("=SUMA(1+1)", 500, 4);
