@@ -1,5 +1,6 @@
 package co.com.bspstore.sgip.api;
 
+import co.com.bspstore.sgip.api.dto.ConfirmacionRecuperacion;
 import co.com.bspstore.sgip.api.dto.MensajeRecuperacion;
 import co.com.bspstore.sgip.api.dto.RespuestaLogin;
 import co.com.bspstore.sgip.api.dto.SolicitudCambioClave;
@@ -107,5 +108,20 @@ public class AutenticacionControlador {
     public MensajeRecuperacion solicitarRecuperacion(@RequestBody SolicitudRecuperacion solicitud,
                                                      HttpServletRequest peticion) {
         return recuperacion.solicitar(solicitud.correo(), peticion.getRemoteAddr());
+    }
+
+    /**
+     * Confirma el código y pone la contraseña nueva (RF-65). Pública, con las mismas razones que
+     * la solicitud. No inicia sesión: responde que ya se puede entrar y la persona entra por el
+     * ingreso normal.
+     *
+     * El 400 de un código que no sirve es siempre el mismo; ver {@code ServicioRecuperacion}. Sin
+     * {@code @Valid}: el servicio valida en el orden que fija la spec.
+     */
+    @PostMapping("/recuperacion/confirmar")
+    public MensajeRecuperacion confirmarRecuperacion(@RequestBody ConfirmacionRecuperacion solicitud,
+                                                     HttpServletRequest peticion) {
+        return recuperacion.confirmar(solicitud.correo(), solicitud.codigo(), solicitud.nueva(),
+                peticion.getRemoteAddr());
     }
 }

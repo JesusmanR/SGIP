@@ -12,7 +12,8 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.time.Instant;
@@ -41,8 +42,20 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @Tag("conBase")
 @SpringBootTest(properties = "spring.main.allow-bean-definition-overriding=true")
-@Import(ConfirmacionConBaseTest.Reemplazos.class)
 class ConfirmacionConcurrenteConBaseTest {
+
+    @TestConfiguration
+    static class Reemplazos {
+        @Bean(name = "reloj")
+        ConfirmacionConBaseTest.RelojAjustable reloj() {
+            return new ConfirmacionConBaseTest.RelojAjustable();
+        }
+
+        @Bean(name = "enviadorDeCorreo")
+        ConfirmacionConBaseTest.EnviadorFalso enviadorDeCorreo() {
+            return new ConfirmacionConBaseTest.EnviadorFalso();
+        }
+    }
 
     private static final String CLAVE_VIEJA = "ClaveVieja2026";
     private static final String CODIGO = "615243";

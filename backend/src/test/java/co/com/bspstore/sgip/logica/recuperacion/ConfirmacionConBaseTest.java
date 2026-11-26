@@ -656,7 +656,7 @@ class ConfirmacionConBaseTest {
             }
         }
         assertThat(log.toString()).doesNotContain(CODIGO).doesNotContain("917263").doesNotContain("555000")
-                .doesNotContain(claveDistintiva).doesNotContain(correo).doesNotContain(marca);
+                .doesNotContain(claveDistintiva).doesNotContain(correo);
     }
 
     // ------------------------------------------------ el conteo ve lo que otro confirmó

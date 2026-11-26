@@ -21,15 +21,6 @@ public class ServicioAutenticacion {
     /** El mismo mínimo que el alta de usuario y el inicializador. */
     private static final int CLAVE_MINIMA = 8;
 
-    /**
-     * Hash de una clave que nadie conoce, con el mismo costo que uno real
-     * (sale de {@link Seguridad#derivar}). Sirve para que las ramas del ingreso
-     * que no tienen una clave que comprobar gasten igual tiempo que la que sí
-     * la comprueba: si no, lo que tarda la respuesta dice qué correos existen
-     * y cuáles están bloqueados.
-     */
-    private static final String HASH_FICTICIO = Seguridad.derivar("clave-que-nadie-conoce");
-
     private final UsuarioRepositorio usuarios;
     private final AuditoriaAccesoRepositorio auditoria;
     private final ServicioSesion sesiones;
@@ -55,6 +46,17 @@ public class ServicioAutenticacion {
         this.reloj = reloj;
         this.intentosMaximos = intentosMaximos;
         this.bloqueo = bloqueo;
+    }
+
+    /**
+     * El largo mínimo de una contraseña nueva, con el mismo texto cuando la cambia quien tiene la
+     * sesión abierta y cuando la pone quien la recuperó por correo.
+     */
+    public static void exigirLargoDeClaveNueva(String nueva) {
+        if (nueva == null || nueva.length() < CLAVE_MINIMA) {
+            throw new ClaveNuevaInvalidaException(
+                    "La contraseña nueva debe tener al menos " + CLAVE_MINIMA + " caracteres.");
+        }
     }
 
     @Transactional(noRollbackFor = CredencialesInvalidasException.class)
@@ -171,10 +173,7 @@ public class ServicioAutenticacion {
                     MotivoRechazo.CLAVE_INCORRECTA, origen));
             throw new ClaveActualIncorrectaException();
         }
-        if (nueva == null || nueva.length() < CLAVE_MINIMA) {
-            throw new ClaveNuevaInvalidaException(
-                    "La contraseña nueva debe tener al menos " + CLAVE_MINIMA + " caracteres.");
-        }
+        exigirLargoDeClaveNueva(nueva);
         if (nueva.equals(actual)) {
             throw new ClaveNuevaInvalidaException(
                     "La contraseña nueva debe ser distinta de la actual.");
@@ -200,7 +199,7 @@ public class ServicioAutenticacion {
      */
     private void rechazarSinClave(Usuario usuario, String correo, MotivoRechazo motivo,
                                   String clave, String origen) {
-        comprobarClave(clave, HASH_FICTICIO);
+        comprobarClave(clave, Seguridad.HASH_FICTICIO);
         rechazar(usuario, correo, motivo, origen);
     }
 
