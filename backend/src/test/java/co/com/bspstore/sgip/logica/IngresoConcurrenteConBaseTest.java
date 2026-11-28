@@ -298,6 +298,44 @@ class IngresoConcurrenteConBaseTest {
     }
 
     @Test
+    void laFilaTomadaDeUnaCuentaNoHaceEsperarNiALasOtrasNiAUnCorreoInexistente() throws Exception {
+        String correoB = "ing6b-" + marca + "@ejemplo.co";
+        jdbc.sql("""
+                INSERT INTO usuarios (empresa_id, rol_id, nombre, correo, clave_hash, cambio_clave_req)
+                VALUES (:empresa, (SELECT rol_id FROM roles WHERE nombre = 'ADMINISTRADOR'),
+                        'Otra', :correo, :hash, 0)
+                """)
+                .param("empresa", empresaId).param("correo", correoB)
+                .param("hash", Seguridad.derivar(CLAVE_VIEJA)).update();
+        ExecutorService hilos = Executors.newFixedThreadPool(2);
+        try {
+            new TransactionTemplate(transacciones).executeWithoutResult(estado -> {
+                usuarios.bloquearPorCorreo(correo).orElseThrow();
+                // Con la fila de la cuenta A tomada, el ingreso de B (que entra) y el de un correo que no
+                // existe (que da 401) terminan sin esperar: el turno es por cuenta, no global.
+                Future<Object> deOtra = hilos.submit(() -> autenticacion.ingresar(correoB, CLAVE_VIEJA, origen, "Firefox"));
+                Future<Object> deInexistente = hilos.submit(() -> {
+                    try {
+                        return autenticacion.ingresar("nadie-" + marca + "@ejemplo.co", CLAVE_VIEJA, origen, "Firefox");
+                    } catch (CredencialesInvalidasException e) {
+                        return e;
+                    }
+                });
+                try {
+                    assertThat(deOtra.get(30, TimeUnit.SECONDS)).isInstanceOf(ServicioAutenticacion.Ingreso.class);
+                    assertThat(deInexistente.get(30, TimeUnit.SECONDS)).isInstanceOf(CredencialesInvalidasException.class);
+                } catch (Exception e) {
+                    throw new AssertionError("un ingreso quedó esperando la fila de otra cuenta", e);
+                }
+                assertThat(jdbc.sql("SELECT COUNT(*) FROM performance_schema.data_lock_waits")
+                        .query(Integer.class).single()).as("nadie aparece esperando").isZero();
+            });
+        } finally {
+            hilos.shutdownNow();
+        }
+    }
+
+    @Test
     void unIngresoFallidoConfirmaSuContadorYSuBitacoraPeseALaExcepcion() {
         // Se lee con otra conexión (la del JdbcClient): lo que no se confirmó no se vería.
         org.junit.jupiter.api.Assertions.assertThrows(CredencialesInvalidasException.class,

@@ -315,7 +315,7 @@ class ConfirmarServicioTest {
         InOrder orden = inOrder(usuarios, codigos);
         orden.verify(usuarios).bloquearPorCorreo(CORREO);
         orden.verify(codigos).bloquearVigente(eq(USUARIO_ID), any());
-        verify(usuarios, never()).findByCorreo(anyString());
+        verify(usuarios, times(1)).bloquearPorCorreo(anyString());
     }
 
     @Test

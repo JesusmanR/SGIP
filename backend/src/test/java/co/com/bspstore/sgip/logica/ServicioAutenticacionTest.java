@@ -622,7 +622,7 @@ class ServicioAutenticacionTest {
         servicio.ingresar("  ADMIN@BSPstore.com.co ", CLAVE, "prueba", "Firefox");
 
         verify(usuarios).bloquearPorCorreo(CORREO);
-        verify(usuarios, never()).findByCorreo(any());
+        verify(usuarios, times(1)).bloquearPorCorreo(anyString());
         verify(usuarios, never()).findById(any());
     }
 
@@ -655,6 +655,27 @@ class ServicioAutenticacionTest {
         // Sin esto, un ingreso fallido revertiría su contador y su bitácora y se podría adivinar sin límite.
         assertTrue(java.util.Arrays.asList(transaccional.noRollbackFor())
                 .contains(CredencialesInvalidasException.class));
+    }
+
+    @Test
+    void cambiarLaClaveEsUnaTransaccionConLecturaConfirmadaQueNoRevierteLosFallos() throws Exception {
+        Method cambiar = ServicioAutenticacion.class.getMethod("cambiarClave", Integer.class, String.class,
+                String.class, String.class, String.class);
+
+        Transactional transaccional = cambiar.getAnnotation(Transactional.class);
+
+        assertNotNull(transaccional);
+        // Como las otras tres transacciones que esperan la fila del usuario: tras esperar se lee lo confirmado.
+        assertEquals(Isolation.READ_COMMITTED, transaccional.isolation());
+        assertTrue(java.util.Arrays.asList(transaccional.noRollbackFor())
+                .containsAll(java.util.List.of(ClaveActualIncorrectaException.class, CuentaBloqueadaException.class)));
+    }
+
+    @Test
+    void elIngresoNoImprimeElTokenEnSuTexto() {
+        String texto = new ServicioAutenticacion.Ingreso(usuario, "token-secreto-123").toString();
+
+        assertFalse(texto.contains("token-secreto-123"));
     }
 
     @Test
