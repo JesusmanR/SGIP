@@ -1,6 +1,8 @@
 package co.com.bspstore.sgip.datos;
 
 import co.com.bspstore.sgip.modelo.Usuario;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,6 +15,21 @@ public interface UsuarioRepositorio extends JpaRepository<Usuario, Integer> {
     Optional<Usuario> findByCorreo(String correo);
 
     boolean existsByCorreo(String correo);
+
+    /**
+     * El usuario con su fila tomada ({@code SELECT ... FOR UPDATE}) hasta el final de la transacción
+     * de quien llama, que debe tener una abierta.
+     *
+     * Es el turno de la recuperación de la contraseña: dos confirmaciones o solicitudes de una misma
+     * cuenta se ordenan aquí, y lo que se lee es lo que la anterior dejó confirmado. Por eso debe ser
+     * la PRIMERA lectura del usuario en la transacción: si el usuario ya estuviera en el contexto de
+     * persistencia, Hibernate devolvería esa foto y no la fila bloqueada. Con un {@code findByCorreo}
+     * previo, una cuenta desactivada o bloqueada mientras se espera se decidiría con datos viejos.
+     * Un correo sin usuario no toma ningún bloqueo (con READ COMMITTED no hay bloqueo de huecos).
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from Usuario u where u.correo = :correo")
+    Optional<Usuario> bloquearPorCorreo(@Param("correo") String correo);
 
     /**
      * Un usuario de una empresa concreta.

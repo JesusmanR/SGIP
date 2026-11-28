@@ -21,6 +21,9 @@ public class ServicioAutenticacion {
     /** El mismo mínimo que el alta de usuario y el inicializador. */
     private static final int CLAVE_MINIMA = 8;
 
+    /** Un tope por arriba: una clave sin límite haría que derivarla fuera un gasto a gusto de quien pide. */
+    private static final int CLAVE_MAXIMA = 128;
+
     private final UsuarioRepositorio usuarios;
     private final AuditoriaAccesoRepositorio auditoria;
     private final ServicioSesion sesiones;
@@ -49,13 +52,17 @@ public class ServicioAutenticacion {
     }
 
     /**
-     * El largo mínimo de una contraseña nueva, con el mismo texto cuando la cambia quien tiene la
+     * El largo mínimo y máximo de una contraseña nueva, con el mismo texto cuando la cambia quien tiene la
      * sesión abierta y cuando la pone quien la recuperó por correo.
      */
     public static void exigirLargoDeClaveNueva(String nueva) {
         if (nueva == null || nueva.length() < CLAVE_MINIMA) {
             throw new ClaveNuevaInvalidaException(
                     "La contraseña nueva debe tener al menos " + CLAVE_MINIMA + " caracteres.");
+        }
+        if (nueva.length() > CLAVE_MAXIMA) {
+            throw new ClaveNuevaInvalidaException(
+                    "La contraseña nueva no puede pasar de " + CLAVE_MAXIMA + " caracteres.");
         }
     }
 

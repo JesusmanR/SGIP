@@ -85,10 +85,30 @@ pide códigos puede falsificarla en cada petición y saltarse el tope por IP. Si
 la dirección es la del último salto; con un proxy sin configurar, el tope cuenta la del
 proxy (ver el §8 de la spec).
 
-**Solicitudes simultáneas.** La tarea toma la fila del usuario (`FOR UPDATE`) antes de
-contar los topes por correo, y su transacción va en `READ COMMITTED`: con el nivel por
-omisión de MySQL, la segunda solicitud leería los conteos con la foto anterior a su
-espera y no vería el código de la primera.
+**Solicitudes y confirmaciones simultáneas.** Tanto la solicitud como la confirmación leen al
+usuario con su fila tomada (`UsuarioRepositorio.bloquearPorCorreo`, `FOR UPDATE`) como
+**primera** lectura de su transacción, y solo después cuentan topes, toman el código y deciden si
+la cuenta está activa. Así una cuenta que otra transacción desactiva o bloquea mientras se espera se
+decide con lo que esa transacción confirmó, y no con una foto anterior. La solicitud va en
+`READ COMMITTED`: con el nivel por omisión de MySQL, la segunda leería los conteos con la foto
+anterior a su espera y no vería el código de la primera.
+
+**La confirmación no tiene tope por IP propio.** Cada intento de confirmar cuesta una derivación
+PBKDF2 (igual que un ingreso, que tampoco lo tiene) y está limitado por cuenta: 5 intentos por
+código y 10 fallos en 24 horas. Poner un tope por IP también a la confirmación dejaría a quien
+comparte dirección (una tienda con una sola salida a Internet) bloqueado por lo que hagan otros.
+Riesgo aceptado: desde una IP se pueden sondear muchas cuentas a razón de un cálculo por petición.
+Sus filas de bitácora sí cuentan en el tope de solicitudes de esa IP.
+
+**Detrás de un proxy sin `forward-headers`, todas las peticiones comparten origen.** Con
+`getRemoteAddr()` y un proxy que no reenvía la dirección real, todo el tráfico llega con la del
+proxy: el tope de 10 solicitudes por hora pasa a ser global, y las filas de bitácora de todas las
+confirmaciones se cuentan contra ese mismo origen. Es el caso contrario al de la cabecera
+falsificable, y se resuelve igual: configurar el proxy para que reemplace `X-Forwarded-For` y solo
+entonces activar `server.forward-headers-strategy`.
+
+**Topes de largo.** La contraseña nueva admite de 8 a 128 caracteres, y un código de más de 6 cuenta
+como código errado (suma un intento, con el mismo 400).
 
 ## Consecuencias
 

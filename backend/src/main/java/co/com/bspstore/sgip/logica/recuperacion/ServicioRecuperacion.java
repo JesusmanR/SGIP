@@ -46,7 +46,7 @@ import java.util.Optional;
  *
  * <ol>
  *   <li>La contraseña nueva se valida antes de buscar nada: no revela nada del correo.
- *   <li>Se toma la fila del usuario ({@code FOR UPDATE}) y luego la del código: dos confirmaciones
+ *   <li>El usuario se lee con su fila tomada ({@code FOR UPDATE}), como primera lectura, y luego se toma la del código: dos confirmaciones
  *       a la vez se ordenan, y la segunda ve lo que la primera dejó confirmado.
  *   <li>Toda causa de rechazo (sin usuario, inactivo, sin código, código agotado o cuenta con
  *       demasiados fallos) gasta <b>un</b> {@link Seguridad#verificar} contra
@@ -83,6 +83,9 @@ public class ServicioRecuperacion {
 
     /** Un código con 5 intentos fallidos ya no se acepta, ni siquiera el correcto. */
     static final int INTENTOS_MAXIMOS = 5;
+
+    /** Los dígitos del código que se envía. */
+    static final int LARGO_DEL_CODIGO = 6;
 
     /** Lo que se registra cuando no llega correo: la bitácora no admite nulos en esa columna. */
     static final String CORREO_VACIO = "(vacío)";
@@ -139,15 +142,22 @@ public class ServicioRecuperacion {
         String origenRecortado = recortarOrigen(origen);
         LocalDateTime ahora = Hoy.ahora(reloj);
         // Con un nulo, verificar vuelve sin calcular nada; con un texto vacío cuesta lo mismo que cualquiera.
+        // Un código de más de 6 caracteres no puede ser el correcto: cuenta como errado, sin otra
+        // excepción, y se recorta a 7 para que un texto enorme no cueste más de derivar.
         String candidato = codigo == null ? "" : codigo.trim();
+        if (candidato.length() > LARGO_DEL_CODIGO) {
+            candidato = candidato.substring(0, LARGO_DEL_CODIGO + 1);
+        }
 
-        // 2. El usuario, y su fila tomada antes que la del código: ese es el turno de las
-        // confirmaciones de una misma cuenta.
-        Usuario usuario = usuarios.findByCorreo(correoNormalizado).orElse(null);
+        // 2. El usuario, leído con su fila tomada y antes que la del código: ese es el turno de las
+        // confirmaciones de una misma cuenta. Es la primera lectura de la transacción a propósito:
+        // si otra transacción tenía la fila (un administrador que desactiva la cuenta, un ingreso
+        // fallido que la bloquea), aquí se espera y se decide con lo que ella confirmó. «Activo» se
+        // comprueba después de esa espera, no antes.
+        Usuario usuario = usuarios.bloquearPorCorreo(correoNormalizado).orElse(null);
         if (usuario == null || !usuario.isActivo()) {
             throw rechazarSinComparar(usuario, correoNormalizado, candidato, origenRecortado);
         }
-        codigos.bloquearUsuario(usuario.getId());
 
         // 3. El código vigente, con su fila tomada hasta el final de la transacción.
         Optional<CodigoVigente> vigente = codigos.bloquearVigente(usuario.getId(), ahora);

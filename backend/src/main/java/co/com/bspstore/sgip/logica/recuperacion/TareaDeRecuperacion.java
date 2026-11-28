@@ -38,8 +38,9 @@ import java.util.Locale;
  *
  * ## Solicitudes simultáneas del mismo correo
  *
- * Se ordenan con {@code SELECT ... FOR UPDATE} sobre la fila del usuario, después de
- * encontrarlo y antes de contar los topes por correo. La transacción va en READ COMMITTED: con
+ * Se ordenan leyendo al usuario con su fila tomada ({@code SELECT ... FOR UPDATE}, vía
+ * {@code UsuarioRepositorio.bloquearPorCorreo}), antes de contar los topes por correo. Así «activo»
+ * se decide con lo que la transacción anterior confirmó, y no con una foto de antes de esperar. La transacción va en READ COMMITTED: con
  * el nivel por omisión de MySQL (REPEATABLE READ) la lectura de los conteos usaría la foto que
  * se tomó en la primera consulta, antes de esperar el turno, y no vería el código que la otra
  * solicitud acaba de confirmar; la segunda pasaría el tope de tres.
@@ -110,7 +111,10 @@ public class TareaDeRecuperacion {
 
         // 2. El usuario. Uno bloqueado sí recibe código: así se desbloquea, y su plazo de bloqueo
         // no se consulta.
-        Usuario usuario = usuarios.findByCorreo(correoNormalizado).orElse(null);
+        // Se lee con la fila tomada: dos solicitudes del mismo correo a la vez se ordenan aquí (la
+        // segunda espera a que la primera confirme y entonces ve su código, al contar y al invalidar),
+        // y lo que se decide (cuenta activa) es lo último que se confirmó, no una foto de antes de esperar.
+        Usuario usuario = usuarios.bloquearPorCorreo(correoNormalizado).orElse(null);
         if (usuario == null) {
             descartar(null, correoNormalizado, MotivoRechazo.RECUPERACION_CORREO_INEXISTENTE, origen);
             return;
@@ -119,10 +123,6 @@ public class TareaDeRecuperacion {
             descartar(usuario, correoNormalizado, MotivoRechazo.RECUPERACION_CUENTA_INACTIVA, origen);
             return;
         }
-
-        // Dos solicitudes del mismo correo a la vez se ordenan aquí: la segunda espera a que la
-        // primera confirme y entonces ve su código, tanto al contar como al invalidar.
-        codigos.bloquearUsuario(usuario.getId());
 
         // 3. Tope por correo.
         if (codigos.contarCreadosDesde(usuario.getId(), ahora.minusMinutes(VENTANA_DE_CODIGOS_MINUTOS))
