@@ -277,6 +277,27 @@ class IngresoConcurrenteConBaseTest {
     }
 
     @Test
+    void falloDeCambioDeClaveNoVuelveABloquearUnaCuentaRecienRecuperada() throws Exception {
+        jdbc.sql("UPDATE usuarios SET intentos_fallidos = :intentos WHERE usuario_id = :id")
+                .param("intentos", intentosMaximos - 1).param("id", usuarioId).update();
+
+        // Lo mismo por la otra puerta que adivina una clave: el cambio de la propia contraseña, con
+        // la actual errada, parte del contador que dejó la ajena y no de la foto de antes de esperar.
+        List<Object> resultados = conLaFilaTomada(
+                List.of(() -> {
+                    autenticacion.cambiarClave(usuarioId, "equivocada-2026", CLAVE_NUEVA, origen, "token-ajeno");
+                    return "cambiada";
+                }),
+                Usuario::desbloquear);
+
+        assertThat(resultados.get(0)).isInstanceOf(ClaveActualIncorrectaException.class);
+        Map<String, Object> usuario = usuarioEnBase();
+        assertThat(entero(usuario.get("intentos_fallidos"))).isEqualTo(1);
+        assertThat(entero(usuario.get("bloqueado"))).isZero();
+        assertThat(Seguridad.verificar(CLAVE_VIEJA, (String) usuario.get("clave_hash"))).isTrue();
+    }
+
+    @Test
     void unIngresoFallidoConfirmaSuContadorYSuBitacoraPeseALaExcepcion() {
         // Se lee con otra conexión (la del JdbcClient): lo que no se confirmó no se vería.
         org.junit.jupiter.api.Assertions.assertThrows(CredencialesInvalidasException.class,
