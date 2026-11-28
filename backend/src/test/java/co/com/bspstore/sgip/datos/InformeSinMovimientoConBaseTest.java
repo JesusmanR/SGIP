@@ -80,11 +80,24 @@ class InformeSinMovimientoConBaseTest {
 
     @AfterEach
     void borrarLoQueCreo() {
+        // Cada borrado va aparte: si uno falla, los demás se intentan igual y el primer error sale al final.
+        RuntimeException primero = null;
         for (EmpresaDePrueba creada : empresasCreadas) {
-            creada.borrar(jdbc);
+            try {
+                creada.borrar(jdbc);
+            } catch (RuntimeException e) {
+                primero = primero == null ? e : primero;
+            }
         }
         for (CajaDePrueba creada : cajasCreadas) {
-            creada.borrar();
+            try {
+                creada.borrar();
+            } catch (RuntimeException e) {
+                primero = primero == null ? e : primero;
+            }
+        }
+        if (primero != null) {
+            throw primero;
         }
     }
 
@@ -402,8 +415,10 @@ class InformeSinMovimientoConBaseTest {
     /**
      * El informe lee «se vendió» como «tiene un EGRESO», porque hoy el kárdex solo recibe un egreso de una
      * venta (§5.2 del diseño). Si mañana otra cosa escribe egresos (un ajuste, una merma), la regla deja de
-     * ser cierta y esta prueba falla: todo egreso tiene que llevar como {@code documento} el consecutivo de
-     * una venta de su misma empresa.
+     * ser cierta y esta prueba falla: todo egreso de la empresa de la prueba tiene que llevar como
+     * {@code documento} el consecutivo de una venta de su misma empresa. Se acota a esa empresa, que la prueba crea y
+     * borra: una base reutilizada con un egreso suelto de una corrida anterior no la deja en rojo para siempre.
+     * Que ninguna otra parte del código escriba egresos lo vigila {@code EgresoSoloDeLaVentaTest}, sin base.
      *
      * Hace una venta de verdad por el camino de la caja, para que la prueba mire un egreso real y no una base
      * vacía, y confirma que el informe la ve como vendida. Después planta un egreso suelto para comprobar que
@@ -423,22 +438,24 @@ class InformeSinMovimientoConBaseTest {
                 null, null, null));
 
         assertEquals(1, caja.movimientosDe(producto, "EGRESO"), "la venta dejó su egreso");
-        assertEquals(0, egresosQueNoSonDeUnaVenta(), "hay un EGRESO que no es de una venta: revisar el §5.2");
-        assertTrue(informe.pagina(informe.periodo(null, null), null, 0, 50).filas().isEmpty(),
+        assertEquals(0, egresosQueNoSonDeUnaVenta(caja.empresa.empresaId), "hay un EGRESO que no es de una venta: revisar el §5.2");
+        assertFalse(ids(informe.pagina(informe.periodo(null, null), null, 0, 50)).contains(producto),
                 "el producto que acaba de venderse no está sin movimiento");
 
         // La guarda no es vacua: un egreso suelto sí se detecta.
         movimiento(caja.empresa, producto, "EGRESO", haceDias(1));
-        assertEquals(1, egresosQueNoSonDeUnaVenta(), "la consulta no detecta un egreso sin venta");
+        assertEquals(1, egresosQueNoSonDeUnaVenta(caja.empresa.empresaId), "la consulta no detecta un egreso sin venta");
     }
 
-    private long egresosQueNoSonDeUnaVenta() {
+    /** Los egresos de la empresa cuyo documento no es el consecutivo de una venta de la misma empresa. */
+    private long egresosQueNoSonDeUnaVenta(Integer empresaId) {
         return jdbc.sql("""
                         SELECT COUNT(*) FROM movimientos_inventario m
-                         WHERE m.tipo = 'EGRESO'
+                         WHERE m.empresa_id = :e AND m.tipo = 'EGRESO'
                            AND NOT EXISTS (SELECT 1 FROM ventas v
                                             WHERE v.empresa_id = m.empresa_id AND v.consecutivo = m.documento)
                         """)
+                .param("e", empresaId)
                 .query(Long.class).single();
     }
 
