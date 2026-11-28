@@ -93,6 +93,11 @@ describe('pantalla de acceso', () => {
     expect(leerSesion().debeCambiarClave).toBe(true)
   })
 
+  it('el enlace «¿Olvidaste tu contraseña?» lleva a /recuperar-clave', () => {
+    expect(screen.getByRole('link', { name: '¿Olvidaste tu contraseña?' }))
+      .toHaveAttribute('href', '/recuperar-clave')
+  })
+
   it('muestra el motivo que da el servidor', async () => {
     api.entrar.mockRejectedValue(new ErrorApi(401, 'Correo o contraseña incorrectos.'))
     await entrar()
@@ -240,5 +245,16 @@ describe('pantalla de acceso', () => {
       expect(regla[1]).toBe('sobre-acento')
       expect(razon(color(regla[1]), color('chrome'))).toBeGreaterThanOrEqual(4.5)
     })
+  })
+
+  it('muestra el aviso de éxito que trae la navegación desde recuperar', () => {
+    cleanup()
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/acceso', state: { aviso: 'Listo. Ya puedes entrar con tu contraseña nueva.' } }]}>
+        <Acceso />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('Listo. Ya puedes entrar con tu contraseña nueva.').closest('[role="status"]'))
+      .not.toBeNull()
   })
 })
