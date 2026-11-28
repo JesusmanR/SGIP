@@ -257,4 +257,16 @@ describe('pantalla de acceso', () => {
     expect(screen.getByText('Listo. Ya puedes entrar con tu contraseña nueva.').closest('[role="status"]'))
       .not.toBeNull()
   })
+
+  it('tras mostrar el aviso de éxito limpia el estado para que no reaparezca al recargar', () => {
+    cleanup()
+    navegar.mockClear()
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/acceso', state: { aviso: 'Listo. Ya puedes entrar con tu contraseña nueva.' } }]}>
+        <Acceso />
+      </MemoryRouter>,
+    )
+    expect(navegar).toHaveBeenCalledWith('/acceso', { replace: true, state: null })
+    expect(screen.getByText('Listo. Ya puedes entrar con tu contraseña nueva.')).toBeInTheDocument()
+  })
 })

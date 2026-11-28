@@ -102,6 +102,16 @@ describe('cliente del API', () => {
     expect(haySesion()).toBe(true)
   })
 
+  it('una ruta parecida a las públicas, pero que no lo es, sí lleva el token', async () => {
+    guardarSesion({ token: 'vigente', nombre: 'Ana' })
+    responder(200, {})
+    await api.pedirCodigoRecuperacion('a@b.co')
+    const { pedir } = await import('./api.js')
+    await pedir('/auth/recuperacion/otra', { method: 'POST', body: {} })
+    const [, opciones] = global.fetch.mock.calls[1]
+    expect(opciones.headers.Authorization).toBe('Bearer vigente')
+  })
+
   it('cambiar la clave manda las dos contraseñas y acepta el 204', async () => {
     guardarSesion({ token: 'abc', nombre: 'Ana' })
     global.fetch.mockResolvedValue({ ok: true, status: 204, json: async () => { throw new Error('sin cuerpo') } })

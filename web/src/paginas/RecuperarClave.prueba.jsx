@@ -120,4 +120,44 @@ describe('recuperar la contraseña', () => {
     expect(api.pedirCodigoRecuperacion).toHaveBeenCalledTimes(2)
     expect(screen.getByRole('button', { name: /pedir otro código/i })).toBeDisabled()
   })
+
+  it('pegar el código con espacios no pierde dígitos', async () => {
+    const teclado = userEvent.setup()
+    await pasoUno(teclado)
+    const codigo = await screen.findByLabelText(/código/i)
+    await teclado.click(codigo)
+    await teclado.paste('123 456')
+    expect(codigo).toHaveValue('123456')
+  })
+
+  it('al cambiar el correo el foco vuelve al campo de correo', async () => {
+    const teclado = userEvent.setup()
+    await pasoUno(teclado)
+    await teclado.click(await screen.findByRole('button', { name: /cambiar correo/i }))
+    expect(screen.getByLabelText(/correo/i)).toHaveFocus()
+  })
+
+  it('el campo del código queda descrito por el mensaje del servidor', async () => {
+    await pasoUno(userEvent.setup())
+    const codigo = await screen.findByLabelText(/código/i)
+    const ids = codigo.getAttribute('aria-describedby').split(' ')
+    const textos = ids.map((id) => document.getElementById(id)?.textContent ?? '')
+    expect(textos.join(' ')).toContain(MENSAJE)
+  })
+
+  it('el temporizador de 60 s no sigue vivo al salir de la pantalla', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const teclado = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    await pasoUno(teclado)
+    await screen.findByRole('button', { name: /pedir otro código/i })
+    expect(vi.getTimerCount()).toBeGreaterThan(0)
+    cleanup()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('la tarjeta del correo lleva su clase propia para no afectar a otras pantallas', async () => {
+    await pasoUno(userEvent.setup())
+    const tarjeta = (await screen.findByText('ana@bsp.com.co')).closest('.acceso-cuenta')
+    expect(tarjeta).toHaveClass('acceso-cuenta--correo')
+  })
 })
