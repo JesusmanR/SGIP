@@ -181,10 +181,10 @@ describe('pantalla de acceso', () => {
       expect(campo).toHaveAttribute('type', 'password')
     })
 
-    it('no ofrece recuperar la contraseña, registrarse ni otros accesos que no existen', () => {
-      expect(screen.queryByText(/olvidaste|crear cuenta|google|mantener sesión|demostración/i))
+    it('no ofrece registrarse ni otros accesos que no existen; el único enlace es recuperar la contraseña', () => {
+      expect(screen.queryByText(/crear cuenta|google|mantener sesión|demostración/i))
         .not.toBeInTheDocument()
-      expect(screen.queryByRole('link')).not.toBeInTheDocument()
+      expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/recuperar-clave'])
     })
 
     it('con el teclado se recorre correo, contraseña, mostrar y entrar, y Enter envía', async () => {

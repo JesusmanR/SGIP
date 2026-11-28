@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Aviso from '../componentes/comun/Aviso.jsx'
 import Campo from '../componentes/comun/Campo.jsx'
 import { api, ErrorApi } from '../servicios/api.js'
@@ -10,11 +10,11 @@ import '../estilos/acceso.css'
 /**
  * Pantalla P-01 · Acceso.
  *
- * El diseño de referencia trae «¿Olvidaste tu contraseña?», «Crear cuenta»,
- * «Continuar con Google», «Mantener sesión iniciada» y perfiles de
- * demostración. Ninguno existe en el backend (no hay recuperación, registro
- * público ni otro proveedor, y la sesión muere con la pestaña), así que no
- * se muestran.
+ * El diseño de referencia trae «Crear cuenta», «Continuar con Google»,
+ * «Mantener sesión iniciada» y perfiles de demostración. Ninguno existe en
+ * el backend (no hay registro público ni otro proveedor, y la sesión muere
+ * con la pestaña), así que no se muestran. «¿Olvidaste tu contraseña?» sí:
+ * lleva a /recuperar-clave, que al terminar vuelve aquí con un aviso.
  */
 export default function Acceso() {
   useEffect(() => {
@@ -28,6 +28,7 @@ export default function Acceso() {
   const [enviando, setEnviando] = useState(false)
   const [envios, setEnvios] = useState(0)
   const navegar = useNavigate()
+  const aviso = useLocation().state?.aviso
 
   async function enviar(evento) {
     evento.preventDefault()
@@ -60,6 +61,7 @@ export default function Acceso() {
           <h1>Inicia sesión en tu cuenta</h1>
           <p className="sub">Ingresa tus datos para continuar a tu espacio de trabajo.</p>
 
+          {aviso && !error && <Aviso tipo="exito">{aviso}</Aviso>}
           {error && <Aviso tipo="peligro">{error}</Aviso>}
 
           <Campo etiqueta="Correo">
@@ -86,6 +88,9 @@ export default function Acceso() {
           <button className="boton" type="submit" disabled={enviando}>
             {enviando ? 'Iniciando sesión…' : 'Iniciar sesión'}
           </button>
+          <p className="acceso-pie">
+            <Link className="enlace" to="/recuperar-clave">¿Olvidaste tu contraseña?</Link>
+          </p>
         </form>
       </section>
 
