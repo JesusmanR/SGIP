@@ -55,13 +55,18 @@ public class ServicioInformeSinMovimiento {
     }
 
     /**
-     * El período pedido, o el de por omisión ({@code hoy − 90 días} a {@code hoy}) en lo que falte.
+     * El período pedido, o el de por omisión en lo que falte: {@code hasta} es hoy y {@code desde} son 90 días
+     * antes de {@code hasta}. Con solo {@code hasta} el período mira 90 días hacia atrás desde esa fecha, no
+     * desde hoy: un {@code hasta} de hace 200 días no puede dar un {@code desde} posterior.
      *
      * @throws PeriodoInvalidoException si una fecha no se entiende, si están invertidas o si pasan de un año
      */
     public Periodo periodo(String desde, String hasta) {
         LocalDate hoy = Hoy.de(reloj);
-        return Periodo.de(desde, hasta, hoy.minusDays(DIAS_POR_OMISION), hoy);
+        // El fin se resuelve primero (y se valida con el mismo texto de error) porque el inicio por omisión
+        // depende de él.
+        LocalDate fin = hasta == null || hasta.isBlank() ? hoy : Periodo.de(hasta, hasta, hoy, hoy).hasta();
+        return Periodo.de(desde, hasta, fin.minusDays(DIAS_POR_OMISION), hoy);
     }
 
     /**
