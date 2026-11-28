@@ -5,6 +5,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import co.com.bspstore.sgip.datos.RepositorioPlataforma;
+import co.com.bspstore.sgip.datos.UsuarioRepositorio;
 import co.com.bspstore.sgip.logica.correo.EnviadorDeCorreo;
 import co.com.bspstore.sgip.util.Hoy;
 import co.com.bspstore.sgip.util.Seguridad;
@@ -144,6 +145,7 @@ class TareaDeRecuperacionConBaseTest {
     @Autowired EnviadorFalso enviador;
     @Autowired EjecutorQueMira ejecutor;
     @Autowired RepositorioPlataforma plataforma;
+    @Autowired UsuarioRepositorio usuarios;
     @Autowired JdbcClient jdbc;
     @Autowired PlatformTransactionManager transacciones;
 
@@ -589,5 +591,44 @@ class TareaDeRecuperacionConBaseTest {
         List<Map<String, Object>> filas = auditoriaDe(correo);
         assertThat(filas).hasSize(4);
         assertThat(filas.stream().filter(f -> "RECUPERACION_LIMITE".equals(f.get("motivo"))).count()).isEqualTo(1);
+    }
+
+    @Test
+    void laCuentaQueSeDesactivaMientrasLaSolicitudEsperaSuTurnoNoRecibeCodigo() throws Exception {
+        // La solicitud lee al usuario con su fila tomada: si otra transacción la tiene y desactiva la
+        // cuenta, al entrar debe ver la cuenta inactiva y no generar código.
+        ExecutorService hilo = Executors.newSingleThreadExecutor();
+        try {
+            Future<?> enEspera = new TransactionTemplate(transacciones).execute(estado -> {
+                usuarios.bloquearPorCorreo(correo);
+                Future<?> f = hilo.submit(this::pedir);
+                esperarQueAlguienEsperaUnBloqueo();
+                jdbc.sql("UPDATE usuarios SET activo = 0 WHERE usuario_id = :id").param("id", usuarioId).update();
+                return f;
+            });
+            enEspera.get(60, TimeUnit.SECONDS);
+        } finally {
+            hilo.shutdownNow();
+        }
+
+        verificarSinEnvioNiCodigo("RECUPERACION_CUENTA_INACTIVA");
+    }
+
+    private void esperarQueAlguienEsperaUnBloqueo() {
+        long limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+        while (System.nanoTime() < limite) {
+            Integer esperando = jdbc.sql("SELECT COUNT(*) FROM performance_schema.data_lock_waits")
+                    .query(Integer.class).single();
+            if (esperando > 0) {
+                return;
+            }
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException(e);
+            }
+        }
+        throw new AssertionError("la solicitud no llegó a esperar el turno");
     }
 }

@@ -81,7 +81,7 @@ class ConfirmarServicioTest {
         when(usuario.getId()).thenReturn(USUARIO_ID);
         when(usuario.getCorreo()).thenReturn(CORREO);
         when(usuario.isActivo()).thenReturn(true);
-        when(usuarios.findByCorreo(CORREO)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorCorreo(CORREO)).thenReturn(Optional.of(usuario));
         hashDelCodigo = Seguridad.derivar(CODIGO);
         when(codigos.bloquearVigente(eq(USUARIO_ID), any())).thenReturn(
                 Optional.of(new CodigoVigente(CODIGO_ID, hashDelCodigo, 0)));
@@ -96,7 +96,7 @@ class ConfirmarServicioTest {
 
     private AuditoriaAcceso ultimaAuditoria() {
         ArgumentCaptor<AuditoriaAcceso> captor = ArgumentCaptor.forClass(AuditoriaAcceso.class);
-        verify(auditoria).save(captor.capture());
+        verify(auditoria, times(1)).save(captor.capture());
         return captor.getValue();
     }
 
@@ -117,7 +117,7 @@ class ConfirmarServicioTest {
 
     @Test
     void sinUsuarioGastaUnaSolaVerificacionContraElHashFicticio() {
-        when(usuarios.findByCorreo(CORREO)).thenReturn(Optional.empty());
+        when(usuarios.bloquearPorCorreo(CORREO)).thenReturn(Optional.empty());
 
         try (MockedStatic<Seguridad> seg = espiarSeguridad()) {
             assertThatThrownBy(() -> servicio.confirmar(CORREO, CODIGO, NUEVA, ORIGEN))
@@ -307,18 +307,52 @@ class ConfirmarServicioTest {
     }
 
     @Test
-    void primeroSeTomaLaFilaDelUsuarioYDespuesLaDelCodigo() {
+    void primeroSeLeeElUsuarioConSuFilaTomadaYDespuesSeTomaLaDelCodigo() {
         servicio.confirmar(CORREO, CODIGO, NUEVA, ORIGEN);
 
+        // Una sola lectura del usuario, y es la que toma la fila: leerlo antes sin bloqueo dejaría
+        // la foto vieja (cuenta recién desactivada, bloqueo recién puesto) para decidir.
         InOrder orden = inOrder(usuarios, codigos);
-        orden.verify(usuarios).findByCorreo(CORREO);
-        orden.verify(codigos).bloquearUsuario(USUARIO_ID);
+        orden.verify(usuarios).bloquearPorCorreo(CORREO);
         orden.verify(codigos).bloquearVigente(eq(USUARIO_ID), any());
+        verify(usuarios, never()).findByCorreo(anyString());
+    }
+
+    @Test
+    void laClaveDeMasDe128CaracteresSeRechazaAntesDeBuscarNada() {
+        assertThatThrownBy(() -> servicio.confirmar(CORREO, CODIGO, "a".repeat(129), ORIGEN))
+                .isInstanceOf(ClaveNuevaInvalidaException.class)
+                .hasMessage("La contraseña nueva no puede pasar de 128 caracteres.");
+        verifyNoInteractions(usuarios, codigos, auditoria, sesiones, enviador);
+    }
+
+    @Test
+    void unaClaveDe128CaracteresSirve() {
+        servicio.confirmar(CORREO, CODIGO, "a".repeat(128), ORIGEN);
+
+        verify(codigos).marcarUsado(eq(CODIGO_ID), any());
+    }
+
+    @Test
+    void unCodigoDeMasDeSeisCaracteresCuentaComoErradoSinOtraExcepcion() {
+        try (MockedStatic<Seguridad> seg = espiarSeguridad()) {
+            assertThatThrownBy(() -> servicio.confirmar(CORREO, CODIGO + "1", NUEVA, ORIGEN))
+                    .isInstanceOf(CodigoDeRecuperacionInvalidoException.class);
+            assertThatThrownBy(() -> servicio.confirmar(CORREO, "9".repeat(100_000), NUEVA, ORIGEN))
+                    .isInstanceOf(CodigoDeRecuperacionInvalidoException.class);
+
+            // Cada uno gasta una sola verificación contra el hash del código y suma un intento.
+            seg.verify(() -> Seguridad.verificar(any(), eq(hashDelCodigo)), times(2));
+            seg.verify(() -> Seguridad.verificar(any(), any()), times(2));
+        }
+        verify(codigos, times(2)).sumarIntento(CODIGO_ID);
+        verify(codigos, never()).marcarUsado(Mockito.anyLong(), any());
+        verify(usuario, never()).cambiarClave(any());
     }
 
     @Test
     void elCorreoSeNormalizaYUnoVacioSeRegistraComoVacio() {
-        when(usuarios.findByCorreo("(vacío)")).thenReturn(Optional.empty());
+        when(usuarios.bloquearPorCorreo("(vacío)")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> servicio.confirmar("   ", CODIGO, NUEVA, ORIGEN))
                 .isInstanceOf(CodigoDeRecuperacionInvalidoException.class);
@@ -328,7 +362,7 @@ class ConfirmarServicioTest {
 
     @Test
     void elOrigenSeRecortaConElMismoCriterioQueLaSolicitud() {
-        when(usuarios.findByCorreo(CORREO)).thenReturn(Optional.empty());
+        when(usuarios.bloquearPorCorreo(CORREO)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> servicio.confirmar(CORREO, CODIGO, NUEVA, "x".repeat(100)))
                 .isInstanceOf(CodigoDeRecuperacionInvalidoException.class);

@@ -220,7 +220,7 @@ class ServicioRecuperacionTest {
 
     @Test
     void respondeSinTocarLaBaseYLaTareaCorreEnElEjecutorDeCorreo() {
-        when(ConfiguracionDePrueba.USUARIOS.findByCorreo(any())).thenReturn(Optional.empty());
+        when(ConfiguracionDePrueba.USUARIOS.bloquearPorCorreo(any())).thenReturn(Optional.empty());
 
         new ApplicationContextRunner().withUserConfiguration(ConfiguracionDePrueba.class).run(contexto -> {
             ServicioRecuperacion servicio = contexto.getBean(ServicioRecuperacion.class);
@@ -234,7 +234,7 @@ class ServicioRecuperacionTest {
             ConfiguracionDePrueba.EJECUTOR.puerta.countDown();
 
             // Al soltarla, la tarea corre en otro hilo y entonces sí consulta al usuario.
-            verify(ConfiguracionDePrueba.USUARIOS, timeout(5000)).findByCorreo(eq("ana@tienda.com"));
+            verify(ConfiguracionDePrueba.USUARIOS, timeout(5000)).bloquearPorCorreo(eq("ana@tienda.com"));
             assertThat(ConfiguracionDePrueba.EJECUTOR.hilo.get()).isEqualTo("ejecutor-de-prueba");
         });
     }

@@ -156,7 +156,7 @@ class RecuperacionControladorTest {
                         }))
                 .andExpect(status().isBadRequest());
 
-        verify(usuarios).findByCorreo("ana@tienda.com");
+        verify(usuarios).bloquearPorCorreo("ana@tienda.com");
         ArgumentCaptor<AuditoriaAcceso> fila = ArgumentCaptor.forClass(AuditoriaAcceso.class);
         verify(auditoria).save(fila.capture());
         assertEquals("ana@tienda.com", fila.getValue().getCorreo());

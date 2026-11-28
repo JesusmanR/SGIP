@@ -49,7 +49,7 @@ class TareaDeRecuperacionTest {
         when(usuario.getId()).thenReturn(7);
         when(usuario.isActivo()).thenReturn(true);
         when(usuario.getCorreo()).thenReturn("ana@tienda.com");
-        when(usuarios.findByCorreo("ana@tienda.com")).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorCorreo("ana@tienda.com")).thenReturn(Optional.of(usuario));
         EnviadorDeCorreo enviador = mock(EnviadorDeCorreo.class);
         var tarea = new TareaDeRecuperacion(usuarios, mock(AuditoriaAccesoRepositorio.class),
                 mock(RepositorioCodigosRecuperacion.class), enviador,

@@ -6,6 +6,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import co.com.bspstore.sgip.datos.RepositorioCodigosRecuperacion;
 import co.com.bspstore.sgip.datos.RepositorioPlataforma;
+import co.com.bspstore.sgip.datos.UsuarioRepositorio;
 import co.com.bspstore.sgip.logica.ServicioSesion;
 import co.com.bspstore.sgip.logica.correo.EnviadorDeCorreo;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
@@ -138,6 +139,7 @@ class ConfirmacionConBaseTest {
     @Autowired ServicioRecuperacion servicio;
     @Autowired ServicioSesion sesiones;
     @Autowired RepositorioCodigosRecuperacion codigos;
+    @Autowired UsuarioRepositorio usuarios;
     @Autowired RelojAjustable reloj;
     @Autowired EnviadorFalso enviador;
     @Autowired RepositorioPlataforma plataforma;
@@ -659,33 +661,104 @@ class ConfirmacionConBaseTest {
                 .doesNotContain(claveDistintiva).doesNotContain(correo);
     }
 
-    // ------------------------------------------------ el conteo ve lo que otro confirmó
+    // ------------------------------------- lo que otro confirma mientras la confirmación espera
+
+    /**
+     * Una transacción ajena toma la fila del usuario; la confirmación entra y espera el turno;
+     * mientras espera, la ajena hace {@code cambio} y confirma. Devuelve el estado HTTP que dio la
+     * confirmación, que sigue su camino cuando la ajena suelta la fila.
+     */
+    private int confirmarMientrasOtroCambia(Runnable cambio) throws Exception {
+        ExecutorService hilo = Executors.newSingleThreadExecutor();
+        try {
+            Future<Integer> respuesta = new TransactionTemplate(transacciones).execute(estado -> {
+                usuarios.bloquearPorCorreo(correo);
+                Future<Integer> enEspera = hilo.submit(() -> confirmar(correo, CODIGO, CLAVE_NUEVA)
+                        .andReturn().getResponse().getStatus());
+                esperarQueAlguienEsperaUnBloqueo();
+                cambio.run();
+                return enEspera;
+            });
+            return respuesta.get(60, TimeUnit.SECONDS);
+        } finally {
+            hilo.shutdownNow();
+        }
+    }
 
     @Test
     void laConfirmacionQueEsperaSuTurnoVeLosFallosQueSeConfirmaronMientrasEsperaba() throws Exception {
-        // Nueve fallos y un código correcto. Una transacción ajena tiene tomada la fila del usuario;
-        // la confirmación entra, toma su primera lectura y espera el turno. Mientras espera, la otra
-        // confirma el décimo fallo. Al entrar, la confirmación debe ver los diez (lectura confirmada) y
-        // rechazar aunque el código sea el correcto; con la foto anterior vería nueve y cambiaría la clave.
+        // Nueve fallos y un código correcto. Mientras la confirmación espera el turno, la otra confirma
+        // el décimo fallo. Al entrar debe verlo y rechazar aunque el código sea el correcto.
         for (int i = 0; i < 9; i++) {
             bitacora("RECUPERACION_CODIGO_INVALIDO", ahora().minusHours(1));
         }
         darCodigo(CODIGO);
-        ExecutorService hilo = Executors.newSingleThreadExecutor();
-        try {
-            Future<Integer> respuesta = new TransactionTemplate(transacciones).execute(estado -> {
-                codigos.bloquearUsuario(usuarioId);
-                Future<Integer> enEspera = hilo.submit(() -> confirmar(correo, CODIGO, CLAVE_NUEVA)
-                        .andReturn().getResponse().getStatus());
-                esperarQueAlguienEsperaUnBloqueo();
-                bitacora("RECUPERACION_CODIGO_INVALIDO", ahora().minusMinutes(5));
-                return enEspera;
-            });
 
-            assertThat(respuesta.get(60, TimeUnit.SECONDS)).isEqualTo(400);
-        } finally {
-            hilo.shutdownNow();
-        }
+        int estado = confirmarMientrasOtroCambia(
+                () -> bitacora("RECUPERACION_CODIGO_INVALIDO", ahora().minusMinutes(5)));
+
+        assertThat(estado).isEqualTo(400);
+        claveSinCambios();
+    }
+
+    @Test
+    void laCuentaQueSeDesactivaMientrasLaConfirmacionEsperaNoCambiaDeClave() throws Exception {
+        // La confirmación no puede decidir con la foto de antes de esperar: si otra transacción
+        // desactiva la cuenta y confirma, la contraseña de una cuenta inactiva no se cambia.
+        long codigoId = darCodigo(CODIGO);
+
+        int estado = confirmarMientrasOtroCambia(() ->
+                jdbc.sql("UPDATE usuarios SET activo = 0 WHERE usuario_id = :id").param("id", usuarioId).update());
+
+        assertThat(estado).isEqualTo(400);
+        claveSinCambios();
+        assertThat(codigoEnBase(codigoId).get("usado_en")).isNull();
+        assertThat(enviador.enviados).isEmpty();
+    }
+
+    @Test
+    void elBloqueoQueLlegaMientrasLaConfirmacionEsperaSeLevantaIgual() throws Exception {
+        // La cuenta estaba sin bloquear cuando la confirmación leyó por primera vez; mientras espera,
+        // un ingreso fallido la bloquea y confirma. Al terminar la cuenta debe quedar desbloqueada:
+        // con la foto vieja (bloqueado = 0), desbloquear() no escribiría nada y el bloqueo seguiría.
+        jdbc.sql("UPDATE usuarios SET bloqueado = 0, bloqueado_en = NULL, intentos_fallidos = 0 "
+                + "WHERE usuario_id = :id").param("id", usuarioId).update();
+        darCodigo(CODIGO);
+
+        int estado = confirmarMientrasOtroCambia(() ->
+                jdbc.sql("UPDATE usuarios SET bloqueado = 1, bloqueado_en = NOW(), intentos_fallidos = 5 "
+                        + "WHERE usuario_id = :id").param("id", usuarioId).update());
+
+        assertThat(estado).isEqualTo(200);
+        Map<String, Object> usuario = usuarioEnBase();
+        assertThat(entero(usuario.get("bloqueado"))).isZero();
+        assertThat(entero(usuario.get("intentos_fallidos"))).isZero();
+        assertThat(Seguridad.verificar(CLAVE_NUEVA, claveGuardada())).isTrue();
+    }
+
+    // ------------------------------------------------------------- los topes de largo
+
+    @Test
+    void unaClaveNuevaDeMasDe128CaracteresSeRechazaSinTocarElCodigo() throws Exception {
+        long codigoId = darCodigo(CODIGO);
+
+        confirmar(correo, CODIGO, "a".repeat(129))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("La contraseña nueva no puede pasar de 128 caracteres."));
+
+        assertThat(entero(codigoEnBase(codigoId).get("intentos"))).isZero();
+        assertThat(codigoEnBase(codigoId).get("usado_en")).isNull();
+        assertThat(auditoriaDeRecuperacion(correo)).isEmpty();
+    }
+
+    @Test
+    void unCodigoDeMasDeSeisCaracteresEsUnCodigoErrado() throws Exception {
+        long codigoId = darCodigo(CODIGO);
+
+        esperar400(confirmar(correo, CODIGO + "1", CLAVE_NUEVA));
+
+        assertThat(entero(codigoEnBase(codigoId).get("intentos"))).isEqualTo(1);
+        assertThat(filasDeMotivo("RECUPERACION_CODIGO_INVALIDO")).isEqualTo(1);
         claveSinCambios();
     }
 
