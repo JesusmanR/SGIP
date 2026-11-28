@@ -23,6 +23,7 @@ import co.com.bspstore.sgip.logica.AlmacenArchivos;
 import co.com.bspstore.sgip.logica.ArchivoInvalidoException;
 import co.com.bspstore.sgip.logica.ClienteNoEditableException;
 import co.com.bspstore.sgip.logica.CotizacionNoAnulableException;
+import co.com.bspstore.sgip.logica.CotizacionNoConvertibleException;
 import co.com.bspstore.sgip.logica.DatoDeClienteInvalidoException;
 import co.com.bspstore.sgip.logica.DatoDeTurnoInvalidoException;
 import co.com.bspstore.sgip.logica.DescuentoInvalidoException;
@@ -496,6 +497,16 @@ public class ManejadorErrores {
         // 409: la cotización ya está anulada o convertida en venta. Texto fijo, sin repetir lo enviado.
         ProblemDetail p = ProblemDetail.forStatus(HttpStatus.CONFLICT);
         p.setTitle("Cotización que no se puede anular");
+        p.setDetail(e.getMessage());
+        return p;
+    }
+
+    @ExceptionHandler(CotizacionNoConvertibleException.class)
+    public ProblemDetail cotizacionNoConvertible(CotizacionNoConvertibleException e) {
+        // 409: la cotización ya se convirtió, está anulada o venció mientras se cobraba. El texto nombra la
+        // cotización por su número y no repite lo enviado.
+        ProblemDetail p = ProblemDetail.forStatus(HttpStatus.CONFLICT);
+        p.setTitle("Cotización que no se puede convertir en venta");
         p.setDetail(e.getMessage());
         return p;
     }

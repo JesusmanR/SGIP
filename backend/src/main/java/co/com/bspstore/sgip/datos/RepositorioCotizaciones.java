@@ -13,7 +13,9 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -154,10 +156,15 @@ public class RepositorioCotizaciones {
      * Toma la fila de la cotización de la empresa con {@code FOR UPDATE}: quien la anula (o la convierte en
      * venta) espera a que el otro confirme y ve el estado ya confirmado. Vacía si no existe o es de otra empresa.
      * Solo vale dentro de una transacción.
+     *
+     * Entra por {@code PRIMARY} a propósito, igual que {@link #bloquear}: el INSERT de una venta con
+     * {@code cotizacion_id} comprueba la clave foránea compuesta y toma un bloqueo compartido sobre la entrada de
+     * {@code uq_cotizaciones_empresa}. Si una de las dos puntas tomara la fila por ese índice y la otra por la clave
+     * primaria, se esperarían mutuamente (el mismo caso de {@code uq_cierres_empresa}, véase {@code ServicioTurnos}).
      */
     public Optional<Tomada> tomar(Integer empresaId, Long id) {
         return jdbc.sql("""
-                        SELECT estado, usuario_id AS usuarioId FROM cotizaciones
+                        SELECT estado, usuario_id AS usuarioId FROM cotizaciones FORCE INDEX (PRIMARY)
                          WHERE empresa_id = :empresa AND cotizacion_id = :id
                            FOR UPDATE
                         """)
@@ -165,6 +172,78 @@ public class RepositorioCotizaciones {
                 .param("id", id)
                 .query(Tomada.class)
                 .optional();
+    }
+
+    /** Una línea congelada de la cotización: lo que se ofreció, para cobrarlo igual mientras siga vigente. */
+    public record LineaCongelada(int cantidad, BigDecimal precioUnitario, BigDecimal tarifaIva,
+                                 String tratamientoIva) {}
+
+    /**
+     * La cotización tomada para convertirla en venta: su estado GUARDADO (una vencida sigue {@code VIGENTE}; quien
+     * decide si venció es quien la lee, con su día), su vencimiento, su cliente y sus líneas por producto.
+     */
+    public record CotizacionBloqueada(Long id, String numero, String estado, LocalDate fechaVencimiento,
+                                      Integer clienteId, Map<Integer, LineaCongelada> lineas) {}
+
+    private record CabeceraBloqueada(Long id, String numero, String estado, LocalDate fechaVencimiento,
+                                     Integer clienteId) {}
+
+    private record LineaDeProducto(Integer productoId, int cantidad, BigDecimal precioUnitario, BigDecimal tarifaIva,
+                                   String tratamientoIva) {}
+
+    /**
+     * Toma la fila de la cotización de la empresa con {@code FOR UPDATE}, por {@code PRIMARY} (véase
+     * {@link #tomar}), y lee sus líneas congeladas. Vacía si no existe o es de otra empresa. Solo vale dentro de la
+     * transacción de la venta, en READ COMMITTED: ve el estado que el otro confirmó mientras se esperaba.
+     */
+    public Optional<CotizacionBloqueada> bloquear(Integer empresaId, Long id) {
+        Optional<CabeceraBloqueada> cabecera = jdbc.sql("""
+                        SELECT cotizacion_id AS id, consecutivo AS numero, estado,
+                               fecha_vencimiento AS fechaVencimiento, cliente_id AS clienteId
+                          FROM cotizaciones FORCE INDEX (PRIMARY)
+                         WHERE empresa_id = :empresa AND cotizacion_id = :id
+                           FOR UPDATE
+                        """)
+                .param("empresa", empresaId)
+                .param("id", id)
+                .query(CabeceraBloqueada.class)
+                .optional();
+        return cabecera.map(c -> {
+            Map<Integer, LineaCongelada> lineas = new LinkedHashMap<>();
+            for (LineaDeProducto l : jdbc.sql("""
+                            SELECT producto_id AS productoId, cantidad, precio_unitario AS precioUnitario,
+                                   tarifa_iva AS tarifaIva, tratamiento_iva AS tratamientoIva
+                              FROM cotizacion_items
+                             WHERE empresa_id = :empresa AND cotizacion_id = :id
+                             ORDER BY producto_id
+                            """)
+                    .param("empresa", empresaId)
+                    .param("id", id)
+                    .query(LineaDeProducto.class)
+                    .list()) {
+                lineas.put(l.productoId(), new LineaCongelada(l.cantidad(), l.precioUnitario(), l.tarifaIva(),
+                        l.tratamientoIva()));
+            }
+            return new CotizacionBloqueada(c.id(), c.numero(), c.estado(), c.fechaVencimiento(), c.clienteId(),
+                    Map.copyOf(lineas));
+        });
+    }
+
+    /**
+     * Pasa la cotización a {@code CONVERTIDA}. Ya se tomó con {@link #bloquear} y era vigente, así que tiene que
+     * cambiar exactamente una fila; otra cosa es un error de programación y revierte la venta.
+     */
+    public void marcarConvertida(Integer empresaId, Long id) {
+        int filas = jdbc.sql("""
+                        UPDATE cotizaciones SET estado = 'CONVERTIDA'
+                         WHERE empresa_id = :empresa AND cotizacion_id = :id AND estado = 'VIGENTE'
+                        """)
+                .param("empresa", empresaId)
+                .param("id", id)
+                .update();
+        if (filas != 1) {
+            throw new IllegalStateException("La cotización " + id + " no estaba vigente al marcarla convertida.");
+        }
     }
 
     /** Deja la cotización anulada, con quién, cuándo y por qué. Ya se tomó con {@link #tomar} y era vigente. */
