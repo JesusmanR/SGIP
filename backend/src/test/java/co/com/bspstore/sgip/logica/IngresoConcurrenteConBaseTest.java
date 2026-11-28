@@ -319,41 +319,57 @@ class IngresoConcurrenteConBaseTest {
 
     @Test
     void unaSesionAbiertaPorUnIngresoConLaClaveViejaNoSobreviveAlCambioDeClave() throws Exception {
-        String tokenActual = ingresar(CLAVE_VIEJA).token();
+        for (boolean ingresoPrimeroEnLaCola : new boolean[]{true, false}) {
+            ingresoYCambioDeClaveEsperanLaMismaFila(ingresoPrimeroEnLaCola);
+        }
+    }
 
-        // El ingreso llega primero a la cola y el cambio de clave después.
+    /**
+     * El ingreso con la clave vieja y el cambio de clave esperan la misma fila. InnoDB decide quién
+     * entra primero (no siempre el que llegó antes), así que la prueba vale para los dos órdenes: si
+     * entra primero el ingreso, la sesión que abrió la cierra el cambio de clave; si entra primero el
+     * cambio, la clave vieja ya no vale y el ingreso da 401. Sesión viva con la clave vieja, ninguna.
+     */
+    private void ingresoYCambioDeClaveEsperanLaMismaFila(boolean ingresoPrimeroEnLaCola) throws Exception {
+        String claveActual = ingresoPrimeroEnLaCola ? CLAVE_VIEJA : CLAVE_NUEVA;
+        String claveNueva = ingresoPrimeroEnLaCola ? CLAVE_NUEVA : CLAVE_VIEJA;
+        String tokenActual = ingresar(claveActual).token();
+        Callable<Object> ingreso = () -> ingresar(claveActual);
+        Callable<Object> cambio = () -> {
+            autenticacion.cambiarClave(usuarioId, claveActual, claveNueva, origen, tokenActual);
+            return "cambiada";
+        };
+
         List<Object> resultados = conLaFilaTomada(
-                List.of(() -> ingresar(CLAVE_VIEJA),
-                        () -> {
-                            autenticacion.cambiarClave(usuarioId, CLAVE_VIEJA, CLAVE_NUEVA, origen, tokenActual);
-                            return "cambiada";
-                        }),
+                ingresoPrimeroEnLaCola ? List.of(ingreso, cambio) : List.of(cambio, ingreso),
                 usuario -> { });
 
-        assertThat(resultados.get(1)).isEqualTo("cambiada");
-        assertThat(resultados.get(0)).isInstanceOf(ServicioAutenticacion.Ingreso.class);
-        ServicioAutenticacion.Ingreso ingreso = (ServicioAutenticacion.Ingreso) resultados.get(0);
-        assertThat(sesiones.validarSinRenovar(ingreso.token())).as("la sesión de la clave vieja").isEmpty();
+        Object delIngreso = resultados.get(ingresoPrimeroEnLaCola ? 0 : 1);
+        Object delCambio = resultados.get(ingresoPrimeroEnLaCola ? 1 : 0);
+        assertThat(delCambio).isEqualTo("cambiada");
+        if (delIngreso instanceof ServicioAutenticacion.Ingreso entro) {
+            assertThat(sesiones.validarSinRenovar(entro.token()))
+                    .as("la sesión abierta con la clave que se cambió").isEmpty();
+        } else {
+            assertThat(delIngreso).isInstanceOf(CredencialesInvalidasException.class);
+        }
         assertThat(sesiones.validarSinRenovar(tokenActual)).as("la de quien cambió la clave sigue").isPresent();
         assertThat(sesionesAbiertas()).isEqualTo(1);
+        // Para la ronda siguiente: la sesión de quien cambió la clave se cierra.
+        sesiones.cerrar(tokenActual);
     }
 
     @Test
-    void unIngresoConLaClaveViejaQueLlegaDespuesDelCambioDeClaveDaUn401() throws Exception {
+    void unIngresoConLaClaveViejaAnteriorAlCambioDeClaveQuedaCerradoPorEl() {
         String tokenActual = ingresar(CLAVE_VIEJA).token();
+        ServicioAutenticacion.Ingreso otro = ingresar(CLAVE_VIEJA);
 
-        // Esta vez el cambio de clave llega primero a la cola.
-        List<Object> resultados = conLaFilaTomada(
-                List.of(() -> {
-                            autenticacion.cambiarClave(usuarioId, CLAVE_VIEJA, CLAVE_NUEVA, origen, tokenActual);
-                            return "cambiada";
-                        },
-                        () -> ingresar(CLAVE_VIEJA)),
-                usuario -> { });
+        autenticacion.cambiarClave(usuarioId, CLAVE_VIEJA, CLAVE_NUEVA, origen, tokenActual);
 
-        assertThat(resultados.get(0)).isEqualTo("cambiada");
-        assertThat(resultados.get(1)).isInstanceOf(CredencialesInvalidasException.class);
-        assertThat(sesionesAbiertas()).isEqualTo(1);
+        assertThat(sesiones.validarSinRenovar(otro.token())).isEmpty();
         assertThat(sesiones.validarSinRenovar(tokenActual)).isPresent();
+        org.junit.jupiter.api.Assertions.assertThrows(CredencialesInvalidasException.class,
+                () -> ingresar(CLAVE_VIEJA));
+        assertThat(sesionesAbiertas()).isEqualTo(1);
     }
 }

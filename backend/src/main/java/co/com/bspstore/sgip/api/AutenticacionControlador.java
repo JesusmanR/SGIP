@@ -11,7 +11,6 @@ import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.logica.ServicioAutenticacion;
 import co.com.bspstore.sgip.logica.ServicioSesion;
 import co.com.bspstore.sgip.logica.recuperacion.ServicioRecuperacion;
-import co.com.bspstore.sgip.modelo.Usuario;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
@@ -44,9 +43,11 @@ public class AutenticacionControlador {
     public RespuestaLogin ingresar(@Valid @RequestBody SolicitudLogin solicitud,
                                    HttpServletRequest peticion) {
         String origen = peticion.getRemoteAddr();
-        Usuario usuario = servicio.autenticar(solicitud.correo(), solicitud.clave(), origen);
-        String token = sesiones.abrir(usuario, origen, peticion.getHeader(HttpHeaders.USER_AGENT));
-        return RespuestaLogin.de(usuario, token);
+        // Comprobar la clave y abrir la sesión es una sola llamada, una sola transacción: abrirla
+        // aparte dejaba un hueco por el que un ingreso con la clave vieja sobrevivía a su cambio.
+        ServicioAutenticacion.Ingreso ingreso = servicio.ingresar(solicitud.correo(), solicitud.clave(),
+                origen, peticion.getHeader(HttpHeaders.USER_AGENT));
+        return RespuestaLogin.de(ingreso.usuario(), ingreso.token());
     }
 
     /**

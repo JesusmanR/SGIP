@@ -130,3 +130,12 @@ como código errado (suma un intento, con el mismo 400).
   llega correo; solo el log lo dice.
 - En el modo `registro` el código queda en el log. Quien lea logs de un entorno de
   desarrollo ve los códigos: por eso no se permite en `prod`.
+- El ingreso toma la fila del usuario (`SELECT ... FOR UPDATE`, como primera lectura) y abre
+  la sesión en la misma transacción. Así un ingreso con la clave vieja que comprueba la clave
+  mientras otra transacción la cambia (confirmación de la recuperación o cambio de la propia
+  contraseña) espera su turno, y la sesión que abre queda dentro de su turno: no sobrevive al
+  cambio. Cerró una carrera preexistente (antes eran dos transacciones: comprobar y luego abrir).
+  Los fallos de ingreso también parten del contador confirmado y ya no compiten con la
+  confirmación por los bloqueos de la bitácora y del usuario. Riesgo aceptado: dos ingresos
+  simultáneos de la misma cuenta se atienden uno detrás de otro durante el cálculo de la clave
+  (PBKDF2), unos 100 ms. No afecta a cuentas distintas.

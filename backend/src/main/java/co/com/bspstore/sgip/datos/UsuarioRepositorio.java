@@ -32,6 +32,15 @@ public interface UsuarioRepositorio extends JpaRepository<Usuario, Integer> {
     Optional<Usuario> bloquearPorCorreo(@Param("correo") String correo);
 
     /**
+     * Lo mismo que {@link #bloquearPorCorreo} para quien ya sabe su identificador (el de su sesión):
+     * el cambio de la propia contraseña toma la fila antes de cambiar la clave y cerrar las demás
+     * sesiones. También debe ser la PRIMERA lectura del usuario en la transacción.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from Usuario u where u.id = :id")
+    Optional<Usuario> bloquearPorId(@Param("id") Integer id);
+
+    /**
      * Un usuario de una empresa concreta.
      *
      * Existe para que nadie resuelva por {@code findById} un usuario cuyo

@@ -9,6 +9,7 @@ import co.com.bspstore.sgip.modelo.Usuario;
 import co.com.bspstore.sgip.util.Seguridad;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
@@ -66,11 +67,48 @@ public class ServicioAutenticacion {
         }
     }
 
-    @Transactional(noRollbackFor = CredencialesInvalidasException.class)
-    public Usuario autenticar(String correo, String clave, String origen) {
+    /** El resultado de un ingreso: quién entró y el token de la sesión que se le abrió. */
+    public record Ingreso(Usuario usuario, String token) { }
+
+    /**
+     * El ingreso entero (CU-01): comprueba las credenciales y abre la sesión en UNA sola transacción.
+     *
+     * La fila del usuario se toma con {@code SELECT ... FOR UPDATE} al empezar y se suelta al
+     * confirmar. Así un ingreso con la clave vieja que comprueba la clave mientras otra transacción
+     * la cambia (la confirmación de una recuperación, {@link #cambiarClave}) espera su turno y
+     * decide con lo que aquella dejó confirmado; y la sesión que abre después queda dentro de su
+     * turno, no después de que la otra cerró todas las sesiones. Con dos transacciones (comprobar y
+     * luego abrir) esa sesión sobrevivía al cambio de clave.
+     *
+     * La misma toma de la fila ordena los fallos: el que decide un bloqueo parte del contador que
+     * dejó el último confirmado, y la bitácora y el usuario se escriben bajo un mismo bloqueo, sin
+     * el interbloqueo de tomar primero la compartida (la llave foránea de la bitácora) y luego la
+     * exclusiva.
+     *
+     * {@code READ_COMMITTED}: tras esperar, lo que se lee es lo confirmado, no una foto de antes.
+     * {@code noRollbackFor}: un ingreso fallido tiene que confirmar su contador y su bitácora pese
+     * a la excepción; si se revirtieran, la clave se podría adivinar sin límite.
+     *
+     * Costo aceptado (ADR-0036): dos ingresos de la misma cuenta se atienden uno tras otro durante
+     * el cálculo de la clave, unos 100 ms. Cuentas distintas no se estorban.
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED, noRollbackFor = CredencialesInvalidasException.class)
+    public Ingreso ingresar(String correo, String clave, String origen, String dispositivo) {
+        Usuario usuario = autenticar(correo, clave, origen);
+        String token = sesiones.abrir(usuario, origen, dispositivo);
+        return new Ingreso(usuario, token);
+    }
+
+    /**
+     * Las credenciales, sin transacción propia: se ejecuta dentro de la de {@link #ingresar}. Por eso
+     * no es pública. Leer al usuario con {@code bloquearPorCorreo} tiene que ser la PRIMERA lectura
+     * de la transacción: si la entidad ya estuviera en el contexto de persistencia, Hibernate
+     * devolvería esa foto y no la fila bloqueada.
+     */
+    Usuario autenticar(String correo, String clave, String origen) {
         String normalizado = correo == null ? "" : correo.trim().toLowerCase(Locale.ROOT);
 
-        Usuario usuario = usuarios.findByCorreo(normalizado).orElse(null);
+        Usuario usuario = usuarios.bloquearPorCorreo(normalizado).orElse(null);
         if (usuario == null) {
             rechazarSinClave(null, normalizado, MotivoRechazo.USUARIO_INEXISTENTE, clave, origen);
         }
@@ -154,7 +192,10 @@ public class ServicioAutenticacion {
     @Transactional(noRollbackFor = {ClaveActualIncorrectaException.class, CuentaBloqueadaException.class})
     public void cambiarClave(Integer usuarioId, String actual, String nueva, String origen,
                              String tokenActual) {
-        Usuario usuario = usuarios.findById(usuarioId)
+        // Con su fila tomada y como primera lectura: un ingreso con la clave vieja que esté
+        // comprobándola espera aquí, y la sesión que abra después queda cerrada por esta
+        // transacción; si entra antes, la clave vieja ya no vale. Ver ingresar.
+        Usuario usuario = usuarios.bloquearPorId(usuarioId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("El usuario no existe."));
 
         // El mismo vencimiento que en el ingreso: al cumplirse el plazo, los
