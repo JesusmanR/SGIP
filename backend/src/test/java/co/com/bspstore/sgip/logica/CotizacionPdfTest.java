@@ -11,6 +11,7 @@ import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.apache.pdfbox.text.TextPosition;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -252,6 +253,97 @@ class CotizacionPdfTest {
         String t = texto(pdf.generar(cotizacion("ANULADA"), empresa()));
 
         assertTrue(t.contains("Ya compró en otra parte"), t);
+    }
+
+    // ------------------------------------------------------- ronda 1
+
+    /** Lo más a la derecha que llega cualquier texto del PDF, en puntos desde el borde izquierdo. */
+    private static float masALaDerecha(byte[] bytes) throws IOException {
+        float[] maximo = {0f};
+        try (PDDocument documento = Loader.loadPDF(bytes)) {
+            PDFTextStripper lector = new PDFTextStripper() {
+                @Override
+                protected void writeString(String texto, List<TextPosition> posiciones) throws IOException {
+                    for (TextPosition p : posiciones) {
+                        maximo[0] = Math.max(maximo[0], p.getXDirAdj() + p.getWidthDirAdj());
+                    }
+                    super.writeString(texto, posiciones);
+                }
+            };
+            lector.getText(documento);
+        }
+        return maximo[0];
+    }
+
+    @Test
+    void unNombreLargoDeQuienLaElaboroSeParteYNoPasaDelMargenDerecho() throws IOException {
+        String nombre = "Ana María Fernanda de los Ángeles Rodríguez Gutiérrez Pérez.";
+        assertEquals(60, nombre.length());
+        CotizacionDetalle base = cotizacion("VIGENTE");
+        CotizacionDetalle c = new CotizacionDetalle(base.id(), base.numero(), base.estado(), base.fechaEmision(),
+                base.fechaVencimiento(), base.vigenciaDias(), base.clienteId(), base.clienteNombre(),
+                base.clienteIdentificacion(), base.usuarioId(), nombre, base.lineas(), base.subtotal(), base.iva(),
+                base.total(), base.observaciones(), base.ventaId(), base.motivoAnulacion());
+
+        byte[] bytes = pdf.generar(c, empresa());
+
+        float margenDerecho = PDRectangle.LETTER.getWidth() - 48f;
+        assertTrue(masALaDerecha(bytes) <= margenDerecho + 0.5f, "el texto llega a " + masALaDerecha(bytes));
+        String t = texto(bytes).replaceAll("\\s+", " ");
+        assertTrue(t.contains("Elaborada por: Ana María Fernanda de los"), t);
+        assertTrue(t.contains("Gutiérrez Pérez"), t);
+    }
+
+    @Test
+    void ningunaPaginaTerminaConElEncabezadoDeLaTablaSinUnaFila() throws IOException {
+        CotizacionDetalle base = cotizacion("ANULADA", lineas(3), null);
+        int paginasConEncabezado = 0;
+        // el motivo largo empuja el encabezado de la tabla hasta el fondo de la primera página, palabra a palabra
+        for (int palabras = 300; palabras <= 700; palabras += 4) {
+            CotizacionDetalle c = new CotizacionDetalle(base.id(), base.numero(), base.estado(), base.fechaEmision(),
+                    base.fechaVencimiento(), base.vigenciaDias(), base.clienteId(), base.clienteNombre(),
+                    base.clienteIdentificacion(), base.usuarioId(), base.creadaPor(), base.lineas(), base.subtotal(),
+                    base.iva(), base.total(), base.observaciones(), base.ventaId(), "palabra ".repeat(palabras));
+            byte[] bytes = pdf.generar(c, empresa());
+            try (PDDocument documento = Loader.loadPDF(bytes)) {
+                for (int p = 1; p <= documento.getNumberOfPages(); p++) {
+                    String pagina = textoDeLaPagina(bytes, p);
+                    if (pagina.contains("Código")) {
+                        paginasConEncabezado++;
+                        assertTrue(pagina.contains("Producto de prueba"),
+                                "con " + palabras + " palabras la página " + p + " deja el encabezado sin filas: " + pagina);
+                    }
+                }
+            }
+        }
+        assertTrue(paginasConEncabezado > 0);
+    }
+
+    @Test
+    void lasLineasExentasYNoGravadasDicenSuTratamientoYNoGeneranFilaDeIva() throws IOException {
+        LineaDeCotizacion exenta = new LineaDeCotizacion(8, "B-2", "Medicina", 1, d("10000.00"), d("0.0000"),
+                "EXENTO", d("10000.00"), d("0.00"), null, true);
+        LineaDeCotizacion noGravada = new LineaDeCotizacion(9, "C-3", "Servicio", 1, d("5000.00"), d("0.0000"),
+                "NO_GRAVADO", d("5000.00"), d("0.00"), null, true);
+
+        String t = texto(pdf.generar(cotizacion("VIGENTE", List.of(exenta, noGravada), null), empresa()));
+
+        assertTrue(t.contains("Exento"), t);
+        assertTrue(t.contains("No gravado"), t);
+        assertEquals(0, veces(t, "IVA [0-9]"), t);
+        assertTrue(t.contains("$15.000"), t);
+    }
+
+    @Test
+    void laMarcaDelEstadoSaleTambienEnLasPaginasSiguientes() throws IOException {
+        byte[] bytes = pdf.generar(cotizacion("ANULADA", lineas(60), null), empresa());
+
+        try (PDDocument documento = Loader.loadPDF(bytes)) {
+            assertTrue(documento.getNumberOfPages() > 1);
+            for (int p = 1; p <= documento.getNumberOfPages(); p++) {
+                assertTrue(textoDeLaPagina(bytes, p).contains("ANULADA"), "falta la marca en la página " + p);
+            }
+        }
     }
 
     // ------------------------------------------------------- el texto del usuario
