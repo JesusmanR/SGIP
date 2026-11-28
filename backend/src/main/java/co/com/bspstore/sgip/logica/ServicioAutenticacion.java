@@ -68,7 +68,13 @@ public class ServicioAutenticacion {
     }
 
     /** El resultado de un ingreso: quién entró y el token de la sesión que se le abrió. */
-    public record Ingreso(Usuario usuario, String token) { }
+    public record Ingreso(Usuario usuario, String token) {
+        /** Un registro imprime todos sus campos; el token no debe llegar a un log por accidente. */
+        @Override
+        public String toString() {
+            return "Ingreso[***]";
+        }
+    }
 
     /**
      * El ingreso entero (CU-01): comprueba las credenciales y abre la sesión en UNA sola transacción.
@@ -189,7 +195,8 @@ public class ServicioAutenticacion {
      * Ningún mensaje ni registro lleva la contraseña, ni la actual ni la
      * nueva.
      */
-    @Transactional(noRollbackFor = {ClaveActualIncorrectaException.class, CuentaBloqueadaException.class})
+    @Transactional(isolation = Isolation.READ_COMMITTED,
+            noRollbackFor = {ClaveActualIncorrectaException.class, CuentaBloqueadaException.class})
     public void cambiarClave(Integer usuarioId, String actual, String nueva, String origen,
                              String tokenActual) {
         // Con su fila tomada y como primera lectura: un ingreso con la clave vieja que esté

@@ -12,8 +12,6 @@ import java.util.Optional;
 
 public interface UsuarioRepositorio extends JpaRepository<Usuario, Integer> {
 
-    Optional<Usuario> findByCorreo(String correo);
-
     boolean existsByCorreo(String correo);
 
     /**
@@ -23,7 +21,7 @@ public interface UsuarioRepositorio extends JpaRepository<Usuario, Integer> {
      * Es el turno de la recuperación de la contraseña: dos confirmaciones o solicitudes de una misma
      * cuenta se ordenan aquí, y lo que se lee es lo que la anterior dejó confirmado. Por eso debe ser
      * la PRIMERA lectura del usuario en la transacción: si el usuario ya estuviera en el contexto de
-     * persistencia, Hibernate devolvería esa foto y no la fila bloqueada. Con un {@code findByCorreo}
+     * persistencia, Hibernate devolvería esa foto y no la fila bloqueada. Con una lectura previa del mismo usuario (por cualquier buscador)
      * previo, una cuenta desactivada o bloqueada mientras se espera se decidiría con datos viejos.
      * Un correo sin usuario no toma ningún bloqueo (con READ COMMITTED no hay bloqueo de huecos).
      */

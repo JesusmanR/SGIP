@@ -139,3 +139,12 @@ como código errado (suma un intento, con el mismo 400).
   confirmación por los bloqueos de la bitácora y del usuario. Riesgo aceptado: dos ingresos
   simultáneos de la misma cuenta se atienden uno detrás de otro durante el cálculo de la clave
   (PBKDF2), unos 100 ms. No afecta a cuentas distintas.
+  Tres precisiones sobre ese riesgo, todas aceptadas:
+  - **Es observable.** N ingresos simultáneos a un correo que existe tardan unos N×100 ms, y a uno
+    que no existe unos 100 ms. Bajo concurrencia eso revela si la cuenta existe. Se acepta.
+  - **Conexiones del pool.** Quien ataca en paralelo una sola cuenta deja esos ingresos esperando
+    con una conexión del pool cada uno. No hay limitador de ritmo en la aplicación y el ingreso ya
+    era vulnerable a una inundación de peticiones; se recomienda un límite de ritmo en el proxy del
+    despliegue.
+  - **Tiempo de espera.** El `FOR UPDATE` espera hasta `innodb_lock_wait_timeout` (50 s por omisión)
+    y entonces da un 500 en vez de un 401.
