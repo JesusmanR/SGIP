@@ -57,8 +57,8 @@
 .acceso .acceso-pie .enlace:disabled { color: var(--tinta-3); text-decoration: none; cursor: default; }
 .acceso--ingreso .acceso-pie { text-align: center; }
 /* El correo al que se envió el código, con la salida para corregirlo. */
-.acceso .acceso-cuenta { justify-content: space-between; flex-wrap: wrap; }
-.acceso .acceso-cuenta .acceso-nombre { overflow-wrap: anywhere; min-width: 0; }
+.acceso .acceso-cuenta--correo { justify-content: space-between; flex-wrap: wrap; }
+.acceso .acceso-cuenta--correo .acceso-nombre { overflow-wrap: anywhere; min-width: 0; }
 .acceso .acceso-cambiar { font-size: .85rem; min-height: var(--toque-minimo); }
 
 /* Requisitos de la clave nueva, pegados a su campo. */

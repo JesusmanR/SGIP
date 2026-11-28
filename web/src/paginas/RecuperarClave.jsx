@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Aviso from '../componentes/comun/Aviso.jsx'
 import Campo from '../componentes/comun/Campo.jsx'
@@ -40,6 +40,8 @@ export default function RecuperarClave() {
   const [envios, setEnvios] = useState(0)
   const campoRepetida = useRef(null)
   const campoCodigo = useRef(null)
+  const campoCorreo = useRef(null)
+  const idMensaje = useId()
 
   // Cuenta atrás hasta poder pedir otro código; se detiene sola en cero.
   const esperando = espera > 0
@@ -49,7 +51,12 @@ export default function RecuperarClave() {
     return () => clearInterval(id)
   }, [esperando])
 
-  useEffect(() => { if (paso === 2) campoCodigo.current?.focus() }, [paso])
+  // Cada paso lleva el foco a su primer campo: el código al avanzar, el correo al volver.
+  const primeraVez = useRef(true)
+  useEffect(() => {
+    if (primeraVez.current) { primeraVez.current = false; return }
+    (paso === 2 ? campoCodigo : campoCorreo).current?.focus()
+  }, [paso])
 
   async function pedirCodigo() {
     setError(null)
@@ -113,6 +120,7 @@ export default function RecuperarClave() {
 
           <Campo etiqueta="Correo">
             <input
+              ref={campoCorreo}
               type="email"
               value={correo}
               onChange={(e) => setCorreo(e.target.value)}
@@ -134,10 +142,10 @@ export default function RecuperarClave() {
           <h1>Elige tu contraseña nueva</h1>
           <p className="sub">Escribe el código de 6 dígitos que te llegó y la contraseña nueva.</p>
 
-          {mensaje && <Aviso tipo="info">{mensaje}</Aviso>}
+          {mensaje && <div id={idMensaje}><Aviso tipo="info">{mensaje}</Aviso></div>}
           {error && <Aviso tipo="peligro">{error}</Aviso>}
 
-          <div className="acceso-cuenta">
+          <div className="acceso-cuenta acceso-cuenta--correo">
             <span className="acceso-nombre">{correo.trim()}</span>
             <button type="button" className="enlace acceso-cambiar" onClick={cambiarCorreo}>
               Cambiar correo
@@ -147,13 +155,13 @@ export default function RecuperarClave() {
           <Campo etiqueta="Código de 6 dígitos">
             <input
               ref={campoCodigo}
+              aria-describedby={mensaje ? idMensaje : undefined}
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"
               pattern="[0-9]{6}"
-              maxLength={LARGO_CODIGO}
               value={codigo}
-              onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))}
+              onChange={(e) => setCodigo(e.target.value.replace(/\D/g, '').slice(0, LARGO_CODIGO))}
               required
             />
           </Campo>

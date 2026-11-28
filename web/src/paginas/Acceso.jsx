@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Aviso from '../componentes/comun/Aviso.jsx'
 import Campo from '../componentes/comun/Campo.jsx'
@@ -28,7 +28,15 @@ export default function Acceso() {
   const [enviando, setEnviando] = useState(false)
   const [envios, setEnvios] = useState(0)
   const navegar = useNavigate()
-  const aviso = useLocation().state?.aviso
+  const location = useLocation()
+  // El aviso viaja en el estado de la navegación; se guarda y se limpia para que no reaparezca al recargar.
+  const [aviso] = useState(() => location.state?.aviso)
+  const limpiado = useRef(false)
+  useEffect(() => {
+    if (!aviso || limpiado.current) return
+    limpiado.current = true
+    navegar(location.pathname, { replace: true, state: null })
+  }, [aviso, navegar, location.pathname])
 
   async function enviar(evento) {
     evento.preventDefault()
