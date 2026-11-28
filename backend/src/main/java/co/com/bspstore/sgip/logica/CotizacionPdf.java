@@ -189,12 +189,14 @@ public class CotizacionPdf {
         // ------------------------------------------------------------ la tabla
 
         private void tabla() {
+            // el encabezado nunca queda solo al pie de una página: si no caben él y la primera fila, va a la siguiente
+            float primera = c.lineas().isEmpty() ? 0f : altoDeFila(c.lineas().get(0)) + 2f;
+            asegurar(ALTO_DEL_ENCABEZADO_DE_TABLA + primera, false);
             encabezadoDeTabla();
             for (LineaDeCotizacion linea : c.lineas()) {
-                List<String> codigo = renglones(l(linea.codigo()), fuente, TAMANO, ANCHO_CODIGO - 2 * SANGRIA);
-                List<String> producto = renglones(l(linea.nombre()), fuente, TAMANO, ANCHO_PRODUCTO - 2 * SANGRIA);
-                int renglones = Math.max(codigo.size(), producto.size());
-                float alto = renglones * TAMANO * INTERLINEADO + 2 * RELLENO_DE_FILA;
+                List<String> codigo = renglonesDelCodigo(linea);
+                List<String> producto = renglonesDelProducto(linea);
+                float alto = altoDeFila(linea);
                 asegurar(alto + 2f, true);
 
                 float y = arriba + RELLENO_DE_FILA;
@@ -212,6 +214,19 @@ public class CotizacionPdf {
                 actual().add(new Raya(MARGEN, X_DERECHA, arriba, 0.3f));
             }
             arriba += 10f;
+        }
+
+        private List<String> renglonesDelCodigo(LineaDeCotizacion linea) {
+            return renglones(l(linea.codigo()), fuente, TAMANO, ANCHO_CODIGO - 2 * SANGRIA);
+        }
+
+        private List<String> renglonesDelProducto(LineaDeCotizacion linea) {
+            return renglones(l(linea.nombre()), fuente, TAMANO, ANCHO_PRODUCTO - 2 * SANGRIA);
+        }
+
+        private float altoDeFila(LineaDeCotizacion linea) {
+            int renglones = Math.max(renglonesDelCodigo(linea).size(), renglonesDelProducto(linea).size());
+            return renglones * TAMANO * INTERLINEADO + 2 * RELLENO_DE_FILA;
         }
 
         private void encabezadoDeTabla() {
@@ -354,10 +369,17 @@ public class CotizacionPdf {
             return desdeArriba + TAMANO * INTERLINEADO;
         }
 
-        /** Una fecha o dato de la columna derecha de los datos; el texto va entero en una sola pieza. */
+        /**
+         * Una fecha o dato de la columna derecha de los datos. Si cabe, va entero en una sola pieza; si no (el
+         * nombre de quien la elaboró puede ser largo), se parte en renglones que no pasan del margen derecho.
+         */
         private float fecha(String texto, boolean negrita, float desdeArriba) {
-            texto(texto, negrita, TAMANO, X_FECHAS, desdeArriba);
-            return desdeArriba + TAMANO * INTERLINEADO;
+            float y = desdeArriba;
+            for (String renglon : renglones(l(texto), fuente, TAMANO, X_DERECHA - X_FECHAS)) {
+                texto(renglon, negrita, TAMANO, X_FECHAS, y);
+                y += TAMANO * INTERLINEADO;
+            }
+            return y;
         }
 
         private void raya(float x1, float x2, float grosor) {
