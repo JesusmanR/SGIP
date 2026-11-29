@@ -368,11 +368,12 @@ describe('detalle de cotización', () => {
   })
 
   it('detalleNoOfreceAnularEnUnaConvertida', async () => {
-    api.cotizacion.mockResolvedValue({ ...DETALLE, estado: 'CONVERTIDA', ventaId: 40 })
+    api.cotizacion.mockResolvedValue({ ...DETALLE, estado: 'CONVERTIDA', ventaId: 40, ventaNumero: 'V-0042' })
     montar('/cotizaciones/12')
     await screen.findByText('Convertida')
     expect(screen.queryByRole('button', { name: 'Anular cotización' })).not.toBeInTheDocument()
-    expect(screen.getByText('Venta n.º 40')).toBeInTheDocument()
+    expect(screen.getByText('Recibo V-0042')).toBeInTheDocument()
+    expect(screen.queryByText(/venta n\.º 40/i)).not.toBeInTheDocument() // el identificador interno no se muestra
   })
 
   it('detalleInexistenteMuestraElErrorDelServidor', async () => {

@@ -15,9 +15,12 @@ vi.mock('../../servicios/api.js', async (original) => ({
   api: { cotizacionPorNumero: vi.fn() },
 }))
 
+// Lo de hoy de cada línea lo trae el detalle (existencia, precio sin IVA, tarifa y tratamiento): sin una petición por línea.
 const linea = (producto, cantidad, precioUnitario, extra = {}) => ({
   productoId: producto.id, codigo: producto.codigo, nombre: producto.nombre, cantidad, precioUnitario,
-  tarifaIva: 0.19, valorIva: 0, precioHoy: null, disponible: true, ...extra,
+  tarifaIva: 0.19, tratamientoIva: 'GRAVADO', valorIva: 0, precioHoy: null, disponible: true,
+  existenciaHoy: producto.existencia, precioContadoHoy: producto.precio, tarifaIvaHoy: producto.tarifaIva,
+  tratamientoIvaHoy: 'GRAVADO', ...extra,
 })
 const cotizacion = (extra = {}) => ({
   id: 12, numero: 'COT-00000012', estado: 'VIGENTE', fechaVencimiento: '2026-12-10', clienteId: 7,
@@ -28,7 +31,7 @@ const vencida = () => cotizacion({
   estado: 'VENCIDA', fechaVencimiento: '2026-11-20',
   lineas: [
     linea(TORNILLO, 3, 8000, { precioHoy: 10000 }),
-    linea(PINTURA, 2, 15000, { precioHoy: null, disponible: false }),
+    linea(PINTURA, 2, 15000, { precioHoy: null, disponible: false, existenciaHoy: null, precioContadoHoy: null }),
   ],
 })
 
@@ -51,8 +54,6 @@ async function cargar(detalle, numero = '12') {
 }
 const total = () => screen.getByTestId('total-a-cobrar')
 const buscador = () => screen.getByLabelText(/buscar producto/i)
-const hoyProducto = (cambios) => vi.mocked(productoPorCodigo).mockImplementation(async (c) => (
-  [TORNILLO, PINTURA].map((p) => ({ ...p, ...(cambios[p.id] ?? {}) })).find((p) => p.codigo === c) ?? null))
 
 describe('caja: cargar cotización', () => {
   it('el botón abre el diálogo con el foco en el campo y llama con el número escrito', async () => {
@@ -183,11 +184,12 @@ describe('caja: cargar cotización', () => {
     await abrirCaja()
     await cargar(cotizacion())
     await screen.findByLabelText('Cantidad de Tornillo M6')
-    vi.mocked(productoPorCodigo).mockImplementation(async (c) => [TORNILLO, PINTURA].find((p) => p.codigo === c) ?? null)
+    productoPorCodigo.mockClear()
     await userEvent.click(screen.getByRole('button', { name: /quitar cotización/i }))
     await waitFor(() => expect(total()).toHaveTextContent(pesos(3 * 10000 * 1.19 + 2 * 20000 * 1.19)))
     expect(screen.getByRole('button', { name: /identificar cliente/i })).toBeEnabled()
     expect(screen.queryByText(/vigente hasta/)).not.toBeInTheDocument()
+    expect(productoPorCodigo).not.toHaveBeenCalled() // una sola relectura del detalle
     // La cantidad ya no tiene tope.
     const cantidad = screen.getByLabelText('Cantidad de Tornillo M6')
     await userEvent.clear(cantidad)
@@ -245,19 +247,9 @@ describe('caja: cargar cotización, ronda 1', () => {
     expect(s.cotizacion).toEqual({ id: 12, preciosCongelados: true })
   })
 
-  it('sin red al consultar la existencia no se carga nada y se explica', async () => {
+  it('un producto que hoy ya no está activo no se carga, con su aviso', async () => {
     await abrirCaja()
-    vi.mocked(productoPorCodigo).mockRejectedValue(new TypeError('red'))
-    await cargar(cotizacion())
-    expect(await screen.findByText(/no se pudo consultar la existencia/i)).toBeInTheDocument()
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(screen.queryByLabelText('Cantidad de Tornillo M6')).not.toBeInTheDocument()
-  })
-
-  it('un producto que hoy no existe no se carga, con su aviso', async () => {
-    await abrirCaja()
-    vi.mocked(productoPorCodigo).mockImplementation(async (c) => (c === 'PIN-1' ? null : TORNILLO))
-    await cargar(cotizacion())
+    await cargar(cotizacion({ lineas: [linea(TORNILLO, 3, 8000), linea(PINTURA, 2, 15000, { disponible: false, existenciaHoy: null, precioContadoHoy: null })] }))
     expect(await screen.findByText('Pintura blanca ya no está disponible y no se cargó.')).toBeInTheDocument()
     expect(screen.getByLabelText('Cantidad de Tornillo M6')).toBeInTheDocument()
     expect(screen.queryByLabelText('Cantidad de Pintura blanca')).not.toBeInTheDocument()
@@ -265,8 +257,10 @@ describe('caja: cargar cotización, ronda 1', () => {
 
   it('vencida: el precio y la tarifa de IVA son los de hoy', async () => {
     await abrirCaja()
-    hoyProducto({ 30: { tarifaIva: 0.05 } })
-    await cargar(cotizacion({ estado: 'VENCIDA', fechaVencimiento: '2026-11-20', lineas: [linea(TORNILLO, 3, 8000, { precioHoy: 10000 })] }))
+    await cargar(cotizacion({
+      estado: 'VENCIDA', fechaVencimiento: '2026-11-20',
+      lineas: [linea(TORNILLO, 3, 8000, { precioHoy: 10000, tarifaIvaHoy: 0.05 })],
+    }))
     await screen.findByText(/venció el 20 nov/)
     expect(total()).toHaveTextContent(pesos(31500)) // 3 × 10 000 + 5 %
   })
@@ -299,11 +293,13 @@ describe('caja: cargar cotización, ronda 1', () => {
     await waitFor(() => expect(screen.getByLabelText('Cantidad de Tornillo M6')).toHaveValue('3'))
   })
 
-  it('quitar la cotización con un producto que ya no existe lo quita con aviso', async () => {
+  it('quitar la cotización con un producto que hoy ya no se puede cobrar lo quita con aviso', async () => {
     await abrirCaja()
     await cargar(cotizacion())
     await screen.findByLabelText('Cantidad de Tornillo M6')
-    vi.mocked(productoPorCodigo).mockImplementation(async (c) => (c === 'PIN-1' ? null : TORNILLO))
+    api.cotizacionPorNumero.mockResolvedValue(cotizacion({
+      lineas: [linea(TORNILLO, 3, 8000), linea(PINTURA, 2, 15000, { existenciaHoy: null, precioContadoHoy: null })],
+    }))
     await userEvent.click(screen.getByRole('button', { name: /quitar cotización/i }))
     expect(await screen.findByText(/Pintura blanca ya no está disponible y se quitó/)).toBeInTheDocument()
     expect(screen.queryByLabelText('Cantidad de Pintura blanca')).not.toBeInTheDocument()
@@ -314,7 +310,7 @@ describe('caja: cargar cotización, ronda 1', () => {
     await abrirCaja()
     await cargar(cotizacion())
     await screen.findByLabelText('Cantidad de Tornillo M6')
-    vi.mocked(productoPorCodigo).mockRejectedValue(new TypeError('red'))
+    api.cotizacionPorNumero.mockRejectedValue(new TypeError('red'))
     await userEvent.click(screen.getByRole('button', { name: /quitar cotización/i }))
     expect(await screen.findByText(/no se pudieron consultar los precios de hoy/i)).toBeInTheDocument()
     expect(screen.getByText('Cotización COT-00000012 vigente hasta el 10 dic.')).toBeInTheDocument()
@@ -374,32 +370,17 @@ describe('caja: cargar cotización, ronda 2', () => {
 
   it('vigente: un producto que hoy no tiene precio se carga con el congelado', async () => {
     await abrirCaja()
-    hoyProducto({ 30: { precio: null, vendible: false, motivoNoVendible: 'Este producto no tiene precio de venta.' } })
-    await cargar(cotizacion({ lineas: [linea(TORNILLO, 3, 8000)] }))
+    await cargar(cotizacion({ lineas: [linea(TORNILLO, 3, 8000, { precioContadoHoy: null })] }))
     await screen.findByLabelText('Cantidad de Tornillo M6')
     expect(total()).toHaveTextContent(pesos(3 * 8000 * 1.19))
   })
 
-  it('vencida: un producto que hoy no se vende no se carga', async () => {
+  it('un error del servidor al pedir la cotización se muestra distinto a un fallo de red', async () => {
     await abrirCaja()
-    hoyProducto({ 31: { precio: null, vendible: false } })
-    await cargar(vencida())
-    expect(await screen.findByText('Pintura blanca ya no está disponible y no se cargó.')).toBeInTheDocument()
-  })
-
-  it('si la consulta devuelve otro producto, la línea no se carga', async () => {
-    await abrirCaja()
-    hoyProducto({ 31: { id: 999 } })
-    await cargar(cotizacion())
-    expect(await screen.findByText('Pintura blanca ya no está disponible y no se cargó.')).toBeInTheDocument()
-    expect(screen.queryByLabelText('Cantidad de Pintura blanca')).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Cantidad de Tornillo M6')).toBeInTheDocument()
-  })
-
-  it('un error del servidor al consultar un producto se muestra distinto a un fallo de red', async () => {
-    await abrirCaja()
-    vi.mocked(productoPorCodigo).mockRejectedValue(errorApi(500, 'Fallo del servidor.'))
-    await cargar(cotizacion())
+    api.cotizacionPorNumero.mockRejectedValue(errorApi(500, 'Fallo del servidor.'))
+    await userEvent.click(screen.getByRole('button', { name: /^cargar cotización$/i }))
+    await userEvent.type(screen.getByLabelText(/número de la cotización/i), '12')
+    await userEvent.click(screen.getByRole('button', { name: /^cargar$/i }))
     expect(await screen.findByText('Fallo del servidor.')).toBeInTheDocument()
     expect(screen.queryByText(/revisa la conexión/i)).not.toBeInTheDocument()
   })
@@ -413,24 +394,29 @@ describe('caja: cargar cotización, ronda 2', () => {
     expect(await screen.findByText(/revisa la conexión/i)).toBeInTheDocument()
   })
 
-  it('no consulta más de 6 productos a la vez', async () => {
+  it('cargar no pide los productos uno a uno: todo sale del detalle', async () => {
     await abrirCaja()
     const lineas = Array.from({ length: 14 }, (_, i) => ({
       ...linea(TORNILLO, 1, 1000), productoId: 100 + i, codigo: `P-${i}`, nombre: `Producto ${i}`,
     }))
-    let activas = 0
-    let maximo = 0
-    vi.mocked(productoPorCodigo).mockImplementation(async (c) => {
-      activas += 1
-      maximo = Math.max(maximo, activas)
-      await new Promise((r) => { setTimeout(r, 5) })
-      activas -= 1
-      return { ...TORNILLO, id: 100 + Number(c.slice(2)), codigo: c, nombre: `Producto ${c.slice(2)}` }
-    })
+    productoPorCodigo.mockClear()
     await cargar(cotizacion({ lineas }))
     await screen.findByLabelText('Cantidad de Producto 13')
-    expect(maximo).toBeLessThanOrEqual(6)
-    expect(maximo).toBeGreaterThan(1)
+    expect(productoPorCodigo).not.toHaveBeenCalled()
+  })
+
+  it('con una cotización vigente, re-escanear un producto cotizado sin precio hoy entra con el congelado', async () => {
+    await abrirCaja()
+    await cargar(cotizacion())
+    await userEvent.click(await screen.findByRole('button', { name: 'Quitar Tornillo M6' }))
+    vi.mocked(productoPorCodigo).mockImplementation(async (c) => (
+      c === TORNILLO.codigoBarras
+        ? { ...TORNILLO, precio: null, vendible: false, motivoNoVendible: 'Este producto no tiene precio de venta.' }
+        : null))
+    await userEvent.type(buscador(), `${TORNILLO.codigoBarras}{Enter}`)
+    await screen.findByLabelText('Cantidad de Tornillo M6')
+    expect(screen.getByText(/cotizadas: 3/i)).toBeInTheDocument()
+    expect(total()).toHaveTextContent(pesos(8000 * 1.19 + 30000 * 1.19))
   })
 
   it('quitar la cotización conserva el encargo y su fecha de entrega', async () => {
