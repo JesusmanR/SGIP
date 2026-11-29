@@ -28,7 +28,8 @@
 
 .informes-subtitulo { font-size: var(--t-titulo-tarjeta); font-weight: 600; margin: var(--espacio-5) 0 var(--espacio-2); }
 .informes-periodo { margin: 0 0 var(--espacio-3); color: var(--tinta-2); font-size: var(--t-cuerpo); }
-.informes-nota { margin: calc(var(--espacio-2) * -1) 0 var(--espacio-4); }
+.informes-nota { margin: var(--espacio-3) 0 var(--espacio-4); }
+.informes-cifras + .informes-nota { margin-top: calc(var(--espacio-2) * -1); }
 .informes-cifras .cifra-valor { font-size: var(--t-cifra); line-height: 32px; margin: var(--espacio-1) 0; overflow-wrap: anywhere; }
 
 .informes-inactivo {
@@ -47,3 +48,10 @@
 /* El código de la referencia: dato de apoyo, en una sola línea (partido por el guion se lee como dos datos). */
 .informes-codigo { font-size: .78rem; color: var(--tinta-2); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .informes-codigo--aparte { display: block; font-weight: 400; color: var(--tinta-3); }
+
+/* A 390 px las cifras van de a dos: cinco tarjetas a todo lo ancho empujan la tabla fuera de la vista. */
+@media (max-width: 40rem) {
+  .informes-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espacio-2); }
+  .informes-cifras .tarjeta.cifra { padding: var(--espacio-3); }
+  .informes-cifras .cifra-valor { font-size: var(--t-titulo-pantalla); line-height: 28px; }
+}
