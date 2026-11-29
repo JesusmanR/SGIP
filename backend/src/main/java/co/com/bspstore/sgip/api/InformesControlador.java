@@ -2,10 +2,13 @@ package co.com.bspstore.sgip.api;
 
 import co.com.bspstore.sgip.api.dto.InformeInventario;
 import co.com.bspstore.sgip.api.dto.InformeSinMovimiento;
+import co.com.bspstore.sgip.api.dto.InformeVentas;
 import co.com.bspstore.sgip.logica.FiltroInvalidoException;
+import co.com.bspstore.sgip.logica.informes.Agrupacion;
 import co.com.bspstore.sgip.logica.informes.Periodo;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeInventario;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeSinMovimiento;
+import co.com.bspstore.sgip.logica.informes.ServicioInformeVentas;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,10 +38,13 @@ public class InformesControlador {
 
     private final ServicioInformeInventario inventario;
     private final ServicioInformeSinMovimiento sinMovimiento;
+    private final ServicioInformeVentas ventasNetas;
 
-    public InformesControlador(ServicioInformeInventario inventario, ServicioInformeSinMovimiento sinMovimiento) {
+    public InformesControlador(ServicioInformeInventario inventario, ServicioInformeSinMovimiento sinMovimiento,
+                               ServicioInformeVentas ventasNetas) {
         this.inventario = inventario;
         this.sinMovimiento = sinMovimiento;
+        this.ventasNetas = ventasNetas;
     }
 
     /**
@@ -99,6 +105,39 @@ public class InformesControlador {
         Periodo periodo = sinMovimiento.periodo(desde, hasta);
         Descarga salida = new Descarga(respuesta, sinMovimiento.nombreDeArchivo(periodo));
         sinMovimiento.escribirExcel(periodo, categoriaId, salida);
+        salida.aplicarCabeceras();
+    }
+
+    /**
+     * Las ventas netas (RF-59): lo vendido, lo devuelto y lo que queda entre {@code desde} y {@code hasta}
+     * (ambas incluidas, {@code yyyy-MM-dd}; por omisión, del primer día del mes a hoy), agrupado por
+     * {@code agrupar = producto | vendedor} (por omisión, producto). Un período mal escrito, invertido o de
+     * más de un año, o un {@code agrupar} desconocido, es un 400. {@code tamano} por omisión es 50 y el
+     * máximo 200.
+     */
+    @GetMapping("/ventas-netas")
+    public InformeVentas ventasNetas(
+            @RequestParam(required = false) String desde,
+            @RequestParam(required = false) String hasta,
+            @RequestParam(required = false) String agrupar,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "50") int tamano) {
+        Agrupacion agrupacion = Agrupacion.de(agrupar);
+        Periodo periodo = ventasNetas.periodo(desde, hasta);
+        return ventasNetas.pagina(periodo, agrupacion, pagina, tamano);
+    }
+
+    /** El mismo informe como .xlsx, completo y sin paginar. El período y la agrupación se validan antes de abrir la descarga. */
+    @GetMapping("/ventas-netas/excel")
+    public void ventasNetasExcel(
+            @RequestParam(required = false) String desde,
+            @RequestParam(required = false) String hasta,
+            @RequestParam(required = false) String agrupar,
+            HttpServletResponse respuesta) throws IOException {
+        Agrupacion agrupacion = Agrupacion.de(agrupar);
+        Periodo periodo = ventasNetas.periodo(desde, hasta);
+        Descarga salida = new Descarga(respuesta, ventasNetas.nombreDeArchivo(periodo));
+        ventasNetas.escribirExcel(periodo, agrupacion, salida);
         salida.aplicarCabeceras();
     }
 

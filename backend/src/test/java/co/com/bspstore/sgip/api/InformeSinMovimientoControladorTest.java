@@ -12,6 +12,7 @@ import co.com.bspstore.sgip.logica.informes.Periodo;
 import co.com.bspstore.sgip.logica.informes.PeriodoInvalidoException;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeInventario;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeSinMovimiento;
+import co.com.bspstore.sgip.logica.informes.ServicioInformeVentas;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -64,6 +65,7 @@ class InformeSinMovimientoControladorTest {
     @MockitoBean ServicioSesion sesiones;
     @MockitoBean RepositorioPlataforma plataforma;
     @MockitoBean ServicioInformeSinMovimiento servicio;
+    @MockitoBean ServicioInformeVentas ventasNetas;
     // No es de este informe, pero el controlador lo recibe.
     @MockitoBean ServicioInformeInventario inventario;
 

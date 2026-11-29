@@ -12,6 +12,7 @@ import co.com.bspstore.sgip.logica.informes.Periodo;
 import co.com.bspstore.sgip.logica.informes.PeriodoInvalidoException;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeInventario;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeSinMovimiento;
+import co.com.bspstore.sgip.logica.informes.ServicioInformeVentas;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -73,7 +74,9 @@ class InformesRolesTest {
             RAIZ + "/inventario-valorizado",
             RAIZ + "/inventario-valorizado/excel",
             RAIZ + "/sin-movimiento",
-            RAIZ + "/sin-movimiento/excel");
+            RAIZ + "/sin-movimiento/excel",
+            RAIZ + "/ventas-netas",
+            RAIZ + "/ventas-netas/excel");
 
     /** Las identidades que no deben entrar; {@code null} es un usuario sin ningún rol. */
     private static final List<String> SIN_ACCESO = java.util.Arrays.asList("VENDEDOR", "SUPER_ADMIN", "CLIENTE", null);
@@ -86,6 +89,7 @@ class InformesRolesTest {
     // Lo que se finge es el servicio de cada informe: aquí solo se prueba quién entra.
     @MockitoBean ServicioInformeInventario inventario;
     @MockitoBean ServicioInformeSinMovimiento sinMovimiento;
+    @MockitoBean ServicioInformeVentas ventasNetas;
 
     private static RequestPostProcessor como(String rol) {
         Integer empresa = "SUPER_ADMIN".equals(rol) ? null : 4;
