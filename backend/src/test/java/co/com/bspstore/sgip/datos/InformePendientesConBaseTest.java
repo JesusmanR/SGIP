@@ -327,7 +327,7 @@ class InformePendientesConBaseTest {
     }
 
     @Test
-    void sinAutorizadorLaFilaSaleConElCampoVacio() {
+    void sinAutorizadorLaFilaSaleConElCampoVacio() throws IOException {
         EscenarioDeVentas e = vacio();
         Integer producto = e.caja.producto("A", 0, "10000");
         VentaRegistrada v = encargo(e, producto, 1, 7);
@@ -341,6 +341,57 @@ class InformePendientesConBaseTest {
         assertEquals(1, filas.size(), "el LEFT JOIN no descarta la línea");
         assertNull(filas.get(0).autorizo());
         assertEquals("Prueba", filas.get(0).vendedor());
+        Hoja hoja = leer(excel(EstadoDeReposicion.PENDIENTE));
+        assertEquals(1, hoja.filas().size(), "el Excel tampoco descarta la línea");
+        Cell autorizo = hoja.filas().get(0).getCell(8);
+        assertTrue(autorizo == null || autorizo.getCellType() == CellType.BLANK, "la celda de «Autorizó» queda vacía");
+        assertEquals("Prueba", texto(hoja.filas().get(0).getCell(7)));
+    }
+
+    // ----------------------------------------------------------------- un producto desactivado
+
+    @Test
+    void unEncargoDeUnProductoDesactivadoSigueEnLaLista() throws IOException {
+        EscenarioDeVentas e = vacio();
+        Integer producto = e.caja.producto("A", 0, "10000");
+        VentaRegistrada v = encargo(e, producto, 2, 7);
+        e.caja.desactivarProducto(producto);
+
+        InformePendientes r = pendientes();
+
+        assertEquals(List.of(v.id()), ventasDe(r), "desactivar el producto no borra lo que se le debe al cliente");
+        assertEquals(1, r.encargos());
+        assertEquals(2, r.unidadesPorReponer());
+        assertEquals(0, r.unidadesBajoCero(), "«bajo cero» sigue al Panel: solo cuenta productos activos");
+        assertEquals(r.unidadesBajoCero(), panel.cifras(e.caja.empresa.empresaId).unidadesPendientes());
+        assertEquals(1, r.totalFilas());
+        Hoja hoja = leer(excel(EstadoDeReposicion.PENDIENTE));
+        assertEquals(1, hoja.filas().size());
+        assertEquals(v.consecutivo(), texto(hoja.filas().get(0).getCell(1)));
+        assertEquals(2, hoja.filas().get(0).getCell(5).getNumericCellValue(), 0.001);
+        assertEquals(1, numero(hoja.porEtiqueta(), "Encargos pendientes"), 0.001);
+        assertEquals(0, numero(hoja.porEtiqueta(), "Unidades bajo cero en bodega"), 0.001);
+        assertEquals(List.of(itemDe(e, v.id(), producto)),
+                encargos.listar("PENDIENTE").stream().map(EncargoPendiente::itemId).toList(),
+                "la lista de la caja lo trae igual");
+    }
+
+    @Test
+    void unEncargoDeUnProductoDesactivadoQueYaLlegoSigueEnLaLista() {
+        EscenarioDeVentas e = vacio();
+        Integer producto = e.caja.producto("A", 0, "10000");
+        VentaRegistrada v = encargo(e, producto, 2, 7);
+        e.caja.desactivarProducto(producto);
+        recibir(producto, 2);
+
+        InformePendientes llegaron = llegaron();
+
+        assertEquals(List.of(v.id()), ventasDe(llegaron));
+        assertEquals(1, llegaron.totalFilas());
+        assertEquals(0, llegaron.encargos());
+        assertEquals(List.of(), pendientes().filas());
+        assertEquals(List.of(itemDe(e, v.id(), producto)),
+                encargos.listar("LLEGO").stream().map(EncargoPendiente::itemId).toList());
     }
 
     // --------------------------------------------------------------------- la cifra del Panel
