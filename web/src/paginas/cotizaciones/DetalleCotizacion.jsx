@@ -11,7 +11,7 @@ import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { api } from '../../servicios/api.js'
 import { fechaDia } from '../../servicios/fechas.js'
-import { fraccionComoPorcentaje, PESOS } from '../../servicios/formato.js'
+import { PESOS } from '../../servicios/formato.js'
 import { esAdministrador, leerSesion } from '../../servicios/sesion.js'
 import '../../estilos/caja.css'
 import '../../estilos/cotizaciones.css'
@@ -44,7 +44,7 @@ function columnasDe(vencida) {
       render: (l) => (
         <>
           {PESOS.format(l.valorIva)}
-          <span className="sub-linea">{fraccionComoPorcentaje(l.tarifaIva)}</span>
+          <span className="sub-linea">{`${Number((Number(l.tarifaIva) * 100).toFixed(2))} %`}</span>
         </>
       ),
     },
