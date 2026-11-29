@@ -372,7 +372,7 @@ describe('detalle de cotización', () => {
     montar('/cotizaciones/12')
     await screen.findByText('Convertida')
     expect(screen.queryByRole('button', { name: 'Anular cotización' })).not.toBeInTheDocument()
-    expect(screen.getByText('Recibo V-0042')).toBeInTheDocument()
+    expect(screen.getByText('Venta V-0042')).toBeInTheDocument()
     expect(screen.queryByText(/venta n\.º 40/i)).not.toBeInTheDocument() // el identificador interno no se muestra
   })
 

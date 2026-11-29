@@ -189,7 +189,7 @@ export default function DetalleCotizacion() {
           </div>
           <div><dt>Creada por</dt><dd>{c.creadaPor}</dd></div>
           {c.observaciones && <div><dt>Observaciones</dt><dd>{c.observaciones}</dd></div>}
-          {c.estado === 'CONVERTIDA' && c.ventaNumero && <div><dt>Cobrada en</dt><dd>{`Recibo ${c.ventaNumero}`}</dd></div>}
+          {c.estado === 'CONVERTIDA' && c.ventaNumero && <div><dt>Cobrada en</dt><dd>{`Venta ${c.ventaNumero}`}</dd></div>}
           {c.estado === 'ANULADA' && <div><dt>Motivo de la anulación</dt><dd>{c.motivoAnulacion}</dd></div>}
         </dl>
       </section>
