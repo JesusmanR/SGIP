@@ -464,9 +464,11 @@ Java tendrá que responder cuando se construyan las ventas.
 
 En `cotizaciones` y `ventas`, el total es una columna generada:
 `subtotal - descuento + iva + envio`. En `cotizacion_items` y
-`venta_items`, el `valor_iva` de cada línea se calcula sobre
-`cantidad * precio_unitario * tarifa_iva`, sin restar el descuento de
-cabecera.
+`venta_items`, el `valor_iva` de cada línea ya no es una columna
+generada (desde la V44 en las ventas y la V50 en las cotizaciones): lo
+escribe `CalculoDeVenta`, que lo redondea por línea a pesos sobre la
+base de la línea. La base no resta el descuento de cabecera cuando el
+cálculo no lo reparte.
 
 En Colombia eso puede estar bien o mal según qué sea ese descuento. Los
 descuentos condicionados no afectan la base del impuesto; los

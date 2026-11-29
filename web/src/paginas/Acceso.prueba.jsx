@@ -93,6 +93,11 @@ describe('pantalla de acceso', () => {
     expect(leerSesion().debeCambiarClave).toBe(true)
   })
 
+  it('el enlace «¿Olvidaste tu contraseña?» lleva a /recuperar-clave', () => {
+    expect(screen.getByRole('link', { name: '¿Olvidaste tu contraseña?' }))
+      .toHaveAttribute('href', '/recuperar-clave')
+  })
+
   it('muestra el motivo que da el servidor', async () => {
     api.entrar.mockRejectedValue(new ErrorApi(401, 'Correo o contraseña incorrectos.'))
     await entrar()
@@ -176,10 +181,10 @@ describe('pantalla de acceso', () => {
       expect(campo).toHaveAttribute('type', 'password')
     })
 
-    it('no ofrece recuperar la contraseña, registrarse ni otros accesos que no existen', () => {
-      expect(screen.queryByText(/olvidaste|crear cuenta|google|mantener sesión|demostración/i))
+    it('no ofrece registrarse ni otros accesos que no existen; el único enlace es recuperar la contraseña', () => {
+      expect(screen.queryByText(/crear cuenta|google|mantener sesión|demostración/i))
         .not.toBeInTheDocument()
-      expect(screen.queryByRole('link')).not.toBeInTheDocument()
+      expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/recuperar-clave'])
     })
 
     it('con el teclado se recorre correo, contraseña, mostrar y entrar, y Enter envía', async () => {
@@ -240,5 +245,28 @@ describe('pantalla de acceso', () => {
       expect(regla[1]).toBe('sobre-acento')
       expect(razon(color(regla[1]), color('chrome'))).toBeGreaterThanOrEqual(4.5)
     })
+  })
+
+  it('muestra el aviso de éxito que trae la navegación desde recuperar', () => {
+    cleanup()
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/acceso', state: { aviso: 'Listo. Ya puedes entrar con tu contraseña nueva.' } }]}>
+        <Acceso />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('Listo. Ya puedes entrar con tu contraseña nueva.').closest('[role="status"]'))
+      .not.toBeNull()
+  })
+
+  it('tras mostrar el aviso de éxito limpia el estado para que no reaparezca al recargar', () => {
+    cleanup()
+    navegar.mockClear()
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/acceso', state: { aviso: 'Listo. Ya puedes entrar con tu contraseña nueva.' } }]}>
+        <Acceso />
+      </MemoryRouter>,
+    )
+    expect(navegar).toHaveBeenCalledWith('/acceso', { replace: true, state: null })
+    expect(screen.getByText('Listo. Ya puedes entrar con tu contraseña nueva.')).toBeInTheDocument()
   })
 })

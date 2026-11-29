@@ -1,6 +1,8 @@
 package co.com.bspstore.sgip.datos;
 
 import co.com.bspstore.sgip.modelo.Usuario;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -10,9 +12,33 @@ import java.util.Optional;
 
 public interface UsuarioRepositorio extends JpaRepository<Usuario, Integer> {
 
-    Optional<Usuario> findByCorreo(String correo);
-
     boolean existsByCorreo(String correo);
+
+    /**
+     * El usuario con su fila tomada ({@code SELECT ... FOR UPDATE}) hasta el final de la transacción
+     * de quien llama, que debe tener una abierta.
+     *
+     * Lo usan la recuperación de la contraseña (solicitud y confirmación) y el ingreso; el cambio de
+     * la propia contraseña ({@code cambiarClave}) usa {@link #bloquearPorId} para lo mismo. Es el turno
+     * de las puertas que cambian o adivinan la clave de una cuenta: dos de ellas sobre una misma
+     * cuenta se ordenan aquí, y lo que se lee es lo que la anterior dejó confirmado. Por eso debe ser
+     * la PRIMERA lectura del usuario en la transacción: si el usuario ya estuviera en el contexto de
+     * persistencia, Hibernate devolvería esa foto y no la fila bloqueada, y una cuenta desactivada o
+     * bloqueada mientras se espera se decidiría con datos viejos.
+     * Un correo sin usuario no toma ningún bloqueo (con READ COMMITTED no hay bloqueo de huecos).
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from Usuario u where u.correo = :correo")
+    Optional<Usuario> bloquearPorCorreo(@Param("correo") String correo);
+
+    /**
+     * Lo mismo que {@link #bloquearPorCorreo} para quien ya sabe su identificador (el de su sesión):
+     * el cambio de la propia contraseña toma la fila antes de cambiar la clave y cerrar las demás
+     * sesiones. También debe ser la PRIMERA lectura del usuario en la transacción.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from Usuario u where u.id = :id")
+    Optional<Usuario> bloquearPorId(@Param("id") Integer id);
 
     /**
      * Un usuario de una empresa concreta.

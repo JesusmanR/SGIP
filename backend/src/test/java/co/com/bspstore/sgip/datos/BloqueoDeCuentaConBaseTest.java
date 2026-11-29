@@ -138,7 +138,7 @@ class BloqueoDeCuentaConBaseTest {
     void cincoErroresBloqueanYGuardanElInstante() {
         for (int i = 0; i < 5; i++) {
             assertThrows(CredencialesInvalidasException.class,
-                    () -> autenticacion.autenticar(correo, "incorrecta", "prueba"));
+                    () -> autenticacion.ingresar(correo, "incorrecta", "prueba", "prueba"));
         }
 
         assertTrue(estaBloqueado());
@@ -149,7 +149,7 @@ class BloqueoDeCuentaConBaseTest {
     void unBloqueoVencidoSeLevantaAlIngresarConLaClaveCorrecta() {
         bloquearHace(16);
 
-        autenticacion.autenticar(correo, CLAVE, "prueba");
+        autenticacion.ingresar(correo, CLAVE, "prueba", "prueba");
 
         assertTrue(!estaBloqueado());
         assertNull(bloqueadoEn());
@@ -161,7 +161,7 @@ class BloqueoDeCuentaConBaseTest {
         bloquearHace(5);
 
         assertThrows(CredencialesInvalidasException.class,
-                () -> autenticacion.autenticar(correo, CLAVE, "prueba"));
+                () -> autenticacion.ingresar(correo, CLAVE, "prueba", "prueba"));
 
         assertTrue(estaBloqueado());
     }

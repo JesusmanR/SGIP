@@ -45,6 +45,9 @@ public class RepositorioVentas {
     /** La clave única de la idempotencia: el nombre con que el motor informa el choque. */
     public static final String CLAVE_UNICA_DE_IDEMPOTENCIA = "uq_ventas_idempotencia";
 
+    /** La restricción que impide ligar dos ventas a la misma cotización (V4): la guarda última de la conversión. */
+    public static final String CLAVE_UNICA_DE_COTIZACION = "uq_ventas_cotizacion";
+
     private final JdbcClient jdbc;
     private final JdbcTemplate plantilla;
 
@@ -136,7 +139,7 @@ public class RepositorioVentas {
                              BigDecimal iva, boolean sinExistencia, Integer autorizadaPor, String motivoSinExistencia,
                              boolean autorizacionAutoconcedida, String claveIdempotencia, String huellaCarga,
                              TipoDescuento descuentoTipo, BigDecimal descuentoValor, boolean domicilio,
-                             boolean contraEntrega, CopiaDeEmpresa empresa) {}
+                             boolean contraEntrega, CopiaDeEmpresa empresa, Long cotizacionId) {}
 
     /**
      * Los datos de la empresa de hoy, para guardarlos en la venta (V48): el nombre comercial o, si no lo hay, la
@@ -175,14 +178,14 @@ public class RepositorioVentas {
                                             autorizacion_autoconcedida, reposicion_pendiente, clave_idempotencia,
                                             huella_carga, descuento_tipo, descuento_valor, tipo_entrega,
                                             pago_contra_entrega, empresa_nombre, empresa_tipo_documento,
-                                            empresa_nit, empresa_direccion, empresa_telefono)
+                                            empresa_nit, empresa_direccion, empresa_telefono, cotizacion_id)
                         VALUES (:empresa, :consecutivo, :cliente, :usuario, :fecha, 'CONTADO',
                                 :estadoPago, :cierre, 0, :subtotal, :descuento, :iva, 0,
                                 :sinExistencia, :autorizadaPor, :motivo,
                                 :autoconcedida, :sinExistencia, :clave,
                                 :huella, :descuentoTipo, :descuentoValor, :tipoEntrega, :contraEntrega,
                                 :empresaNombre, :empresaTipoDocumento, :empresaNit, :empresaDireccion,
-                                :empresaTelefono)
+                                :empresaTelefono, :cotizacion)
                         """)
                 .param("empresa", v.empresaId())
                 .param("consecutivo", v.consecutivo())
@@ -209,6 +212,7 @@ public class RepositorioVentas {
                 .param("empresaNit", v.empresa().nit())
                 .param("empresaDireccion", v.empresa().direccion())
                 .param("empresaTelefono", v.empresa().telefono())
+                .param("cotizacion", v.cotizacionId())
                 .update(llaves);
         Number clave = llaves.getKey();
         if (clave == null) {

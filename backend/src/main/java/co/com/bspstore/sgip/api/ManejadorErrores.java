@@ -8,6 +8,7 @@ import co.com.bspstore.sgip.logica.PinNuevoInvalidoException;
 import co.com.bspstore.sgip.logica.CategoriaEnUsoException;
 import co.com.bspstore.sgip.logica.ClaveActualIncorrectaException;
 import co.com.bspstore.sgip.logica.ClaveNuevaInvalidaException;
+import co.com.bspstore.sgip.logica.CodigoDeRecuperacionInvalidoException;
 import co.com.bspstore.sgip.logica.CampoNoPermitidoException;
 import co.com.bspstore.sgip.logica.DatoTributarioInvalidoException;
 import co.com.bspstore.sgip.logica.DocumentoEmpresaInvalidoException;
@@ -22,6 +23,8 @@ import co.com.bspstore.sgip.logica.ImpuestoNoDisponibleException;
 import co.com.bspstore.sgip.logica.AlmacenArchivos;
 import co.com.bspstore.sgip.logica.ArchivoInvalidoException;
 import co.com.bspstore.sgip.logica.ClienteNoEditableException;
+import co.com.bspstore.sgip.logica.CotizacionNoAnulableException;
+import co.com.bspstore.sgip.logica.CotizacionNoConvertibleException;
 import co.com.bspstore.sgip.logica.DatoDeClienteInvalidoException;
 import co.com.bspstore.sgip.logica.DatoDeTurnoInvalidoException;
 import co.com.bspstore.sgip.logica.DescuentoInvalidoException;
@@ -168,6 +171,18 @@ public class ManejadorErrores {
         ProblemDetail p = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
         p.setTitle("Contraseña nueva no válida");
         p.setDetail(e.getMessage());
+        return p;
+    }
+
+    /**
+     * 400 y no 401: quien recupera la contraseña no tiene sesión, y el cliente trata todo 401 como
+     * «la sesión expiró». El texto es el mismo para toda causa: no dice cuál fue.
+     */
+    @ExceptionHandler(CodigoDeRecuperacionInvalidoException.class)
+    public ProblemDetail codigoDeRecuperacionInvalido(CodigoDeRecuperacionInvalidoException e) {
+        ProblemDetail p = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        p.setTitle("Código no válido");
+        p.setDetail("El código no es válido o ya venció. Pide uno nuevo.");
         return p;
     }
 
@@ -487,6 +502,25 @@ public class ManejadorErrores {
         // entregado) lo que impide atenderla. Texto fijo, sin repetir lo enviado.
         ProblemDetail p = ProblemDetail.forStatus(HttpStatus.CONFLICT);
         p.setTitle("Estado que no admite la operación");
+        p.setDetail(e.getMessage());
+        return p;
+    }
+
+    @ExceptionHandler(CotizacionNoAnulableException.class)
+    public ProblemDetail cotizacionNoAnulable(CotizacionNoAnulableException e) {
+        // 409: la cotización ya está anulada o convertida en venta. Texto fijo, sin repetir lo enviado.
+        ProblemDetail p = ProblemDetail.forStatus(HttpStatus.CONFLICT);
+        p.setTitle("Cotización que no se puede anular");
+        p.setDetail(e.getMessage());
+        return p;
+    }
+
+    @ExceptionHandler(CotizacionNoConvertibleException.class)
+    public ProblemDetail cotizacionNoConvertible(CotizacionNoConvertibleException e) {
+        // 409: la cotización ya se convirtió, está anulada o venció mientras se cobraba. El texto nombra la
+        // cotización por su número y no repite lo enviado.
+        ProblemDetail p = ProblemDetail.forStatus(HttpStatus.CONFLICT);
+        p.setTitle("Cotización que no se puede convertir en venta");
         p.setDetail(e.getMessage());
         return p;
     }

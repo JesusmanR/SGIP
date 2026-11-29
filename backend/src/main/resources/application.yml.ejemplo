@@ -40,6 +40,18 @@ sgip:
     proveedor-url: ${SGIP_FE_URL:}
     proveedor-token: ${SGIP_FE_TOKEN:}
 
+  # Correo saliente (ADR-0036). Sin valores aquí: van en variables de entorno.
+  # Producción debe arrancar con SPRING_PROFILES_ACTIVE=prod y sgip.correo.modo=smtp.
+  # Sin el perfil prod, el modo «registro» (el valor por omisión) arranca y escribe
+  # los códigos de recuperación en el log.
+  # correo:
+  #   modo: smtp                       # «registro» (solo desarrollo) o «smtp»
+  #
+  # Con modo smtp se leen estas variables de entorno (todas obligatorias):
+  #   SPRING_MAIL_HOST, SPRING_MAIL_PORT, SPRING_MAIL_USERNAME, SPRING_MAIL_PASSWORD
+  #   SGIP_CORREO_REMITENTE (la dirección desde la que se envía)
+  # (las SPRING_MAIL_* también pueden ir como spring.mail.* en este archivo).
+
 logging:
   level:
     root: INFO

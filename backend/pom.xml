@@ -49,6 +49,16 @@
 		</dependency>
 
 		<!--
+			Envío de correo saliente (ADR-0036): el código de recuperación de la
+			contraseña. Solo se usa con sgip.correo.modo=smtp; por omisión el
+			correo se escribe en el log. Versión heredada del parent.
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
+
+		<!--
 			Lectura de hojas de cálculo para la importación de listas de
 			precios (RF-24). El formato .xlsx es un ZIP de XML y se podría
 			recorrer con la biblioteca estándar, pero sería código propio
@@ -140,6 +150,13 @@
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
 					<argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar}</argLine>
+					<!-- Cada contexto de Spring de prueba cacheado trae su propio pool de Hikari y la caché no los cierra
+					     hasta el final de la JVM. Con 10 conexiones fijas por contexto, 16 contextos agotan el
+					     max_connections=151 de MySQL. Se dejan conexiones ociosas mínimas (el máximo sigue en 10). -->
+					<systemPropertyVariables>
+						<spring.datasource.hikari.minimum-idle>1</spring.datasource.hikari.minimum-idle>
+						<spring.datasource.hikari.idle-timeout>10000</spring.datasource.hikari.idle-timeout>
+					</systemPropertyVariables>
 				</configuration>
 			</plugin>
 		</plugins>

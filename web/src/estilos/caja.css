@@ -122,6 +122,10 @@
 }
 /* El estado activo no depende del color: lleva marca y peso. */
 .caja-opcion[aria-pressed="true"]::before { content: "✓ "; }
+/* Cotización cargada: el botón y sus avisos, antes del buscador. */
+.caja-cotizacion { display: grid; gap: var(--espacio-2); margin-bottom: var(--espacio-3); }
+.caja-cotizacion .caja-acciones { margin-top: 0; align-items: center; }
+.caja-cotizacion .aviso-estado { margin: 0; overflow-wrap: anywhere; }
 .caja-cliente-actual { margin: var(--espacio-3) 0 0; display: grid; gap: var(--espacio-1); }
 .caja-formulario-cliente { margin-top: var(--espacio-3); }
 .caja-casilla-domicilio { margin: var(--espacio-3) 0 0; }

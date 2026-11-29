@@ -26,7 +26,9 @@ export default function Campo({ etiqueta, motivo, advertencia, ayuda, rol = 'sta
       {cloneElement(children, {
         id,
         'aria-invalid': motivo ? 'true' : undefined,
-        'aria-describedby': mensaje ? idMensaje : undefined,
+        // Se suma a lo que el control ya declare (un mensaje de contexto, por ejemplo).
+        'aria-describedby': [children.props['aria-describedby'], mensaje ? idMensaje : null]
+          .filter(Boolean).join(' ') || undefined,
       })}
       <small id={idMensaje} role={role} className={`campo-mensaje ${clase}`}>
         {mensaje}
