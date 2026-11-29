@@ -383,6 +383,37 @@ class VentaConCotizacionConBaseTest {
     }
 
     @Test
+    void unEstadoGuardadoQueNoEsVigenteEs409() {
+        Integer a = caja.producto("A", 10, "10000");
+        for (String estado : List.of("BORRADOR", "VENCIDA")) {
+            CotizacionDetalle c = cotizar(caja.clienteId, cotizada(a, 1));
+            jdbc.sql("UPDATE cotizaciones SET estado = :s WHERE empresa_id = :e AND cotizacion_id = :id")
+                    .param("s", estado).param("e", caja.empresa.empresaId).param("id", c.id()).update();
+
+            CotizacionNoConvertibleException e = assertThrows(CotizacionNoConvertibleException.class,
+                    () -> cobrar(c, true, "10000", linea(a, 1)), estado);
+
+            assertEquals("La cotización " + c.numero() + " no se puede cobrar en su estado actual.", e.getMessage());
+            assertEquals(estado, estadoDe(c), "la cotización no se tocó");
+        }
+        assertEquals(0, caja.cuantas("ventas"));
+        assertEquals(10, caja.existencia(a));
+    }
+
+    @Test
+    void elEstadoDeLaCotizacionSeMiraAntesQueElCliente() {
+        Integer a = caja.producto("A", 10, "10000");
+        CotizacionDetalle c = cotizar(caja.clienteId, cotizada(a, 1));
+        cobrar(c, true, "10000", linea(a, 1));
+
+        CotizacionNoConvertibleException e = assertThrows(CotizacionNoConvertibleException.class,
+                () -> ventas.procesar(venta(UUID.randomUUID(), c, true, 987654321, "10000", linea(a, 1))));
+
+        assertEquals("La cotización COT-00000001 ya se convirtió en venta.", e.getMessage(),
+                "409 de la cotización, no el 404 del cliente");
+    }
+
+    @Test
     void clienteDistinto() {
         Integer a = caja.producto("A", 10, "10000");
         CotizacionDetalle c = cotizar(caja.clienteId, cotizada(a, 1));
