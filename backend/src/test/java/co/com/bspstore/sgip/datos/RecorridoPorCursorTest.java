@@ -28,7 +28,7 @@ class RecorridoPorCursorTest {
     private static final List<String> REPOSITORIOS = List.of("RepositorioInformeInventario.java",
             "RepositorioInformeSinMovimiento.java", "RepositorioInformeVentas.java", "RepositorioEncargos.java");
 
-    private static final Pattern RECORRIDO = Pattern.compile("public\s+void\s+(recorrer\w*)\s*\(");
+    private static final Pattern RECORRIDO = Pattern.compile("public\\s+void\\s+(recorrer\\w*)\\s*\\(");
 
     /** El cuerpo del método que empieza en {@code desde}: de su primera llave a la que la cierra. */
     private static String cuerpo(String fuente, int desde) {

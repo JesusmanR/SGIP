@@ -9,15 +9,15 @@ class ComodinesTest {
 
     @Test
     void elPorcentajeElGuionBajoYLaBarraSeEscapan() {
-        assertEquals("50\%", Comodines.escapar("50%"));
-        assertEquals("a\_b", Comodines.escapar("a_b"));
-        assertEquals("a\\b", Comodines.escapar("a\b"));
+        assertEquals("50\\%", Comodines.escapar("50%"));
+        assertEquals("a\\_b", Comodines.escapar("a_b"));
+        assertEquals("a\\\\b", Comodines.escapar("a\\b"));
     }
 
     @Test
     void laBarraSeEscapaPrimeroYNoSeDuplicaLoYaEscapado() {
         // «\%» escrito por la persona son dos caracteres literales: la barra y el porcentaje.
-        assertEquals("\\\%", Comodines.escapar("\%"));
+        assertEquals("\\\\\\%", Comodines.escapar("\\%"));
     }
 
     @Test
