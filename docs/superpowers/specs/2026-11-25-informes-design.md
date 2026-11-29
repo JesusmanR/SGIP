@@ -97,7 +97,7 @@ Hoy el «Panel» muestra algunos totales; los informes dan el detalle.
   - El precio sale de `v_precios_producto` y queda vacío si no hay regla de precio o si el producto está inactivo.
 - **Totales.**
   - **En bodega** (existencia > 0): referencias, unidades, valor al costo, y valor a precio de contado solo de las que tienen precio. Si hay referencias sin precio, se indica «N sin precio».
-  - **Vendido sin existencia**, la sección aparte: referencias con existencia < 0, unidades bajo cero (Σ −existencia) y su valor al costo. Es la misma cifra que muestra el Panel.
+  - **Vendido sin existencia**, la sección aparte: referencias con existencia < 0, unidades bajo cero (Σ −existencia) y su valor al costo, **solo de productos activos**. Es la misma cifra que muestra el Panel y la tarjeta de pendientes de reposición; un inactivo en negativo sigue en la tabla, con su marca, pero no entra en esta sección.
 - **Tabla.**
   - Columnas: código, producto, categoría, existencia, costo, precio, valor al costo y valor a precio.
   - Orden: valor al costo de mayor a menor.
@@ -167,7 +167,7 @@ Hoy el «Panel» muestra algunos totales; los informes dan el detalle.
 - **Totales.**
   - Encargos pendientes, como número de líneas.
   - Unidades por reponer, como Σ `cantidad_encargo` de las líneas pendientes.
-  - Aparte, «Unidades bajo cero en bodega» (Σ −existencia), que es la cifra del Panel. Una nota explica que las dos cifras pueden diferir cuando hay recepciones parciales.
+  - Aparte, «Unidades bajo cero en bodega» (Σ −existencia), que es la cifra del Panel (solo productos activos, como en el inventario valorizado). Una nota explica que las dos cifras pueden diferir cuando hay recepciones parciales.
 - **Excel.** El archivo se llama `informe-pendientes-reposicion-<hoy>.xlsx`.
 
 ### 5.5 Excel

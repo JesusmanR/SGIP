@@ -28,6 +28,10 @@ import java.util.function.Consumer;
  * vendido sin existencia y se declara aparte, sin restarse (ADR-0019, como la vista
  * {@code v_inventario_valorizado} del Panel). La tabla trae las dos, todo lo que no sea cero.
  *
+ * La sección de lo vendido sin existencia (referencias, unidades bajo cero y valor pendiente) cuenta solo los
+ * productos <b>activos</b>, como el Panel y la tarjeta de los pendientes de reposición: las tres pantallas dan la
+ * misma cifra. Un inactivo en negativo sigue en la tabla, con su marca, pero no es nada que haya que reponer.
+ *
  * ## De dónde sale el precio
  *
  * Es el precio de contado sin IVA de {@code v_precios_producto}, y nulo si el producto no tiene regla de
@@ -148,7 +152,9 @@ public class RepositorioInformeInventario {
 
     /**
      * Una sola sentencia: todos los totales y el conteo de la tabla en el mismo recorrido de {@code productos}.
-     * {@code COALESCE} porque sin filas las sumas dan nulo y una categoría vacía debe dar ceros.
+     * {@code COALESCE} porque sin filas las sumas dan nulo y una categoría vacía debe dar ceros. Lo vendido sin
+     * existencia (referencias, unidades y valor) suma solo los activos; el conteo de la tabla ({@code filas}) los
+     * trae todos.
      * {@code v.precio_contado IS NULL} es «sin precio»: sin regla, o inactivo (la vista solo tiene activos).
      */
     private TotalesYConteo leerTotales(Integer empresa, Integer categoriaId, String patron) {
@@ -160,11 +166,13 @@ public class RepositorioInformeInventario {
                                                  THEN x.existencia * x.precio END), 0) AS valor_a_precio,
                                CAST(COALESCE(SUM(x.existencia > 0 AND x.precio IS NULL), 0)
                                     AS SIGNED) AS sin_precio,
-                               CAST(COALESCE(SUM(x.existencia < 0), 0) AS SIGNED) AS referencias_negativas,
-                               CAST(COALESCE(SUM(GREATEST(-x.existencia, 0)), 0) AS SIGNED) AS unidades_bajo_cero,
-                               COALESCE(SUM(GREATEST(-x.existencia, 0) * x.costo), 0) AS valor_pendiente,
+                               CAST(COALESCE(SUM(x.existencia < 0 AND x.activo), 0) AS SIGNED) AS referencias_negativas,
+                               CAST(COALESCE(SUM(CASE WHEN x.activo THEN GREATEST(-x.existencia, 0) ELSE 0 END), 0)
+                                    AS SIGNED) AS unidades_bajo_cero,
+                               COALESCE(SUM(CASE WHEN x.activo THEN GREATEST(-x.existencia, 0) * x.costo ELSE 0 END), 0)
+                                    AS valor_pendiente,
                                CAST(COALESCE(SUM(x.existencia <> 0), 0) AS SIGNED) AS filas
-                          FROM (SELECT p.existencia, p.costo, %s AS precio
+                          FROM (SELECT p.existencia, p.costo, p.activo, %s AS precio
                                   FROM productos p
                                   %s
                                  WHERE p.empresa_id = :empresa

@@ -24,9 +24,10 @@ public record InformeInventario(Totales totales, List<Fila> filas, long totalFil
      * {@code sinPrecio}, cuántas referencias en bodega no tienen precio y por eso no entran en
      * {@code valorAPrecio}: las que no tienen regla y las inactivas.
      *
-     * <b>Vendido sin existencia</b> (existencia menor que cero): {@code referenciasNegativas},
-     * {@code unidadesBajoCero} (la suma de −existencia) y {@code valorPendienteAlCosto}. Es la misma cifra
-     * que muestra el Panel y nunca se resta de lo de bodega.
+     * <b>Vendido sin existencia</b> (existencia menor que cero, de productos <b>activos</b>):
+     * {@code referenciasNegativas}, {@code unidadesBajoCero} (la suma de −existencia) y
+     * {@code valorPendienteAlCosto}. Es la misma cifra que muestra el Panel y la tarjeta de los pendientes de
+     * reposición, y nunca se resta de lo de bodega. Un inactivo en negativo sigue en la tabla pero no cuenta aquí.
      */
     public record Totales(long referencias, long unidades, BigDecimal valorAlCosto, BigDecimal valorAPrecio,
                           long sinPrecio, long referenciasNegativas, long unidadesBajoCero,
