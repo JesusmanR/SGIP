@@ -24,6 +24,7 @@ vi.mock('./paginas/caja/Rutas.jsx', () => ({ default: () => <p>pagina:/caja</p> 
 vi.mock('./paginas/caja/Turnos.jsx', () => ({ default: () => <p>pagina:/caja/turnos</p> }))
 vi.mock('./paginas/caja/Domicilios.jsx', () => ({ default: () => <p>pagina:/caja/domicilios</p> }))
 vi.mock('./paginas/caja/Devolucion.jsx', () => ({ default: () => <p>pagina:/caja/devoluciones</p> }))
+vi.mock('./paginas/cotizaciones/Rutas.jsx', () => ({ default: () => <p>pagina:/cotizaciones</p> }))
 vi.mock('./paginas/caja/Encargos.jsx', () => ({ default: () => <p>pagina:/caja/encargos</p> }))
 vi.mock('./paginas/caja/MediosPago.jsx', () => ({ default: () => <p>pagina:/caja/medios-pago</p> }))
 vi.mock('./paginas/usuarios/index.jsx',() => ({ default: () => <p>pagina:/usuarios</p> }))

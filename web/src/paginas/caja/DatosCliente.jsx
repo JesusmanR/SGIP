@@ -43,7 +43,9 @@ function DatosDeDomicilio({ domicilio, cliente, alCambiar }) {
  * no existe, nombre, correo y su autorización para tratar los datos.
  * Todo esto vive solo en el estado de la pantalla.
  */
-export default function DatosCliente({ cliente, alCambiarCliente, domicilio, alCambiarDomicilio }) {
+export default function DatosCliente({
+  cliente, alCambiarCliente, domicilio, alCambiarDomicilio, conDomicilio = true, descripcion,
+}) {
   const [modo, setModo] = useState('resumen') // resumen | buscar | encontrado | nuevo | corregir
   const [tipo, setTipo] = useState('CC')
   const [identificacion, setIdentificacion] = useState('')
@@ -88,7 +90,7 @@ export default function DatosCliente({ cliente, alCambiarCliente, domicilio, alC
   }
 
   return (
-    <SeccionCaja numero="01" titulo="Cliente" descripcion="Elige quién compra y, si va a domicilio, a dónde se lleva.">
+    <SeccionCaja numero="01" titulo="Cliente" descripcion={descripcion ?? 'Elige quién compra y, si va a domicilio, a dónde se lleva.'}>
       <div className="caja-acciones" role="group" aria-label="Quién compra">
         <button type="button" className="boton secundario caja-opcion" aria-pressed={!cliente} onClick={irAConsumidorFinal}>
           Consumidor final
@@ -158,11 +160,15 @@ export default function DatosCliente({ cliente, alCambiarCliente, domicilio, alC
         />
       )}
 
-      <label className="casilla caja-casilla-domicilio">
-        <input type="checkbox" checked={Boolean(domicilio)} onChange={(e) => alternarDomicilio(e.target.checked)} />
-        Domicilio
-      </label>
-      {domicilio && <DatosDeDomicilio domicilio={domicilio} cliente={cliente} alCambiar={alCambiarDomicilio} />}
+      {conDomicilio && (
+        <>
+          <label className="casilla caja-casilla-domicilio">
+            <input type="checkbox" checked={Boolean(domicilio)} onChange={(e) => alternarDomicilio(e.target.checked)} />
+            Domicilio
+          </label>
+          {domicilio && <DatosDeDomicilio domicilio={domicilio} cliente={cliente} alCambiar={alCambiarDomicilio} />}
+        </>
+      )}
     </SeccionCaja>
   )
 }
