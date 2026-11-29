@@ -10,10 +10,11 @@
 --   SELECT producto_id, MAX(fecha) FROM movimientos_inventario
 --    WHERE empresa_id = ? AND tipo = 'EGRESO' GROUP BY producto_id
 --
--- Hasta la V52 el kárdex solo tenía `ix_movimientos_tipo_fecha` (tipo,
--- fecha), `ix_movimientos_producto_fecha` (producto_id, fecha) y
--- `fk_movimientos_producto_emp` (empresa_id, producto_id). Ninguno empieza
--- por la empresa y el tipo a la vez:
+-- Hasta la V52 el kárdex (`movimientos_inventario`, nacida en la V2) solo
+-- tenía `ix_movimientos_tipo_fecha` (tipo, fecha) y
+-- `ix_movimientos_producto_fecha` (producto_id, fecha), ambos de la V2, y
+-- `fk_movimientos_producto_emp` (empresa_id, producto_id), de la V11.
+-- Ninguno empieza por la empresa y el tipo a la vez:
 --
 --  * La «última venta» agrupada del Excel entraba por `ix_movimientos_tipo_fecha`
 --    y recorría los egresos de TODAS las empresas, descartando las ajenas
@@ -33,7 +34,14 @@
 -- `InformesRendimientoConBaseTest` protege el índice: afirma sobre el EXPLAIN
 -- que el NOT EXISTS y la agrupación del Excel lo usan.
 --
--- Requiere: V10, V11 (la tabla y su clave por empresa).
+-- Costo aceptado: cada movimiento del kárdex (cada venta inserta una línea
+-- EGRESO por producto) escribe una entrada más de índice, a cambio de que las
+-- lecturas del informe dejen de recorrer las filas de las demás empresas. No
+-- se midió el costo de escritura; se acepta porque el índice es corto (cuatro
+-- columnas de ancho fijo) y la tabla ya mantiene ocho índices secundarios por
+-- fila.
+--
+-- Requiere: V2 (la tabla), V10 y V11 (`empresa_id` y su clave por empresa).
 -- ---------------------------------------------------------------------
 
 CREATE INDEX ix_movimientos_empresa_tipo_producto_fecha
