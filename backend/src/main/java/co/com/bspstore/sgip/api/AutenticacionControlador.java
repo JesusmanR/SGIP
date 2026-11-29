@@ -1,13 +1,16 @@
 package co.com.bspstore.sgip.api;
 
+import co.com.bspstore.sgip.api.dto.ConfirmacionRecuperacion;
+import co.com.bspstore.sgip.api.dto.MensajeRecuperacion;
 import co.com.bspstore.sgip.api.dto.RespuestaLogin;
 import co.com.bspstore.sgip.api.dto.SolicitudCambioClave;
 import co.com.bspstore.sgip.api.dto.SolicitudLogin;
+import co.com.bspstore.sgip.api.dto.SolicitudRecuperacion;
 import co.com.bspstore.sgip.config.ContextoEmpresa;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.logica.ServicioAutenticacion;
 import co.com.bspstore.sgip.logica.ServicioSesion;
-import co.com.bspstore.sgip.modelo.Usuario;
+import co.com.bspstore.sgip.logica.recuperacion.ServicioRecuperacion;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
@@ -26,10 +29,13 @@ public class AutenticacionControlador {
 
     private final ServicioAutenticacion servicio;
     private final ServicioSesion sesiones;
+    private final ServicioRecuperacion recuperacion;
 
-    public AutenticacionControlador(ServicioAutenticacion servicio, ServicioSesion sesiones) {
+    public AutenticacionControlador(ServicioAutenticacion servicio, ServicioSesion sesiones,
+                                    ServicioRecuperacion recuperacion) {
         this.servicio = servicio;
         this.sesiones = sesiones;
+        this.recuperacion = recuperacion;
     }
 
     /** CU-01 · Iniciar sesión. */
@@ -37,9 +43,11 @@ public class AutenticacionControlador {
     public RespuestaLogin ingresar(@Valid @RequestBody SolicitudLogin solicitud,
                                    HttpServletRequest peticion) {
         String origen = peticion.getRemoteAddr();
-        Usuario usuario = servicio.autenticar(solicitud.correo(), solicitud.clave(), origen);
-        String token = sesiones.abrir(usuario, origen, peticion.getHeader(HttpHeaders.USER_AGENT));
-        return RespuestaLogin.de(usuario, token);
+        // Comprobar la clave y abrir la sesión es una sola llamada, una sola transacción: abrirla
+        // aparte dejaba un hueco por el que un ingreso con la clave vieja sobrevivía a su cambio.
+        ServicioAutenticacion.Ingreso ingreso = servicio.ingresar(solicitud.correo(), solicitud.clave(),
+                origen, peticion.getHeader(HttpHeaders.USER_AGENT));
+        return RespuestaLogin.de(ingreso.usuario(), ingreso.token());
     }
 
     /**
@@ -85,5 +93,36 @@ public class AutenticacionControlador {
         servicio.cambiarClave(quien.usuarioId(), solicitud.claveActual(), solicitud.claveNueva(),
                 peticion.getRemoteAddr(), token);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Pide el código con el que se recupera la contraseña (RF-65). Pública: quien la olvidó no
+     * tiene sesión, y si llega con un token viejo no se usa: FiltroSesion lo valida, pero la ruta es
+     * pública y no depende de que valga.
+     *
+     * Responde siempre 200 y el mismo texto, exista el correo o no, sea válido o no. Sin
+     * {@code @Valid}: rechazar un formato con un 400 diría qué se acepta. El trabajo (y todo lo que
+     * toca la base) corre en otro hilo; aquí solo se normaliza y se entrega. Un cuerpo que no es
+     * JSON sí da el 400 normal de Spring: no dice nada del correo.
+     */
+    @PostMapping("/recuperacion")
+    public MensajeRecuperacion solicitarRecuperacion(@RequestBody SolicitudRecuperacion solicitud,
+                                                     HttpServletRequest peticion) {
+        return recuperacion.solicitar(solicitud.correo(), peticion.getRemoteAddr());
+    }
+
+    /**
+     * Confirma el código y pone la contraseña nueva (RF-65). Pública, con las mismas razones que
+     * la solicitud. No inicia sesión: responde que ya se puede entrar y la persona entra por el
+     * ingreso normal.
+     *
+     * El 400 de un código que no sirve es siempre el mismo; ver {@code ServicioRecuperacion}. Sin
+     * {@code @Valid}: el servicio valida en el orden que fija la spec.
+     */
+    @PostMapping("/recuperacion/confirmar")
+    public MensajeRecuperacion confirmarRecuperacion(@RequestBody ConfirmacionRecuperacion solicitud,
+                                                     HttpServletRequest peticion) {
+        return recuperacion.confirmar(solicitud.correo(), solicitud.codigo(), solicitud.nueva(),
+                peticion.getRemoteAddr());
     }
 }

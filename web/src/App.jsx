@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import Armazon from './componentes/Armazon.jsx'
 import EstadoCarga from './componentes/comun/EstadoCarga.jsx'
 import Acceso from './paginas/Acceso.jsx'
+import RecuperarClave from './paginas/RecuperarClave.jsx'
 import CambiarClave from './paginas/CambiarClave.jsx'
 import Catalogo from './paginas/Catalogo.jsx'
 import Empresa from './paginas/Empresa.jsx'
@@ -118,6 +119,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/acceso" element={<Acceso />} />
+      <Route path="/recuperar-clave" element={<RecuperarClave />} />
       <Route path="/cambiar-clave" element={<SoloConSesion><CambiarClave /></SoloConSesion>} />
       <Route element={<ArmazonConSesion />}>
         {Object.entries(paginas).map(([ruta, Pagina]) => (

@@ -66,6 +66,52 @@ describe('cliente del API', () => {
     expect(haySesion()).toBe(true)
   })
 
+  it('pedir el código de recuperación no manda el token de una sesión guardada', async () => {
+    guardarSesion({ token: 'viejo', nombre: 'Ana', debeCambiarClave: true })
+    responder(200, { mensaje: 'x' })
+    await api.pedirCodigoRecuperacion('a@b.co')
+    const [ruta, opciones] = global.fetch.mock.calls[0]
+    expect(ruta).toBe('/api/v1/auth/recuperacion')
+    expect(opciones.headers.Authorization).toBeUndefined()
+    expect(JSON.parse(opciones.body)).toEqual({ correo: 'a@b.co' })
+  })
+
+  it('confirmar la recuperación manda correo, código y clave nueva, sin token', async () => {
+    guardarSesion({ token: 'viejo', nombre: 'Ana' })
+    responder(200, { mensaje: 'Listo.' })
+    await api.confirmarRecuperacion({ correo: 'a@b.co', codigo: '123456', nueva: 'clave-nueva-1' })
+    const [ruta, opciones] = global.fetch.mock.calls[0]
+    expect(ruta).toBe('/api/v1/auth/recuperacion/confirmar')
+    expect(opciones.headers.Authorization).toBeUndefined()
+    expect(JSON.parse(opciones.body)).toEqual({ correo: 'a@b.co', codigo: '123456', nueva: 'clave-nueva-1' })
+  })
+
+  it('un 401 al confirmar la recuperación no borra la sesión', async () => {
+    guardarSesion({ token: 'vigente', nombre: 'Ana' })
+    responder(401, { detail: 'x' })
+    await expect(api.confirmarRecuperacion({ correo: 'a@b.co', codigo: '1', nueva: 'x' }))
+      .rejects.toBeInstanceOf(ErrorApi)
+    expect(haySesion()).toBe(true)
+  })
+
+  it('un 400 al confirmar trae el detail del servidor y no toca la sesión', async () => {
+    guardarSesion({ token: 'vigente', nombre: 'Ana' })
+    responder(400, { detail: 'El código no es válido o ya venció. Pide uno nuevo.' })
+    await expect(api.confirmarRecuperacion({ correo: 'a@b.co', codigo: '1', nueva: 'x' }))
+      .rejects.toThrow('El código no es válido o ya venció. Pide uno nuevo.')
+    expect(haySesion()).toBe(true)
+  })
+
+  it('una ruta parecida a las públicas, pero que no lo es, sí lleva el token', async () => {
+    guardarSesion({ token: 'vigente', nombre: 'Ana' })
+    responder(200, {})
+    await api.pedirCodigoRecuperacion('a@b.co')
+    const { pedir } = await import('./api.js')
+    await pedir('/auth/recuperacion/otra', { method: 'POST', body: {} })
+    const [, opciones] = global.fetch.mock.calls[1]
+    expect(opciones.headers.Authorization).toBe('Bearer vigente')
+  })
+
   it('cambiar la clave manda las dos contraseñas y acepta el 204', async () => {
     guardarSesion({ token: 'abc', nombre: 'Ana' })
     global.fetch.mockResolvedValue({ ok: true, status: 204, json: async () => { throw new Error('sin cuerpo') } })

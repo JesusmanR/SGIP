@@ -135,16 +135,23 @@ function nombreDe(disposicion) {
   }
 }
 
+/**
+ * Rutas que se piden sin sesión: no llevan token y un 401 o un 400 en ellas
+ * no cierra la que la pestaña aún guarde. Con un token viejo el servidor
+ * autenticaría con él (y quien tiene el cambio de clave pendiente recibiría
+ * un 403), justo cuando la persona intenta entrar o recuperar su acceso.
+ */
+const RUTAS_PUBLICAS = new Set(['/auth/login', '/auth/recuperacion', '/auth/recuperacion/confirmar'])
+
 export async function pedir(ruta, opciones = {}) {
   const sesion = leerSesion()
   const cabeceras = { ...opciones.headers }
   if (opciones.body !== undefined) cabeceras['Content-Type'] = 'application/json'
-  // El ingreso es público y no lleva token. Si lo llevara, el servidor
-  // autenticaría con la sesión que la pestaña aún guarde, y quien tiene el
-  // cambio de contraseña pendiente (o la empresa en modo de consulta)
-  // recibiría un 403 al intentar entrar de nuevo, como sí mismo o como otra
-  // cuenta.
-  if (sesion?.token && ruta !== '/auth/login') cabeceras.Authorization = `Bearer ${sesion.token}`
+  // Las rutas públicas no llevan token (ver RUTAS_PUBLICAS): con el cambio de
+  // contraseña pendiente (o la empresa en modo de consulta) el servidor
+  // respondería 403 a quien intenta entrar de nuevo, como sí mismo o como otra cuenta.
+  const publica = RUTAS_PUBLICAS.has(ruta)
+  if (sesion?.token && !publica) cabeceras.Authorization = `Bearer ${sesion.token}`
 
   const respuesta = await fetch(`/api/v1${ruta}`, {
     ...opciones,
@@ -152,10 +159,10 @@ export async function pedir(ruta, opciones = {}) {
     body: opciones.body === undefined ? undefined : JSON.stringify(opciones.body),
   })
 
-  // Un 401 del login significa «credenciales incorrectas», no «sesión
+  // Un 401 de una ruta pública significa «credenciales incorrectas», no «sesión
   // caducada». Si entrara aquí, un intento fallido borraría la sesión que
   // la pestaña ya tuviera; por eso cae en el tratamiento general de abajo.
-  if (respuesta.status === 401 && ruta !== '/auth/login') {
+  if (respuesta.status === 401 && !publica) {
     // El token caducó o alguien cerró la sesión desde otro dispositivo.
     borrarSesion()
     throw new ErrorApi(401, 'La sesión expiró. Vuelve a entrar.')
@@ -205,6 +212,12 @@ export const api = {
   // antes de un movimiento y la tabla de críticas de después, y la
   // pantalla mostraría dos verdades que no concuerdan.
   panel: () => pedir('/panel'),
+  // Recuperar la contraseña (públicas). La solicitud responde siempre lo mismo,
+  // exista o no el correo; la confirmación, 400 si el código no sirve.
+  pedirCodigoRecuperacion: (correo) =>
+    pedir('/auth/recuperacion', { method: 'POST', body: { correo } }),
+  confirmarRecuperacion: ({ correo, codigo, nueva }) =>
+    pedir('/auth/recuperacion/confirmar', { method: 'POST', body: { correo, codigo, nueva } }),
   salir: () => pedir('/auth/logout', { method: 'POST' }),
   // Los errores de contraseña llegan como 400 y no como 401, y es a
   // propósito: un 401 hace que `pedir` dé por expirada la sesión y la

@@ -8,6 +8,7 @@ import co.com.bspstore.sgip.logica.PinNuevoInvalidoException;
 import co.com.bspstore.sgip.logica.CategoriaEnUsoException;
 import co.com.bspstore.sgip.logica.ClaveActualIncorrectaException;
 import co.com.bspstore.sgip.logica.ClaveNuevaInvalidaException;
+import co.com.bspstore.sgip.logica.CodigoDeRecuperacionInvalidoException;
 import co.com.bspstore.sgip.logica.CampoNoPermitidoException;
 import co.com.bspstore.sgip.logica.DatoTributarioInvalidoException;
 import co.com.bspstore.sgip.logica.DocumentoEmpresaInvalidoException;
@@ -169,6 +170,18 @@ public class ManejadorErrores {
         ProblemDetail p = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
         p.setTitle("Contraseña nueva no válida");
         p.setDetail(e.getMessage());
+        return p;
+    }
+
+    /**
+     * 400 y no 401: quien recupera la contraseña no tiene sesión, y el cliente trata todo 401 como
+     * «la sesión expiró». El texto es el mismo para toda causa: no dice cuál fue.
+     */
+    @ExceptionHandler(CodigoDeRecuperacionInvalidoException.class)
+    public ProblemDetail codigoDeRecuperacionInvalido(CodigoDeRecuperacionInvalidoException e) {
+        ProblemDetail p = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        p.setTitle("Código no válido");
+        p.setDetail("El código no es válido o ya venció. Pide uno nuevo.");
         return p;
     }
 
