@@ -364,3 +364,58 @@ describe('descarga de la plantilla de precios', () => {
     expect(global.URL.createObjectURL).not.toHaveBeenCalled()
   })
 })
+
+describe('informes', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+    global.fetch = vi.fn()
+    global.URL.createObjectURL = vi.fn(() => 'blob:informe')
+    global.URL.revokeObjectURL = vi.fn()
+  })
+  afterEach(() => { vi.restoreAllMocks() })
+
+  it('informe pide la ruta con los filtros y descarta los vacíos', async () => {
+    guardarSesion({ token: 'abc123', nombre: 'Ana' })
+    global.fetch.mockResolvedValue({ ok: true, status: 200, json: async () => ({ filas: [] }) })
+    await api.informe('ventas-netas', { desde: '2026-11-01', hasta: '', agrupar: undefined, pagina: 0 })
+    const [ruta, opciones] = global.fetch.mock.calls[0]
+    expect(ruta).toBe('/api/v1/informes/ventas-netas?desde=2026-11-01&pagina=0')
+    expect(opciones.headers.Authorization).toBe('Bearer abc123')
+  })
+
+  it('un 400 de un informe trae el detalle tal cual', async () => {
+    global.fetch.mockResolvedValue({
+      ok: false, status: 400, json: async () => ({ detail: 'Elige un período de máximo un año.' }),
+    })
+    await expect(api.informe('sin-movimiento', {})).rejects.toMatchObject({
+      estado: 400, message: 'Elige un período de máximo un año.' })
+  })
+
+  it('descargarInforme usa la ruta /excel, el nombre del servidor y el respaldo informe.xlsx', async () => {
+    const enlaces = []
+    const crear = document.createElement.bind(document)
+    vi.spyOn(document, 'createElement').mockImplementation((etiqueta) => {
+      const el = crear(etiqueta)
+      if (etiqueta === 'a') { el.click = vi.fn(); enlaces.push(el) }
+      return el
+    })
+    const respuesta = (cabecera) => ({
+      ok: true, status: 200, headers: { get: () => cabecera }, blob: async () => new Blob(['x']),
+    })
+    global.fetch.mockResolvedValueOnce(respuesta('attachment; filename="informe-ventas-netas.xlsx"'))
+    await api.descargarInforme('ventas-netas', { desde: '2026-11-01', agrupar: 'vendedor' })
+    expect(global.fetch.mock.calls[0][0])
+      .toBe('/api/v1/informes/ventas-netas/excel?desde=2026-11-01&agrupar=vendedor')
+    expect(enlaces[0].download).toBe('informe-ventas-netas.xlsx')
+
+    global.fetch.mockResolvedValueOnce(respuesta(null))
+    await api.descargarInforme('pendientes-reposicion')
+    expect(enlaces[1].download).toBe('informe.xlsx')
+  })
+
+  it('descargarInforme que falla sin cuerpo dice «No se pudo descargar el informe.»', async () => {
+    global.fetch.mockResolvedValue({ ok: false, status: 500, json: async () => { throw new Error('sin cuerpo') } })
+    await expect(api.descargarInforme('sin-movimiento')).rejects.toMatchObject({
+      estado: 500, message: 'No se pudo descargar el informe.' })
+  })
+})

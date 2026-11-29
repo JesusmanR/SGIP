@@ -13,6 +13,7 @@ import { borrarSesion, debeCambiarClave, haySesion, inicioSegunRol, leerSesion }
 
 // Las secciones de la etapa 1 se cargan bajo demanda. Cada una es dueña de
 // su carpeta y de sus subrutas: aquí solo se registra una vez.
+const Informes = lazy(() => import('./paginas/informes/Informes.jsx'))
 const Caja = lazy(() => import('./paginas/caja/Rutas.jsx'))
 const Turnos = lazy(() => import('./paginas/caja/Turnos.jsx'))
 const Clientes = lazy(() => import('./paginas/clientes/Clientes.jsx'))
@@ -38,6 +39,7 @@ const paginas = {
   '/caja/turnos': Turnos,
   '/caja/medios-pago': MediosPago,
   '/panel': Panel,
+  '/informes': Informes,
   '/catalogo': Catalogo,
   '/clientes': Clientes,
   '/importar': Importacion,

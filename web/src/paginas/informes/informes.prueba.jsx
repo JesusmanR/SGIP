@@ -12,6 +12,9 @@ import { api, ErrorApi } from '../../servicios/api.js'
 import { guardarSesion } from '../../servicios/sesion.js'
 import { PESOS } from '../../servicios/formato.js'
 
+/** Lo que se lee en pantalla: el DOM normaliza el espacio duro del peso a uno normal. */
+const enPesos = (n) => PESOS.format(n).replace(/\s+/g, ' ')
+
 vi.mock('../../servicios/api.js', () => ({
   api: { informe: vi.fn(), descargarInforme: vi.fn(), categorias: vi.fn(), salir: vi.fn() },
   ErrorApi: class extends Error {
@@ -79,7 +82,7 @@ const PENDIENTES = {
 
 function Ubicacion() {
   const { pathname, search } = useLocation()
-  return <output data-testid="ubicacion">{pathname}{search}</output>
+  return <span data-testid="ubicacion">{pathname}{search}</span>
 }
 
 function montar(ruta = '/informes') {
@@ -184,7 +187,8 @@ describe('filtros en la URL', () => {
     const teclado = userEvent.setup()
     montar()
     await screen.findByText('Disco de corte 7"')
-    await teclado.selectOptions(await screen.findByLabelText('Categoría'), 'Ferretería')
+    await screen.findByRole('option', { name: 'Ferretería' })
+    await teclado.selectOptions(screen.getByLabelText('Categoría'), 'Ferretería')
     expect(buscarEnUrl().get('categoriaId')).toBe('2')
     await teclado.type(screen.getByLabelText('Buscar'), 'tubo{Enter}')
     expect(buscarEnUrl().get('q')).toBe('tubo')
@@ -221,7 +225,7 @@ describe('cifras y textos', () => {
       ['Descuentos', 310000], ['IVA incluido', 3499000],
     ]) {
       const tarjeta = within(cifras).getByText(rotulo).closest('article')
-      expect(within(tarjeta).getByText(PESOS.format(valor))).toBeInTheDocument()
+      expect(within(tarjeta).getByText(enPesos(valor))).toBeInTheDocument()
     }
   })
 
@@ -240,13 +244,13 @@ describe('cifras y textos', () => {
     expect(screen.getByText('2 sin precio')).toBeInTheDocument()
     const activa = within(tabla).getByText('Disco de corte 7"').closest('tr')
     expect(within(activa).queryByText('Inactivo')).not.toBeInTheDocument()
-    expect(within(activa).getByText(PESOS.format(70000))).toBeInTheDocument()
+    expect(within(activa).getByText(enPesos(70000))).toBeInTheDocument()
   })
 
   it('inventario: la sección «Vendido sin existencia» va aparte y explica que cuenta solo activos', async () => {
     montar()
     const seccion = (await screen.findByRole('heading', { name: 'Vendido sin existencia' })).closest('section')
-    expect(within(seccion).getByText(PESOS.format(80000))).toBeInTheDocument()
+    expect(within(seccion).getByText(enPesos(80000))).toBeInTheDocument()
     expect(within(seccion).getByText(/solo.*activos/i)).toBeInTheDocument()
   })
 
@@ -257,7 +261,7 @@ describe('cifras y textos', () => {
     expect(within(nunca).getByText('Nunca')).toBeInTheDocument()
     const con = within(tabla).getByText('Abrazadera').closest('tr')
     expect(within(con).getByText(/4 mar 2026, 3:30 p\. m\./)).toBeInTheDocument()
-    expect(screen.getByText(PESOS.format(900000))).toBeInTheDocument()
+    expect(screen.getByText(enPesos(900000))).toBeInTheDocument()
   })
 
   it('pendientes: filtra entre «Pendientes» y «Ya llegó» y explica que las dos cifras de faltantes pueden diferir', async () => {
@@ -331,24 +335,30 @@ describe('estados', () => {
 })
 
 describe('paginación', () => {
-  const pagina = (n) => ({ ...VENTAS, totalFilas: 120, filas: [{ ...VENTAS.filas[0], id: n, nombre: `Producto ${n}` }] })
+  /** 120 filas en total: dos páginas de 50 y una de 20. */
+  const pagina = (n) => ({
+    ...VENTAS, totalFilas: 120,
+    filas: Array.from({ length: n === 2 ? 20 : 50 }, (_, i) => ({ ...VENTAS.filas[0], id: n * 50 + i, nombre: `Producto ${n}-${i}` })),
+  })
 
   it('Anterior y Siguiente cambian ?pagina= y piden esa página', async () => {
     const teclado = userEvent.setup()
     api.informe.mockImplementation((_n, f) => Promise.resolve(pagina(f.pagina ?? 0)))
     montar('/informes?informe=ventas-netas')
-    await screen.findByText('Producto 0')
+    await screen.findByText('Producto 0-0')
     expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled()
-    expect(screen.getByText(/1.50 de 120/)).toBeInTheDocument()
+    expect(screen.getByText(/Mostrando 1.50 de 120/)).toBeInTheDocument()
     await teclado.click(screen.getByRole('button', { name: 'Siguiente' }))
     expect(buscarEnUrl().get('pagina')).toBe('1')
-    expect(await screen.findByText('Producto 1')).toBeInTheDocument()
+    expect(await screen.findByText('Producto 1-0')).toBeInTheDocument()
     expect(api.informe).toHaveBeenLastCalledWith('ventas-netas', expect.objectContaining({ pagina: 1 }))
+    expect(screen.getByText(/Mostrando 51.100 de 120/)).toBeInTheDocument()
     await teclado.click(screen.getByRole('button', { name: 'Siguiente' }))
-    expect(await screen.findByText('Producto 2')).toBeInTheDocument()
+    expect(await screen.findByText('Producto 2-0')).toBeInTheDocument()
+    expect(screen.getByText(/Mostrando 101.120 de 120/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled()
     await teclado.click(screen.getByRole('button', { name: 'Anterior' }))
-    expect(await screen.findByText('Producto 1')).toBeInTheDocument()
+    expect(await screen.findByText('Producto 1-0')).toBeInTheDocument()
   })
 
   it('con una sola página no pone los botones', async () => {
