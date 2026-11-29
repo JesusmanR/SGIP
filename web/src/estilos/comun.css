@@ -157,4 +157,4 @@ a.boton.enlace-boton.secundario { color: var(--tinta); }
    se confunda con un fondo vacío. */
 .insignia--apagado { background: var(--lienzo); color: var(--tinta-2); border: 1px solid var(--borde-control); }
 /* Anotación en su propia línea bajo el dato (p. ej. «cruza el umbral»). */
-.insignia--bloque { display: flex; margin-top: var(--espacio-1); font-weight: 500; }
+.insignia--bloque { display: flex; width: fit-content; margin-top: var(--espacio-1); font-weight: 500; }

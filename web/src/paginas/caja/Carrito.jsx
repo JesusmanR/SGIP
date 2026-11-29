@@ -1,6 +1,6 @@
-import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import Campo from '../../componentes/comun/Campo.jsx'
+import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import { hoyISO, sumarDias } from '../../servicios/fechas.js'
 import { PESOS } from '../../servicios/formato.js'
 import '../../estilos/caja.css'

@@ -53,6 +53,12 @@ describe('los tonos se definen una sola vez, con contraste de 4,5:1', () => {
     expect(razon(valor(texto), valor(fondo))).toBeGreaterThanOrEqual(4.5)
   })
 
+  it('el borde de apagado se distingue del fondo de la pantalla (3:1)', () => {
+    const cuerpo = comun.match(new RegExp(String.raw`\.insignia--apagado\s*\{([^}]*)\}`))[1]
+    const borde = cuerpo.match(/border:\s*1px solid var\((--[\w-]+)\)/)[1]
+    expect(razon(valor(borde), valor('--lienzo'))).toBeGreaterThanOrEqual(3)
+  })
+
   it('ninguna hoja de pantalla vuelve a definir colores de insignia', () => {
     for (const hoja of ['base', 'compras', 'cotizaciones', 'usuarios', 'plataforma-empresas', 'precios', 'impuestos', 'inventario']) {
       const css = readFileSync(`src/estilos/${hoja}.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')

@@ -1,10 +1,10 @@
-import InsigniaEstado from './comun/InsigniaEstado.jsx'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, imagenAutenticada } from '../servicios/api.js'
 import { FORMATOS_ACEPTADOS } from '../servicios/imagenes.js'
 import { MAXIMO_POR_PRODUCTO as MAXIMO, subirImagenes } from '../servicios/subidas.js'
 import EstadoCarga from './comun/EstadoCarga.jsx'
 import EstadoError from './comun/EstadoError.jsx'
+import InsigniaEstado from './comun/InsigniaEstado.jsx'
 import useDialogo from './useDialogo.js'
 import '../estilos/producto.css'
 
