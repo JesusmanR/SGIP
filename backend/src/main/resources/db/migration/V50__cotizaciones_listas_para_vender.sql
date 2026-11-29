@@ -21,8 +21,10 @@
 --   cotizaciones       Gana quién anuló, cuándo y por qué. Las tres cosas
 --                      van juntas o no va ninguna, y solo en una cotización
 --                      anulada (`ck_cotizaciones_anulacion`). Gana también
---                      el índice por el que se listan y se vencen:
---                      empresa, estado y fecha de vencimiento.
+--                      el índice por el que se filtran por estado y
+--                      vencimiento: empresa, estado y fecha de vencimiento.
+--                      «Vencida» no se guarda: se calcula al leer, con el
+--                      día de hoy, a partir de una vigente cuya fecha ya pasó.
 --
 -- Decisiones del esquema:
 --
