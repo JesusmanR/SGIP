@@ -364,3 +364,79 @@ describe('descarga de la plantilla de precios', () => {
     expect(global.URL.createObjectURL).not.toHaveBeenCalled()
   })
 })
+
+describe('cotizaciones', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+    global.fetch = vi.fn()
+    global.URL.createObjectURL = vi.fn(() => 'blob:cotizacion')
+    global.URL.revokeObjectURL = vi.fn()
+  })
+  afterEach(() => { vi.restoreAllMocks() })
+
+  const responder = (cuerpo, estado = 200) => global.fetch.mockResolvedValue({ ok: true, status: estado, json: async () => cuerpo })
+
+  it('cotizacionesPideLaListaSoloConLoQueSeEligio', async () => {
+    responder({ elementos: [], pagina: 0, tamano: 20, total: 0 })
+    await api.cotizaciones({ estado: 'VIGENTE', q: 'ruiz', pagina: 2 })
+    expect(global.fetch.mock.calls[0][0]).toBe('/api/v1/cotizaciones?estado=VIGENTE&q=ruiz&pagina=2')
+    await api.cotizaciones({ estado: '', q: '' })
+    expect(global.fetch.mock.calls[1][0]).toBe('/api/v1/cotizaciones')
+  })
+
+  it('cotizacionYPorNumeroPidenElDetalle', async () => {
+    responder({ id: 5 })
+    await api.cotizacion(5)
+    await api.cotizacionPorNumero('COT-00000012')
+    expect(global.fetch.mock.calls[0][0]).toBe('/api/v1/cotizaciones/5')
+    expect(global.fetch.mock.calls[1][0]).toBe('/api/v1/cotizaciones/numero/COT-00000012')
+  })
+
+  it('crearCotizacionManda201SinPrecios', async () => {
+    responder({ id: 5 }, 201)
+    await api.crearCotizacion({ clienteId: null, lineas: [{ productoId: 3, cantidad: 2 }], observaciones: null })
+    const [ruta, opciones] = global.fetch.mock.calls[0]
+    expect(ruta).toBe('/api/v1/cotizaciones')
+    expect(opciones.method).toBe('POST')
+    expect(JSON.parse(opciones.body)).toEqual({ clienteId: null, lineas: [{ productoId: 3, cantidad: 2 }], observaciones: null })
+  })
+
+  it('anularCotizacionMandaElMotivo', async () => {
+    responder({ id: 5 })
+    await api.anularCotizacion(5, 'Se equivocó el cliente')
+    const [ruta, opciones] = global.fetch.mock.calls[0]
+    expect(ruta).toBe('/api/v1/cotizaciones/5/anulacion')
+    expect(opciones.method).toBe('POST')
+    expect(JSON.parse(opciones.body)).toEqual({ motivo: 'Se equivocó el cliente' })
+  })
+
+  it('descargarCotizacionPdfUsaElNombreDelServidorYElRespaldo', async () => {
+    guardarSesion({ token: 'abc123', nombre: 'Ana' })
+    const enlaces = []
+    const crear = document.createElement.bind(document)
+    vi.spyOn(document, 'createElement').mockImplementation((etiqueta) => {
+      const el = crear(etiqueta)
+      if (etiqueta === 'a') { el.click = vi.fn(); enlaces.push(el) }
+      return el
+    })
+    const conCabecera = (valor) => global.fetch.mockResolvedValue({
+      ok: true, status: 200,
+      headers: { get: (n) => (n.toLowerCase() === 'content-disposition' ? valor : null) },
+      blob: async () => new Blob(['x']),
+    })
+    conCabecera('attachment; filename="cotizacion-COT-00000012.pdf"')
+    await api.descargarCotizacionPdf(5)
+    expect(global.fetch.mock.calls[0][0]).toBe('/api/v1/cotizaciones/5/pdf')
+    expect(global.fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer abc123')
+    expect(enlaces[0].download).toBe('cotizacion-COT-00000012.pdf')
+    conCabecera(null)
+    await api.descargarCotizacionPdf(5)
+    expect(enlaces[1].download).toBe('cotizacion.pdf')
+  })
+
+  it('descargarCotizacionPdfFallaConUnMensajeSiElServidorNoDiceNada', async () => {
+    global.fetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) })
+    await expect(api.descargarCotizacionPdf(5)).rejects.toMatchObject({
+      estado: 500, message: 'No se pudo descargar la cotización.' })
+  })
+})
