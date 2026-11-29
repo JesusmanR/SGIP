@@ -80,7 +80,7 @@ class ConciliacionVentasKardexConBaseTest {
     private EscenarioDeVentas escenario(String nombre) {
         CajaDePrueba caja = CajaDePrueba.crear(nombre, jdbc, plataforma, categorias, proveedores, clientes);
         cajasCreadas.add(caja);
-        return new EscenarioDeVentas(caja, ventas, devoluciones).armar();
+        return new EscenarioDeVentas(caja, ventas, devoluciones, reloj).armar();
     }
 
     /** Unidades por producto de los movimientos de ese tipo cuyo documento es el de una venta del período. */

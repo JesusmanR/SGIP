@@ -97,12 +97,12 @@ class InformeVentasConBaseTest {
     }
 
     private EscenarioDeVentas escenario() {
-        return new EscenarioDeVentas(nuevaCaja("Ventas netas"), ventas, devoluciones).armar();
+        return new EscenarioDeVentas(nuevaCaja("Ventas netas"), ventas, devoluciones, reloj).armar();
     }
 
     /** Una empresa con el IVA, los turnos y los productos A y B, para las pruebas que arman su propia venta. */
     private EscenarioDeVentas vacio() {
-        EscenarioDeVentas e = new EscenarioDeVentas(nuevaCaja("Ventas netas"), ventas, devoluciones);
+        EscenarioDeVentas e = new EscenarioDeVentas(nuevaCaja("Ventas netas"), ventas, devoluciones, reloj);
         e.caja.responsableDeIva19();
         e.caja.abrirTurno(e.caja.administradorId);
         e.caja.abrirTurno(e.caja.vendedorId);
@@ -199,6 +199,19 @@ class InformeVentasConBaseTest {
                 "17850", "19040");
         // Por producto o por vendedor, los totales son los mismos y las filas suman los totales.
         assertEquals(t, porVendedor.totales());
+        // Contra la base: «vendido» es lo que dice ventas.total (todo con IVA) y el envío, que el informe no
+        // suma, hoy es siempre 0. Si el envío deja de ser 0 esta prueba avisa: vendido ya no cuadraría.
+        Map<String, Object> deLaBase = jdbc.sql("""
+                        SELECT SUM(total) AS total, SUM(envio) AS envio FROM ventas
+                         WHERE empresa_id = :e AND fecha >= :inicio AND fecha < :fin
+                        """)
+                .param("e", e.caja.empresa.empresaId).param("inicio", deHoy.inicio()).param("fin", deHoy.fin())
+                .query().singleRow();
+        assertEquals(0, ((BigDecimal) deLaBase.get("total")).compareTo(t.vendido()),
+                "vendido = Σ ventas.total del período");
+        igual("89250", (BigDecimal) deLaBase.get("total"), "Σ ventas.total");
+        assertEquals(0, ((BigDecimal) deLaBase.get("envio")).signum(),
+                "el envío debe ser 0: el informe no lo suma");
         igual("59500", sumaDeNetos(porProducto), "Σ netos por producto");
         igual("59500", sumaDeNetos(porVendedor), "Σ netos por vendedor");
     }

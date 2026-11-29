@@ -12,9 +12,10 @@ import co.com.bspstore.sgip.logica.ServicioDevoluciones;
 import co.com.bspstore.sgip.logica.ServicioVentas;
 import co.com.bspstore.sgip.logica.venta.Descuento;
 import co.com.bspstore.sgip.logica.venta.TipoDescuento;
+import co.com.bspstore.sgip.util.Hoy;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 
@@ -60,6 +61,7 @@ final class EscenarioDeVentas {
     final CajaDePrueba caja;
     private final ServicioVentas ventas;
     private final ServicioDevoluciones devoluciones;
+    private final Clock reloj;
 
     Integer a;
     Integer b;
@@ -72,7 +74,8 @@ final class EscenarioDeVentas {
     /** La devolución parcial de V2, registrada por el administrador. */
     Long devolucionParcialDeV2;
 
-    EscenarioDeVentas(CajaDePrueba caja, ServicioVentas ventas, ServicioDevoluciones devoluciones) {
+    EscenarioDeVentas(CajaDePrueba caja, ServicioVentas ventas, ServicioDevoluciones devoluciones, Clock reloj) {
+        this.reloj = reloj;
         this.caja = caja;
         this.ventas = ventas;
         this.devoluciones = devoluciones;
@@ -101,7 +104,7 @@ final class EscenarioDeVentas {
         caja.entrarComoAdministrador();
         devolucionParcialDeV2 = devolver(v2, List.of(new UnidadDevuelta(a, 1)), "11900").id();
         v4 = vender(caja.clienteId, List.of(
-                        new LineaSolicitada(c, null, 3, null, LocalDate.now().plusDays(7))),
+                        new LineaSolicitada(c, null, 3, null, Hoy.de(reloj).plusDays(7))),
                 null, "10710", MOTIVO_DEL_ENCARGO).id();
         v5 = contraEntrega(b, 1).id();
         return this;
