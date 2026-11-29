@@ -113,6 +113,29 @@ describe('lista de cotizaciones', () => {
     expect(await screen.findByRole('link', { name: 'COT-00000012' })).toBeInTheDocument()
   })
 
+  it('listaUnaPaginaFueraDeRangoVuelveALaPrimeraSinDecirQueNoHayCotizaciones', async () => {
+    api.cotizaciones.mockImplementation(async ({ pagina: p }) =>
+      (p === 0 ? pagina([FILA_VIGENTE], { total: 45 }) : pagina([], { pagina: p, total: 45 })))
+    montar('/cotizaciones?pagina=99')
+    expect(await screen.findByRole('link', { name: 'COT-00000012' })).toBeInTheDocument()
+    expect(screen.queryByText('Todavía no hay cotizaciones.')).not.toBeInTheDocument()
+    expect(new URLSearchParams(ubicacion.search).get('pagina')).toBeNull()
+    expect(api.cotizaciones).toHaveBeenLastCalledWith({ estado: '', q: '', pagina: 0 })
+  })
+
+  it('listaSoloAnunciaElContadorYLosMensajesNoLaTablaEntera', async () => {
+    montar()
+    const tabla = await screen.findByRole('table', { name: 'Cotizaciones' })
+    expect(tabla.closest('[aria-live]')).toBeNull()
+    expect(screen.getByRole('status')).toHaveTextContent('2 cotizaciones')
+  })
+
+  it('listaSinPermisoMuestraElEstadoSinPermiso', async () => {
+    api.cotizaciones.mockRejectedValue(errorApi(403, 'Acceso denegado.'))
+    montar()
+    expect(await screen.findByText('No tienes permiso para ver esto')).toBeInTheDocument()
+  })
+
   it('listaPaginaConAnteriorYSiguiente', async () => {
     api.cotizaciones.mockResolvedValue(pagina([FILA_VIGENTE], { total: 45 }))
     montar()
@@ -285,6 +308,43 @@ describe('detalle de cotización', () => {
     await userEvent.type(screen.getByLabelText(/motivo/i), 'Ya no la quieren')
     await userEvent.click(screen.getByRole('button', { name: 'Sí, anular' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Solo se anula una cotización vigente o vencida.')
+  })
+
+  it('detalleAnularSinMotivoLlevaElFocoAlCampo', async () => {
+    montar('/cotizaciones/12')
+    await userEvent.click(await screen.findByRole('button', { name: 'Anular cotización' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, anular' }))
+    expect(screen.getByLabelText(/motivo/i)).toHaveFocus()
+  })
+
+  it('detalleCancelarLaAnulacionDevuelveElFocoAlBotonAnular', async () => {
+    montar('/cotizaciones/12')
+    await userEvent.click(await screen.findByRole('button', { name: 'Anular cotización' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.getByRole('button', { name: 'Anular cotización' })).toHaveFocus()
+  })
+
+  it('detalleAnularMuestraElTextoDelServidorEnUn403', async () => {
+    api.anularCotizacion.mockRejectedValueOnce(errorApi(403, 'Solo el administrador o quien la creó puede anularla.'))
+    montar('/cotizaciones/12')
+    await userEvent.click(await screen.findByRole('button', { name: 'Anular cotización' }))
+    await userEvent.type(screen.getByLabelText(/motivo/i), 'Ya no la quieren')
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, anular' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Solo el administrador o quien la creó puede anularla.')
+  })
+
+  it('detalleSinPermisoMuestraElEstadoSinPermiso', async () => {
+    api.cotizacion.mockRejectedValue(errorApi(403, 'Acceso denegado.'))
+    montar('/cotizaciones/12')
+    expect(await screen.findByText('No tienes permiso para ver esto')).toBeInTheDocument()
+  })
+
+  it('detalleUnFalloDeRedAlDescargarNoMuestraElTextoDelNavegador', async () => {
+    api.descargarCotizacionPdf.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    montar('/cotizaciones/12')
+    await userEvent.click(await screen.findByRole('button', { name: 'Descargar PDF' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo descargar la cotización.')
+    expect(screen.queryByText(/failed to fetch/i)).not.toBeInTheDocument()
   })
 
   it('detalleCancelarLaAnulacionCierraLaConfirmacion', async () => {
