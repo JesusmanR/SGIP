@@ -123,7 +123,13 @@ export function cargaDeCotizacion(detalle, deHoy = {}) {
   if (error) return { error }
   const { numero } = detalle
   const congelada = detalle.estado === 'VIGENTE'
-  const cargables = lineasCargables(detalle).filter((l) => deHoy[l.codigo] && deHoy[l.codigo].vendible !== false)
+  // Una vigente se cobra con lo congelado aunque hoy el producto no tenga precio (el servidor hace lo mismo):
+  // basta que exista y sea el mismo producto. Una vencida se cobra a precio de hoy: tiene que ser vendible.
+  const sirve = (l) => {
+    const hoy = deHoy[l.codigo]
+    return Boolean(hoy) && hoy.id === l.productoId && (congelada || hoy.vendible !== false)
+  }
+  const cargables = lineasCargables(detalle).filter(sirve)
   const avisos = detalle.lineas
     .filter((l) => !cargables.includes(l))
     .map((l) => `${l.nombre} ya no está disponible y no se cargó.`)

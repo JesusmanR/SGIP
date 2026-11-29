@@ -118,6 +118,10 @@ export default function BuscadorProducto({ alAgregar, entradaRef, alCambiarPendi
   }, [camara, campo])
 
   // Avisa a la pantalla si quedan escaneos sin atender: no se cobra con códigos a medio buscar.
+  // Un escaneo en vuelo agrega con la función de AHORA, no con la que había al leerlo (la caja la cambia, por
+  // ejemplo, al cargar una cotización).
+  const agregar = useRef(alAgregar)
+  agregar.current = alAgregar
   const avisar = useRef(alCambiarPendientes)
   avisar.current = alCambiarPendientes
   useEffect(() => { avisar.current?.(pendientes) }, [pendientes])
@@ -139,7 +143,7 @@ export default function BuscadorProducto({ alAgregar, entradaRef, alCambiarPendi
 
   /** Desde la lista de resultados: agrega y da por atendido el código que se buscó por nombre. */
   function agregarDeResultados(producto, codigo) {
-    alAgregar(producto)
+    agregar.current(producto)
     olvidar(codigo)
     cerrarGrupo(codigo)
     campo.current?.focus()
@@ -179,7 +183,7 @@ export default function BuscadorProducto({ alAgregar, entradaRef, alCambiarPendi
         setAviso(producto.motivoNoVendible || 'Este producto no se puede vender.')
         campo.current?.focus()
       } else {
-        alAgregar(producto)
+        agregar.current(producto)
         campo.current?.focus()
       }
     } catch (error) {

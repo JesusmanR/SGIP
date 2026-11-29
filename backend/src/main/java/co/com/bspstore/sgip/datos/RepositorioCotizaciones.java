@@ -54,7 +54,8 @@ public class RepositorioCotizaciones {
     public record Cabecera(Long id, String numero, String estado, LocalDate fechaEmision, LocalDate fechaVencimiento,
                            int vigenciaDias, Integer clienteId, String clienteNombre, String clienteIdentificacion,
                            Integer usuarioId, String creadaPor, BigDecimal subtotal, BigDecimal iva,
-                           BigDecimal total, String observaciones, Long ventaId, String motivoAnulacion) {}
+                           BigDecimal total, String observaciones, Long ventaId, String motivoAnulacion,
+                           boolean consumidorFinal) {}
 
     /** Una línea leída, con el nombre y el código del producto y si el producto sigue activo. */
     public record Linea(Integer productoId, String codigo, String nombre, boolean activo, int cantidad,
@@ -329,7 +330,8 @@ public class RepositorioCotizaciones {
                                c.subtotal, c.iva, c.total, c.observaciones,
                                (SELECT v.venta_id FROM ventas v
                                  WHERE v.empresa_id = c.empresa_id AND v.cotizacion_id = c.cotizacion_id) AS ventaId,
-                               c.motivo_anulacion AS motivoAnulacion
+                               c.motivo_anulacion AS motivoAnulacion,
+                               cl.consumidor_final = 1 AS consumidorFinal
                           FROM cotizaciones c
                           JOIN clientes cl ON cl.empresa_id = c.empresa_id AND cl.cliente_id = c.cliente_id
                           JOIN usuarios u ON u.empresa_id = c.empresa_id AND u.usuario_id = c.usuario_id

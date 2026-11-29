@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import Campo from '../../componentes/comun/Campo.jsx'
 import '../../estilos/caja.css'
@@ -10,16 +10,25 @@ import Dialogo from './Dialogo.jsx'
  * entraron) y «Quitar cotización». Qué hacer con el carrito lo decide la caja: `alCargar(numero)` devuelve
  * el texto del error o null si la cotización quedó cargada.
  */
-export default function CargarCotizacion({ cotizacion, hayLineas, alCargar, alQuitar, quitando }) {
+export default function CargarCotizacion({ cotizacion, hayLineas, alCargar, alCancelar, alQuitar, quitando }) {
   const [abierto, setAbierto] = useState(false)
   const [numero, setNumero] = useState('')
   const [error, setError] = useState(null)
   const [cargando, setCargando] = useState(false)
+  // Cada envío lleva su número: cerrar el diálogo lo invalida, y una respuesta tardía no hace nada.
+  const intento = useRef(0)
 
   function abrir() {
     setNumero('')
     setError(null)
     setAbierto(true)
+  }
+
+  function cerrar() {
+    intento.current += 1
+    alCancelar?.()
+    setCargando(false)
+    setAbierto(false)
   }
 
   async function enviar(evento) {
@@ -29,9 +38,11 @@ export default function CargarCotizacion({ cotizacion, hayLineas, alCargar, alQu
       setError('Escribe el número de la cotización.')
       return
     }
+    const mio = ++intento.current
     setCargando(true)
     setError(null)
     const fallo = await alCargar(texto)
+    if (mio !== intento.current) return
     setCargando(false)
     if (fallo) setError(fallo)
     else setAbierto(false)
@@ -53,7 +64,7 @@ export default function CargarCotizacion({ cotizacion, hayLineas, alCargar, alQu
       </div>
 
       {abierto && (
-        <Dialogo titulo="Cargar cotización" alCerrar={() => setAbierto(false)}>
+        <Dialogo titulo="Cargar cotización" alCerrar={cerrar}>
           <form onSubmit={enviar} noValidate>
             <Campo etiqueta="Número de la cotización" ayuda="Por ejemplo 12 o COT-00000012.">
               <input
@@ -64,7 +75,7 @@ export default function CargarCotizacion({ cotizacion, hayLineas, alCargar, alQu
             <div aria-live="polite">{error && <Aviso tipo="peligro"><span>{error}</span></Aviso>}</div>
             <div className="caja-acciones">
               <button type="submit" className="boton" disabled={cargando}>Cargar</button>
-              <button type="button" className="boton secundario" onClick={() => setAbierto(false)}>Cancelar</button>
+              <button type="button" className="boton secundario" onClick={cerrar}>Cancelar</button>
             </div>
           </form>
         </Dialogo>

@@ -295,6 +295,30 @@ class CotizacionesListaConBaseTest {
     }
 
     @Test
+    void elDetalleCuestaLoMismoConUnaYDiezLineas() {
+        CotizacionDetalle una = crear();
+        List<LineaCotizada> diez = new java.util.ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            diez.add(new LineaCotizada(caja.producto("L" + i, 50, "1000"), 1));
+        }
+        CotizacionDetalle varias = cotizaciones.crear(caja.empresa.empresaId, caja.vendedorId,
+                new SolicitudCotizacion(caja.clienteId, diez, null));
+        cotizaciones.detalle(caja.empresa.empresaId, una.id());
+
+        long conUna = sentenciasDe(() -> assertEquals(1, cotizaciones.detalle(caja.empresa.empresaId, una.id()).lineas().size()));
+        long conDiez = sentenciasDe(() -> assertEquals(10, cotizaciones.detalle(caja.empresa.empresaId, varias.id()).lineas().size()));
+        assertEquals(conUna, conDiez, "con una línea fueron " + conUna + " consultas y con diez, " + conDiez);
+
+        // Vencida: suma la consulta de precios de hoy, también constante.
+        reloj.fijar(TRECE_DE_ABRIL);
+        long vencidaUna = sentenciasDe(() -> cotizaciones.detalle(caja.empresa.empresaId, una.id()));
+        long vencidaDiez = sentenciasDe(() -> cotizaciones.detalle(caja.empresa.empresaId, varias.id()));
+        assertEquals(vencidaUna, vencidaDiez);
+        assertTrue(conUna <= 3, "el detalle costó " + conUna + " consultas: cabecera (con consumidorFinal), líneas y por número");
+        assertTrue(cotizaciones.detalle(caja.empresa.empresaId, una.id()).consumidorFinal() == false);
+    }
+
+    @Test
     void otraEmpresaNoAparece() {
         otra = CajaDePrueba.crear("Otra tienda", jdbc, plataforma, categorias, proveedores, clientes);
         vigenciaDe(otra, 5);

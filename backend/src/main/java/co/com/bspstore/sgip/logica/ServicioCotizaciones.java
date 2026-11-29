@@ -388,12 +388,6 @@ public class ServicioCotizaciones {
         return new CotizacionDetalle(c.id(), c.numero(), c.estado(), c.fechaEmision(), c.fechaVencimiento(),
                 c.vigenciaDias(), c.clienteId(), c.clienteNombre(), c.clienteIdentificacion(), c.usuarioId(),
                 c.creadaPor(), lineas, c.subtotal(), c.iva(), c.total(), c.observaciones(), c.ventaId(),
-                c.motivoAnulacion(), esConsumidorFinal(empresaId, c.clienteId()));
-    }
-
-    /** Si el cliente de la cotización es el «Consumidor final» de la empresa, como lo resuelve el resto del servicio. */
-    private boolean esConsumidorFinal(Integer empresaId, Integer clienteId) {
-        return clienteId != null && clientes.buscarConsumidorFinal(empresaId)
-                .map(Cliente::id).filter(clienteId::equals).isPresent();
+                c.motivoAnulacion(), c.consumidorFinal());
     }
 }
