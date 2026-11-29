@@ -1,0 +1,40 @@
+-- ---------------------------------------------------------------------
+-- V53 · Un índice del kárdex para el informe «Sin movimiento» (RF-58)
+--
+-- El informe pregunta por los egresos de UNA empresa:
+--
+--   NOT EXISTS (SELECT 1 FROM movimientos_inventario m
+--                WHERE m.empresa_id = ? AND m.producto_id = p.producto_id
+--                  AND m.tipo = 'EGRESO' AND m.fecha >= ? AND m.fecha < ?)
+--
+--   SELECT producto_id, MAX(fecha) FROM movimientos_inventario
+--    WHERE empresa_id = ? AND tipo = 'EGRESO' GROUP BY producto_id
+--
+-- Hasta la V52 el kárdex solo tenía `ix_movimientos_tipo_fecha` (tipo,
+-- fecha), `ix_movimientos_producto_fecha` (producto_id, fecha) y
+-- `fk_movimientos_producto_emp` (empresa_id, producto_id). Ninguno empieza
+-- por la empresa y el tipo a la vez:
+--
+--  * La «última venta» agrupada del Excel entraba por `ix_movimientos_tipo_fecha`
+--    y recorría los egresos de TODAS las empresas, descartando las ajenas
+--    (EXPLAIN ANALYZE con dos empresas de 82 000 egresos cada una: 164 000
+--    filas leídas para 82 000 útiles, 482 ms de la agrupación, y el costo
+--    crece con la plataforma, no con la empresa).
+--  * El NOT EXISTS bajaba por `fk_movimientos_producto_emp` y leía de la
+--    tabla cada movimiento del producto (ingresos, ajustes, devoluciones y
+--    egresos de cualquier fecha) para mirar su tipo y su fecha.
+--
+-- Con `(empresa_id, tipo, producto_id, fecha)` los dos entran por la empresa
+-- y el tipo, salen del índice sin tocar la tabla (cubriente) y la agrupación
+-- por producto sale ya ordenada: la misma consulta del Excel pasa de 769 ms a
+-- 198 ms y el NOT EXISTS de los totales de 193 ms a 102 ms (EXPLAIN ANALYZE,
+-- misma base).
+--
+-- `InformesRendimientoConBaseTest` protege el índice: afirma sobre el EXPLAIN
+-- que el NOT EXISTS y la agrupación del Excel lo usan.
+--
+-- Requiere: V10, V11 (la tabla y su clave por empresa).
+-- ---------------------------------------------------------------------
+
+CREATE INDEX ix_movimientos_empresa_tipo_producto_fecha
+    ON movimientos_inventario (empresa_id, tipo, producto_id, fecha);
