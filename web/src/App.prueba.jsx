@@ -16,6 +16,7 @@ vi.mock('./servicios/api.js', () => ({ api: { salir: vi.fn() }, ErrorApi: class 
 vi.mock('./paginas/Acceso.jsx', () => ({ default: () => <p>pagina:/acceso</p> }))
 vi.mock('./paginas/CambiarClave.jsx', () => ({ default: () => <p>pagina:/cambiar-clave</p> }))
 vi.mock('./paginas/Panel.jsx', () => ({ default: () => <p>pagina:/panel</p> }))
+vi.mock('./paginas/informes/Informes.jsx', () => ({ default: () => <p>pagina:/informes</p> }))
 vi.mock('./paginas/Catalogo.jsx', () => ({ default: () => <p>pagina:/catalogo</p> }))
 vi.mock('./paginas/clientes/Clientes.jsx', () => ({ default: () => <p>pagina:/clientes</p> }))
 vi.mock('./paginas/Importacion.jsx', () => ({ default: () => <p>pagina:/importar</p> }))

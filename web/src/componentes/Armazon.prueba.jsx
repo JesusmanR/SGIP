@@ -118,7 +118,7 @@ describe('armazón', () => {
   it('el vendedor no ve enlaces de administrador', () => {
     guardarSesion({ token: 'abc', nombre: 'Luis', rol: 'VENDEDOR' })
     montar()
-    for (const nombre of [/^panel$/i, /importar precios/i, /usuarios/i, /proveedores/i, /impuestos/i]) {
+    for (const nombre of [/^panel$/i, /^informes$/i, /importar precios/i, /usuarios/i, /proveedores/i, /impuestos/i]) {
       expect(screen.queryByRole('link', { name: nombre })).not.toBeInTheDocument()
     }
     expect(screen.getByRole('link', { name: /catálogo/i })).toBeInTheDocument()
