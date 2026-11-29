@@ -106,6 +106,40 @@ describe('recuperar la contraseña', () => {
     }))
   })
 
+  it('el aviso de éxito es el mensaje del servidor', async () => {
+    api.confirmarRecuperacion.mockResolvedValue({ mensaje: 'Contraseña cambiada. Entra con la nueva.' })
+    const teclado = userEvent.setup()
+    await pasoUno(teclado)
+    await screen.findByLabelText(/código/i)
+    await llenarPasoDos(teclado)
+    await teclado.click(screen.getByRole('button', { name: /cambiar contraseña/i }))
+    await waitFor(() => expect(navegar).toHaveBeenCalledWith('/acceso', {
+      replace: true,
+      state: { aviso: 'Contraseña cambiada. Entra con la nueva.' },
+    }))
+  })
+
+  it('si el servidor no manda mensaje, el aviso es el texto de respaldo', async () => {
+    api.confirmarRecuperacion.mockResolvedValue({ mensaje: '' })
+    const teclado = userEvent.setup()
+    await pasoUno(teclado)
+    await screen.findByLabelText(/código/i)
+    await llenarPasoDos(teclado)
+    await teclado.click(screen.getByRole('button', { name: /cambiar contraseña/i }))
+    await waitFor(() => expect(navegar).toHaveBeenCalledWith('/acceso', {
+      replace: true,
+      state: { aviso: 'Listo. Ya puedes entrar con tu contraseña nueva.' },
+    }))
+  })
+
+  it('las contraseñas admiten hasta 100 caracteres, como el servidor', async () => {
+    const teclado = userEvent.setup()
+    await pasoUno(teclado)
+    await screen.findByLabelText(/código/i)
+    expect(screen.getByLabelText(/^contraseña nueva/i)).toHaveAttribute('maxlength', '100')
+    expect(screen.getByLabelText(/repite/i)).toHaveAttribute('maxlength', '100')
+  })
+
   it('«Pedir otro código» espera 60 segundos', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const teclado = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })

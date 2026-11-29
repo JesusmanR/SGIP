@@ -319,16 +319,16 @@ class ConfirmarServicioTest {
     }
 
     @Test
-    void laClaveDeMasDe128CaracteresSeRechazaAntesDeBuscarNada() {
-        assertThatThrownBy(() -> servicio.confirmar(CORREO, CODIGO, "a".repeat(129), ORIGEN))
+    void laClaveDeMasDe100CaracteresSeRechazaAntesDeBuscarNada() {
+        assertThatThrownBy(() -> servicio.confirmar(CORREO, CODIGO, "a".repeat(101), ORIGEN))
                 .isInstanceOf(ClaveNuevaInvalidaException.class)
-                .hasMessage("La contraseña nueva no puede pasar de 128 caracteres.");
+                .hasMessage("La contraseña nueva no puede pasar de 100 caracteres.");
         verifyNoInteractions(usuarios, codigos, auditoria, sesiones, enviador);
     }
 
     @Test
-    void unaClaveDe128CaracteresSirve() {
-        servicio.confirmar(CORREO, CODIGO, "a".repeat(128), ORIGEN);
+    void unaClaveDe100CaracteresSirve() {
+        servicio.confirmar(CORREO, CODIGO, "a".repeat(100), ORIGEN);
 
         verify(codigos).marcarUsado(eq(CODIGO_ID), any());
     }

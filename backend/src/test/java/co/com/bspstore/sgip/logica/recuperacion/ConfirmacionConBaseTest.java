@@ -739,12 +739,12 @@ class ConfirmacionConBaseTest {
     // ------------------------------------------------------------- los topes de largo
 
     @Test
-    void unaClaveNuevaDeMasDe128CaracteresSeRechazaSinTocarElCodigo() throws Exception {
+    void unaClaveNuevaDeMasDe100CaracteresSeRechazaSinTocarElCodigo() throws Exception {
         long codigoId = darCodigo(CODIGO);
 
-        confirmar(correo, CODIGO, "a".repeat(129))
+        confirmar(correo, CODIGO, "a".repeat(101))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("La contraseña nueva no puede pasar de 128 caracteres."));
+                .andExpect(jsonPath("$.detail").value("La contraseña nueva no puede pasar de 100 caracteres."));
 
         assertThat(entero(codigoEnBase(codigoId).get("intentos"))).isZero();
         assertThat(codigoEnBase(codigoId).get("usado_en")).isNull();

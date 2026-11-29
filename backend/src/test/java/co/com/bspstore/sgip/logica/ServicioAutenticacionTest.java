@@ -657,6 +657,42 @@ class ServicioAutenticacionTest {
                 .contains(CredencialesInvalidasException.class));
     }
 
+    // ------------------------------------------------ un solo tope de contraseña
+
+    private static int maximoDeSize(Class<?> registro, String componente) throws Exception {
+        for (var c : registro.getRecordComponents()) {
+            if (c.getName().equals(componente)) {
+                return c.getAnnotation(jakarta.validation.constraints.Size.class).max();
+            }
+        }
+        throw new AssertionError(componente);
+    }
+
+    @Test
+    void elTopeDeLaContrasenaEsElMismoQueElDeLasAltasYDelCambio() throws Exception {
+        assertEquals(100, ServicioAutenticacion.CLAVE_MAXIMA);
+        assertEquals(ServicioAutenticacion.CLAVE_MAXIMA,
+                maximoDeSize(co.com.bspstore.sgip.api.dto.SolicitudCambioClave.class, "claveNueva"));
+        assertEquals(ServicioAutenticacion.CLAVE_MAXIMA,
+                maximoDeSize(co.com.bspstore.sgip.api.dto.SolicitudUsuario.class, "clave"));
+        assertEquals(ServicioAutenticacion.CLAVE_MAXIMA,
+                maximoDeSize(co.com.bspstore.sgip.api.dto.SolicitudAltaEmpresa.class, "administradorClave"));
+    }
+
+    @Test
+    void unaClaveNuevaDeMasDe100CaracteresSeRechazaPorLosDosCaminos() {
+        var larga = "a".repeat(101);
+        var porLaRecuperacion = assertThrows(ClaveNuevaInvalidaException.class,
+                () -> ServicioAutenticacion.exigirLargoDeClaveNueva(larga));
+        when(usuarios.bloquearPorId(20)).thenReturn(Optional.of(usuario));
+        var porElCambio = assertThrows(ClaveNuevaInvalidaException.class,
+                () -> servicio.cambiarClave(20, CLAVE, larga, "10.0.0.5", TOKEN));
+
+        assertEquals("La contraseña nueva no puede pasar de 100 caracteres.", porLaRecuperacion.getMessage());
+        assertEquals(porLaRecuperacion.getMessage(), porElCambio.getMessage());
+        ServicioAutenticacion.exigirLargoDeClaveNueva("a".repeat(100));
+    }
+
     @Test
     void cambiarLaClaveEsUnaTransaccionConLecturaConfirmadaQueNoRevierteLosFallos() throws Exception {
         Method cambiar = ServicioAutenticacion.class.getMethod("cambiarClave", Integer.class, String.class,
