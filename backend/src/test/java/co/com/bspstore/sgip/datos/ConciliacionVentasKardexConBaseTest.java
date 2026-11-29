@@ -1,7 +1,15 @@
 package co.com.bspstore.sgip.datos;
 
+import co.com.bspstore.sgip.api.dto.CotizacionDetalle;
+import co.com.bspstore.sgip.api.dto.CotizacionEnVenta;
 import co.com.bspstore.sgip.api.dto.InformeVentas;
 import co.com.bspstore.sgip.api.dto.InformeVentas.Fila;
+import co.com.bspstore.sgip.api.dto.LineaCotizada;
+import co.com.bspstore.sgip.api.dto.LineaSolicitada;
+import co.com.bspstore.sgip.api.dto.PagoSolicitado;
+import co.com.bspstore.sgip.api.dto.SolicitudCotizacion;
+import co.com.bspstore.sgip.api.dto.SolicitudVenta;
+import co.com.bspstore.sgip.logica.ServicioCotizaciones;
 import co.com.bspstore.sgip.logica.ServicioDevoluciones;
 import co.com.bspstore.sgip.logica.ServicioVentas;
 import co.com.bspstore.sgip.logica.informes.Agrupacion;
@@ -16,12 +24,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -47,6 +57,7 @@ class ConciliacionVentasKardexConBaseTest {
     @Autowired ServicioInformeVentas informe;
     @Autowired ServicioVentas ventas;
     @Autowired ServicioDevoluciones devoluciones;
+    @Autowired ServicioCotizaciones cotizaciones;
     @Autowired CategoriaRepositorio categorias;
     @Autowired ProveedorRepositorio proveedores;
     @Autowired RepositorioClientes clientes;
@@ -175,5 +186,52 @@ class ConciliacionVentasKardexConBaseTest {
                         """).param("e", empresa).param("inicio", periodo.inicio()).param("fin", periodo.fin())
                 .query(Long.class).single();
         assertTrue(deHoyEnElKardex > resultado.totales().vendidas(), "por la fecha del kárdex se contaría de más");
+    }
+
+    /**
+     * Una venta que convierte una cotización (diseño de cotizaciones §5.5) es una venta como cualquier otra para
+     * los informes: sus líneas salen en el kárdex como EGRESO de su consecutivo y el informe las cuenta una vez,
+     * con su total, sin tratamiento aparte por traer {@code cotizacion_id}.
+     */
+    @Test
+    void unaVentaConvertidaDeUnaCotizacionCuentaComoUnaNormal() {
+        EscenarioDeVentas e = escenario("Conciliación con cotización");
+        Integer empresa = e.caja.empresa.empresaId;
+        jdbc.sql("""
+                INSERT INTO empresa_config (empresa_id, cotizacion_vigencia_dias) VALUES (:e, 5)
+                ON DUPLICATE KEY UPDATE cotizacion_vigencia_dias = 5
+                """).param("e", empresa).update();
+        CotizacionDetalle cotizacion = cotizaciones.crear(empresa, e.caja.vendedorId,
+                new SolicitudCotizacion(e.caja.clienteId, List.of(new LineaCotizada(e.a, 2)), null));
+        e.caja.entrarComoVendedor();
+        Long convertida = ventas.registrar(new SolicitudVenta(UUID.randomUUID(), e.caja.clienteId,
+                List.of(new LineaSolicitada(e.a, null, 2, null, null)), null,
+                List.of(new PagoSolicitado(e.caja.efectivoId, new BigDecimal("23800"), null, null)),
+                null, null, null, new CotizacionEnVenta(cotizacion.id(), true))).id();
+        assertEquals(cotizacion.id(), jdbc.sql("SELECT cotizacion_id FROM ventas WHERE empresa_id = :e AND venta_id = :v")
+                .param("e", empresa).param("v", convertida).query(Long.class).single(),
+                "la venta de la prueba sí viene de la cotización");
+
+        e.caja.entrarComoAdministrador();
+        Periodo periodo = new Periodo(hoy, hoy);
+        InformeVentas porProducto = informe.pagina(periodo, Agrupacion.PRODUCTO, 0, 200);
+        Map<Integer, Long> egresos = delKardexDeLasVentas(empresa, periodo);
+
+        // El escenario trae 11 unidades; la cotizada suma 2 de A.
+        assertEquals(13, suma(egresos));
+        assertEquals(suma(egresos), porProducto.totales().vendidas(), "vendidas = Σ EGRESO, la convertida incluida");
+        for (Fila fila : porProducto.filas()) {
+            assertEquals(egresos.getOrDefault(fila.id(), 0L), fila.vendidas(), fila.nombre() + ": vendidas");
+        }
+        BigDecimal totalDeLasVentas = jdbc.sql("""
+                        SELECT COALESCE(SUM(total), 0) FROM ventas
+                         WHERE empresa_id = :e AND fecha >= :inicio AND fecha < :fin
+                        """).param("e", empresa).param("inicio", periodo.inicio()).param("fin", periodo.fin())
+                .query(BigDecimal.class).single();
+        assertEquals(0, new BigDecimal("113050").compareTo(totalDeLasVentas), "89 250 + 23 800");
+        assertEquals(0, totalDeLasVentas.compareTo(porProducto.totales().vendido()),
+                "vendido = Σ ventas.total, la convertida incluida");
+        InformeVentas porVendedor = informe.pagina(periodo, Agrupacion.VENDEDOR, 0, 200);
+        assertEquals(0, totalDeLasVentas.compareTo(porVendedor.totales().vendido()));
     }
 }

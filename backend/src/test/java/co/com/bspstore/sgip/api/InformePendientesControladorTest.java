@@ -83,7 +83,7 @@ class InformePendientesControladorTest {
     void sinParametrosPideLosPendientesYLaPrimeraPaginaDe50() throws Exception {
         var fila = new InformePendientes.Fila(31L, "V-0004", LocalDateTime.of(2026, 11, 26, 9, 30), "Ana Pérez",
                 "C-1", "Disco", 2, LocalDate.of(2026, 12, 3), "Vendedor", "Prueba");
-        when(servicio.pagina(EstadoDeReposicion.PENDIENTE, 0, 50))
+        when(servicio.pagina(EstadoDeReposicion.PENDIENTE, 0, 0))
                 .thenReturn(new InformePendientes("PENDIENTE", 1, 2, 5, List.of(fila), 1));
 
         mvc.perform(get(RUTA).with(administrador()))

@@ -151,4 +151,21 @@ class ServicioInformePendientesTest {
     void elExcelSeLlamaComoElInformeYHoy() {
         assertEquals("informe-pendientes-reposicion-2026-11-26.xlsx", servicio.nombreDeArchivo());
     }
+
+    @Test
+    void sinTamanoElServicioPideLaPaginaDe50() {
+        // El controlador pasa 0 cuando la dirección no trae «tamano»; el valor por omisión es de ParametrosComunes.
+        servicio.pagina(EstadoDeReposicion.PENDIENTE, 0, 0);
+
+        verify(repositorio).paginaParaInforme(4, false, 0, 50);
+    }
+
+    @Test
+    void unTamanoMayorQueElTopeSeAcotaA200YUnaPaginaNegativaEsLaPrimera() {
+        when(repositorio.paginaParaInforme(4, false, 0, 200)).thenReturn(List.of());
+
+        servicio.pagina(EstadoDeReposicion.PENDIENTE, -3, 5000);
+
+        verify(repositorio).paginaParaInforme(4, false, 0, 200);
+    }
 }

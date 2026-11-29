@@ -93,7 +93,7 @@ class InformeVentasControladorTest {
         var fila = new InformeVentas.Fila(9, "Disco", 4, 1, pesos("28000"), pesos("438"), pesos("5237"),
                 pesos("32799"), pesos("7809"), pesos("24990"));
         when(servicio.periodo(null, null)).thenReturn(PERIODO);
-        when(servicio.pagina(PERIODO, Agrupacion.PRODUCTO, 0, 50))
+        when(servicio.pagina(PERIODO, Agrupacion.PRODUCTO, 0, 0))
                 .thenReturn(new InformeVentas(PERIODO, "producto", totales, List.of(fila), 1));
 
         mvc.perform(get(RUTA).with(administrador()))

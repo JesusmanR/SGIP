@@ -81,7 +81,7 @@ class InformeInventarioControladorTest {
                 0, 1, 3, new BigDecimal("3000"));
         var fila = new InformeInventario.Fila(9, "A-1", "Arroz", "Granos", true, 10, new BigDecimal("1000.00"),
                 null, new BigDecimal("10000.00"), null);
-        when(servicio.pagina(null, null, 0, 50)).thenReturn(new InformeInventario(totales, List.of(fila), 1));
+        when(servicio.pagina(null, null, 0, 0)).thenReturn(new InformeInventario(totales, List.of(fila), 1));
 
         mvc.perform(get("/api/v1/informes/inventario-valorizado").with(administrador()))
                 .andExpect(status().isOk())

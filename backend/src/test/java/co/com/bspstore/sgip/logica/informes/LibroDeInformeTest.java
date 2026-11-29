@@ -418,4 +418,31 @@ class LibroDeInformeTest {
             assertThrows(IllegalStateException.class, () -> libro.encabezados("B"));
         }
     }
+
+    @Test
+    void unaNotaVaAntesDeLaTablaYUnTextoNuncaEsFormula() throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (LibroDeInforme libro = new LibroDeInforme(bytes, "Informe")) {
+            libro.total("Total", BigDecimal.ONE, Formato.UNIDADES);
+            libro.nota("=1+1 no es una fórmula");
+            libro.encabezados("A", "B");
+        }
+
+        try (XSSFWorkbook libro = abrir(bytes)) {
+            List<String> primera = columna(libro.getSheetAt(0), 0);
+            assertEquals(List.of("Informe", "Total", "=1+1 no es una fórmula", "A"),
+                    primera.stream().filter(x -> x != null && !x.isEmpty()).toList());
+            Cell nota = celdaCon(libro.getSheetAt(0), 0, "=1+1 no es una fórmula");
+            assertEquals(CellType.STRING, nota.getCellType());
+            assertTrue(nota.getCellStyle().getQuotePrefixed(), "un texto que empieza por = queda como texto");
+        }
+    }
+
+    @Test
+    void unaNotaDespuesDeLaTablaEsUnError() throws IOException {
+        try (LibroDeInforme libro = new LibroDeInforme(new ByteArrayOutputStream(), "Informe")) {
+            libro.encabezados("A");
+            assertThrows(IllegalStateException.class, () -> libro.nota("tarde"));
+        }
+    }
 }

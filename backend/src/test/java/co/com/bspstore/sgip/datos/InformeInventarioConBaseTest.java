@@ -246,6 +246,49 @@ class InformeInventarioConBaseTest {
     }
 
     @Test
+    void elValorAlCostoMenosLosInactivosEsElCapitalDelPanel() {
+        conPrecio("Arroz", 1000, 10);
+        sinPrecio("Sin regla", 500, 4);
+        Integer retirado = conPrecio("Retirado", 800, 5);
+        desactivar(retirado);
+        Integer retiradoEnNegativo = conPrecio("Retirado en negativo", 300, 5);
+        fijarExistencia(retiradoEnNegativo, -2);
+        desactivar(retiradoEnNegativo);
+        fijarExistencia(conPrecio("Lenteja", 1000, 5), -3);
+
+        BigDecimal valorAlCosto = todo().totales().valorAlCosto();
+        BigDecimal deLosInactivos = jdbc.sql("""
+                        SELECT COALESCE(SUM(existencia * costo), 0) FROM productos
+                         WHERE empresa_id = :e AND activo = 0 AND existencia > 0
+                        """)
+                .param("e", empresa.empresaId).query(BigDecimal.class).single();
+
+        igual("4000", deLosInactivos, "el inactivo con existencia: 5 x 800");
+        igual(valorAlCosto.subtract(deLosInactivos).toPlainString(), panel.cifras(empresa.empresaId).capitalAlCosto(),
+                "sin los inactivos con existencia, el valor al costo es el capital del Panel");
+        assertTrue(valorAlCosto.compareTo(panel.cifras(empresa.empresaId).capitalAlCosto()) > 0,
+                "con un inactivo con existencia, el informe suma más que el Panel");
+    }
+
+    @Test
+    void elExcelAclaraQueElValorAlCostoIncluyeInactivos() throws IOException {
+        conPrecio("Arroz", 1000, 10);
+
+        ByteArrayOutputStream salida = new ByteArrayOutputStream();
+        informe.escribirExcel(null, null, salida);
+
+        try (XSSFWorkbook libro = new XSSFWorkbook(new ByteArrayInputStream(salida.toByteArray()))) {
+            List<String> primeraColumna = new ArrayList<>();
+            for (Row fila : libro.getSheetAt(0)) {
+                primeraColumna.add(texto(fila.getCell(0)));
+            }
+            int nota = primeraColumna.indexOf("Incluye productos inactivos con existencia; por eso el valor al costo puede ser mayor que el capital del Panel.");
+            assertTrue(nota > 0, "la nota va antes de la tabla: " + primeraColumna);
+            assertTrue(nota < primeraColumna.indexOf("Código"), "y antes de los encabezados");
+        }
+    }
+
+    @Test
     void categoriaVaciaDaCeros() {
         conPrecio("Arroz", 1000, 10);
         Integer vacia = categorias.save(new Categoria(empresa.empresaId, "Vacía", null)).getId();

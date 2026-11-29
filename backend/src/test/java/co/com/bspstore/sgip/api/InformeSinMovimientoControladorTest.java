@@ -89,7 +89,7 @@ class InformeSinMovimientoControladorTest {
         var nuncaVendida = new InformeSinMovimiento.Fila(10, "A-2", "Frijol", 4, new BigDecimal("500.00"),
                 new BigDecimal("2000.00"), null);
         when(servicio.periodo(null, null)).thenReturn(PERIODO);
-        when(servicio.pagina(PERIODO, null, 0, 50)).thenReturn(
+        when(servicio.pagina(PERIODO, null, 0, 0)).thenReturn(
                 new InformeSinMovimiento(PERIODO, 2, new BigDecimal("12000.00"), List.of(fila, nuncaVendida), 2));
 
         mvc.perform(get(RUTA).with(administrador()))

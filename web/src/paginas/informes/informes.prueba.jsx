@@ -254,6 +254,14 @@ describe('cifras y textos', () => {
     expect(within(seccion).getByText(/solo.*activos/i)).toBeInTheDocument()
   })
 
+  it('inventario: «En bodega» aclara que el valor al costo incluye inactivos y puede superar el capital del Panel', async () => {
+    montar()
+    const seccion = (await screen.findByRole('heading', { name: 'En bodega' })).closest('section')
+    expect(within(seccion).getByText(
+      'Incluye productos inactivos con existencia; por eso el valor al costo puede ser mayor que el capital del Panel.',
+    )).toBeInTheDocument()
+  })
+
   it('sin movimiento: «Nunca» cuando no hay última venta, y la fecha tal cual cuando la hay', async () => {
     montar('/informes?informe=sin-movimiento')
     const tabla = await screen.findByRole('table')
