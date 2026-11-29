@@ -18,6 +18,7 @@ const Turnos = lazy(() => import('./paginas/caja/Turnos.jsx'))
 const Clientes = lazy(() => import('./paginas/clientes/Clientes.jsx'))
 const Domicilios = lazy(() => import('./paginas/caja/Domicilios.jsx'))
 const Devolucion = lazy(() => import('./paginas/caja/Devolucion.jsx'))
+const Cotizaciones = lazy(() => import('./paginas/cotizaciones/Rutas.jsx'))
 const Encargos = lazy(() => import('./paginas/caja/Encargos.jsx'))
 const MediosPago = lazy(() => import('./paginas/caja/MediosPago.jsx'))
 const Usuarios = lazy(() => import('./paginas/usuarios/index.jsx'))
@@ -34,6 +35,7 @@ const paginas = {
   '/caja': Caja,
   '/caja/domicilios': Domicilios,
   '/caja/devoluciones': Devolucion,
+  '/cotizaciones': Cotizaciones,
   '/caja/encargos': Encargos,
   '/caja/turnos': Turnos,
   '/caja/medios-pago': MediosPago,

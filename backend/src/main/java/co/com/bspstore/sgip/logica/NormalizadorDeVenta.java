@@ -1,5 +1,6 @@
 package co.com.bspstore.sgip.logica;
 
+import co.com.bspstore.sgip.api.dto.CotizacionEnVenta;
 import co.com.bspstore.sgip.api.dto.Domicilio;
 import co.com.bspstore.sgip.api.dto.LineaSolicitada;
 import co.com.bspstore.sgip.api.dto.PagoSolicitado;
@@ -93,6 +94,7 @@ final class NormalizadorDeVenta {
             throw invalida("El cliente no es válido.");
         }
         Domicilio domicilio = domicilio(s.domicilio(), s.clienteId());
+        CotizacionEnVenta cotizacion = cotizacion(s.cotizacion());
         String motivo = texto(s.motivoEncargo());
         if (motivo != null && motivo.length() > LimitesDeVenta.MOTIVO_DEL_ENCARGO) {
             throw invalida("El motivo del encargo admite hasta " + LimitesDeVenta.MOTIVO_DEL_ENCARGO + " caracteres.");
@@ -104,7 +106,24 @@ final class NormalizadorDeVenta {
                 ? sinPagos(s.pagos())
                 : pagos(s.pagos());
         return new SolicitudVenta(s.claveIdempotencia(), s.clienteId(), lineas, s.descuentoTotal(), pagos, motivo,
-                s.autorizacion(), domicilio);
+                s.autorizacion(), domicilio, cotizacion);
+    }
+
+    // ------------------------------------------------------------ la cotización
+
+    /**
+     * La cotización que la venta convierte, tal cual, o nula si no convierte ninguna. Sin identificador válido o sin
+     * decir con qué precios se armó el total es un 400 (también cuando se llama al servicio sin pasar por la API).
+     * Que exista, sea de la empresa y se pueda convertir lo decide {@code RegistradorDeVenta} contra la base.
+     */
+    static CotizacionEnVenta cotizacion(CotizacionEnVenta c) {
+        if (c == null) {
+            return null;
+        }
+        if (c.id() == null || c.id() <= 0 || c.preciosCongelados() == null) {
+            throw invalida("La cotización de la venta no es válida.");
+        }
+        return c;
     }
 
     // ------------------------------------------------------------ líneas
@@ -339,6 +358,12 @@ final class NormalizadorDeVenta {
             canon.append("DOM:").append(campo(d.direccion())).append(':').append(campo(d.ciudad())).append(':')
                     .append(campo(d.telefono())).append(':').append(campo(d.recibe())).append(':')
                     .append(d.contraEntrega()).append('|');
+        }
+        // La cotización entra solo si la venta la convierte, como el domicilio: las huellas de las ventas que no
+        // convierten ninguna no cambian.
+        if (n.cotizacion() != null) {
+            canon.append("COT:").append(n.cotizacion().id()).append(':').append(n.cotizacion().preciosCongelados())
+                    .append('|');
         }
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(canon.toString().getBytes(StandardCharsets.UTF_8));

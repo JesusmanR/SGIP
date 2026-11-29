@@ -140,6 +140,13 @@
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
 					<argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar}</argLine>
+					<!-- Cada contexto de Spring de prueba cacheado trae su propio pool de Hikari y la caché no los cierra
+					     hasta el final de la JVM. Con 10 conexiones fijas por contexto, 16 contextos agotan el
+					     max_connections=151 de MySQL. Se dejan conexiones ociosas mínimas (el máximo sigue en 10). -->
+					<systemPropertyVariables>
+						<spring.datasource.hikari.minimum-idle>1</spring.datasource.hikari.minimum-idle>
+						<spring.datasource.hikari.idle-timeout>10000</spring.datasource.hikari.idle-timeout>
+					</systemPropertyVariables>
 				</configuration>
 			</plugin>
 		</plugins>

@@ -13,6 +13,7 @@ const ESPERADO = [
   ['/caja', 'Caja', VENDEN, 'Operación'],
   ['/caja/domicilios', 'Domicilios', VENDEN, 'Operación'],
   ['/caja/devoluciones', 'Devoluciones', VENDEN, 'Operación'],
+  ['/cotizaciones', 'Cotizaciones', VENDEN, 'Operación'],
   ['/caja/encargos', 'Encargos', ADMIN, 'Operación'],
   ['/caja/turnos', 'Turnos de caja', ADMIN, 'Operación'],
   ['/panel', 'Panel', ADMIN, 'Operación'],

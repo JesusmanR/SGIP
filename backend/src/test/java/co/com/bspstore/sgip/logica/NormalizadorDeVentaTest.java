@@ -1,5 +1,6 @@
 package co.com.bspstore.sgip.logica;
 
+import co.com.bspstore.sgip.api.dto.CotizacionEnVenta;
 import co.com.bspstore.sgip.api.dto.LineaSolicitada;
 import co.com.bspstore.sgip.api.dto.PagoSolicitado;
 import co.com.bspstore.sgip.api.dto.SolicitudAutorizacion;
@@ -106,5 +107,50 @@ class NormalizadorDeVentaTest {
         // La regla del día es aparte.
         org.junit.jupiter.api.Assertions.assertThrows(VentaInvalidaException.class,
                 () -> NormalizadorDeVenta.fechas(NormalizadorDeVenta.forma(vieja), HOY));
+    }
+
+    // ------------------------------------------------------------ la cotización
+
+    private static SolicitudVenta conCotizacion(CotizacionEnVenta cotizacion) {
+        SolicitudVenta base = venta(1, null);
+        return new SolicitudVenta(CLAVE, 5, base.lineas(), null, base.pagos(), null, null, null, cotizacion);
+    }
+
+    @Test
+    void conservaLaCotizacion() {
+        var cotizacion = new CotizacionEnVenta(12L, true);
+
+        assertEquals(cotizacion, NormalizadorDeVenta.forma(conCotizacion(cotizacion)).cotizacion());
+        assertEquals(cotizacion, NormalizadorDeVenta.normalizar(conCotizacion(cotizacion), HOY).cotizacion());
+        assertEquals(null, NormalizadorDeVenta.forma(conCotizacion(null)).cotizacion());
+    }
+
+    @Test
+    void laHuellaSinCotizacionNoCambia() {
+        // Valor calculado en la rama base, antes de que la huella conociera la cotización: las huellas de las
+        // ventas ya guardadas no pueden cambiar, o su reintento daría un 409.
+        assertEquals("7fe684918cf861629836bbee449491a2d680d40f2d9da2461ad8af6d3164dd02",
+                huella(new SolicitudVenta(CLAVE, 5, List.of(new LineaSolicitada(7, null, 2, null, null)), null,
+                        List.of(new PagoSolicitado(1, new BigDecimal("10000"), null, null)), null, null, null)));
+    }
+
+    @Test
+    void laHuellaConCotizacionDifiere() {
+        String sin = huella(conCotizacion(null));
+        String con = huella(conCotizacion(new CotizacionEnVenta(12L, true)));
+
+        assertNotEquals(sin, con);
+        assertNotEquals(con, huella(conCotizacion(new CotizacionEnVenta(13L, true))), "otra cotización");
+        assertNotEquals(con, huella(conCotizacion(new CotizacionEnVenta(12L, false))), "otros precios");
+        assertEquals(con, huella(conCotizacion(new CotizacionEnVenta(12L, true))), "la misma, igual");
+    }
+
+    @Test
+    void unBloqueDeCotizacionIncompletoEs400() {
+        for (CotizacionEnVenta malo : List.of(new CotizacionEnVenta(null, true), new CotizacionEnVenta(0L, true),
+                new CotizacionEnVenta(-4L, true), new CotizacionEnVenta(12L, null))) {
+            org.junit.jupiter.api.Assertions.assertThrows(VentaInvalidaException.class,
+                    () -> NormalizadorDeVenta.forma(conCotizacion(malo)), String.valueOf(malo));
+        }
     }
 }
