@@ -4,7 +4,9 @@ import co.com.bspstore.sgip.api.dto.InformeInventario;
 import co.com.bspstore.sgip.api.dto.SolicitudPrecio;
 import co.com.bspstore.sgip.api.dto.SolicitudProducto;
 import co.com.bspstore.sgip.logica.ServicioProducto;
+import co.com.bspstore.sgip.logica.informes.EstadoDeReposicion;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeInventario;
+import co.com.bspstore.sgip.logica.informes.ServicioInformePendientes;
 import co.com.bspstore.sgip.modelo.Categoria;
 import co.com.bspstore.sgip.util.Hoy;
 import org.apache.poi.ss.usermodel.Cell;
@@ -51,6 +53,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class InformeInventarioConBaseTest {
 
     @Autowired ServicioInformeInventario informe;
+    @Autowired ServicioInformePendientes pendientes;
+    @Autowired RepositorioPanel panel;
     @Autowired ServicioProducto productos;
     @Autowired CategoriaRepositorio categorias;
     @Autowired ProveedorRepositorio proveedores;
@@ -211,6 +215,34 @@ class InformeInventarioConBaseTest {
                 .filter(f -> f.productoId().equals(conRegla)).findFirst().orElseThrow();
         igual("1200", otra.precio(), "precio de contado");
         igual("2400", otra.valorAPrecio(), "2 x 1200");
+    }
+
+    @Test
+    void unidadesBajoCeroSoloCuentaActivosYCoincideConElPanelYConPendientes() {
+        conPrecio("Arroz", 1000, 10);
+        fijarExistencia(conPrecio("Lenteja", 1000, 5), -3);
+        Integer retirado = conPrecio("Retirado", 500, 5);
+        fijarExistencia(retirado, -7);
+        desactivar(retirado);
+
+        InformeInventario informeCompleto = todo();
+        InformeInventario.Totales t = informeCompleto.totales();
+
+        assertEquals(3, t.unidadesBajoCero(), "solo el activo: el inactivo en negativo no cuenta, como en el Panel");
+        assertEquals(1, t.referenciasNegativas(), "la sección entera sigue a los activos, no solo las unidades");
+        igual("3000", t.valorPendienteAlCosto(), "3 x 1000; el inactivo no se debe reponer");
+        assertEquals(panel.cifras(empresa.empresaId).unidadesPendientes(), t.unidadesBajoCero(),
+                "la misma cifra que el Panel");
+        assertEquals(pendientes.pagina(EstadoDeReposicion.PENDIENTE, 0, 50).unidadesBajoCero(), t.unidadesBajoCero(),
+                "y que la tarjeta de pendientes de reposición");
+        BigDecimal valorDeLaVista = jdbc.sql("""
+                        SELECT COALESCE(SUM(valor_pendiente_al_costo), 0) FROM v_inventario_valorizado
+                         WHERE empresa_id = :e
+                        """)
+                .param("e", empresa.empresaId).query(BigDecimal.class).single();
+        igual(valorDeLaVista.toPlainString(), t.valorPendienteAlCosto(), "el valor que calcula la vista del Panel");
+        assertEquals(3, informeCompleto.totalFilas(),
+                "la tabla sí lista el inactivo en negativo (con su marca): son tres filas, existencia distinta de cero");
     }
 
     @Test
