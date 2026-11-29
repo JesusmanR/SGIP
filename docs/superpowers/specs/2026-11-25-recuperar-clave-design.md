@@ -6,7 +6,7 @@
 
 ## 1. Para qué
 
-Hoy, si alguien olvida su contraseña, solo la puede restablecer el administrador. El super administrador no tiene a quién pedírsela.
+Hoy, si alguien olvida su contraseña, no tiene cómo recuperarla: no existe un restablecimiento de la clave por el administrador, y el super administrador no puede cambiarla. Solo se recupera por correo (esta función).
 RF-65 (prioridad alta, MVP) pide que cada usuario la recupere solo, con un código que llega a su correo.
 
 ## 2. Lo que fijan los requisitos (v3/v4)
@@ -157,6 +157,12 @@ Cada descarte deja una sola fila de auditoría y no envía nada.
      - después del commit, correo de aviso: «Tu contraseña de SGIP se cambió el {fecha y hora}. Si no fuiste tú, avisa de inmediato al administrador de tu empresa.».
      - Responde `200 {"mensaje": "Listo. Ya puedes entrar con tu contraseña nueva."}`. No inicia sesión.
 
+> **Nota (implementación, ADR-0036).** El orden de bloqueos (la fila del usuario con `bloquearPorCorreo`
+> como primera lectura y después la del código), el tope de largo (contraseña nueva de 8 a 100 caracteres;
+> un código de más de 6 cuenta como errado), el recorte del código (a 7 caracteres antes de verificar) y el
+> ingreso con bloqueo (el ingreso toma la misma fila y abre la sesión en la misma transacción) están
+> en `docs/decisiones/ADR-0036-correo-saliente-y-recuperacion.md`.
+
 **El 400** es un `ProblemDetail` con `detail` = «El código no es válido o ya venció. Pide uno nuevo.». Lo genera la excepción nueva `CodigoDeRecuperacionInvalidoException`, mapeada en `ManejadorErrores`.
 
 ### 5.5 Cuántos intentos tiene un atacante
@@ -164,7 +170,7 @@ Cada descarte deja una sola fila de auditoría y no envía nada.
 - Cada intento acierta con probabilidad 1 en 1 000 000.
 - Con 5 intentos por código y un tope de **10 confirmaciones fallidas por cuenta en 24 horas**, un atacante tiene como máximo 10 intentos al día por cuenta: alrededor de 0,03 % en 30 días.
 - Probar muchas cuentas lo frena el tope de 10 solicitudes por IP por hora.
-- **Precio aceptado:** un atacante puede gastar los 10 intentos diarios de una víctima y dejarla sin recuperar la contraseña por 24 horas. Sigue pudiendo entrar con su contraseña, o pedirle al administrador que la restablezca.
+- **Precio aceptado:** un atacante puede gastar los 10 intentos diarios de una víctima y dejarla sin recuperar la contraseña por 24 horas. Sigue pudiendo entrar con su contraseña; si la olvidó, espera a que pasen las 24 horas (no hay restablecimiento por el administrador).
 
 ### 5.6 Auditoría
 

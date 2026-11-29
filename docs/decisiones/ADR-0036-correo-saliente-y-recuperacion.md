@@ -4,8 +4,9 @@ Estado: aceptada · 2026-11-26
 
 ## Contexto
 
-Hasta ahora SGIP no enviaba correo: quien olvidaba su contraseña dependía de que
-otro usuario con permiso la cambiara. La recuperación por correo
+Hasta ahora SGIP no enviaba correo y no había forma de recuperar una contraseña
+olvidada: no existe un restablecimiento de la clave por el administrador, y el
+super administrador tampoco puede cambiarla. La recuperación por correo
 (`docs/superpowers/specs/2026-11-25-recuperar-clave-design.md`) manda un código de
 6 dígitos al correo del usuario, y eso exige tres cosas que el proyecto no tenía:
 una forma de enviar correo, una forma de no hacer esperar a la petición mientras
@@ -107,14 +108,18 @@ confirmaciones se cuentan contra ese mismo origen. Es el caso contrario al de la
 falsificable, y se resuelve igual: configurar el proxy para que reemplace `X-Forwarded-For` y solo
 entonces activar `server.forward-headers-strategy`.
 
-**Topes de largo.** La contraseña nueva admite de 8 a 128 caracteres, y un código de más de 6 cuenta
+**Topes de largo.** La contraseña nueva admite de 8 a 100 caracteres, y un código de más de 6 cuenta
 como código errado (suma un intento, con el mismo 400).
 
 ## Consecuencias
 
 - Una dependencia más en el `pom.xml`, y tres variables de entorno más en
   producción (`SPRING_MAIL_*` y `SGIP_CORREO_REMITENTE`) y `sgip.correo.modo=smtp`.
-  Sin ellas, producción no arranca: es lo que se quiere.
+  Producción debe arrancar con `SPRING_PROFILES_ACTIVE=prod` y `sgip.correo.modo=smtp`:
+  con el perfil `prod`, el modo `registro` no arranca y el modo `smtp` sin su configuración
+  tampoco, que es lo que se quiere. **Sin el perfil `prod`, el modo `registro` (el valor por
+  omisión) arranca y escribe los códigos en el log.** La plantilla
+  `backend/src/main/resources/application.yml.ejemplo` lo recuerda.
 - Un solo ejecutor para todo lo asíncrono: por ahora solo envía correos. Si llega
   otro trabajo asíncrono, debe nombrarlo `@Async("...")` o tener su propio
   ejecutor. Al existir un bean de ejecutor, Spring Boot ya no crea el suyo
