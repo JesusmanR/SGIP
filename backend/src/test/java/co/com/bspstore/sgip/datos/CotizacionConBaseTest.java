@@ -31,6 +31,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -319,6 +320,20 @@ class CotizacionConBaseTest {
     }
 
     @Test
+    void elDetalleTraeLoDeHoyDeCadaLineaYSinVentaNoTraeNumero() {
+        Integer producto = caja.producto("A", 7, "10000");
+        CotizacionDetalle c = crear(caja.clienteId, linea(producto, 2));
+
+        var l = c.lineas().get(0);
+        assertEquals(7, l.existenciaHoy(), "la existencia de hoy");
+        igual("10000", l.precioContadoHoy(), "el precio de hoy, también en una vigente");
+        assertNull(l.precioHoy(), "precioHoy sigue siendo solo de las vencidas");
+        assertNotNull(l.tarifaIvaHoy());
+        assertNotNull(l.tratamientoIvaHoy());
+        assertNull(c.ventaNumero(), "una cotización sin venta no tiene número de recibo");
+    }
+
+    @Test
     void lasObservacionesSeGuardanYSeDevuelven() {
         Integer producto = caja.producto("A", 5, "10000");
 
@@ -479,6 +494,7 @@ class CotizacionConBaseTest {
 
         assertEquals("VIGENTE", vigente.estado());
         assertFalse(vigente.lineas().get(0).disponible(), "RF-17: un producto inactivo no se vende");
+        assertNull(vigente.lineas().get(0).existenciaHoy(), "sin fila en la vista de precios no hay nada de hoy");
         assertNull(vigente.lineas().get(0).precioHoy(), "una vigente no muestra el precio de hoy");
         igual("10000", vigente.lineas().get(0).precioUnitario(), "el congelado se conserva para mostrarlo");
         assertTrue(vigente.lineas().get(1).disponible(), "el producto activo sigue disponible");

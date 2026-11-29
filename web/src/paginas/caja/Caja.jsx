@@ -10,7 +10,7 @@ import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { ErrorApi, api } from '../../servicios/api.js'
 import {
-  abrirTurno, datosDeLaEmpresa, mediosDePago, productoPorCodigo, saldoDeCliente, turnoActual,
+  abrirTurno, datosDeLaEmpresa, mediosDePago, saldoDeCliente, turnoActual,
 } from '../../servicios/api/caja.js'
 import { PESOS } from '../../servicios/formato.js'
 import { esAdministrador, leerSesion } from '../../servicios/sesion.js'
@@ -29,34 +29,12 @@ import { imprimirRecibo } from './imprimir.js'
 import useVentaEnCurso, { MENSAJE_AMBIGUO } from './useVentaEnCurso.js'
 import {
   agregarProducto, armarRecibo, armarSolicitud, bloqueoDeVenta, cargaDeCotizacion, descuentoDe,
-  errorDeEstado, lineaDeProducto, limitarCambios, lineasCargables, lineasParaVista, motivosDeAutorizacion, puedeCobrar,
+  errorDeEstado, limitarCambios, lineasConPreciosDeHoy, lineasParaVista, motivosDeAutorizacion, puedeCobrar,
 } from './venta.js'
 
 const SIN_DESCUENTO = { tipo: 'PORCENTAJE', valor: '' }
 const BASE = /^\d{1,12}$/
 const VENCIO_MIENTRAS_COBRABAS = /^La cotización venció mientras la cobrabas/
-
-/** Cuántos productos se consultan a la vez al cargar o quitar una cotización. */
-const CONSULTAS_A_LA_VEZ = 6
-
-/**
- * El producto de hoy de cada código: `{ código: ProductoParaCaja | null }`, con null si ya no existe (404). Se
- * consultan de a pocos, no todos a la vez. Un fallo de red o de tiempo no se traga: quien llama decide.
- */
-async function productosDeHoy(codigos) {
-  const unicos = [...new Set(codigos)]
-  const resultado = {}
-  let siguiente = 0
-  async function trabajador() {
-    while (siguiente < unicos.length) {
-      const codigo = unicos[siguiente]
-      siguiente += 1
-      resultado[codigo] = await productoPorCodigo(codigo)
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(CONSULTAS_A_LA_VEZ, unicos.length) }, trabajador))
-  return resultado
-}
 
 /** Lo que se le dice al cajero de un fallo: el texto del servidor si respondió; si no, que revise la conexión. */
 function textoDeFallo(error, que) {
@@ -272,19 +250,12 @@ function Venta({ turno }) {
     if (!vigente()) return null
     const previo = errorDeEstado(detalle)
     if (previo) return previo
-    // La existencia, y para una vencida la tarifa, son las de hoy: cada producto se consulta (de a pocos).
-    let deHoy
-    try {
-      deHoy = await productosDeHoy(lineasCargables(detalle).map((l) => l.codigo))
-    } catch (error) {
-      return vigente() ? textoDeFallo(error, 'consultar la existencia de los productos') : null
-    }
     // Una respuesta tardía (el diálogo se cerró, otra carga empezó, la venta se congeló) no toca el carrito.
     if (!vigente()) return null
     if (!reemplazar && lineasAhora.current.length > 0) {
       return 'El carrito cambió mientras se cargaba la cotización. Vacíalo e inténtalo otra vez.'
     }
-    const carga = cargaDeCotizacion(detalle, deHoy)
+    const carga = cargaDeCotizacion(detalle)
     if (carga.error) return carga.error
     setLineas(carga.lineas)
     setCliente(carga.cliente)
@@ -305,9 +276,10 @@ function Venta({ turno }) {
     setQuitandoCotizacion(true)
     setMensaje(null)
     try {
-      let deHoy
+      // Los precios de hoy salen de UNA relectura del detalle, no de una petición por línea.
+      let detalle
       try {
-        deHoy = await productosDeHoy(lineasAhora.current.map((l) => l.producto.codigo))
+        detalle = await api.cotizacionPorNumero(quitada.numero)
       } catch (error) {
         // Sin red no se toca nada: ni el carrito ni la cotización.
         setMensaje(error instanceof ErrorApi
@@ -316,24 +288,9 @@ function Venta({ turno }) {
         return
       }
       // Si mientras tanto la venta cambió de cotización o se congeló, no se pisa nada.
-      if (cotizacionAhora.current?.id !== quitada?.id || congeladoAhora.current) return
-      const nuevas = []
-      const perdidas = []
-      // Se parte de las líneas de AHORA: lo agregado mientras se consultaba (que no se consultó) queda como está.
-      for (const l of lineasAhora.current) {
-        if (!(l.producto.codigo in deHoy)) {
-          nuevas.push(l)
-          continue
-        }
-        const hoy = deHoy[l.producto.codigo]
-        if (hoy && hoy.id === l.producto.id && hoy.vendible !== false) {
-          nuevas.push({
-            ...lineaDeProducto(hoy), clave: l.clave, cantidad: l.cantidad,
-            descuentoTipo: l.descuentoTipo, descuentoValor: l.descuentoValor,
-            encargo: l.encargo, entregaEstimada: l.entregaEstimada,
-          })
-        } else perdidas.push(l.producto.nombre)
-      }
+      if (cotizacionAhora.current?.id !== quitada.id || congeladoAhora.current) return
+      // Se parte de las líneas de AHORA: lo agregado mientras se consultaba queda como está.
+      const { lineas: nuevas, perdidas } = lineasConPreciosDeHoy(lineasAhora.current, detalle)
       setLineas(nuevas)
       setCotizacion(null)
       setPagos([])
@@ -455,6 +412,8 @@ function Venta({ turno }) {
               />
               <BuscadorProducto
                 entradaRef={buscador} alAgregar={agregarDelCatalogo} alCambiarPendientes={(n) => setEscaneando(n > 0)}
+                // Con una cotización vigente, un producto cotizado se vende al precio congelado aunque hoy no tenga precio.
+                sePuedeVender={(p) => p.vendible || Boolean(cotizacion?.productos?.[p.id]?.congelado)}
               />
               <Carrito
                 lineas={lineas} vista={vista} alCambiar={cambiarLinea} alQuitar={quitarLinea}

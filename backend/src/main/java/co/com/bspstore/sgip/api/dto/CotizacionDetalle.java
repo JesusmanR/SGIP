@@ -10,7 +10,8 @@ import java.util.List;
  * {@code estado} es {@code VIGENTE}, {@code VENCIDA}, {@code CONVERTIDA} o {@code ANULADA}. {@code VENCIDA} no se
  * guarda: se calcula al leer, con el día de hoy de Bogotá, a partir de una cotización vigente cuya fecha de
  * vencimiento ya pasó. {@code consumidorFinal} dice si el cliente es el genérico «Consumidor final» de la empresa
- * (la caja no lo trata como un cliente identificado). {@code ventaId} solo lo tiene una convertida y {@code motivoAnulacion}, una anulada.
+ * (la caja no lo trata como un cliente identificado). {@code ventaId} y {@code ventaNumero} (el consecutivo que se imprime en el recibo, no el
+ * identificador interno) solo los tiene una convertida y {@code motivoAnulacion}, una anulada.
  * Nunca lleva costo ni utilidad.
  */
 public record CotizacionDetalle(Long id, String numero, String estado, LocalDate fechaEmision,
@@ -18,5 +19,5 @@ public record CotizacionDetalle(Long id, String numero, String estado, LocalDate
                                 String clienteNombre, String clienteIdentificacion, Integer usuarioId,
                                 String creadaPor, List<LineaDeCotizacion> lineas, BigDecimal subtotal,
                                 BigDecimal iva, BigDecimal total, String observaciones, Long ventaId,
-                                String motivoAnulacion, boolean consumidorFinal) {
+                                String motivoAnulacion, boolean consumidorFinal, String ventaNumero) {
 }

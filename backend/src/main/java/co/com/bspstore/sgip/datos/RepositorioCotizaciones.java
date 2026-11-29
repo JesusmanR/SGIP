@@ -54,13 +54,14 @@ public class RepositorioCotizaciones {
     public record Cabecera(Long id, String numero, String estado, LocalDate fechaEmision, LocalDate fechaVencimiento,
                            int vigenciaDias, Integer clienteId, String clienteNombre, String clienteIdentificacion,
                            Integer usuarioId, String creadaPor, BigDecimal subtotal, BigDecimal iva,
-                           BigDecimal total, String observaciones, Long ventaId, String motivoAnulacion,
-                           boolean consumidorFinal) {}
+                           BigDecimal total, String observaciones, Long ventaId, String ventaNumero,
+                           String motivoAnulacion, boolean consumidorFinal) {}
 
     /** Una línea leída, con el nombre y el código del producto y si el producto sigue activo. */
     public record Linea(Integer productoId, String codigo, String nombre, boolean activo, int cantidad,
                         BigDecimal precioUnitario, BigDecimal tarifaIva, String tratamientoIva, BigDecimal subtotal,
-                        BigDecimal valorIva) {}
+                        BigDecimal valorIva, Integer existenciaHoy, BigDecimal precioHoy, BigDecimal tarifaHoy,
+                        String tratamientoHoy) {}
 
     /**
      * Lo que pide la lista: el estado (uno de {@code VIGENTE}, {@code VENCIDA}, {@code CONVERTIDA},
@@ -249,11 +250,11 @@ public class RepositorioCotizaciones {
 
     /** Deja la cotización anulada, con quién, cuándo y por qué. Ya se tomó con {@link #tomar} y era vigente. */
     public void anular(Integer empresaId, Long id, Integer usuarioId, LocalDateTime cuando, String motivo) {
-        jdbc.sql("""
+        int filas = jdbc.sql("""
                         UPDATE cotizaciones
                            SET estado = 'ANULADA', anulada_por = :usuario, anulada_en = :cuando,
                                motivo_anulacion = :motivo
-                         WHERE empresa_id = :empresa AND cotizacion_id = :id
+                         WHERE empresa_id = :empresa AND cotizacion_id = :id AND estado IN ('VIGENTE')
                         """)
                 .param("usuario", usuarioId)
                 .param("cuando", cuando)
@@ -261,6 +262,11 @@ public class RepositorioCotizaciones {
                 .param("empresa", empresaId)
                 .param("id", id)
                 .update();
+        // Una vencida se guarda VIGENTE (el vencimiento se calcula al leer) y también se anula; una convertida o
+        // ya anulada no: el servicio lo decidió con la fila tomada, y otra cosa es un error de programación.
+        if (filas != 1) {
+            throw new IllegalStateException("La cotización " + id + " no estaba vigente al anularla.");
+        }
     }
 
     /** Cuáles de esos productos existen en la empresa, estén activos o no. */
@@ -321,22 +327,21 @@ public class RepositorioCotizaciones {
     public Optional<Cabecera> cabecera(Integer empresaId, Long id, LocalDate hoy) {
         return jdbc.sql("""
                         SELECT c.cotizacion_id AS id, c.consecutivo AS numero,
-                               CASE WHEN c.estado = 'VIGENTE' AND c.fecha_vencimiento < :hoy
-                                    THEN 'VENCIDA' ELSE c.estado END AS estado,
+                               %s AS estado,
                                c.fecha_emision AS fechaEmision, c.fecha_vencimiento AS fechaVencimiento,
                                c.vigencia_dias AS vigenciaDias, c.cliente_id AS clienteId,
                                cl.razon_social AS clienteNombre, cl.nit AS clienteIdentificacion,
                                c.usuario_id AS usuarioId, u.nombre AS creadaPor,
                                c.subtotal, c.iva, c.total, c.observaciones,
-                               (SELECT v.venta_id FROM ventas v
-                                 WHERE v.empresa_id = c.empresa_id AND v.cotizacion_id = c.cotizacion_id) AS ventaId,
+                               v.venta_id AS ventaId, v.consecutivo AS ventaNumero,
                                c.motivo_anulacion AS motivoAnulacion,
                                cl.consumidor_final = 1 AS consumidorFinal
                           FROM cotizaciones c
                           JOIN clientes cl ON cl.empresa_id = c.empresa_id AND cl.cliente_id = c.cliente_id
                           JOIN usuarios u ON u.empresa_id = c.empresa_id AND u.usuario_id = c.usuario_id
+                          LEFT JOIN ventas v ON v.empresa_id = c.empresa_id AND v.cotizacion_id = c.cotizacion_id
                          WHERE c.empresa_id = :empresa AND c.cotizacion_id = :id
-                        """)
+                        """.formatted(ESTADO_CALCULADO))
                 .param("hoy", hoy)
                 .param("empresa", empresaId)
                 .param("id", id)
@@ -344,14 +349,21 @@ public class RepositorioCotizaciones {
                 .optional();
     }
 
-    /** Las líneas de la cotización, por producto. */
+    /**
+     * Las líneas de la cotización, por producto, con lo de hoy de cada producto (la vista de precios, que solo trae
+     * productos activos: sin fila, los cuatro valores de hoy van nulos). Es la misma consulta de las líneas: no cuesta
+     * una más ni depende de cuántas líneas haya.
+     */
     public List<Linea> lineas(Integer empresaId, Long cotizacionId) {
         return jdbc.sql("""
                         SELECT i.producto_id AS productoId, p.codigo, p.nombre, p.activo, i.cantidad,
                                i.precio_unitario AS precioUnitario, i.tarifa_iva AS tarifaIva,
-                               i.tratamiento_iva AS tratamientoIva, i.subtotal, i.valor_iva AS valorIva
+                               i.tratamiento_iva AS tratamientoIva, i.subtotal, i.valor_iva AS valorIva,
+                               h.existencia AS existenciaHoy, h.precio_contado AS precioHoy,
+                               h.tarifa_contado AS tarifaHoy, h.tratamiento_iva AS tratamientoHoy
                           FROM cotizacion_items i
                           JOIN productos p ON p.empresa_id = i.empresa_id AND p.producto_id = i.producto_id
+                          LEFT JOIN v_precios_producto h ON h.empresa_id = i.empresa_id AND h.producto_id = i.producto_id
                          WHERE i.empresa_id = :empresa AND i.cotizacion_id = :id
                          ORDER BY i.producto_id
                         """)

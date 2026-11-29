@@ -53,7 +53,7 @@ class CotizacionPdfTest {
     /** 1 x 12 345 al 19 %: el IVA con centavos (2 345,55) se redondea a 2 346, como en la venta. */
     private static LineaDeCotizacion discoDeCorte() {
         return new LineaDeCotizacion(7, "A-1", "Disco de corte", 1, d("12345.00"), d("0.1900"), "GRAVADO",
-                d("12345.00"), d("2346.00"), null, true);
+                d("12345.00"), d("2346.00"), null, true, null, null, null, null);
     }
 
     private static CotizacionDetalle cotizacion(String estado, List<LineaDeCotizacion> lineas, String observaciones) {
@@ -65,7 +65,7 @@ class CotizacionPdfTest {
         }
         return new CotizacionDetalle(1L, "COT-00000001", estado, LocalDate.of(2026, 4, 1),
                 LocalDate.of(2026, 4, 10), 5, 3, "Ferretería Ruiz", "1020304050", 7, "Ana Pérez", lineas, subtotal,
-                iva, subtotal.add(iva), observaciones, null, "ANULADA".equals(estado) ? "Ya compró en otra parte" : null, false);
+                iva, subtotal.add(iva), observaciones, null, "ANULADA".equals(estado) ? "Ya compró en otra parte" : null, false, null);
     }
 
     private static CotizacionDetalle cotizacion(String estado) {
@@ -76,7 +76,7 @@ class CotizacionPdfTest {
         List<LineaDeCotizacion> l = new ArrayList<>();
         for (int i = 1; i <= cuantas; i++) {
             l.add(new LineaDeCotizacion(i, "P-" + i, "Producto de prueba número " + i, 2, d("10000.00"),
-                    d("0.1900"), "GRAVADO", d("20000.00"), d("3800.00"), null, true));
+                    d("0.1900"), "GRAVADO", d("20000.00"), d("3800.00"), null, true, null, null, null, null));
         }
         return l;
     }
@@ -162,9 +162,9 @@ class CotizacionPdfTest {
     @Test
     void elIvaSeDiscriminaPorTarifaYLasLineasSinIvaNoLoMuestran() throws IOException {
         LineaDeCotizacion al5 = new LineaDeCotizacion(8, "B-2", "Tornillo", 10, d("1000.00"), d("0.0500"), "GRAVADO",
-                d("10000.00"), d("500.00"), null, true);
+                d("10000.00"), d("500.00"), null, true, null, null, null, null);
         LineaDeCotizacion excluida = new LineaDeCotizacion(9, "C-3", "Libro técnico", 1, d("30000.00"),
-                d("0.0000"), "EXCLUIDO", d("30000.00"), d("0.00"), null, true);
+                d("0.0000"), "EXCLUIDO", d("30000.00"), d("0.00"), null, true, null, null, null, null);
 
         String t = texto(pdf.generar(cotizacion("VIGENTE", List.of(discoDeCorte(), al5, excluida), null), empresa()));
 
@@ -283,7 +283,7 @@ class CotizacionPdfTest {
         CotizacionDetalle c = new CotizacionDetalle(base.id(), base.numero(), base.estado(), base.fechaEmision(),
                 base.fechaVencimiento(), base.vigenciaDias(), base.clienteId(), base.clienteNombre(),
                 base.clienteIdentificacion(), base.usuarioId(), nombre, base.lineas(), base.subtotal(), base.iva(),
-                base.total(), base.observaciones(), base.ventaId(), base.motivoAnulacion(), false);
+                base.total(), base.observaciones(), base.ventaId(), base.motivoAnulacion(), false, null);
 
         byte[] bytes = pdf.generar(c, empresa());
 
@@ -303,7 +303,7 @@ class CotizacionPdfTest {
             CotizacionDetalle c = new CotizacionDetalle(base.id(), base.numero(), base.estado(), base.fechaEmision(),
                     base.fechaVencimiento(), base.vigenciaDias(), base.clienteId(), base.clienteNombre(),
                     base.clienteIdentificacion(), base.usuarioId(), base.creadaPor(), base.lineas(), base.subtotal(),
-                    base.iva(), base.total(), base.observaciones(), base.ventaId(), "palabra ".repeat(palabras), false);
+                    base.iva(), base.total(), base.observaciones(), base.ventaId(), "palabra ".repeat(palabras), false, null);
             byte[] bytes = pdf.generar(c, empresa());
             try (PDDocument documento = Loader.loadPDF(bytes)) {
                 for (int p = 1; p <= documento.getNumberOfPages(); p++) {
@@ -322,9 +322,9 @@ class CotizacionPdfTest {
     @Test
     void lasLineasExentasYNoGravadasDicenSuTratamientoYNoGeneranFilaDeIva() throws IOException {
         LineaDeCotizacion exenta = new LineaDeCotizacion(8, "B-2", "Medicina", 1, d("10000.00"), d("0.0000"),
-                "EXENTO", d("10000.00"), d("0.00"), null, true);
+                "EXENTO", d("10000.00"), d("0.00"), null, true, null, null, null, null);
         LineaDeCotizacion noGravada = new LineaDeCotizacion(9, "C-3", "Servicio", 1, d("5000.00"), d("0.0000"),
-                "NO_GRAVADO", d("5000.00"), d("0.00"), null, true);
+                "NO_GRAVADO", d("5000.00"), d("0.00"), null, true, null, null, null, null);
 
         String t = texto(pdf.generar(cotizacion("VIGENTE", List.of(exenta, noGravada), null), empresa()));
 
@@ -351,12 +351,12 @@ class CotizacionPdfTest {
     @Test
     void unEmojiOUnAlfabetoRaroNoTumbanElPdf() throws IOException {
         List<LineaDeCotizacion> raras = List.of(new LineaDeCotizacion(7, "A\t1", "Disco 😀 de corte 漢字", 1,
-                d("12345.00"), d("0.1900"), "GRAVADO", d("12345.00"), d("2346.00"), null, true));
+                d("12345.00"), d("0.1900"), "GRAVADO", d("12345.00"), d("2346.00"), null, true, null, null, null, null));
         CotizacionDetalle c = cotizacion("VIGENTE", raras, "Entrega 😀 antes del lunes\ny sin falta\t🚚");
         CotizacionDetalle conCliente = new CotizacionDetalle(c.id(), c.numero(), c.estado(), c.fechaEmision(),
                 c.fechaVencimiento(), c.vigenciaDias(), c.clienteId(), "Ferretería 😀 Ruiz", c.clienteIdentificacion(),
                 c.usuarioId(), c.creadaPor(), c.lineas(), c.subtotal(), c.iva(), c.total(), c.observaciones(),
-                c.ventaId(), c.motivoAnulacion(), false);
+                c.ventaId(), c.motivoAnulacion(), false, null);
 
         byte[] bytes = assertDoesNotThrow(() -> pdf.generar(conCliente, empresa()));
         String t = texto(bytes);

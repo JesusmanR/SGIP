@@ -211,6 +211,8 @@ class VentaConCotizacionConBaseTest {
         assertEquals("CONVERTIDA", estadoDe(c));
         assertEquals(r.venta().id(), cotizaciones.detalle(caja.empresa.empresaId, c.id()).ventaId(),
                 "el detalle de la cotización apunta a la venta");
+        assertEquals(r.venta().consecutivo(), cotizaciones.detalle(caja.empresa.empresaId, c.id()).ventaNumero(),
+                "el detalle muestra el número del recibo, no el identificador interno de la venta");
         assertEquals(9, caja.existencia(a), "se descontó una unidad");
     }
 

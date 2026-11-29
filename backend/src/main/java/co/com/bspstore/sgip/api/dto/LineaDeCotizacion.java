@@ -14,8 +14,14 @@ import java.math.BigDecimal;
  *   <li>en cualquier otro estado, {@code precioHoy} es nulo y {@code disponible} es verdadero mientras el producto
  *       siga activo, aunque hoy no tenga regla de precio: el precio congelado vale.</li>
  * </ul>
+ *
+ * {@code existenciaHoy}, {@code precioContadoHoy} (sin IVA; nulo si hoy no tiene un precio que se pueda cobrar),
+ * {@code tarifaIvaHoy} y {@code tratamientoIvaHoy} son lo de hoy del producto, en cualquier estado, para que la caja
+ * que va a cobrar la cotización no pregunte producto por producto: nulos si el producto ya no está activo.
  */
 public record LineaDeCotizacion(Integer productoId, String codigo, String nombre, int cantidad,
                                 BigDecimal precioUnitario, BigDecimal tarifaIva, String tratamientoIva,
-                                BigDecimal subtotal, BigDecimal valorIva, BigDecimal precioHoy, boolean disponible) {
+                                BigDecimal subtotal, BigDecimal valorIva, BigDecimal precioHoy, boolean disponible,
+                                Integer existenciaHoy, BigDecimal precioContadoHoy, BigDecimal tarifaIvaHoy,
+                                String tratamientoIvaHoy) {
 }

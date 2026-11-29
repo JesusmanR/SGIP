@@ -368,26 +368,22 @@ public class ServicioCotizaciones {
                 .orElseThrow(() -> new RecursoNoEncontradoException(COTIZACION_NO_EXISTE));
         List<RepositorioCotizaciones.Linea> guardadas = cotizaciones.lineas(empresaId, id);
         boolean vencida = "VENCIDA".equals(c.estado());
-        Map<Integer, PrecioVigente> deHoy = new HashMap<>();
-        if (vencida) {
-            List<Integer> productos = guardadas.stream().map(RepositorioCotizaciones.Linea::productoId).toList();
-            for (PrecioVigente p : ventas.preciosVigentes(empresaId, productos)) {
-                deHoy.put(p.productoId(), p);
-            }
-        }
         List<LineaDeCotizacion> lineas = new ArrayList<>(guardadas.size());
         for (RepositorioCotizaciones.Linea l : guardadas) {
-            PrecioVigente vigente = deHoy.get(l.productoId());
-            Optional<LineaPedida> vendibleHoy = vigente == null ? Optional.empty()
-                    : LineaVendible.de(l.productoId(), l.cantidad(), null, vigente);
+            // Sin fila en la vista (producto inactivo) no hay nada de hoy.
+            Optional<LineaPedida> vendibleHoy = l.existenciaHoy() == null ? Optional.empty()
+                    : LineaVendible.de(l.productoId(), l.cantidad(), null,
+                            new PrecioVigente(l.productoId(), l.precioHoy(), l.tarifaHoy(), l.tratamientoHoy()));
             lineas.add(new LineaDeCotizacion(l.productoId(), l.codigo(), l.nombre(), l.cantidad(), l.precioUnitario(),
                     l.tarifaIva(), l.tratamientoIva(), l.subtotal(), l.valorIva(),
-                    vendibleHoy.map(LineaPedida::precioUnitario).orElse(null),
-                    vencida ? vendibleHoy.isPresent() : l.activo()));
+                    vencida ? vendibleHoy.map(LineaPedida::precioUnitario).orElse(null) : null,
+                    vencida ? vendibleHoy.isPresent() : l.activo(),
+                    l.existenciaHoy(), vendibleHoy.map(LineaPedida::precioUnitario).orElse(null), l.tarifaHoy(),
+                    l.tratamientoHoy()));
         }
         return new CotizacionDetalle(c.id(), c.numero(), c.estado(), c.fechaEmision(), c.fechaVencimiento(),
                 c.vigenciaDias(), c.clienteId(), c.clienteNombre(), c.clienteIdentificacion(), c.usuarioId(),
                 c.creadaPor(), lineas, c.subtotal(), c.iva(), c.total(), c.observaciones(), c.ventaId(),
-                c.motivoAnulacion(), c.consumidorFinal());
+                c.motivoAnulacion(), c.consumidorFinal(), c.ventaNumero());
     }
 }

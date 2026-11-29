@@ -86,7 +86,9 @@ function DialogoCamara({ alLeer, alCerrar }) {
  * el código y pulsa Enter, así que Enter busca por código. Si no existe, se
  * ofrece buscar por nombre. La caja no crea productos: los crea el administrador en el catálogo.
  */
-export default function BuscadorProducto({ alAgregar, entradaRef, alCambiarPendientes }) {
+export default function BuscadorProducto({
+  alAgregar, entradaRef, alCambiarPendientes, sePuedeVender = (producto) => producto.vendible,
+}) {
   const propia = useRef(null)
   const campo = entradaRef ?? propia
   const [texto, setTexto] = useState('')
@@ -122,6 +124,8 @@ export default function BuscadorProducto({ alAgregar, entradaRef, alCambiarPendi
   // ejemplo, al cargar una cotización).
   const agregar = useRef(alAgregar)
   agregar.current = alAgregar
+  const vendible = useRef(sePuedeVender)
+  vendible.current = sePuedeVender
   const avisar = useRef(alCambiarPendientes)
   avisar.current = alCambiarPendientes
   useEffect(() => { avisar.current?.(pendientes) }, [pendientes])
@@ -179,7 +183,7 @@ export default function BuscadorProducto({ alAgregar, entradaRef, alCambiarPendi
       const producto = await productoPorCodigo(codigo)
       if (!producto) {
         buscarSinCodigo(codigo)
-      } else if (!producto.vendible) {
+      } else if (!vendible.current(producto)) {
         setAviso(producto.motivoNoVendible || 'Este producto no se puede vender.')
         campo.current?.focus()
       } else {
@@ -298,10 +302,10 @@ export default function BuscadorProducto({ alAgregar, entradaRef, alCambiarPendi
                     <span>
                       <strong>{p.nombre}</strong>
                       <span className="sub-linea">{p.codigo}{p.presentacion ? ` · ${p.presentacion}` : ''} · {p.existencia} en existencia</span>
-                      {!p.vendible && <span className="sub-linea">{p.motivoNoVendible}</span>}
+                      {!sePuedeVender(p) && <span className="sub-linea">{p.motivoNoVendible}</span>}
                     </span>
                     <button
-                      type="button" className="boton secundario" disabled={!p.vendible}
+                      type="button" className="boton secundario" disabled={!sePuedeVender(p)}
                       aria-label={`Agregar ${p.nombre}`} onClick={() => agregarDeResultados(p, g.codigo)}
                     >
                       Agregar

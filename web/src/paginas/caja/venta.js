@@ -103,45 +103,39 @@ export function errorDeEstado(detalle) {
   return null
 }
 
-/** Las líneas que la caja intenta cargar: las disponibles (y, vencida, con precio de hoy). */
-export function lineasCargables(detalle) {
-  const congelada = detalle.estado === 'VIGENTE'
-  return detalle.lineas.filter((l) => l.disponible && (congelada || l.precioHoy != null))
-}
+/** La línea con lo de hoy del producto que trae el detalle de la cotización (nulo si ya no está activo). */
+const existeHoy = (l) => l.disponible && l.existenciaHoy != null
 
 /**
- * Lo que la caja hace con una cotización consultada, con el producto de hoy de cada línea (`deHoy`: código →
- * `ProductoParaCaja` o null si ya no existe). Devuelve `{ error }` si no se puede cobrar (convertida, anulada o
- * sin ninguna línea cargable) o `{ cotizacion, lineas, cliente }`.
+ * Lo que la caja hace con una cotización consultada. Devuelve `{ error }` si no se puede cobrar (convertida,
+ * anulada o sin ninguna línea cargable) o `{ cotizacion, lineas, cliente }`.
  *
- * Una vigente se cobra con el precio, la tarifa y el tratamiento congelados; una vencida, con el precio
- * (`precioHoy`) y la tarifa de hoy. En las dos la existencia es la real de hoy, para que el faltante y el
- * encargo funcionen como siempre. La línea cuyo producto ya no existe o no se vende hoy no entra.
+ * Todo sale del detalle, sin una petición por línea: el servidor trae por línea lo de hoy (existencia, precio sin
+ * IVA, tarifa y tratamiento). Una vigente se cobra con el precio, la tarifa y el tratamiento congelados, aunque
+ * hoy el producto no tenga precio (el servidor hace lo mismo): basta que exista y esté activo. Una vencida se cobra
+ * con el precio y la tarifa de hoy (`precioHoy`): tiene que ser vendible. En las dos la existencia es la real de
+ * hoy, para que el faltante y el encargo funcionen como siempre. La línea que no entra se avisa.
  */
-export function cargaDeCotizacion(detalle, deHoy = {}) {
+export function cargaDeCotizacion(detalle) {
   const error = errorDeEstado(detalle)
   if (error) return { error }
   const { numero } = detalle
   const congelada = detalle.estado === 'VIGENTE'
-  // Una vigente se cobra con lo congelado aunque hoy el producto no tenga precio (el servidor hace lo mismo):
-  // basta que exista y sea el mismo producto. Una vencida se cobra a precio de hoy: tiene que ser vendible.
-  const sirve = (l) => {
-    const hoy = deHoy[l.codigo]
-    return Boolean(hoy) && hoy.id === l.productoId && (congelada || hoy.vendible !== false)
-  }
-  const cargables = lineasCargables(detalle).filter(sirve)
+  const cargables = detalle.lineas.filter((l) => existeHoy(l) && (congelada || l.precioHoy != null))
   const avisos = detalle.lineas
     .filter((l) => !cargables.includes(l))
     .map((l) => `${l.nombre} ya no está disponible y no se cargó.`)
   if (cargables.length === 0) return { error: avisos.join(' ') || `La cotización ${numero} no tiene productos para cobrar.` }
   const productos = {}
   const lineas = cargables.map((l) => {
-    const hoy = deHoy[l.codigo]
     const fijo = congelada
-      ? { precio: Number(l.precioUnitario), tarifaIva: Number(l.tarifaIva ?? 0), tratamientoIva: l.tratamientoIva ?? hoy.tratamientoIva }
-      : { precio: Number(l.precioHoy), tarifaIva: Number(hoy.tarifaIva ?? 0) }
+      ? { precio: Number(l.precioUnitario), tarifaIva: Number(l.tarifaIva ?? 0), tratamientoIva: l.tratamientoIva }
+      : { precio: Number(l.precioHoy), tarifaIva: Number(l.tarifaIvaHoy ?? 0), tratamientoIva: l.tratamientoIvaHoy }
     productos[l.productoId] = { tope: l.cantidad, congelado: congelada ? fijo : null }
-    return base({ tope: l.cantidad, cantidad: String(l.cantidad), producto: { ...hoy, id: l.productoId, nombre: l.nombre, ...fijo } })
+    return base({
+      tope: l.cantidad, cantidad: String(l.cantidad),
+      producto: { id: l.productoId, codigo: l.codigo, nombre: l.nombre, presentacion: null, existencia: l.existenciaHoy, ...fijo },
+    })
   })
   const texto = congelada
     ? `Cotización ${numero} vigente hasta el ${diaMes(detalle.fechaVencimiento)}.`
@@ -153,6 +147,33 @@ export function cargaDeCotizacion(detalle, deHoy = {}) {
     cliente: sinCliente ? null
       : { id: detalle.clienteId, nombre: detalle.clienteNombre, identificacion: detalle.clienteIdentificacion },
   }
+}
+
+/**
+ * Las líneas del carrito con los precios de hoy, al quitar la cotización, a partir del detalle releído (una sola
+ * petición). Una línea cotizada que hoy ya no existe o no tiene un precio que se pueda cobrar se quita (`perdidas`,
+ * con sus nombres); una línea que no era de la cotización (agregada a mano) ya trae su precio de hoy y no se toca.
+ * Se conservan la cantidad, el descuento y el encargo; el tope de lo cotizado se pierde.
+ */
+export function lineasConPreciosDeHoy(lineas, detalle) {
+  const porProducto = new Map(detalle.lineas.map((l) => [l.productoId, l]))
+  const nuevas = []
+  const perdidas = []
+  for (const l of lineas) {
+    const d = porProducto.get(l.producto.id)
+    if (!d) {
+      nuevas.push(l)
+    } else if (d.existenciaHoy != null && d.precioContadoHoy != null) {
+      nuevas.push({
+        ...l, tope: undefined,
+        producto: {
+          ...l.producto, existencia: d.existenciaHoy, precio: Number(d.precioContadoHoy),
+          tarifaIva: Number(d.tarifaIvaHoy ?? 0), tratamientoIva: d.tratamientoIvaHoy,
+        },
+      })
+    } else perdidas.push(l.producto.nombre)
+  }
+  return { lineas: nuevas, perdidas }
 }
 
 /** Cuántas unidades piden de más de las que hay; 0 si alcanza o no se sabe. */
