@@ -197,7 +197,7 @@ function Formulario({ modo, regla, categorias = [], proveedores = [] }) {
       <p className="volver"><Link to="/precios">Volver a las reglas</Link></p>
       <EncabezadoPagina
         titulo={TITULOS[modo]}
-        descripcion={modo === 'crear'
+        subtitulo={modo === 'crear'
           ? 'Esta regla no es obligatoria: sirve para darle un porcentaje a muchos productos a la vez.'
           : undefined}
       />

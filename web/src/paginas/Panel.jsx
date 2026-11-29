@@ -76,7 +76,7 @@ function PanelAdministrador() {
   if (sinPermiso || error) {
     return (
       <div className="contenido panel-pagina">
-        <EncabezadoPagina titulo="Panel" descripcion={DESCRIPCION} />
+        <EncabezadoPagina titulo="Panel" subtitulo={DESCRIPCION} />
         {sinPermiso
           ? <EstadoSinPermiso />
           : <EstadoError error={error} alReintentar={recargar} />}
@@ -89,7 +89,7 @@ function PanelAdministrador() {
 
   return (
     <div className="contenido panel-pagina">
-      <EncabezadoPagina titulo="Panel" descripcion={DESCRIPCION} />
+      <EncabezadoPagina titulo="Panel" subtitulo={DESCRIPCION} />
 
       {vacio && (
         <p className="aviso" role="status">
@@ -329,7 +329,7 @@ function Cruces({ cruces }) {
 function Esqueleto() {
   return (
     <div className="contenido panel-pagina" aria-busy="true">
-      <EncabezadoPagina titulo="Panel" descripcion={DESCRIPCION} />
+      <EncabezadoPagina titulo="Panel" subtitulo={DESCRIPCION} />
       <p className="oculto-visualmente" role="status">Cargando los indicadores…</p>
 
       <div className="tarjetas-cifra">

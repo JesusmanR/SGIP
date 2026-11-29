@@ -91,7 +91,7 @@ export default function ListaOrdenes() {
     <div className="contenido seccion-compras">
       <EncabezadoPagina
         titulo="Órdenes de compra"
-        descripcion="Lo que le pides a tus proveedores y lo que ya te entregaron."
+        subtitulo="Lo que le pides a tus proveedores y lo que ya te entregaron."
         acciones={<Link className="boton" to="/compras/nueva">Nueva orden</Link>}
       />
       {!sinPermiso && !error && (

@@ -84,7 +84,7 @@ export default function NuevoProveedor() {
 
   return (
     <div className="contenido seccion-proveedores">
-      <EncabezadoPagina titulo="Nuevo proveedor" descripcion="Con él podrás crear productos y órdenes de compra." />
+      <EncabezadoPagina titulo="Nuevo proveedor" subtitulo="Con él podrás crear productos y órdenes de compra." />
       <form ref={formulario} className="tarjeta formulario-angosto" onSubmit={enviar} noValidate>
         {errorServidor && (
           <div ref={aviso} tabIndex={-1}><Aviso tipo="peligro">{errorServidor}</Aviso></div>

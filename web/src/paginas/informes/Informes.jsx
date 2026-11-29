@@ -94,7 +94,7 @@ function InformesDelAdministrador() {
     <div className="contenido seccion-informes">
       <EncabezadoPagina
         titulo="Informes"
-        descripcion="Lo que hay en bodega, lo que se vende y lo que falta por reponer, con descarga en Excel."
+        subtitulo="Lo que hay en bodega, lo que se vende y lo que falta por reponer, con descarga en Excel."
       />
       <Pestanas etiqueta="Informes" pestanas={PESTANAS} activa={informe.id} alCambiar={irAInforme}>
         {esperandoCategorias

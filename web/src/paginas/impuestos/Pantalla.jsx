@@ -44,7 +44,7 @@ export default function Pantalla() {
     <div className="contenido seccion-impuestos">
       <EncabezadoPagina
         titulo="Impuestos"
-        descripcion="Si tu negocio cobra IVA o no, y qué impuesto lleva cada producto."
+        subtitulo="Si tu negocio cobra IVA o no, y qué impuesto lleva cada producto."
       />
       {cuerpo}
     </div>

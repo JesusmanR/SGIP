@@ -318,7 +318,7 @@ function ImportacionAdministrador() {
     <div className="contenido importacion">
       <EncabezadoPagina
         titulo="Importar precios"
-        descripcion="Sube la lista de costos de un proveedor, revisa el resultado y decide si aplicarla."
+        subtitulo="Sube la lista de costos de un proveedor, revisa el resultado y decide si aplicarla."
       />
 
       {/* El indicador de tres pasos. La P-07 lo pide y no es adorno:

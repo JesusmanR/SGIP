@@ -15,12 +15,17 @@ import EstadoVacio from './EstadoVacio.jsx'
 import TablaOTarjetas from './TablaOTarjetas.jsx'
 
 describe('EncabezadoPagina', () => {
-  it('lleva un solo h1, la descripción y las acciones', () => {
-    render(<EncabezadoPagina titulo="Usuarios" descripcion="Quién entra" acciones={<button>Nuevo</button>} />)
+  it('lleva un solo h1, el subtítulo y las acciones', () => {
+    render(<EncabezadoPagina titulo="Usuarios" subtitulo="Quién entra" acciones={<button>Nuevo</button>} />)
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(screen.getByRole('heading', { level: 1, name: 'Usuarios' })).toBeInTheDocument()
     expect(screen.getByText('Quién entra')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Nuevo' })).toBeInTheDocument()
+  })
+
+  it('encabezadoNoAceptaDescripcion: la prop antigua descripcion ya no se muestra', () => {
+    render(<EncabezadoPagina titulo="Usuarios" descripcion="texto-viejo" />)
+    expect(screen.queryByText('texto-viejo')).not.toBeInTheDocument()
   })
 
   it('lleva la etiqueta, el título en el h1 y el subtítulo', () => {

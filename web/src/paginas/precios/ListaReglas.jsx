@@ -137,7 +137,7 @@ export default function ListaReglas() {
     <div className="contenido seccion-precios" tabIndex={-1} ref={pagina}>
       <EncabezadoPagina
         titulo="Reglas de ganancia"
-        descripcion="Porcentajes generales por categoría o proveedor, para no escribirlos producto por producto."
+        subtitulo="Porcentajes generales por categoría o proveedor, para no escribirlos producto por producto."
         acciones={sinPermiso ? null : NUEVA}
       />
       <div className="nota-seccion">

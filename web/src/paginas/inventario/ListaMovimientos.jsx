@@ -53,7 +53,7 @@ export default function ListaMovimientos() {
     <div className="contenido inventario">
       <EncabezadoPagina
         titulo="Movimientos de inventario"
-        descripcion="Cada entrada, salida y ajuste de existencias, del más reciente al más antiguo."
+        subtitulo="Cada entrada, salida y ajuste de existencias, del más reciente al más antiguo."
         acciones={sinPermiso ? null : ACCIONES}
       />
       {!sinPermiso && (

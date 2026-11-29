@@ -315,7 +315,7 @@ export default function NuevaOrden() {
 
   return (
     <div className="contenido seccion-compras">
-      <EncabezadoPagina titulo="Nueva orden de compra" descripcion="Pide mercancía a un proveedor. Aún no entra al inventario." />
+      <EncabezadoPagina titulo="Nueva orden de compra" subtitulo="Pide mercancía a un proveedor. Aún no entra al inventario." />
       {cuerpo}
     </div>
   )

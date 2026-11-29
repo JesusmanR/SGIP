@@ -108,7 +108,7 @@ export default function FormularioUsuario({ modo, usuario }) {
       <p className="volver"><Link to={volver}>{esAlta ? 'Volver a usuarios' : 'Volver a la ficha'}</Link></p>
       <EncabezadoPagina
         titulo={esAlta ? 'Nuevo usuario' : `Editar a ${usuario.nombre}`}
-        descripcion={esAlta ? 'Crea la cuenta de una persona de tu negocio.' : undefined}
+        subtitulo={esAlta ? 'Crea la cuenta de una persona de tu negocio.' : undefined}
       />
 
       <form className="tarjeta formulario-usuario" onSubmit={enviar} noValidate ref={formulario}>

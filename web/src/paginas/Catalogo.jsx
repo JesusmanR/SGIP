@@ -426,7 +426,7 @@ export default function Catalogo() {
       <div className="contenido seccion-catalogo">
         <EncabezadoPagina
           titulo="Catálogo"
-          descripcion="Consulta productos, precios y existencias."
+          subtitulo="Consulta productos, precios y existencias."
           acciones={esAdmin && (
             <>
               <button type="button" className="boton secundario" onClick={() => setPanelCategorias(true)}>

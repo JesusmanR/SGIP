@@ -149,7 +149,7 @@ export default function FormularioEmpresa() {
       <p className="volver"><Link to="/plataforma/empresas">Volver a empresas</Link></p>
       <EncabezadoPagina
         titulo="Nueva empresa"
-        descripcion="Registra la tienda y a la persona que la va a administrar. Las dos cosas se crean juntas."
+        subtitulo="Registra la tienda y a la persona que la va a administrar. Las dos cosas se crean juntas."
       />
 
       <form className="tarjeta formulario-empresa" onSubmit={enviar} noValidate ref={formulario}>
