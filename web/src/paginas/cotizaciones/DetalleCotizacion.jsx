@@ -9,7 +9,7 @@ import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
-import { api } from '../../servicios/api.js'
+import { api, ErrorApi } from '../../servicios/api.js'
 import { fechaDia } from '../../servicios/fechas.js'
 import { PESOS } from '../../servicios/formato.js'
 import { esAdministrador, leerSesion } from '../../servicios/sesion.js'
@@ -42,10 +42,10 @@ function columnasDe(vencida) {
     {
       clave: 'iva', titulo: 'IVA', numerica: true,
       render: (l) => (
-        <>
+        <span>
           {PESOS.format(l.valorIva)}
           <span className="sub-linea">{`${Number((Number(l.tarifaIva) * 100).toFixed(2))} %`}</span>
-        </>
+        </span>
       ),
     },
     { clave: 'total', titulo: 'Total', numerica: true, render: (l) => PESOS.format(Number(l.subtotal) + Number(l.valorIva)) },
@@ -71,6 +71,8 @@ export default function DetalleCotizacion() {
   const [bajando, setBajando] = useState(false)
   const [fallo, setFallo] = useState(null)
   const raiz = useRef(null)
+  const botonAnular = useRef(null)
+  const campoMotivo = useRef(null)
 
   if (lectura.cargando && !lectura.datos) return <div className="contenido seccion-caja seccion-cotizaciones"><EstadoCarga mensaje="Cargando la cotización…" /></div>
   if (lectura.sinPermiso) return <div className="contenido seccion-caja seccion-cotizaciones"><EstadoSinPermiso /></div>
@@ -92,7 +94,8 @@ export default function DetalleCotizacion() {
     try {
       await api.descargarCotizacionPdf(c.id)
     } catch (error) {
-      setFallo(error.message || 'No se pudo descargar la cotización.')
+      // Un fallo de red trae el texto del navegador (en inglés): solo se muestra lo que dijo el servidor.
+      setFallo(error instanceof ErrorApi && error.message ? error.message : 'No se pudo descargar la cotización.')
     } finally {
       setBajando(false)
     }
@@ -102,6 +105,7 @@ export default function DetalleCotizacion() {
     const texto = motivo.trim()
     if (!texto) {
       setErrorMotivo('Escribe el motivo de la anulación.')
+      campoMotivo.current?.focus()
       return
     }
     setEnviando(true)
@@ -126,7 +130,7 @@ export default function DetalleCotizacion() {
       <button type="button" className="boton secundario" disabled={bajando} onClick={descargar}>Descargar PDF</button>
       {puedeAnular(c) && !anulando && (
         <button
-          type="button" className="boton secundario cotizacion-anular"
+          ref={botonAnular} type="button" className="boton secundario cotizacion-anular"
           onClick={() => { setAnulando(true); setErrorMotivo(''); setFallo(null) }}
         >
           Anular cotización
@@ -163,10 +167,11 @@ export default function DetalleCotizacion() {
           detalle="Ya no se podrá cobrar en la caja. Para cotizar otra vez hay que crear una nueva."
           textoConfirmar="Sí, anular" textoCancelar="Cancelar" enviando={enviando}
           alConfirmar={anular} alCancelar={() => setAnulando(false)} focoEstable={raiz}
+          volverA={(accion) => (accion === 'cancelar' ? botonAnular.current : undefined)}
         >
           <Campo etiqueta="Motivo de la anulación" motivo={errorMotivo} rol="alert">
             <input
-              type="text" maxLength={MOTIVO_MAXIMO} autoComplete="off" value={motivo} disabled={enviando}
+              ref={campoMotivo} type="text" maxLength={MOTIVO_MAXIMO} autoComplete="off" value={motivo} disabled={enviando}
               onChange={(e) => { setMotivo(e.target.value); setErrorMotivo('') }}
             />
           </Campo>

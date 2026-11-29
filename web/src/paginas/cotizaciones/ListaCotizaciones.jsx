@@ -40,6 +40,16 @@ export default function ListaCotizaciones() {
 
   const lista = useDatos(() => api.cotizaciones({ estado, q, pagina }), [estado, q, pagina])
 
+  // Una página que ya no existe (un enlace viejo, o se borraron filas) no es «no hay cotizaciones»:
+  // se vuelve a la primera, sin dejar la página rota en el historial.
+  const fueraDeRango = Boolean(lista.datos) && lista.datos.elementos.length === 0 && lista.datos.total > 0 && pagina > 0
+  useEffect(() => {
+    if (!fueraDeRango) return
+    const siguiente = new URLSearchParams(params)
+    siguiente.delete('pagina')
+    setParams(siguiente, { replace: true })
+  }, [fueraDeRango])
+
   /** Cambia parámetros de la URL; lo vacío se quita. Salvo que se pida lo contrario, vuelve a la primera página. */
   function cambiar(cambios, { conservarPagina = false } = {}) {
     const siguiente = new URLSearchParams(params)
@@ -62,25 +72,31 @@ export default function ListaCotizaciones() {
   const sinNinguna = !lista.cargando && !lista.error && datos?.elementos.length === 0 && !filtrando
 
   let cuerpo
-  if (lista.cargando) cuerpo = <EstadoCarga mensaje="Cargando cotizaciones…" />
+  if (lista.cargando || fueraDeRango) cuerpo = <EstadoCarga mensaje="Cargando cotizaciones…" />
   else if (lista.sinPermiso) cuerpo = <EstadoSinPermiso />
   else if (lista.error) cuerpo = <EstadoError error={lista.error} alReintentar={lista.recargar} />
   else if (datos.elementos.length === 0) {
     cuerpo = filtrando
-      ? <EstadoVacio titulo="Ninguna cotización coincide con lo que buscas." detalle="Prueba con otro estado o con otro número o nombre." />
+      ? (
+        <div role="status">
+          <EstadoVacio titulo="Ninguna cotización coincide con lo que buscas." detalle="Prueba con otro estado o con otro número o nombre." />
+        </div>
+      )
       : (
-        <EstadoVacio
-          titulo="Todavía no hay cotizaciones."
-          detalle="Crea la primera y descárgala en PDF para enviársela al cliente."
-          accion={<Link to="/cotizaciones/nueva" className="boton">Nueva cotización</Link>}
-        />
+        <div role="status">
+          <EstadoVacio
+            titulo="Todavía no hay cotizaciones."
+            detalle="Crea la primera y descárgala en PDF para enviársela al cliente."
+            accion={<Link to="/cotizaciones/nueva" className="boton">Nueva cotización</Link>}
+          />
+        </div>
       )
   } else {
     cuerpo = (
       <>
         <TablaOTarjetas etiqueta="Cotizaciones" columnas={columnas} filas={datos.elementos} claveFila={(c) => c.id} />
         <div className="cotizaciones-paginacion">
-          <p className="cotizaciones-total">{datos.total === 1 ? '1 cotización' : `${datos.total} cotizaciones`}</p>
+          <p className="cotizaciones-total" role="status">{datos.total === 1 ? '1 cotización' : `${datos.total} cotizaciones`}</p>
           {totalPaginas > 1 && (
             <nav className="cotizaciones-paginas" aria-label="Páginas de cotizaciones">
               <button
@@ -129,7 +145,7 @@ export default function ListaCotizaciones() {
         <button type="submit" className="boton">Buscar</button>
       </form>
 
-      <div aria-live="polite">{cuerpo}</div>
+      {cuerpo}
     </div>
   )
 }
