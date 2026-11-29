@@ -12,17 +12,18 @@
 }
 .informes-barra-fila > .boton { flex: 0 0 auto; }
 .informes-barra .filtros { margin-bottom: 0; flex: 1 1 24rem; }
-.informes-barra .filtros .campo { flex: 0 1 11rem; }
+/* El :first-child pesa lo mismo que la regla de base.css que ensancha el primer campo: se nombra para ganarle. */
+.informes-barra .filtros .campo,
 .informes-barra .filtros .campo:first-child { flex: 0 1 11rem; }
 .informes-barra .aviso-estado { margin: var(--espacio-3) 0 0; }
 
 .informes-buscador { display: flex; align-items: flex-end; gap: var(--espacio-2); flex: 1 1 16rem; }
 .informes-buscador .campo { flex: 1 1 auto; }
-.informes-buscador .campo input { width: 100%; }
 
 @media (max-width: 40rem) {
   .informes-barra-fila > .boton { width: 100%; }
-  .informes-barra .filtros .campo { flex: 1 1 100%; }
+  .informes-barra .filtros .campo,
+  .informes-barra .filtros .campo:first-child { flex: 1 1 100%; }
   .informes-buscador { flex-basis: 100%; }
 }
 
@@ -33,7 +34,7 @@
 .informes-cifras .cifra-valor { font-size: var(--t-cifra); line-height: 32px; margin: var(--espacio-1) 0; overflow-wrap: anywhere; }
 
 .informes-inactivo {
-  display: inline-block; margin-left: var(--espacio-2); padding: 1px var(--espacio-2); border-radius: 10px;
+  display: inline-block; margin-left: var(--espacio-2); padding: 1px var(--espacio-2); border-radius: var(--radio-insignia);
   font-size: var(--t-insignia); font-weight: 600; background: var(--lienzo); color: var(--tinta-2);
   border: 1px solid var(--borde); white-space: nowrap;
 }
@@ -46,7 +47,7 @@
 .informes-paginacion-botones { display: flex; gap: var(--espacio-2); }
 
 /* El código de la referencia: dato de apoyo, en una sola línea (partido por el guion se lee como dos datos). */
-.informes-codigo { font-size: .78rem; color: var(--tinta-2); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.informes-codigo { font-size: var(--t-cuerpo); color: var(--tinta-2); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .informes-codigo--aparte { display: block; font-weight: 400; color: var(--tinta-3); }
 
 /* A 390 px las cifras van de a dos: cinco tarjetas a todo lo ancho empujan la tabla fuera de la vista. */
@@ -55,3 +56,6 @@
   .informes-cifras .tarjeta.cifra { padding: var(--espacio-3); }
   .informes-cifras .cifra-valor { font-size: var(--t-titulo-pantalla); line-height: 28px; }
 }
+
+/* Mientras llega la página nueva se ve la anterior, atenuada: la tabla no desaparece ni mueve el foco. */
+.informes-actualizando { opacity: .6; transition: opacity .15s ease-out; }

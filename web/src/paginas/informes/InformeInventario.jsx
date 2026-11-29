@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
 import { costoEnPesos } from '../../servicios/formato.js'
 import {
@@ -27,15 +27,15 @@ const COLUMNAS = [
 ]
 
 /** Inventario valorizado (RF-57): lo que hay en bodega, y aparte lo vendido sin existencia. */
-export default function InformeInventario({ filtros, pagina, alCambiar, alCambiarPagina }) {
+export default function InformeInventario({ filtros, pagina, categorias, alCambiar, alCambiarPagina }) {
   const consulta = useInforme(NOMBRE, filtros, pagina)
   const hayFiltros = Boolean(filtros.categoriaId || filtros.q)
 
   return (
     <>
       <BarraDeFiltros informe={NOMBRE} filtrosDeDescarga={filtros} error={consulta.error}>
-        <FiltroCategoria valor={filtros.categoriaId} alCambiar={alCambiar} />
-        <BuscadorDeProducto key={filtros.q ?? ''} valor={filtros.q ?? ''} alBuscar={(q) => alCambiar({ q })} />
+        <FiltroCategoria categorias={categorias} valor={filtros.categoriaId} alCambiar={alCambiar} />
+        <BuscadorDeProducto valor={filtros.q ?? ''} alBuscar={(q) => alCambiar({ q })} />
       </BarraDeFiltros>
       <Resultado consulta={consulta}>
         {(datos) => {
@@ -74,7 +74,7 @@ export default function InformeInventario({ filtros, pagina, alCambiar, alCambia
                 />
               ) : (
                 <TablaPaginada etiqueta="Inventario valorizado" columnas={COLUMNAS} datos={datos}
-                               pagina={pagina} alCambiarPagina={alCambiarPagina} />
+                               pagina={consulta.paginaMostrada} alCambiarPagina={alCambiarPagina} />
               )}
             </>
           )
@@ -87,6 +87,8 @@ export default function InformeInventario({ filtros, pagina, alCambiar, alCambia
 /** Se busca al pulsar Enter o «Buscar», no en cada tecla: cada búsqueda es una consulta al servidor. */
 function BuscadorDeProducto({ valor, alBuscar }) {
   const [texto, setTexto] = useState(valor)
+  // La URL manda: si cambia desde fuera, el campo la sigue (sin remontarlo, para no perder el foco).
+  useEffect(() => { setTexto(valor) }, [valor])
   return (
     <form className="informes-buscador" role="search" onSubmit={(e) => { e.preventDefault(); alBuscar(texto.trim()) }}>
       <div className="campo">

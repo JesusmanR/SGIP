@@ -18,7 +18,7 @@ const COLUMNAS = [
 ]
 
 /** Productos activos con existencia que no se vendieron en el período (RF-58). */
-export default function InformeSinMovimiento({ filtros, pagina, alCambiar, alCambiarPagina }) {
+export default function InformeSinMovimiento({ filtros, pagina, categorias, alCambiar, alCambiarPagina }) {
   const consulta = useInforme(NOMBRE, filtros, pagina)
 
   return (
@@ -26,7 +26,7 @@ export default function InformeSinMovimiento({ filtros, pagina, alCambiar, alCam
       <BarraDeFiltros informe={NOMBRE} filtrosDeDescarga={filtros} error={consulta.error}>
         <FiltroFecha id="desde" etiqueta="Desde" valor={filtros.desde} alCambiar={alCambiar} />
         <FiltroFecha id="hasta" etiqueta="Hasta" valor={filtros.hasta} alCambiar={alCambiar} />
-        <FiltroCategoria valor={filtros.categoriaId} alCambiar={alCambiar} />
+        <FiltroCategoria categorias={categorias} valor={filtros.categoriaId} alCambiar={alCambiar} />
       </BarraDeFiltros>
       <Resultado consulta={consulta}>
         {(datos) => (
@@ -41,7 +41,7 @@ export default function InformeSinMovimiento({ filtros, pagina, alCambiar, alCam
                            detalle="Todo lo que tienes en bodega tuvo al menos una venta en ese período." />
             ) : (
               <TablaPaginada etiqueta="Productos sin movimiento" columnas={COLUMNAS} datos={datos}
-                             pagina={pagina} alCambiarPagina={alCambiarPagina} />
+                             pagina={consulta.paginaMostrada} alCambiarPagina={alCambiarPagina} />
             )}
           </>
         )}

@@ -58,7 +58,7 @@ export default function InformePendientes({ filtros, pagina, alCambiar, alCambia
               <EstadoVacio titulo={VACIO[estado]} />
             ) : (
               <TablaPaginada etiqueta="Pendientes de reposición" columnas={COLUMNAS} datos={datos}
-                             pagina={pagina} alCambiarPagina={alCambiarPagina} />
+                             pagina={consulta.paginaMostrada} alCambiarPagina={alCambiarPagina} />
             )}
           </>
         )}

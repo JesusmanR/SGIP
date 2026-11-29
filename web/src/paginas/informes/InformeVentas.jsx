@@ -56,7 +56,7 @@ export default function InformeVentas({ filtros, pagina, alCambiar, alCambiarPag
               ) : (
                 <>
                   <TablaPaginada etiqueta="Ventas netas" columnas={columnasDe(datos.agrupar)} datos={datos}
-                                 pagina={pagina} alCambiarPagina={alCambiarPagina} />
+                                 pagina={consulta.paginaMostrada} alCambiarPagina={alCambiarPagina} />
                   <Nota>
                     Todo va con IVA incluido. Un neto negativo aparece cuando se devuelve algo que se vendió en otro período.
                   </Nota>
