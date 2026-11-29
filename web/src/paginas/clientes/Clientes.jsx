@@ -1,3 +1,4 @@
+import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import { useEffect, useRef, useState } from 'react'
 import FormularioCliente from '../../componentes/clientes/FormularioCliente.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
@@ -76,7 +77,7 @@ export default function Clientes() {
             Editar
           </button>
         )
-        : <span className="insignia">Del sistema</span>),
+        : <InsigniaEstado>Del sistema</InsigniaEstado>),
     },
   ]
 

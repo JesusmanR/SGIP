@@ -69,16 +69,6 @@ th, td { text-align: left; padding: .6rem .5rem; border-bottom: 1px solid var(--
 th { color: var(--tinta-2); font-weight: 600; font-size: .8rem; }
 td.numero, th.numero { text-align: right; font-variant-numeric: tabular-nums; }
 
-.insignia { display: inline-block; padding: .15rem .5rem; border-radius: 10px; font-size: .75rem; font-weight: 600; }
-.insignia.activo  { background: var(--exito-fondo);   color: var(--exito); }
-.insignia.critico { background: var(--aviso-fondo);   color: var(--aviso); }
-.insignia.agotado { background: var(--peligro-fondo); color: var(--peligro); }
-/* El producto excluido de IVA al contado que pasa a gravado a crédito.
-   Lleva los tonos de aviso y no los de peligro: no es un error del
-   catálogo, es una consecuencia del umbral del Art. 424 que quien vende
-   tiene que ver antes de ofrecer el crédito. */
-.insignia.umbral  { background: var(--aviso-fondo);   color: var(--aviso);
-                    display: block; margin-top: .25rem; font-weight: 500; }
 
 /* Segunda línea bajo el nombre del producto: código y, si difiere, SKU.
    También lleva las anotaciones de cada precio, donde la columna está
@@ -185,11 +175,8 @@ td.acciones .boton { margin-left: .4rem; }
    el número y su unidad en líneas distintas, y es justo la cifra que la
    columna existe para hacer saltar. */
 td.numero { white-space: nowrap; }
-.insignia { white-space: nowrap; }
 
 .peligro-texto { color: var(--peligro); font-size: .85rem; font-weight: 600; }
-
-.insignia.peligro { background: var(--peligro-fondo); color: var(--peligro); }
 
 .aviso.exito { background: var(--exito-fondo); color: var(--exito); }
 .aviso:not(.error):not(.exito) { background: var(--aviso-fondo); color: var(--aviso); }

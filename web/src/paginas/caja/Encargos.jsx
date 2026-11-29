@@ -1,3 +1,4 @@
+import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import { useState } from 'react'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
@@ -55,9 +56,9 @@ export default function Encargos() {
     {
       clave: 'estado', titulo: 'Estado',
       render: (e) => (
-        <span className={`insignia ${e.estado === 'LLEGO' ? 'activo' : 'critico'}`}>
+        <InsigniaEstado tono={e.estado === 'LLEGO' ? 'exito' : 'aviso'}>
           {e.estado === 'LLEGO' ? 'Ya llegó' : 'Pendiente'}
-        </span>
+        </InsigniaEstado>
       ),
     },
     {

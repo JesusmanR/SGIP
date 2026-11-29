@@ -1,3 +1,4 @@
+import InsigniaEstado from './comun/InsigniaEstado.jsx'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, imagenAutenticada } from '../servicios/api.js'
 import { FORMATOS_ACEPTADOS } from '../servicios/imagenes.js'
@@ -188,7 +189,7 @@ export default function Galeria({ productoId, nombre, puedeEditar, onCerrar, onC
                     <Miniatura imagen={i} />
                   </div>
                   {i.principal
-                    ? <span className="insignia activo">Principal</span>
+                    ? <InsigniaEstado tono="exito">Principal</InsigniaEstado>
                     : puedeEditar && (
                       <button
                         type="button"

@@ -1,3 +1,4 @@
+import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
@@ -15,10 +16,10 @@ import { fechaHora, textoDeDiferencia } from './formatoCaja.js'
 
 /** La diferencia de un cierre como insignia con texto: el color nunca va solo (ADR-0009). */
 function Diferencia({ turno }) {
-  if (turno.cierre == null) return <span className="insignia">Abierto</span>
+  if (turno.cierre == null) return <InsigniaEstado>Abierto</InsigniaEstado>
   const n = Number(turno.diferencia)
-  const clase = n === 0 ? 'activo' : n > 0 ? 'critico' : 'agotado'
-  return <span className={`insignia ${clase}`}>{textoDeDiferencia(n)}</span>
+  const tono = n === 0 ? 'exito' : n > 0 ? 'aviso' : 'peligro'
+  return <InsigniaEstado tono={tono}>{textoDeDiferencia(n)}</InsigniaEstado>
 }
 
 /**

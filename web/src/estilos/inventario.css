@@ -78,13 +78,6 @@
 .inventario .cuadre h2 { margin: 0; font-size: var(--t-titulo-tarjeta); }
 .inventario .cuadre p { margin: var(--espacio-2) 0 0; font-size: var(--t-cuerpo); max-width: 65ch; }
 .inventario .cuadre-no p { color: var(--peligro); font-weight: 600; }
-.inventario .estado-cuadre {
-  display: inline-flex; align-items: center; height: var(--alto-insignia);
-  padding: 0 var(--espacio-2); border-radius: var(--radio-insignia);
-  font-size: var(--t-insignia); font-weight: 600;
-}
-.inventario .estado-cuadre.si { background: var(--exito-fondo); color: var(--exito); }
-.inventario .estado-cuadre.no { background: var(--peligro); color: var(--sobre-acento); }
 
 /* ── Cifras con rótulo: cuadre, revisión y confirmado ──────────────── */
 .inventario .cuadre-cifras,

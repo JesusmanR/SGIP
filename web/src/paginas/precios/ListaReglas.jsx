@@ -1,3 +1,4 @@
+import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Aviso from '../../componentes/comun/Aviso.jsx'
@@ -18,12 +19,14 @@ import {
 
 const NUEVA = <Link to="/precios/nueva" className="boton enlace-boton">Nueva regla</Link>
 
+const TONO_DE_REGLA = { rige: 'exito', proxima: 'info', cerrada: 'apagado' }
+
 /** El estado va siempre en texto: los colores de estado se confunden en escala de grises (ADR-0009). */
 function EstadoRegla({ regla, hoy }) {
   const estado = estadoDeVigencia(regla, hoy)
   const texto = estado === 'rige' ? 'Rige hoy'
     : estado === 'proxima' ? `Empieza el ${fechaDia(regla.vigenteDesde)}` : 'Cerrada'
-  return <span className={`estado-regla ${estado}`}>{texto}</span>
+  return <InsigniaEstado tono={TONO_DE_REGLA[estado]}>{texto}</InsigniaEstado>
 }
 
 function Acciones({ regla, hoy, alCerrar }) {

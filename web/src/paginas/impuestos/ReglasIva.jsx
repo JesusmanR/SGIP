@@ -1,3 +1,4 @@
+import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Aviso from '../../componentes/comun/Aviso.jsx'
@@ -35,13 +36,15 @@ function confirmacion(accion, regla, hoy) {
   }
 }
 
+const TONO_DE_REGLA = { rige: 'exito', proxima: 'info', cerrada: 'apagado' }
+
 function EstadoRegla({ regla, hoy, responsable }) {
   const estado = estadoDeVigencia(regla, hoy)
   const texto = estado === 'rige' ? 'Rige hoy'
     : estado === 'proxima' ? `Empieza el ${fechaDia(regla.vigenteDesde)}` : 'Cerrada'
   return (
     <span className="estado-con-nota">
-      <span className={`estado-regla ${estado}`}>{texto}</span>
+      <InsigniaEstado tono={TONO_DE_REGLA[estado]}>{texto}</InsigniaEstado>
       {estado === 'rige' && !responsable && (
         <small>No se cobra mientras la empresa no sea responsable de IVA.</small>
       )}

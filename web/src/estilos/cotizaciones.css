@@ -8,12 +8,6 @@
 .seccion-cotizaciones .cotizaciones-filtros select { width: 100%; }
 .seccion-cotizaciones .cotizaciones-filtros > .boton { min-height: var(--toque-minimo); }
 
-/* Estados: siempre con texto; el color acompaña. */
-.cotizacion-estado--vigente    { background: var(--exito-fondo);  color: var(--exito); }
-.cotizacion-estado--vencida    { background: var(--aviso-fondo);  color: var(--aviso); }
-.cotizacion-estado--convertida { background: var(--info-fondo);   color: var(--info); }
-.cotizacion-estado--anulada    { background: var(--neutro-fondo); color: var(--neutro); }
-
 /* Paginación */
 .seccion-cotizaciones .cotizaciones-paginacion {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;

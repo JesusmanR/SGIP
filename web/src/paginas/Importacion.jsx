@@ -1,3 +1,4 @@
+import InsigniaEstado from '../componentes/comun/InsigniaEstado.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import EncabezadoPagina from '../componentes/comun/EncabezadoPagina.jsx'
@@ -15,12 +16,12 @@ import '../estilos/importacion.css'
 
 /** Las categorías que la V30 guarda, con su texto y su color. */
 const PASTILLAS = {
-  REFERENCIA_VACIA: { texto: 'Sin referencia', clase: 'peligro' },
-  REFERENCIA_REPETIDA: { texto: 'Repetida', clase: 'peligro' },
-  REFERENCIA_INEXISTENTE: { texto: 'Sin referencia', clase: 'peligro' },
-  COSTO_NO_NUMERICO: { texto: 'Costo inválido', clase: 'peligro' },
-  COSTO_NO_POSITIVO: { texto: 'Costo inválido', clase: 'peligro' },
-  PRODUCTO_DE_OTRO_PROVEEDOR: { texto: 'De otro proveedor', clase: 'peligro' },
+  REFERENCIA_VACIA: { texto: 'Sin referencia', tono: 'peligro' },
+  REFERENCIA_REPETIDA: { texto: 'Repetida', tono: 'peligro' },
+  REFERENCIA_INEXISTENTE: { texto: 'Sin referencia', tono: 'peligro' },
+  COSTO_NO_NUMERICO: { texto: 'Costo inválido', tono: 'peligro' },
+  COSTO_NO_POSITIVO: { texto: 'Costo inválido', tono: 'peligro' },
+  PRODUCTO_DE_OTRO_PROVEEDOR: { texto: 'De otro proveedor', tono: 'peligro' },
 }
 
 /**
@@ -157,10 +158,10 @@ const columnasVistaPrevia = (cruces) => [
       const cruza = cruces.some((c) => c.productoId === f.productoId)
       const pastilla = f.aceptado
         ? (cruza
-          ? { texto: 'Cruza el umbral', clase: 'critico' }
-          : { texto: 'Aceptado', clase: 'activo' })
-        : (PASTILLAS[f.motivoCodigo] ?? { texto: 'Rechazado', clase: 'peligro' })
-      return <span className={`insignia ${pastilla.clase}`}>{pastilla.texto}</span>
+          ? { texto: 'Cruza el umbral', tono: 'aviso' }
+          : { texto: 'Aceptado', tono: 'exito' })
+        : (PASTILLAS[f.motivoCodigo] ?? { texto: 'Rechazado', tono: 'peligro' })
+      return <InsigniaEstado tono={pastilla.tono}>{pastilla.texto}</InsigniaEstado>
     },
   },
 ]

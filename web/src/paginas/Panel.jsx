@@ -1,3 +1,4 @@
+import InsigniaEstado from '../componentes/comun/InsigniaEstado.jsx'
 import { Link } from 'react-router-dom'
 import EncabezadoPagina from '../componentes/comun/EncabezadoPagina.jsx'
 import EstadoError from '../componentes/comun/EstadoError.jsx'
@@ -178,9 +179,9 @@ function PanelAdministrador() {
                 {ultimaCarga.leidos === 1 ? 'registro' : 'registros'}
               </p>
               <p>
-                <span className={`insignia ${INSIGNIA_CARGA[ultimaCarga.estado] ?? 'activo'}`}>
+                <InsigniaEstado tono={TONO_CARGA[ultimaCarga.estado] ?? 'exito'}>
                   {TEXTO_CARGA[ultimaCarga.estado] ?? ultimaCarga.estado}
-                </span>
+                </InsigniaEstado>
               </p>
 
               <dl className="carga-cifras">
@@ -242,9 +243,9 @@ const COLUMNAS_CRITICAS = [
   {
     clave: 'estadoStock', titulo: 'Estado',
     render: (p) => (
-      <span className={`insignia ${p.estadoStock.toLowerCase()}`}>
+      <InsigniaEstado tono={p.estadoStock === 'AGOTADO' ? 'peligro' : 'aviso'}>
         {p.estadoStock === 'AGOTADO' ? 'Agotado' : 'Crítico'}
-      </span>
+      </InsigniaEstado>
     ),
   },
   {
@@ -258,11 +259,11 @@ const COLUMNAS_CRITICAS = [
   },
 ]
 
-const INSIGNIA_CARGA = {
-  APLICADA: 'activo',
-  VALIDADA: 'critico',
-  CARGADA: 'critico',
-  RECHAZADA: 'agotado',
+const TONO_CARGA = {
+  APLICADA: 'exito',
+  VALIDADA: 'aviso',
+  CARGADA: 'aviso',
+  RECHAZADA: 'peligro',
 }
 
 const TEXTO_CARGA = {

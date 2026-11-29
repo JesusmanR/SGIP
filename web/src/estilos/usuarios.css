@@ -3,15 +3,6 @@
 
 /* ── Estado: siempre con texto, el color solo acompaña ─────────────── */
 .estados-usuario { display: inline-flex; flex-wrap: wrap; gap: var(--espacio-1) var(--espacio-2); }
-.estado-usuario {
-  display: inline-flex; align-items: center; height: var(--alto-insignia);
-  padding: 0 var(--espacio-2); border-radius: var(--radio-insignia);
-  font-size: var(--t-insignia); font-weight: 600; white-space: nowrap;
-}
-.estado-usuario.activo    { background: var(--exito-fondo);   color: var(--exito); }
-.estado-usuario.inactivo  { background: var(--lienzo);        color: var(--tinta-2); border: 1px solid var(--borde-control); }
-.estado-usuario.bloqueado { background: var(--peligro-fondo); color: var(--peligro); }
-.estado-usuario.pendiente { background: var(--aviso-fondo);   color: var(--aviso); }
 
 /* ── Ficha ─────────────────────────────────────────────────────────── */
 .usuarios .ficha { margin-bottom: var(--espacio-4); }

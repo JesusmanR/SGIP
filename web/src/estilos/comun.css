@@ -138,3 +138,23 @@ a.boton.enlace-boton:not(.secundario) { color: var(--sobre-acento); }
 a.boton.enlace-boton.secundario { color: var(--tinta); }
 /* Un aviso al que se lleva el foco tras un error de envío. */
 .aviso-foco:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+/* ── Insignia de estado ───────────────────────────────────────────────
+   Una sola definición de cada tono; las pantallas eligen el tono, no el
+   color. Siempre lleva texto: el color solo acompaña (ADR-0009). Cada
+   par texto/fondo supera 4,5:1 (RNF-13). */
+.insignia {
+  display: inline-flex; align-items: center; min-height: var(--alto-insignia);
+  padding: 0 var(--espacio-2); border-radius: var(--radio-insignia);
+  font-size: var(--t-insignia); font-weight: 600; white-space: nowrap;
+}
+.insignia--exito   { background: var(--exito-fondo);   color: var(--exito); }
+.insignia--aviso   { background: var(--aviso-fondo);   color: var(--aviso); }
+.insignia--info    { background: var(--info-fondo);    color: var(--info); }
+.insignia--neutro  { background: var(--neutro-fondo);  color: var(--neutro); }
+.insignia--peligro { background: var(--peligro-fondo); color: var(--peligro); }
+/* Estado que ya no aplica (inactivo, cerrado, vencido): con borde para que no
+   se confunda con un fondo vacío. */
+.insignia--apagado { background: var(--lienzo); color: var(--tinta-2); border: 1px solid var(--borde-control); }
+/* Anotación en su propia línea bajo el dato (p. ej. «cruza el umbral»). */
+.insignia--bloque { display: flex; margin-top: var(--espacio-1); font-weight: 500; }
