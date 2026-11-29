@@ -141,7 +141,8 @@ jobs:
           funciones=$(consulta "SELECT COUNT(*) FROM information_schema.routines
                                 WHERE routine_schema='sgip' AND routine_type='FUNCTION';")
           echo "tablas=$tablas vistas=$vistas funciones=$funciones"
-          test "$tablas" -eq 49
+          # 49 hasta la V51; la V52 añade codigos_recuperacion (sin empresa_id: cuelga del usuario).
+          test "$tablas" -eq 50
           test "$vistas" -eq 6
           test "$funciones" -eq 4
 
@@ -184,9 +185,11 @@ jobs:
       # escribe. Es el que importa de los dos; el conteo se queda porque
       # cubre el caso que este no ve.
       #
-      # Las dos excepciones van nombradas una por una, no por tabla, para
+      # Las tres excepciones van nombradas una por una, no por tabla, para
       # que una clave nueva desde esas mismas tablas no herede la
-      # excepción. El porqué de cada una está en la V31.
+      # excepción. El porqué de las dos primeras está en la V31; la tercera
+      # (`codigos_recuperacion`, V52) es igual que la de `sesiones`: la tabla
+      # no tiene `empresa_id` y la empresa del código es la de su usuario.
       - name: Verificar las claves foráneas por empresa
         run: |
           n=$(mysql -h 127.0.0.1 -u root -psgip_ci -N -B -e \
@@ -204,7 +207,8 @@ jobs:
                         AND k.referenced_table_name IS NOT NULL
                         AND k.referenced_table_name <> 'empresas'
                         AND k.constraint_name NOT IN ('fk_sesiones_usuario',
-                                                      'fk_auditoria_plataforma_usuario')
+                                                      'fk_auditoria_plataforma_usuario',
+                                                      'fk_codigos_recuperacion_usuario')
                         AND EXISTS (SELECT 1 FROM information_schema.columns c
                                      WHERE c.table_schema='sgip'
                                        AND c.table_name = k.referenced_table_name
