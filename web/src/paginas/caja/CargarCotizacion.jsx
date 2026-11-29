@@ -1,0 +1,74 @@
+import { useState } from 'react'
+import Aviso from '../../componentes/comun/Aviso.jsx'
+import Campo from '../../componentes/comun/Campo.jsx'
+import '../../estilos/caja.css'
+import Dialogo from './Dialogo.jsx'
+
+/**
+ * Cobrar una cotización en la caja. Sin cotización cargada muestra «Cargar cotización», que abre un
+ * diálogo para escribir el número; con una cargada, su aviso (vigente o vencida, y las líneas que no
+ * entraron) y «Quitar cotización». Qué hacer con el carrito lo decide la caja: `alCargar(numero)` devuelve
+ * el texto del error o null si la cotización quedó cargada.
+ */
+export default function CargarCotizacion({ cotizacion, hayLineas, alCargar, alQuitar, quitando }) {
+  const [abierto, setAbierto] = useState(false)
+  const [numero, setNumero] = useState('')
+  const [error, setError] = useState(null)
+  const [cargando, setCargando] = useState(false)
+
+  function abrir() {
+    setNumero('')
+    setError(null)
+    setAbierto(true)
+  }
+
+  async function enviar(evento) {
+    evento.preventDefault()
+    const texto = numero.trim()
+    if (!texto) {
+      setError('Escribe el número de la cotización.')
+      return
+    }
+    setCargando(true)
+    setError(null)
+    const fallo = await alCargar(texto)
+    setCargando(false)
+    if (fallo) setError(fallo)
+    else setAbierto(false)
+  }
+
+  return (
+    <div className="caja-cotizacion">
+      <div className="caja-acciones">
+        {cotizacion ? (
+          <button type="button" className="boton secundario" disabled={quitando} onClick={alQuitar}>Quitar cotización</button>
+        ) : (
+          <button type="button" className="boton secundario" disabled={hayLineas} onClick={abrir}>Cargar cotización</button>
+        )}
+        {!cotizacion && hayLineas && <span className="nota">Vacía el carrito para cargar una cotización.</span>}
+      </div>
+      <div aria-live="polite">
+        {cotizacion && <Aviso tipo="info"><span>{cotizacion.texto}</span></Aviso>}
+        {cotizacion?.avisos.map((texto) => <Aviso key={texto} tipo="aviso"><span>{texto}</span></Aviso>)}
+      </div>
+
+      {abierto && (
+        <Dialogo titulo="Cargar cotización" alCerrar={() => setAbierto(false)}>
+          <form onSubmit={enviar} noValidate>
+            <Campo etiqueta="Número de la cotización" ayuda="Por ejemplo 12 o COT-00000012.">
+              <input
+                type="text" autoComplete="off" value={numero} maxLength={20}
+                onChange={(e) => setNumero(e.target.value)}
+              />
+            </Campo>
+            <div aria-live="polite">{error && <Aviso tipo="peligro"><span>{error}</span></Aviso>}</div>
+            <div className="caja-acciones">
+              <button type="submit" className="boton" disabled={cargando}>Cargar</button>
+              <button type="button" className="boton secundario" onClick={() => setAbierto(false)}>Cancelar</button>
+            </div>
+          </form>
+        </Dialogo>
+      )}
+    </div>
+  )
+}

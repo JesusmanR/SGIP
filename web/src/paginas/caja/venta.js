@@ -6,7 +6,7 @@
  * encargo, entregaEstimada }`. `producto` es el `ProductoParaCaja` del servidor: la caja solo vende
  * productos del catálogo, nunca crea uno.
  */
-import { hoyISO } from '../../servicios/fechas.js'
+import { MESES, hoyISO } from '../../servicios/fechas.js'
 
 export const CANTIDAD_MAXIMA = 99999
 
@@ -54,15 +54,74 @@ export function lineasParaVista(lineas) {
   }))
 }
 
-/** El mismo producto dos veces suma 1. */
+/** Una línea cotizada no pasa de lo cotizado (`tope`); sin tope, solo del máximo de siempre. */
+export const topeDe = (l) => l.tope ?? CANTIDAD_MAXIMA
+
+/**
+ * Los cambios de una línea con la cantidad limitada a su tope: un número escrito de más se queda en el
+ * tope; lo que no es un número entero se deja como está (el bloqueo de la venta lo avisa).
+ */
+export function limitarCambios(linea, cambios) {
+  if (linea.tope == null || cambios.cantidad == null) return cambios
+  const texto = String(cambios.cantidad).trim()
+  if (/^\d{1,12}$/.test(texto) && Number(texto) > linea.tope) return { ...cambios, cantidad: String(linea.tope) }
+  return cambios
+}
+
+/** El mismo producto dos veces suma 1 (sin pasar del tope de una línea cotizada). */
 export function agregarProducto(lineas, producto) {
   const existente = lineas.find((l) => l.producto.id === producto.id)
   if (!existente) return [...lineas, lineaDeProducto(producto)]
   return lineas.map((l) => {
     if (l !== existente) return l
     const n = cantidadDe(l)
-    return { ...l, cantidad: String(Number.isNaN(n) ? 1 : Math.min(n + 1, CANTIDAD_MAXIMA)) }
+    return { ...l, cantidad: String(Number.isNaN(n) ? 1 : Math.min(n + 1, topeDe(l))) }
   })
+}
+
+const diaMes = (iso) => {
+  const [, , m, d] = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? '') ?? []
+  return m ? `${Number(d)} ${MESES[Number(m) - 1]}` : '—'
+}
+
+/**
+ * Lo que la caja hace con una cotización consultada. Devuelve `{ error }` si no se puede cobrar (convertida,
+ * anulada o sin ninguna línea disponible) o `{ cotizacion, lineas, cliente }`. Una vigente se cobra con los
+ * precios congelados; una vencida, con `precioHoy` (el servidor decide el precio al cobrar). La línea no
+ * disponible no entra. Los textos de estado repiten los del servidor.
+ */
+export function cargaDeCotizacion(detalle) {
+  const { numero } = detalle
+  if (detalle.estado === 'CONVERTIDA') return { error: `La cotización ${numero} ya se convirtió en venta.` }
+  if (detalle.estado === 'ANULADA') return { error: `La cotización ${numero} está anulada.` }
+  if (detalle.estado !== 'VIGENTE' && detalle.estado !== 'VENCIDA') {
+    return { error: `La cotización ${numero} no se puede cobrar en su estado actual.` }
+  }
+  const congelada = detalle.estado === 'VIGENTE'
+  const cargables = detalle.lineas.filter((l) => l.disponible && (congelada || l.precioHoy != null))
+  const avisos = detalle.lineas
+    .filter((l) => !cargables.includes(l))
+    .map((l) => `${l.nombre} ya no está disponible y no se cargó.`)
+  if (cargables.length === 0) return { error: avisos.join(' ') || `La cotización ${numero} no tiene productos para cobrar.` }
+  const lineas = cargables.map((l) => base({
+    tope: l.cantidad,
+    cantidad: String(l.cantidad),
+    producto: {
+      id: l.productoId, codigo: l.codigo, nombre: l.nombre, presentacion: null,
+      // La existencia real la revisa el servidor al cobrar: aquí nunca falta nada de lo cotizado.
+      existencia: l.cantidad,
+      precio: Number(congelada ? l.precioUnitario : l.precioHoy), tarifaIva: Number(l.tarifaIva ?? 0),
+    },
+  }))
+  const texto = congelada
+    ? `Cotización ${numero} vigente hasta el ${diaMes(detalle.fechaVencimiento)}.`
+    : `Esta cotización venció el ${diaMes(detalle.fechaVencimiento)}; se cobra con los precios de hoy.`
+  return {
+    cotizacion: { id: detalle.id, numero, preciosCongelados: congelada, texto, avisos },
+    lineas,
+    cliente: detalle.clienteId == null ? null
+      : { id: detalle.clienteId, nombre: detalle.clienteNombre, identificacion: detalle.clienteIdentificacion },
+  }
 }
 
 /** Cuántas unidades piden de más de las que hay; 0 si alcanza o no se sabe. */
@@ -155,7 +214,7 @@ function lineaParaApi(l) {
 
 /** El cuerpo de `POST /caja/ventas`. Nunca lleva un precio de un producto registrado. */
 export function armarSolicitud({
-  claveIdempotencia, cliente, lineas, descuentoTotal, pagos, motivoEncargo, autorizacion, domicilio,
+  claveIdempotencia, cliente, lineas, descuentoTotal, pagos, motivoEncargo, autorizacion, domicilio, cotizacion,
 }) {
   const solicitud = {
     claveIdempotencia,
@@ -167,6 +226,7 @@ export function armarSolicitud({
   if (total) solicitud.descuentoTotal = total
   if (tieneEncargo(lineas)) solicitud.motivoEncargo = motivoEncargo.trim()
   if (autorizacion) solicitud.autorizacion = autorizacion
+  if (cotizacion) solicitud.cotizacion = { id: cotizacion.id, preciosCongelados: cotizacion.preciosCongelados }
   if (domicilio) {
     solicitud.domicilio = {
       direccion: domicilio.direccion.trim(), ciudad: domicilio.ciudad.trim(),

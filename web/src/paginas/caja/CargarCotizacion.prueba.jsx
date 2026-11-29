@@ -132,7 +132,7 @@ describe('caja: cargar cotización', () => {
     const cuerpo = registrarVenta.mock.calls[0][0]
     expect(cuerpo.cotizacion).toEqual({ id: 12, preciosCongelados: true })
     expect(cuerpo.clienteId).toBe(7)
-    expect(JSON.stringify(cuerpo)).not.toMatch(/precio/i)
+    expect(JSON.stringify(cuerpo)).not.toMatch(/"precio(Unitario|Hoy)?":/)
   })
 
   it('cobrar una vencida manda preciosCongelados falso', async () => {

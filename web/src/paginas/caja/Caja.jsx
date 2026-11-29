@@ -8,14 +8,16 @@ import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
+import { api } from '../../servicios/api.js'
 import {
-  abrirTurno, datosDeLaEmpresa, mediosDePago, saldoDeCliente, turnoActual,
+  abrirTurno, datosDeLaEmpresa, mediosDePago, productoPorCodigo, saldoDeCliente, turnoActual,
 } from '../../servicios/api/caja.js'
 import { PESOS } from '../../servicios/formato.js'
 import { esAdministrador, leerSesion } from '../../servicios/sesion.js'
 import '../../estilos/caja.css'
 import BuscadorProducto from './BuscadorProducto.jsx'
 import { calcularVistaPrevia } from './calculo.js'
+import CargarCotizacion from './CargarCotizacion.jsx'
 import Carrito from './Carrito.jsx'
 import Cobro from './Cobro.jsx'
 import DatosCliente from './DatosCliente.jsx'
@@ -26,12 +28,13 @@ import useEnLinea from './useEnLinea.js'
 import { imprimirRecibo } from './imprimir.js'
 import useVentaEnCurso, { MENSAJE_AMBIGUO } from './useVentaEnCurso.js'
 import {
-  agregarProducto, armarRecibo, armarSolicitud, bloqueoDeVenta, descuentoDe,
-  lineasParaVista, motivosDeAutorizacion, puedeCobrar,
+  agregarProducto, armarRecibo, armarSolicitud, bloqueoDeVenta, cargaDeCotizacion, descuentoDe,
+  lineaDeProducto, limitarCambios, lineasParaVista, motivosDeAutorizacion, puedeCobrar,
 } from './venta.js'
 
 const SIN_DESCUENTO = { tipo: 'PORCENTAJE', valor: '' }
 const BASE = /^\d{1,12}$/
+const VENCIO_MIENTRAS_COBRABAS = /^La cotización venció mientras la cobrabas/
 
 /** Sin turno abierto no se vende: el cajero cuenta lo que hay en el cajón y lo abre. */
 function AbrirTurno({ alAbrir }) {
@@ -87,6 +90,9 @@ function Venta({ turno }) {
   const [lineas, setLineas] = useState([])
   const [cliente, setCliente] = useState(null)
   const [domicilio, setDomicilio] = useState(null)
+  // La cotización que se cobra: `{ id, numero, preciosCongelados, texto, avisos }`, o null.
+  const [cotizacion, setCotizacion] = useState(null)
+  const [quitandoCotizacion, setQuitandoCotizacion] = useState(false)
   const [descuentoTotal, setDescuentoTotal] = useState(SIN_DESCUENTO)
   const [motivoEncargo, setMotivoEncargo] = useState('')
   const [pagos, setPagos] = useState([])
@@ -115,6 +121,12 @@ function Venta({ turno }) {
   useEffect(() => {
     if (recibo) tituloRecibo.current?.focus()
   }, [recibo])
+
+  // Al cargar o quitar una cotización el botón que tenía el foco desaparece: el foco vuelve al buscador.
+  const hayCotizacion = Boolean(cotizacion)
+  useEffect(() => {
+    buscador.current?.focus()
+  }, [hayCotizacion])
 
   useEffect(() => {
     if (!cliente) {
@@ -154,7 +166,7 @@ function Venta({ turno }) {
 
   function cambiarLinea(claveLinea, cambios) {
     if (congeladoAhora.current) return
-    setLineas((actuales) => actuales.map((l) => (l.clave === claveLinea ? { ...l, ...cambios } : l)))
+    setLineas((actuales) => actuales.map((l) => (l.clave === claveLinea ? { ...l, ...limitarCambios(l, cambios) } : l)))
     setPagos([])
   }
 
@@ -173,6 +185,7 @@ function Venta({ turno }) {
     setLineas([])
     setCliente(null)
     setDomicilio(null)
+    setCotizacion(null)
     setDescuentoTotal(SIN_DESCUENTO)
     setMotivoEncargo('')
     setPagos([])
@@ -206,12 +219,69 @@ function Venta({ turno }) {
     setPagos([])
   }
 
+  /**
+   * Pide la cotización y, si se puede cobrar, la pone en la caja: sus líneas, su cliente (que ya no se
+   * cambia) y su aviso. Devuelve el texto del error, o null si quedó cargada. No toca la clave de
+   * idempotencia: tras un 409 de vencida, volver a cargar es la misma venta con otros precios.
+   */
+  async function cargarCotizacion(numero) {
+    if (congeladoAhora.current) return 'Termina o abandona la venta en curso antes de cargar una cotización.'
+    let detalle
+    try {
+      detalle = await api.cotizacionPorNumero(numero)
+    } catch (error) {
+      return error.message || 'No se pudo consultar la cotización.'
+    }
+    const carga = cargaDeCotizacion(detalle)
+    if (carga.error) return carga.error
+    setLineas(carga.lineas)
+    setCliente(carga.cliente)
+    setCotizacion(carga.cotizacion)
+    setDomicilio(null)
+    setDescuentoTotal(SIN_DESCUENTO)
+    setMotivoEncargo('')
+    setPagos([])
+    setMensaje(null)
+    setEpoca((n) => n + 1)
+    return null
+  }
+
+  /** Quita el vínculo con la cotización: las líneas se piden otra vez a los precios de hoy y sin tope. */
+  async function quitarCotizacion() {
+    if (congeladoAhora.current) return
+    setQuitandoCotizacion(true)
+    try {
+      const actuales = await Promise.all(lineas.map(async (l) => {
+        try { return { l, hoy: await productoPorCodigo(l.producto.codigo) } } catch { return { l, hoy: null } }
+      }))
+      const nuevas = []
+      const perdidas = []
+      for (const { l, hoy } of actuales) {
+        if (hoy?.vendible !== false && hoy) {
+          nuevas.push({ ...lineaDeProducto(hoy), clave: l.clave, cantidad: l.cantidad })
+        } else perdidas.push(l.producto.nombre)
+      }
+      setLineas(nuevas)
+      setCotizacion(null)
+      setPagos([])
+      setMensaje(perdidas.length ? `${perdidas.join(', ')} ya no está disponible y se quitó del carrito.` : null)
+    } finally {
+      setQuitandoCotizacion(false)
+    }
+  }
+
+  async function volverACargar() {
+    setMensaje(null)
+    const fallo = await cargarCotizacion(cotizacion.numero)
+    if (fallo) setMensaje(fallo)
+  }
+
   /** Envía la venta. Devuelve el texto del error, o null si quedó registrada. */
   async function enviar(autorizacion) {
     setMensaje(null)
     const eraRestaurada = restaurada
     const resultado = await envio.enviar((clave) => armarSolicitud({
-      claveIdempotencia: clave, cliente, lineas, descuentoTotal, pagos, motivoEncargo, domicilio,
+      claveIdempotencia: clave, cliente, lineas, descuentoTotal, pagos, motivoEncargo, domicilio, cotizacion,
     }), autorizacion, motivos)
     if (resultado.venta && eraRestaurada) {
       // No hay carrito del que armar el recibo: se confirma la venta y su recibo se consulta aparte.
@@ -229,6 +299,7 @@ function Venta({ turno }) {
       setLineas([])
       setCliente(null)
       setDomicilio(null)
+      setCotizacion(null)
       setDescuentoTotal(SIN_DESCUENTO)
       setMotivoEncargo('')
       setPagos([])
@@ -302,8 +373,13 @@ function Venta({ turno }) {
             <DatosCliente
               key={epoca} cliente={cliente} alCambiarCliente={cambiarCliente}
               domicilio={domicilio} alCambiarDomicilio={cambiarDomicilio}
+              bloqueadoPor={cotizacion && `El cliente es el de la cotización ${cotizacion.numero}. Para cambiarlo, quita la cotización.`}
             />
             <SeccionCaja numero="02" titulo="Productos" descripcion="Escanea o busca y agrega los artículos de esta venta.">
+              <CargarCotizacion
+                cotizacion={cotizacion} hayLineas={lineas.length > 0} alCargar={cargarCotizacion}
+                alQuitar={quitarCotizacion} quitando={quitandoCotizacion}
+              />
               <BuscadorProducto
                 entradaRef={buscador} alAgregar={agregarDelCatalogo} alCambiarPendientes={(n) => setEscaneando(n > 0)}
               />
@@ -347,6 +423,9 @@ function Venta({ turno }) {
             </>
           )}
           {envio.estado === 'libre' && mensaje && !dialogo && <Aviso tipo="peligro">{mensaje}</Aviso>}
+          {envio.estado === 'libre' && cotizacion && VENCIO_MIENTRAS_COBRABAS.test(mensaje ?? '') && (
+            <button type="button" className="boton" onClick={volverACargar}>Volver a cargar</button>
+          )}
 
           <Cobro
             vista={vista} medios={medios.datos ?? []} saldo={saldo} medioSaldoId={medioSaldoId} pagos={pagos} alCambiarPagos={setPagos}
