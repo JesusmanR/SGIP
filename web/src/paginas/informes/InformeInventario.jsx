@@ -53,6 +53,7 @@ export default function InformeInventario({ filtros, pagina, categorias, alCambi
                     pie: t.sinPrecio > 0 ? `${unidades(t.sinPrecio)} sin precio` : undefined,
                   },
                 ]} />
+                <Nota>Incluye productos inactivos con existencia; por eso el valor al costo puede ser mayor que el capital del Panel.</Nota>
               </section>
               <section aria-labelledby="inf-sin-existencia">
                 <h2 id="inf-sin-existencia" className="informes-subtitulo">Vendido sin existencia</h2>

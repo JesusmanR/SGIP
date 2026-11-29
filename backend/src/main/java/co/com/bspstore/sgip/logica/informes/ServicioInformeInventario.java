@@ -33,6 +33,10 @@ public class ServicioInformeInventario {
 
     private static final String TITULO = "Inventario valorizado";
 
+    /** La misma aclaración de la pantalla: el Panel solo cuenta productos activos en su capital. */
+    static final String NOTA_DEL_VALOR_AL_COSTO =
+            "Incluye productos inactivos con existencia; por eso el valor al costo puede ser mayor que el capital del Panel.";
+
     private final RepositorioInformeInventario repositorio;
     private final Clock reloj;
 
@@ -72,6 +76,7 @@ public class ServicioInformeInventario {
             libro.total("Valor al costo", t.valorAlCosto(), Formato.PESOS);
             libro.total("Valor a precio de contado", t.valorAPrecio(), Formato.PESOS);
             libro.total("Referencias sin precio", BigDecimal.valueOf(t.sinPrecio()), Formato.UNIDADES);
+            libro.nota(NOTA_DEL_VALOR_AL_COSTO);
             libro.total("Referencias vendidas sin existencia", BigDecimal.valueOf(t.referenciasNegativas()),
                     Formato.UNIDADES);
             libro.total("Unidades bajo cero", BigDecimal.valueOf(t.unidadesBajoCero()), Formato.UNIDADES);

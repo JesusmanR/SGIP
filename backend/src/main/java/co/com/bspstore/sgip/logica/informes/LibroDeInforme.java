@@ -133,6 +133,13 @@ public final class LibroDeInforme implements AutoCloseable {
         escribir(fila.createCell(1), valor, formato);
     }
 
+    /** Una nota aclaratoria, en una fila de una sola celda. Va antes de la tabla, entre los totales. */
+    public void nota(String texto) {
+        antesDeLaTabla();
+        Row fila = hoja.createRow(siguienteFila++);
+        texto(fila.createCell(0), texto, estilos.texto);
+    }
+
     /** La fila de encabezados de la tabla, con una fila vacía antes para separarla de los totales. */
     public void encabezados(String... columnas) {
         if (encabezadosEscritos || tablaIniciada) {
