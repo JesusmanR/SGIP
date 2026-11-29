@@ -330,3 +330,135 @@ describe('caja: cargar cotización, ronda 1', () => {
     expect(screen.getByLabelText('Descuento de Tornillo M6')).toHaveValue('10')
   })
 })
+
+describe('caja: cargar cotización, ronda 2', () => {
+  const pendiente = () => {
+    let resolver
+    const promesa = new Promise((r) => { resolver = r })
+    return { promesa, resolver }
+  }
+  async function pedirSinResolver(numero) {
+    await userEvent.click(screen.getByRole('button', { name: /^cargar cotización$/i }))
+    await userEvent.type(screen.getByLabelText(/número de la cotización/i), numero)
+    await userEvent.click(screen.getByRole('button', { name: /^cargar$/i }))
+  }
+
+  it('cerrar el diálogo con la consulta pendiente: al llegar la respuesta el carrito sigue intacto', async () => {
+    await abrirCaja()
+    const { promesa, resolver } = pendiente()
+    api.cotizacionPorNumero.mockReturnValue(promesa)
+    await pedirSinResolver('12')
+    await userEvent.click(screen.getByRole('button', { name: /^cancelar$/i }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    resolver(cotizacion())
+    await new Promise((r) => { setTimeout(r, 30) })
+    expect(screen.queryByLabelText('Cantidad de Tornillo M6')).not.toBeInTheDocument()
+    expect(screen.queryByText(/vigente hasta/)).not.toBeInTheDocument()
+  })
+
+  it('dos cargas seguidas: solo cuenta la última abierta', async () => {
+    await abrirCaja()
+    const primera = pendiente()
+    api.cotizacionPorNumero.mockReturnValueOnce(primera.promesa)
+    await pedirSinResolver('12')
+    await userEvent.click(screen.getByRole('button', { name: /^cancelar$/i }))
+    api.cotizacionPorNumero.mockResolvedValueOnce(cotizacion({ id: 13, numero: 'COT-00000013', lineas: [linea(PINTURA, 1, 15000)] }))
+    await pedirSinResolver('13')
+    expect(await screen.findByText('Cotización COT-00000013 vigente hasta el 10 dic.')).toBeInTheDocument()
+    primera.resolver(cotizacion())
+    await new Promise((r) => { setTimeout(r, 30) })
+    expect(screen.getByText('Cotización COT-00000013 vigente hasta el 10 dic.')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Cantidad de Tornillo M6')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Cantidad de Pintura blanca')).toBeInTheDocument()
+  })
+
+  it('vigente: un producto que hoy no tiene precio se carga con el congelado', async () => {
+    await abrirCaja()
+    hoyProducto({ 30: { precio: null, vendible: false, motivoNoVendible: 'Este producto no tiene precio de venta.' } })
+    await cargar(cotizacion({ lineas: [linea(TORNILLO, 3, 8000)] }))
+    await screen.findByLabelText('Cantidad de Tornillo M6')
+    expect(total()).toHaveTextContent(pesos(3 * 8000 * 1.19))
+  })
+
+  it('vencida: un producto que hoy no se vende no se carga', async () => {
+    await abrirCaja()
+    hoyProducto({ 31: { precio: null, vendible: false } })
+    await cargar(vencida())
+    expect(await screen.findByText('Pintura blanca ya no está disponible y no se cargó.')).toBeInTheDocument()
+  })
+
+  it('si la consulta devuelve otro producto, la línea no se carga', async () => {
+    await abrirCaja()
+    hoyProducto({ 31: { id: 999 } })
+    await cargar(cotizacion())
+    expect(await screen.findByText('Pintura blanca ya no está disponible y no se cargó.')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Cantidad de Pintura blanca')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Cantidad de Tornillo M6')).toBeInTheDocument()
+  })
+
+  it('un error del servidor al consultar un producto se muestra distinto a un fallo de red', async () => {
+    await abrirCaja()
+    vi.mocked(productoPorCodigo).mockRejectedValue(errorApi(500, 'Fallo del servidor.'))
+    await cargar(cotizacion())
+    expect(await screen.findByText('Fallo del servidor.')).toBeInTheDocument()
+    expect(screen.queryByText(/revisa la conexión/i)).not.toBeInTheDocument()
+  })
+
+  it('un fallo de red al pedir la cotización dice que se revise la conexión', async () => {
+    await abrirCaja()
+    api.cotizacionPorNumero.mockRejectedValue(new TypeError('Failed to fetch'))
+    await userEvent.click(screen.getByRole('button', { name: /^cargar cotización$/i }))
+    await userEvent.type(screen.getByLabelText(/número de la cotización/i), '12')
+    await userEvent.click(screen.getByRole('button', { name: /^cargar$/i }))
+    expect(await screen.findByText(/revisa la conexión/i)).toBeInTheDocument()
+  })
+
+  it('no consulta más de 6 productos a la vez', async () => {
+    await abrirCaja()
+    const lineas = Array.from({ length: 14 }, (_, i) => ({
+      ...linea(TORNILLO, 1, 1000), productoId: 100 + i, codigo: `P-${i}`, nombre: `Producto ${i}`,
+    }))
+    let activas = 0
+    let maximo = 0
+    vi.mocked(productoPorCodigo).mockImplementation(async (c) => {
+      activas += 1
+      maximo = Math.max(maximo, activas)
+      await new Promise((r) => { setTimeout(r, 5) })
+      activas -= 1
+      return { ...TORNILLO, id: 100 + Number(c.slice(2)), codigo: c, nombre: `Producto ${c.slice(2)}` }
+    })
+    await cargar(cotizacion({ lineas }))
+    await screen.findByLabelText('Cantidad de Producto 13')
+    expect(maximo).toBeLessThanOrEqual(6)
+    expect(maximo).toBeGreaterThan(1)
+  })
+
+  it('quitar la cotización conserva el encargo y su fecha de entrega', async () => {
+    entrar('ADMINISTRADOR')
+    await abrirCaja()
+    await cargar(cotizacion({ lineas: [linea(PINTURA, 5, 15000)] }))
+    await userEvent.click(await screen.findByRole('button', { name: /vender como encargo/i }))
+    const fecha = sumarDias(hoyISO(), 4)
+    fireEvent.change(screen.getByLabelText(/entrega estimada de pintura blanca/i), { target: { value: fecha } })
+    await userEvent.click(screen.getByRole('button', { name: /quitar cotización/i }))
+    await waitFor(() => expect(screen.queryByText(/vigente hasta/)).not.toBeInTheDocument())
+    expect(screen.getByLabelText(/entrega estimada de pintura blanca/i)).toHaveValue(fecha)
+    expect(screen.getByRole('button', { name: /ya no es encargo/i })).toBeInTheDocument()
+  })
+
+  it('un escaneo en vuelo al cargar la cotización entra con el mapa de la cotización', async () => {
+    await abrirCaja()
+    const escaneo = pendiente()
+    vi.mocked(productoPorCodigo).mockImplementation(async (c) => {
+      if (c === TORNILLO.codigoBarras) return escaneo.promesa
+      return [TORNILLO, PINTURA].find((p) => p.codigo === c) ?? null
+    })
+    await userEvent.type(buscador(), `${TORNILLO.codigoBarras}{Enter}`)
+    await cargar(cotizacion({ lineas: [linea(TORNILLO, 3, 8000), linea(PINTURA, 1, 15000)] }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Quitar Tornillo M6' }))
+    escaneo.resolver(TORNILLO)
+    await screen.findByLabelText('Cantidad de Tornillo M6')
+    expect(screen.getByText(/cotizadas: 3/i)).toBeInTheDocument()
+    expect(total()).toHaveTextContent(pesos(8000 * 1.19 + 15000 * 1.19))
+  })
+})
