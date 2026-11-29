@@ -30,6 +30,9 @@ import java.io.IOException;
  * informes son de lectura: una empresa en modo consulta los ve y los descarga.
  *
  * Rutas: {@code GET /api/v1/informes/<informe>} y {@code GET /api/v1/informes/<informe>/excel}.
+ *
+ * El {@code tamano} que no se pide llega como 0 y el servicio pone el de por omisión (50, ver
+ * {@code ParametrosComunes}): el 50 vive en un solo lugar.
  */
 @RestController
 @RequestMapping("/api/v1/informes")
@@ -62,7 +65,7 @@ public class InformesControlador {
             @RequestParam(required = false) Integer categoriaId,
             @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") int pagina,
-            @RequestParam(defaultValue = "50") int tamano) {
+            @RequestParam(defaultValue = "0") int tamano) {
         buscarConLargoValido(q);
         return inventario.pagina(categoriaId, q, pagina, tamano);
     }
@@ -95,7 +98,7 @@ public class InformesControlador {
             @RequestParam(required = false) String hasta,
             @RequestParam(required = false) Integer categoriaId,
             @RequestParam(defaultValue = "0") int pagina,
-            @RequestParam(defaultValue = "50") int tamano) {
+            @RequestParam(defaultValue = "0") int tamano) {
         Periodo periodo = sinMovimiento.periodo(desde, hasta);
         return sinMovimiento.pagina(periodo, categoriaId, pagina, tamano);
     }
@@ -126,7 +129,7 @@ public class InformesControlador {
             @RequestParam(required = false) String hasta,
             @RequestParam(required = false) String agrupar,
             @RequestParam(defaultValue = "0") int pagina,
-            @RequestParam(defaultValue = "50") int tamano) {
+            @RequestParam(defaultValue = "0") int tamano) {
         Agrupacion agrupacion = Agrupacion.de(agrupar);
         Periodo periodo = ventasNetas.periodo(desde, hasta);
         return ventasNetas.pagina(periodo, agrupacion, pagina, tamano);
@@ -155,7 +158,7 @@ public class InformesControlador {
     public InformePendientes pendientesReposicion(
             @RequestParam(required = false) String estado,
             @RequestParam(defaultValue = "0") int pagina,
-            @RequestParam(defaultValue = "50") int tamano) {
+            @RequestParam(defaultValue = "0") int tamano) {
         EstadoDeReposicion filtro = EstadoDeReposicion.de(estado);
         return pendientes.pagina(filtro, pagina, tamano);
     }
