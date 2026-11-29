@@ -18,11 +18,13 @@ public interface UsuarioRepositorio extends JpaRepository<Usuario, Integer> {
      * El usuario con su fila tomada ({@code SELECT ... FOR UPDATE}) hasta el final de la transacción
      * de quien llama, que debe tener una abierta.
      *
-     * Es el turno de la recuperación de la contraseña: dos confirmaciones o solicitudes de una misma
+     * Lo usan la recuperación de la contraseña (solicitud y confirmación) y el ingreso; el cambio de
+     * la propia contraseña ({@code cambiarClave}) usa {@link #bloquearPorId} para lo mismo. Es el turno
+     * de las puertas que cambian o adivinan la clave de una cuenta: dos de ellas sobre una misma
      * cuenta se ordenan aquí, y lo que se lee es lo que la anterior dejó confirmado. Por eso debe ser
      * la PRIMERA lectura del usuario en la transacción: si el usuario ya estuviera en el contexto de
-     * persistencia, Hibernate devolvería esa foto y no la fila bloqueada. Con una lectura previa del mismo usuario (por cualquier buscador)
-     * previo, una cuenta desactivada o bloqueada mientras se espera se decidiría con datos viejos.
+     * persistencia, Hibernate devolvería esa foto y no la fila bloqueada, y una cuenta desactivada o
+     * bloqueada mientras se espera se decidiría con datos viejos.
      * Un correo sin usuario no toma ningún bloqueo (con READ COMMITTED no hay bloqueo de huecos).
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

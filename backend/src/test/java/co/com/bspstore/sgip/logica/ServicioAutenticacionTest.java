@@ -660,12 +660,8 @@ class ServicioAutenticacionTest {
     // ------------------------------------------------ un solo tope de contraseña
 
     private static int maximoDeSize(Class<?> registro, String componente) throws Exception {
-        for (var c : registro.getRecordComponents()) {
-            if (c.getName().equals(componente)) {
-                return c.getAnnotation(jakarta.validation.constraints.Size.class).max();
-            }
-        }
-        throw new AssertionError(componente);
+        return registro.getDeclaredField(componente)
+                .getAnnotation(jakarta.validation.constraints.Size.class).max();
     }
 
     @Test

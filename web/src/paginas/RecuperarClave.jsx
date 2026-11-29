@@ -89,8 +89,8 @@ export default function RecuperarClave() {
     setEnvios((n) => n + 1)
     setEnviando(true)
     try {
-      await api.confirmarRecuperacion({ correo: correo.trim(), codigo, nueva })
-      navegar('/acceso', { replace: true, state: { aviso: AVISO_LISTO } })
+      const respuesta = await api.confirmarRecuperacion({ correo: correo.trim(), codigo, nueva })
+      navegar('/acceso', { replace: true, state: { aviso: respuesta?.mensaje || AVISO_LISTO } })
     } catch (e) {
       // El 400 trae su texto (código malo o vencido, contraseña muy corta): se muestra tal cual.
       setError(e instanceof ErrorApi ? e.message : 'No se pudo conectar con el servidor.')
@@ -170,7 +170,7 @@ export default function RecuperarClave() {
             <EntradaClave
               nombre="contraseña nueva"
               reinicio={envios}
-              maxLength={128}
+              maxLength={100}
               value={nueva}
               onChange={(e) => { setNueva(e.target.value); setNoCoincide(null) }}
               autoComplete="new-password"
@@ -184,7 +184,7 @@ export default function RecuperarClave() {
               nombre="repetición de la contraseña nueva"
               reinicio={envios}
               entradaRef={campoRepetida}
-              maxLength={128}
+              maxLength={100}
               value={repetida}
               onChange={(e) => { setRepetida(e.target.value); setNoCoincide(null) }}
               autoComplete="new-password"

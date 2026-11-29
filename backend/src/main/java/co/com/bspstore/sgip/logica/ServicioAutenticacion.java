@@ -22,8 +22,11 @@ public class ServicioAutenticacion {
     /** El mismo mínimo que el alta de usuario y el inicializador. */
     private static final int CLAVE_MINIMA = 8;
 
-    /** Un tope por arriba: una clave sin límite haría que derivarla fuera un gasto a gusto de quien pide. */
-    private static final int CLAVE_MAXIMA = 128;
+    /**
+     * Un tope por arriba: una clave sin límite haría que derivarla fuera un gasto a gusto de quien pide.
+     * Es el mismo de las altas y de {@code SolicitudCambioClave} (100); una prueba lo compara con ellos.
+     */
+    public static final int CLAVE_MAXIMA = 100;
 
     private final UsuarioRepositorio usuarios;
     private final AuditoriaAccesoRepositorio auditoria;
