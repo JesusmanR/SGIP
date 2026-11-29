@@ -43,9 +43,6 @@ import java.time.Clock;
 @Service
 public class ServicioInformePendientes {
 
-    static final int TAMANO_POR_OMISION = 50;
-    static final int TAMANO_MAXIMO = 200;
-
     private static final String TITULO = "Pendientes de reposición";
 
     private final RepositorioEncargos repositorio;
@@ -63,10 +60,9 @@ public class ServicioInformePendientes {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public InformePendientes pagina(EstadoDeReposicion estado, int pagina, int tamano) {
         Integer empresa = ContextoEmpresa.empresaActual();
-        int tamanoAplicado = tamano <= 0 ? TAMANO_POR_OMISION : Math.min(tamano, TAMANO_MAXIMO);
         TotalesDePendientes t = repositorio.totalesParaInforme(empresa, estado.llego());
         return new InformePendientes(estado.name(), t.encargos(), t.unidadesPorReponer(), t.unidadesBajoCero(),
-                repositorio.paginaParaInforme(empresa, estado.llego(), Math.max(pagina, 0), tamanoAplicado),
+                repositorio.paginaParaInforme(empresa, estado.llego(), ParametrosComunes.pagina(pagina), ParametrosComunes.tamano(tamano)),
                 t.filas());
     }
 

@@ -14,7 +14,6 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.time.Clock;
-import java.time.LocalDate;
 
 import static co.com.bspstore.sgip.logica.informes.LibroDeInforme.celda;
 
@@ -38,9 +37,6 @@ import static co.com.bspstore.sgip.logica.informes.LibroDeInforme.celda;
 @Service
 public class ServicioInformeVentas {
 
-    static final int TAMANO_POR_OMISION = 50;
-    static final int TAMANO_MAXIMO = 200;
-
     private static final String TITULO = "Ventas netas";
 
     private final RepositorioInformeVentas repositorio;
@@ -59,11 +55,7 @@ public class ServicioInformeVentas {
      * @throws PeriodoInvalidoException si una fecha no se entiende, si están invertidas o si pasan de un año
      */
     public Periodo periodo(String desde, String hasta) {
-        LocalDate hoy = Hoy.de(reloj);
-        // El fin se resuelve primero (y se valida con el mismo texto de error) porque el inicio por omisión
-        // depende de él.
-        LocalDate fin = hasta == null || hasta.isBlank() ? hoy : Periodo.de(hasta, hasta, hoy, hoy).hasta();
-        return Periodo.de(desde, hasta, fin.withDayOfMonth(1), hoy);
+        return Periodo.delMesCorrido(desde, hasta, Hoy.de(reloj));
     }
 
     /**
@@ -72,9 +64,8 @@ public class ServicioInformeVentas {
      */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public InformeVentas pagina(Periodo periodo, Agrupacion agrupar, int pagina, int tamano) {
-        int tamanoAplicado = tamano <= 0 ? TAMANO_POR_OMISION : Math.min(tamano, TAMANO_MAXIMO);
         return repositorio.pagina(ContextoEmpresa.empresaActual(), periodo, agrupar,
-                Math.max(pagina, 0), tamanoAplicado);
+                ParametrosComunes.pagina(pagina), ParametrosComunes.tamano(tamano));
     }
 
     /**

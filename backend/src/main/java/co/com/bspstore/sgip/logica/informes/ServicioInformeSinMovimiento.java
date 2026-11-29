@@ -14,7 +14,6 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.time.Clock;
-import java.time.LocalDate;
 
 import static co.com.bspstore.sgip.logica.informes.LibroDeInforme.celda;
 
@@ -38,9 +37,6 @@ import static co.com.bspstore.sgip.logica.informes.LibroDeInforme.celda;
 @Service
 public class ServicioInformeSinMovimiento {
 
-    static final int TAMANO_POR_OMISION = 50;
-    static final int TAMANO_MAXIMO = 200;
-
     /** Cuántos días atrás empieza el período cuando no se pide {@code desde}. */
     static final int DIAS_POR_OMISION = 90;
 
@@ -62,11 +58,7 @@ public class ServicioInformeSinMovimiento {
      * @throws PeriodoInvalidoException si una fecha no se entiende, si están invertidas o si pasan de un año
      */
     public Periodo periodo(String desde, String hasta) {
-        LocalDate hoy = Hoy.de(reloj);
-        // El fin se resuelve primero (y se valida con el mismo texto de error) porque el inicio por omisión
-        // depende de él.
-        LocalDate fin = hasta == null || hasta.isBlank() ? hoy : Periodo.de(hasta, hasta, hoy, hoy).hasta();
-        return Periodo.de(desde, hasta, fin.minusDays(DIAS_POR_OMISION), hoy);
+        return Periodo.ultimosDias(desde, hasta, Hoy.de(reloj), DIAS_POR_OMISION);
     }
 
     /**
@@ -75,9 +67,8 @@ public class ServicioInformeSinMovimiento {
      */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public InformeSinMovimiento pagina(Periodo periodo, Integer categoriaId, int pagina, int tamano) {
-        int tamanoAplicado = tamano <= 0 ? TAMANO_POR_OMISION : Math.min(tamano, TAMANO_MAXIMO);
         return repositorio.pagina(ContextoEmpresa.empresaActual(), periodo, categoriaId,
-                Math.max(pagina, 0), tamanoAplicado);
+                ParametrosComunes.pagina(pagina), ParametrosComunes.tamano(tamano));
     }
 
     /**
@@ -89,8 +80,8 @@ public class ServicioInformeSinMovimiento {
     public void escribirExcel(Periodo periodo, Integer categoriaId, OutputStream salida) throws IOException {
         Integer empresa = ContextoEmpresa.empresaActual();
         Totales t = repositorio.totales(empresa, periodo, categoriaId);
-        String categoria = categoriaId == null ? "Todas"
-                : repositorio.nombreDeCategoria(empresa, categoriaId).orElse("Categoría " + categoriaId);
+        String categoria = ParametrosComunes.rotuloDeCategoria(categoriaId,
+                id -> repositorio.nombreDeCategoria(empresa, id));
 
         LibroDeInforme.escribir(salida, TITULO, libro -> {
             libro.filtro("Desde", periodo.desde().toString());

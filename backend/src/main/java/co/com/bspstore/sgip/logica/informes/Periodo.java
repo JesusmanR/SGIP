@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
+import java.util.function.UnaryOperator;
 
 /**
  * El período de un informe: dos fechas, las dos incluidas.
@@ -44,6 +45,31 @@ public record Periodo(LocalDate desde, LocalDate hasta) {
             throw new PeriodoInvalidoException(MUY_LARGO);
         }
         return new Periodo(inicio, fin);
+    }
+
+    /**
+     * El período de un informe cuyo {@code desde} por omisión depende del {@code hasta}: {@code hasta} es hoy si
+     * no se pide, y {@code inicioSegunFin} da el {@code desde} a partir de él. Con solo {@code hasta} el inicio
+     * se calcula desde esa fecha, no desde hoy: un {@code hasta} de hace meses no puede dar un {@code desde}
+     * posterior. El {@code hasta} se resuelve primero (y se valida con los mismos textos de error) porque el
+     * inicio por omisión depende de él.
+     *
+     * @throws PeriodoInvalidoException si una fecha no se entiende, si están invertidas o si pasan de un año
+     */
+    public static Periodo conInicioPorOmision(String desde, String hasta, LocalDate hoy,
+                                              UnaryOperator<LocalDate> inicioSegunFin) {
+        LocalDate fin = hasta == null || hasta.isBlank() ? hoy : de(hasta, hasta, hoy, hoy).hasta();
+        return de(desde, hasta, inicioSegunFin.apply(fin), hoy);
+    }
+
+    /** Por omisión, del primer día del mes de {@code hasta} a {@code hasta} (las ventas netas). */
+    public static Periodo delMesCorrido(String desde, String hasta, LocalDate hoy) {
+        return conInicioPorOmision(desde, hasta, hoy, fin -> fin.withDayOfMonth(1));
+    }
+
+    /** Por omisión, los {@code dias} anteriores a {@code hasta}, hasta {@code hasta} (sin movimiento). */
+    public static Periodo ultimosDias(String desde, String hasta, LocalDate hoy, int dias) {
+        return conInicioPorOmision(desde, hasta, hoy, fin -> fin.minusDays(dias));
     }
 
     private static LocalDate fecha(String texto) {

@@ -31,9 +31,6 @@ import static co.com.bspstore.sgip.logica.informes.LibroDeInforme.celda;
 @Service
 public class ServicioInformeInventario {
 
-    static final int TAMANO_POR_OMISION = 50;
-    static final int TAMANO_MAXIMO = 200;
-
     private static final String TITULO = "Inventario valorizado";
 
     private final RepositorioInformeInventario repositorio;
@@ -50,9 +47,8 @@ public class ServicioInformeInventario {
      */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public InformeInventario pagina(Integer categoriaId, String q, int pagina, int tamano) {
-        int tamanoAplicado = tamano <= 0 ? TAMANO_POR_OMISION : Math.min(tamano, TAMANO_MAXIMO);
         return repositorio.pagina(ContextoEmpresa.empresaActual(), categoriaId, q,
-                Math.max(pagina, 0), tamanoAplicado);
+                ParametrosComunes.pagina(pagina), ParametrosComunes.tamano(tamano));
     }
 
     /**
@@ -64,8 +60,8 @@ public class ServicioInformeInventario {
     public void escribirExcel(Integer categoriaId, String q, OutputStream salida) throws IOException {
         Integer empresa = ContextoEmpresa.empresaActual();
         Totales t = repositorio.totales(empresa, categoriaId, q);
-        String categoria = categoriaId == null ? "Todas"
-                : repositorio.nombreDeCategoria(empresa, categoriaId).orElse("Categoría " + categoriaId);
+        String categoria = ParametrosComunes.rotuloDeCategoria(categoriaId,
+                id -> repositorio.nombreDeCategoria(empresa, id));
         String busqueda = q == null || q.isBlank() ? "Ninguna" : q.trim();
 
         LibroDeInforme.escribir(salida, TITULO, libro -> {

@@ -136,14 +136,7 @@ public class RepositorioInformeSinMovimiento {
 
     /** El nombre de una categoría de la empresa; vacío si no existe o es de otra empresa. */
     public Optional<String> nombreDeCategoria(Integer empresa, Integer categoriaId) {
-        return jdbc.sql("""
-                        SELECT nombre FROM categorias
-                         WHERE empresa_id = :empresa AND categoria_id = :categoria
-                        """)
-                .param("empresa", empresa)
-                .param("categoria", categoriaId)
-                .query(String.class)
-                .optional();
+        return NombreDeCategoria.de(jdbc, empresa, categoriaId);
     }
 
     // ------------------------------------------------------------------------------ por dentro
