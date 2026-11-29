@@ -1,10 +1,11 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { api } from '../../servicios/api.js'
 import { productoPorCodigo, registrarVenta } from '../../servicios/api/caja.js'
+import { hoyISO, sumarDias } from '../../servicios/fechas.js'
 import { PINTURA, TORNILLO, entrar, errorApi, pesos, prepararApi } from './ayuda.js'
 import Caja from './Caja.jsx'
 
@@ -49,6 +50,9 @@ async function cargar(detalle, numero = '12') {
   await userEvent.click(screen.getByRole('button', { name: /^cargar$/i }))
 }
 const total = () => screen.getByTestId('total-a-cobrar')
+const buscador = () => screen.getByLabelText(/buscar producto/i)
+const hoyProducto = (cambios) => vi.mocked(productoPorCodigo).mockImplementation(async (c) => (
+  [TORNILLO, PINTURA].map((p) => ({ ...p, ...(cambios[p.id] ?? {}) })).find((p) => p.codigo === c) ?? null))
 
 describe('caja: cargar cotización', () => {
   it('el botón abre el diálogo con el foco en el campo y llama con el número escrito', async () => {
@@ -193,5 +197,136 @@ describe('caja: cargar cotización', () => {
     await userEvent.click(screen.getByRole('button', { name: /^cobrar$/i }))
     await waitFor(() => expect(registrarVenta).toHaveBeenCalled())
     expect(registrarVenta.mock.calls[0][0].cotizacion).toBeUndefined()
+  })
+})
+
+async function autorizar() {
+  const dialogo = await screen.findByRole('dialog', { name: /autorización del administrador/i })
+  await screen.findByRole('option', { name: 'Laura Pérez' })
+  await userEvent.selectOptions(within(dialogo).getByLabelText(/^administrador$/i), 'Laura Pérez')
+  await userEvent.type(within(dialogo).getByLabelText(/^pin$/i), '1234')
+  await userEvent.click(within(dialogo).getByRole('button', { name: /autorizar y cobrar/i }))
+}
+
+describe('caja: cargar cotización, ronda 1', () => {
+  it('la existencia es la real de hoy: falta, encargo con PIN y el bloque cotizacion viajan juntos', async () => {
+    entrar('VENDEDOR')
+    await abrirCaja()
+    await cargar(cotizacion({ lineas: [linea(PINTURA, 5, 15000)] })) // hoy hay 3
+    expect(await screen.findByText(/Hay 3 en existencia; faltan 2\./)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^cobrar$/i })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: /vender como encargo/i }))
+    fireEvent.change(screen.getByLabelText(/entrega estimada de pintura blanca/i), { target: { value: sumarDias(hoyISO(), 3) } })
+    await userEvent.type(screen.getByLabelText(/motivo del encargo/i), 'Llega el lunes')
+    await userEvent.click(screen.getByRole('button', { name: /agregar pago/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^cobrar$/i }))
+    await autorizar()
+    await waitFor(() => expect(registrarVenta).toHaveBeenCalledTimes(1))
+    const s = registrarVenta.mock.calls[0][0]
+    expect(s.autorizacion).toEqual({ administradorId: 3, pin: '1234' })
+    expect(s.cotizacion).toEqual({ id: 12, preciosCongelados: true })
+    expect(s.lineas[0]).toMatchObject({ productoId: 31, cantidad: 5 })
+    expect(s.lineas[0].entregaEstimada).toBeTruthy()
+    expect(s.motivoEncargo).toBe('Llega el lunes')
+  })
+
+  it('un descuento en una cotización pide el PIN y viaja con el bloque cotizacion', async () => {
+    entrar('VENDEDOR')
+    await abrirCaja()
+    await cargar(cotizacion())
+    await userEvent.type(await screen.findByLabelText('Descuento de Tornillo M6'), '10')
+    await userEvent.click(screen.getByRole('button', { name: /agregar pago/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^cobrar$/i }))
+    await autorizar()
+    await waitFor(() => expect(registrarVenta).toHaveBeenCalledTimes(1))
+    const s = registrarVenta.mock.calls[0][0]
+    expect(s.lineas.find((l) => l.productoId === 30).descuento).toEqual({ tipo: 'PORCENTAJE', valor: 10 })
+    expect(s.autorizacion).toEqual({ administradorId: 3, pin: '1234' })
+    expect(s.cotizacion).toEqual({ id: 12, preciosCongelados: true })
+  })
+
+  it('sin red al consultar la existencia no se carga nada y se explica', async () => {
+    await abrirCaja()
+    vi.mocked(productoPorCodigo).mockRejectedValue(new TypeError('red'))
+    await cargar(cotizacion())
+    expect(await screen.findByText(/no se pudo consultar la existencia/i)).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Cantidad de Tornillo M6')).not.toBeInTheDocument()
+  })
+
+  it('un producto que hoy no existe no se carga, con su aviso', async () => {
+    await abrirCaja()
+    vi.mocked(productoPorCodigo).mockImplementation(async (c) => (c === 'PIN-1' ? null : TORNILLO))
+    await cargar(cotizacion())
+    expect(await screen.findByText('Pintura blanca ya no está disponible y no se cargó.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Cantidad de Tornillo M6')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Cantidad de Pintura blanca')).not.toBeInTheDocument()
+  })
+
+  it('vencida: el precio y la tarifa de IVA son los de hoy', async () => {
+    await abrirCaja()
+    hoyProducto({ 30: { tarifaIva: 0.05 } })
+    await cargar(cotizacion({ estado: 'VENCIDA', fechaVencimiento: '2026-11-20', lineas: [linea(TORNILLO, 3, 8000, { precioHoy: 10000 })] }))
+    await screen.findByText(/venció el 20 nov/)
+    expect(total()).toHaveTextContent(pesos(31500)) // 3 × 10 000 + 5 %
+  })
+
+  it('consumidor final: sin cliente identificado, bloqueado y sin marca en «Identificar cliente»', async () => {
+    await abrirCaja()
+    await cargar(cotizacion({ clienteId: 1, clienteNombre: 'Consumidor final', clienteIdentificacion: '222222222222', consumidorFinal: true }))
+    await screen.findByLabelText('Cantidad de Tornillo M6')
+    expect(screen.getByRole('button', { name: /identificar cliente/i })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: /^consumidor final$/i })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /identificar cliente/i })).toBeDisabled()
+    await userEvent.click(screen.getByLabelText('Domicilio'))
+    expect(screen.getAllByText(/necesita un cliente identificado/i).length).toBeGreaterThan(0)
+    await userEvent.click(screen.getByLabelText('Domicilio'))
+    await userEvent.click(screen.getByRole('button', { name: /agregar pago/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^cobrar$/i }))
+    await waitFor(() => expect(registrarVenta).toHaveBeenCalled())
+    expect(registrarVenta.mock.calls[0][0].clienteId).toBeUndefined()
+  })
+
+  it('un producto de la cotización agregado por el buscador entra con el precio congelado y el tope', async () => {
+    await abrirCaja()
+    await cargar(cotizacion())
+    await userEvent.click(await screen.findByRole('button', { name: 'Quitar Tornillo M6' }))
+    await userEvent.type(buscador(), `${TORNILLO.codigoBarras}{Enter}`)
+    await screen.findByLabelText('Cantidad de Tornillo M6')
+    expect(screen.getByText(/cotizadas: 3/i)).toBeInTheDocument()
+    expect(total()).toHaveTextContent(pesos(8000 * 1.19 + 30000 * 1.19)) // 8 000 congelado, no 10 000
+    for (let i = 0; i < 4; i += 1) await userEvent.type(buscador(), `${TORNILLO.codigoBarras}{Enter}`)
+    await waitFor(() => expect(screen.getByLabelText('Cantidad de Tornillo M6')).toHaveValue('3'))
+  })
+
+  it('quitar la cotización con un producto que ya no existe lo quita con aviso', async () => {
+    await abrirCaja()
+    await cargar(cotizacion())
+    await screen.findByLabelText('Cantidad de Tornillo M6')
+    vi.mocked(productoPorCodigo).mockImplementation(async (c) => (c === 'PIN-1' ? null : TORNILLO))
+    await userEvent.click(screen.getByRole('button', { name: /quitar cotización/i }))
+    expect(await screen.findByText(/Pintura blanca ya no está disponible y se quitó/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Cantidad de Pintura blanca')).not.toBeInTheDocument()
+    expect(screen.queryByText(/vigente hasta/)).not.toBeInTheDocument()
+  })
+
+  it('quitar la cotización sin red no toca el carrito ni la cotización', async () => {
+    await abrirCaja()
+    await cargar(cotizacion())
+    await screen.findByLabelText('Cantidad de Tornillo M6')
+    vi.mocked(productoPorCodigo).mockRejectedValue(new TypeError('red'))
+    await userEvent.click(screen.getByRole('button', { name: /quitar cotización/i }))
+    expect(await screen.findByText(/no se pudieron consultar los precios de hoy/i)).toBeInTheDocument()
+    expect(screen.getByText('Cotización COT-00000012 vigente hasta el 10 dic.')).toBeInTheDocument()
+    expect(total()).toHaveTextContent(pesos(64260))
+  })
+
+  it('quitar la cotización conserva el descuento de cada línea', async () => {
+    await abrirCaja()
+    await cargar(cotizacion())
+    await userEvent.type(await screen.findByLabelText('Descuento de Tornillo M6'), '10')
+    await userEvent.click(screen.getByRole('button', { name: /quitar cotización/i }))
+    await waitFor(() => expect(screen.queryByText(/vigente hasta/)).not.toBeInTheDocument())
+    expect(screen.getByLabelText('Descuento de Tornillo M6')).toHaveValue('10')
   })
 })
