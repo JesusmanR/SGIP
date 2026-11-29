@@ -331,7 +331,9 @@ class InformePendientesConBaseTest {
         EscenarioDeVentas e = vacio();
         Integer producto = e.caja.producto("A", 0, "10000");
         VentaRegistrada v = encargo(e, producto, 1, 7);
-        jdbc.sql("UPDATE ventas SET autorizada_por = NULL WHERE empresa_id = :e AND venta_id = :v")
+        // La base no deja una venta sin existencia sin quien la autorizó (ck_ventas_sin_existencia): para probar la
+        // defensa del LEFT JOIN se le quita también la marca, como una fila de antes de esa regla.
+        jdbc.sql("UPDATE ventas SET sin_existencia = 0, autorizada_por = NULL WHERE empresa_id = :e AND venta_id = :v")
                 .param("e", e.caja.empresa.empresaId).param("v", v.id()).update();
 
         List<Fila> filas = pendientes().filas();
