@@ -89,6 +89,7 @@ class InformesRendimientoConBaseTest {
         EmpresaDePrueba otra = nuevaEmpresa("Rendimiento B");
         sembrar(empresa);
         sembrar(otra);
+        actualizarEstadisticas();
         empresa.entrar();
     }
 
@@ -96,6 +97,17 @@ class InformesRendimientoConBaseTest {
     void borrar() {
         for (EmpresaDePrueba creada : empresas) {
             creada.borrar(jdbc);
+        }
+    }
+
+    /**
+     * Las estadísticas de lo recién sembrado: sin esto el optimizador decide con las del momento en que las
+     * tablas estaban casi vacías, y el EXPLAIN (y los tiempos) dependerían de cuándo las recalcule el motor.
+     */
+    private void actualizarEstadisticas() {
+        for (String tabla : List.of("productos", "reglas_margen", "usuarios", "clientes", "ventas", "venta_items",
+                "movimientos_inventario", "devoluciones", "devolucion_items")) {
+            jdbc.sql("ANALYZE TABLE " + tabla).query().listOfRows();
         }
     }
 
@@ -191,17 +203,25 @@ class InformesRendimientoConBaseTest {
         // El índice del kárdex (V53) está protegido: sin él, el NOT EXISTS recorre los egresos de todos los
         // productos de la empresa por (empresa_id, producto_id) y la «última venta» agrupada del Excel lee por
         // (tipo, fecha) los egresos de TODAS las empresas y descarta las ajenas.
+        // Se cuentan las comprobaciones que de verdad se hacen: si el SQL cambia de texto y ya no se reconoce, la
+        // prueba no puede quedar verde sin mirar nada.
+        int antijoinsDelInforme = 0;
+        int agrupadasDelExcel = 0;
         for (Explicada e : explicadas) {
             if (e.informe().equals("sin movimiento") && e.sql().contains("NOT EXISTS")) {
+                antijoinsDelInforme++;
                 assertTrue(e.arbol().contains(INDICE_DEL_KARDEX),
                         "el NOT EXISTS de «sin movimiento» debe usar " + INDICE_DEL_KARDEX + ": " + e.arbol());
             }
             if (e.informe().equals("sin movimiento (Excel)") && e.sql().contains("GROUP BY producto_id")) {
+                agrupadasDelExcel++;
                 assertTrue(e.arbol().split(INDICE_DEL_KARDEX, -1).length - 1 >= 2,
                         "el antijoin y la última venta agrupada del Excel deben usar " + INDICE_DEL_KARDEX
                                 + ": " + e.arbol());
             }
         }
+        assertEquals(2, antijoinsDelInforme, "los totales y la página de «sin movimiento» llevan el NOT EXISTS");
+        assertEquals(1, agrupadasDelExcel, "el Excel de «sin movimiento» lleva la última venta agrupada");
 
         medianas.forEach((nombre, ms) ->
                 assertTrue(ms < PRESUPUESTO_MS, nombre + ": mediana " + ms + " ms, el presupuesto es " + PRESUPUESTO_MS));
@@ -255,7 +275,7 @@ class InformesRendimientoConBaseTest {
             for (String sql : consultas) {
                 n++;
                 Mockito.clearInvocations(jdbc);
-                var explain = jdbc.sql("EXPLAIN " + sql);
+                var explain = jdbc.sql("EXPLAIN FORMAT=TREE " + sql);
                 for (Map.Entry<String, Object> p : parametros.entrySet()) {
                     if (sql.contains(":" + p.getKey())) {
                         explain = explain.param(p.getKey(), p.getValue());
