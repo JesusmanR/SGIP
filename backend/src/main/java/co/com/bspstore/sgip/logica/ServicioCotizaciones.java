@@ -27,6 +27,7 @@ import co.com.bspstore.sgip.logica.venta.LineaVendible;
 import co.com.bspstore.sgip.logica.venta.VentaCalculada;
 import co.com.bspstore.sgip.modelo.TipoConsecutivo;
 import co.com.bspstore.sgip.util.Hoy;
+import co.com.bspstore.sgip.util.Comodines;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
@@ -242,7 +243,7 @@ public class ServicioCotizaciones {
         if (buscado == null) {
             return new Filtro(normalizado, null, null, null);
         }
-        String literal = escaparComodines(buscado);
+        String literal = Comodines.escapar(buscado);
         return new Filtro(normalizado, normalizarNumero(buscado).orElse(null), literal + "%", "%" + literal + "%");
     }
 
@@ -265,11 +266,6 @@ public class ServicioCotizaciones {
             return Optional.empty();
         }
         return Optional.of(numero(Integer.parseInt(cifras)));
-    }
-
-    /** La barra invertida, el porcentaje y el guion bajo valen por sí mismos en un LIKE: se les antepone la barra. */
-    private static String escaparComodines(String texto) {
-        return texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     // ------------------------------------------------------------ crear

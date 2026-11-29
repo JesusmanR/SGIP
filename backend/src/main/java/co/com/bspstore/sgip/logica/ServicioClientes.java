@@ -7,6 +7,7 @@ import co.com.bspstore.sgip.api.dto.SolicitudCliente;
 import co.com.bspstore.sgip.config.ContextoEmpresa;
 import co.com.bspstore.sgip.datos.RepositorioClientes;
 import co.com.bspstore.sgip.modelo.TipoDocumento;
+import co.com.bspstore.sgip.util.Comodines;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -80,18 +81,13 @@ public class ServicioClientes {
         String prefijo = null;
         String contiene = null;
         if (texto != null) {
-            String literal = escaparComodines(texto);
+            String literal = Comodines.escapar(texto);
             prefijo = literal + "%";
             contiene = "%" + literal + "%";
         }
         List<ClienteEnLista> elementos = clientes.listar(empresa, prefijo, contiene, aplicado,
                 (long) pagina * aplicado);
         return new PaginaDeClientes(elementos, pagina, aplicado, clientes.contar(empresa, prefijo, contiene));
-    }
-
-    /** La barra invertida, el porcentaje y el guion bajo valen por sí mismos en un LIKE: se les antepone la barra. */
-    private static String escaparComodines(String texto) {
-        return texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     @Transactional

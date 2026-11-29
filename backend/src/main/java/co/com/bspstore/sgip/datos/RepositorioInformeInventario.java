@@ -3,6 +3,7 @@ package co.com.bspstore.sgip.datos;
 import co.com.bspstore.sgip.api.dto.InformeInventario;
 import co.com.bspstore.sgip.api.dto.InformeInventario.Fila;
 import co.com.bspstore.sgip.api.dto.InformeInventario.Totales;
+import co.com.bspstore.sgip.util.Comodines;
 import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -42,7 +43,7 @@ import java.util.function.Consumer;
  * sirve: por cada producto materializa tres tablas derivadas laterales (las reglas de margen de contado y de
  * crédito y la del IVA), y con 10 000 productos solo ese paso toma unos 4,5 s, casi todo el presupuesto de 5 s
  * del informe (el Panel paga lo mismo en su capital a precio). Por eso totales y cursor leen de
- * {@code v_regla_margen}, la misma regla que la vista elige, y aplican la misma fórmula ({@link #PRECIO}):
+ * {@code v_regla_margen}, la misma regla que la vista elige, y aplican la misma fórmula ({@link #PRECIO_DE_CONTADO}):
  * unos 125 ms para los mismos 10 000. Lo que no leen es el IVA ni el precio de crédito, que no necesitan.
  * {@code InformeInventarioConBaseTest.elValorAPrecioCoincideConLaVista} compara las dos rutas con reglas de
  * toda clase para que no puedan separarse sin que una prueba lo note.
@@ -63,16 +64,15 @@ public class RepositorioInformeInventario {
 
     /**
      * El precio de contado sin IVA, con la fórmula de {@code v_precios_producto} (V36): el precio fijo si la
-     * regla lo trae; si no, costo / (2 − factor) para «sobre precio» o costo × factor para «sobre costo»,
-     * redondeado a pesos. Sin regla el resultado es nulo, nunca cero; un inactivo no tiene precio.
+     * regla lo trae; si no, la de {@link RepositorioPrecios#PRECIO} (costo / (2 − factor) para «sobre precio» o
+     * costo × factor para «sobre costo», redondeado a pesos), la misma que usan la simulación y la importación de
+     * precios. Sin regla el resultado es nulo, nunca cero; un inactivo no tiene precio.
      * Necesita el {@link #REGLA_DE_CONTADO}.
      */
-    private static final String PRECIO = """
+    private static final String PRECIO_DE_CONTADO = """
             CASE WHEN p.activo = TRUE
-                 THEN CASE WHEN mc.precio_fijo IS NOT NULL THEN mc.precio_fijo
-                           WHEN mc.forma_calculo = 'SOBRE_PRECIO' THEN ROUND(p.costo / (2 - mc.factor), 0)
-                           ELSE ROUND(p.costo * mc.factor, 0) END
-            END""";
+                 THEN COALESCE(mc.precio_fijo, %s)
+            END""".formatted(RepositorioPrecios.PRECIO.formatted("p.costo", "mc.factor", "mc.forma_calculo"));
 
     /** La regla de contado que rige hoy para cada producto, por empresa (la vista busca solo las suyas). */
     private static final String REGLA_DE_CONTADO = """
@@ -125,7 +125,7 @@ public class RepositorioInformeInventario {
                            AND p.existencia <> 0
                            %s
                          %s
-                        """.formatted(PRECIO, VALOR_AL_COSTO, REGLA_DE_CONTADO, FILTROS, ORDEN))
+                        """.formatted(PRECIO_DE_CONTADO, VALOR_AL_COSTO, REGLA_DE_CONTADO, FILTROS, ORDEN))
                 .withFetchSize(Integer.MIN_VALUE)
                 .param("empresa", empresa)
                 .param("categoria", categoriaId)
@@ -170,7 +170,7 @@ public class RepositorioInformeInventario {
                                   %s
                                  WHERE p.empresa_id = :empresa
                                    %s) x
-                        """.formatted(PRECIO, REGLA_DE_CONTADO, FILTROS))
+                        """.formatted(PRECIO_DE_CONTADO, REGLA_DE_CONTADO, FILTROS))
                 .param("empresa", empresa)
                 .param("categoria", categoriaId)
                 .param("patron", patron)
@@ -252,7 +252,7 @@ public class RepositorioInformeInventario {
         if (q == null || q.isBlank()) {
             return null;
         }
-        String literal = q.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        String literal = Comodines.escapar(q.trim());
         return "%" + literal + "%";
     }
 }
