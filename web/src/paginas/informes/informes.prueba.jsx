@@ -405,3 +405,230 @@ describe('descarga en Excel', () => {
     expect(screen.getByRole('button', { name: 'Descargar en Excel' })).toBeEnabled()
   })
 })
+
+describe('ronda 1: valores de la URL manipulados', () => {
+  const ultimaConsulta = () => api.informe.mock.calls.at(-1)
+
+  it('agrupar desconocido, página negativa y fecha mal escrita no se envían, y la URL se corrige', async () => {
+    montar('/informes?informe=ventas-netas&agrupar=xyz&pagina=-5&desde=2026-13-45')
+    await screen.findByText('Disco corte 7"')
+    for (const [, filtros] of api.informe.mock.calls) {
+      expect(filtros.agrupar).toBeUndefined()
+      expect(filtros.desde).toBeUndefined()
+      expect(filtros.pagina).toBe(0)
+    }
+    expect(screen.getByLabelText('Agrupar por')).toHaveValue('producto')
+    expect(screen.getByLabelText('Desde')).toHaveValue('')
+    await waitFor(() => expect(ubicacion()).toBe('/informes?informe=ventas-netas'))
+  })
+
+  it('una página que no es un número vuelve a la primera', async () => {
+    montar('/informes?informe=ventas-netas&pagina=abc')
+    await screen.findByText('Disco corte 7"')
+    expect(ultimaConsulta()[1].pagina).toBe(0)
+    await waitFor(() => expect(ubicacion()).toBe('/informes?informe=ventas-netas'))
+  })
+
+  it('un estado desconocido en pendientes usa el de por omisión y corrige la URL', async () => {
+    montar('/informes?informe=pendientes-reposicion&estado=xyz')
+    await screen.findByText('Tubo 2"')
+    expect(ultimaConsulta()[1].estado).toBeUndefined()
+    expect(screen.getByLabelText('Estado')).toHaveValue('PENDIENTE')
+    await waitFor(() => expect(ubicacion()).toBe('/informes?informe=pendientes-reposicion'))
+  })
+
+  it('una categoría que no es un número no se envía', async () => {
+    montar('/informes?informe=inventario-valorizado&categoriaId=abc')
+    await screen.findByText('Disco de corte 7"')
+    for (const [, filtros] of api.informe.mock.calls) expect(filtros.categoriaId).toBeUndefined()
+    await waitFor(() => expect(ubicacion()).toBe('/informes?informe=inventario-valorizado'))
+  })
+
+  it('una categoría que no existe no se envía ni se muestra, y la URL se corrige', async () => {
+    montar('/informes?informe=sin-movimiento&categoriaId=99')
+    await screen.findByText('Anclaje')
+    for (const [, filtros] of api.informe.mock.calls) expect(filtros.categoriaId).toBeUndefined()
+    expect(screen.getByLabelText('Categoría')).toHaveValue('')
+    await waitFor(() => expect(ubicacion()).toBe('/informes?informe=sin-movimiento'))
+  })
+
+  it('una categoría que sí existe se envía una vez cargada la lista', async () => {
+    montar('/informes?informe=inventario-valorizado&categoriaId=2')
+    await screen.findByText('Disco de corte 7"')
+    expect(ultimaConsulta()[1].categoriaId).toBe('2')
+    expect(screen.getByLabelText('Categoría')).toHaveValue('2')
+    expect(ubicacion()).toBe('/informes?informe=inventario-valorizado&categoriaId=2')
+  })
+
+  it('las categorías se piden una sola vez aunque se cambie de pestaña', async () => {
+    const teclado = userEvent.setup()
+    montar()
+    await screen.findByText('Disco de corte 7"')
+    await teclado.click(screen.getByRole('tab', { name: 'Sin movimiento' }))
+    await screen.findByText('Anclaje')
+    await screen.findByRole('option', { name: 'Ferretería' })
+    await teclado.click(screen.getByRole('tab', { name: 'Inventario valorizado' }))
+    await screen.findByText('Disco de corte 7"')
+    expect(api.categorias).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('ronda 1: paginar y filtrar conservan la tabla mientras llega lo nuevo', () => {
+  const filas = (n) => Array.from({ length: n === 2 ? 20 : 50 }, (_, i) => ({ ...VENTAS.filas[0], id: n * 50 + i, nombre: `Producto ${n}-${i}` }))
+
+  it('«Siguiente» no se desmonta, conserva el foco y la tabla anterior sigue a la vista, marcada como ocupada', async () => {
+    const teclado = userEvent.setup()
+    let llega
+    api.informe.mockImplementation((_n, f) => {
+      if (!f.pagina) return Promise.resolve({ ...VENTAS, totalFilas: 120, filas: filas(0) })
+      return new Promise((r) => { llega = () => r({ ...VENTAS, totalFilas: 120, filas: filas(1) }) })
+    })
+    montar('/informes?informe=ventas-netas')
+    await screen.findByText('Producto 0-0')
+    await teclado.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(screen.getByRole('button', { name: 'Siguiente' })).toHaveFocus()
+    expect(screen.getByText('Producto 0-0')).toBeInTheDocument()
+    expect(screen.getByText(/Mostrando 1.50 de 120/)).toBeInTheDocument()
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
+    llega()
+    expect(await screen.findByText('Producto 1-0')).toBeInTheDocument()
+    expect(document.querySelector('[aria-busy="true"]')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Siguiente' })).toHaveFocus()
+  })
+
+  it('dos clics seguidos en «Siguiente» no se saltan una página', async () => {
+    const teclado = userEvent.setup()
+    api.informe.mockImplementation((_n, f) => (f.pagina
+      ? new Promise(() => {})
+      : Promise.resolve({ ...VENTAS, totalFilas: 120, filas: filas(0) })))
+    montar('/informes?informe=ventas-netas')
+    await screen.findByText('Producto 0-0')
+    await teclado.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await teclado.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(buscarEnUrl().get('pagina')).toBe('1')
+  })
+
+  it('un error tras una página buena no deja la tabla vieja a la vista', async () => {
+    const teclado = userEvent.setup()
+    api.informe.mockImplementation((_n, f) => (f.pagina
+      ? Promise.reject(new ErrorApi(500, 'Falló el servidor.'))
+      : Promise.resolve({ ...VENTAS, totalFilas: 120, filas: filas(0) })))
+    montar('/informes?informe=ventas-netas')
+    await screen.findByText('Producto 0-0')
+    await teclado.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(await screen.findByText('Falló el servidor.')).toBeInTheDocument()
+    expect(screen.queryByText('Producto 0-0')).not.toBeInTheDocument()
+  })
+
+  it('una respuesta tardía de una pestaña anterior no pisa la actual', async () => {
+    const teclado = userEvent.setup()
+    let llegaPendientes
+    api.informe.mockImplementation((nombre, f) => (nombre === 'pendientes-reposicion'
+      ? new Promise((r) => { llegaPendientes = () => r(PENDIENTES) })
+      : respuestaSegun(nombre, f)))
+    montar('/informes?informe=pendientes-reposicion')
+    await waitFor(() => expect(llegaPendientes).toBeDefined())
+    await teclado.click(screen.getByRole('tab', { name: 'Ventas netas' }))
+    expect(await screen.findByText('Disco corte 7"')).toBeInTheDocument()
+    llegaPendientes()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByText('Tubo 2"')).not.toBeInTheDocument()
+    expect(screen.getByText('Disco corte 7"')).toBeInTheDocument()
+  })
+
+  it('una respuesta tardía de filtros viejos no pisa la de los nuevos', async () => {
+    let llegaViejo
+    api.informe.mockImplementation((_n, f) => (f.agrupar === 'vendedor'
+      ? Promise.resolve(VENTAS_POR_VENDEDOR)
+      : new Promise((r) => { llegaViejo = () => r(VENTAS) })))
+    const teclado = userEvent.setup()
+    montar('/informes?informe=ventas-netas')
+    await waitFor(() => expect(llegaViejo).toBeDefined())
+    await teclado.selectOptions(screen.getByLabelText('Agrupar por'), 'Vendedor')
+    expect(await screen.findByText('Luis Pérez')).toBeInTheDocument()
+    llegaViejo()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByText('Disco corte 7"')).not.toBeInTheDocument()
+  })
+})
+
+describe('ronda 1: descarga', () => {
+  it('un fallo de red (no del servidor) dice el mensaje fijo y no el texto del navegador', async () => {
+    const teclado = userEvent.setup()
+    api.descargarInforme.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    montar('/informes?informe=pendientes-reposicion')
+    await screen.findByText('Tubo 2"')
+    await teclado.click(screen.getByRole('button', { name: 'Descargar en Excel' }))
+    const alerta = await screen.findByRole('alert')
+    expect(alerta).toHaveTextContent('No se pudo descargar el informe.')
+    expect(alerta).not.toHaveTextContent('Failed to fetch')
+  })
+
+  it('el aviso de fallo se borra al cambiar un filtro', async () => {
+    const teclado = userEvent.setup()
+    api.descargarInforme.mockRejectedValueOnce(new ErrorApi(500, 'Falló la descarga.'))
+    montar('/informes?informe=ventas-netas')
+    await screen.findByText('Disco corte 7"')
+    await teclado.click(screen.getByRole('button', { name: 'Descargar en Excel' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Falló la descarga.')
+    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-11-05' } })
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+  })
+
+  it('el aviso de fallo se borra al cambiar de pestaña', async () => {
+    const teclado = userEvent.setup()
+    api.descargarInforme.mockRejectedValueOnce(new ErrorApi(500, 'Falló la descarga.'))
+    montar('/informes?informe=ventas-netas')
+    await screen.findByText('Disco corte 7"')
+    await teclado.click(screen.getByRole('button', { name: 'Descargar en Excel' }))
+    await screen.findByRole('alert')
+    await teclado.click(screen.getByRole('tab', { name: 'Pendientes de reposición' }))
+    await screen.findByText('Tubo 2"')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('el mismo error del servidor que ya muestra la consulta no se repite por la descarga', async () => {
+    const teclado = userEvent.setup()
+    const detalle = 'Elige un período de máximo un año.'
+    api.informe.mockRejectedValue(new ErrorApi(400, detalle))
+    api.descargarInforme.mockRejectedValue(new ErrorApi(400, detalle))
+    montar('/informes?informe=sin-movimiento')
+    await screen.findByRole('alert')
+    await teclado.click(screen.getByRole('button', { name: 'Descargar en Excel' }))
+    await waitFor(() => expect(api.descargarInforme).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.getAllByText(detalle)).toHaveLength(1)
+  })
+})
+
+describe('ronda 1: fechas y búsqueda', () => {
+  it('una fecha a medio teclear no se aplica; completa, sí', async () => {
+    montar('/informes?informe=ventas-netas')
+    await screen.findByText('Disco corte 7"')
+    const llamadas = api.informe.mock.calls.length
+    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '0002-11-05' } })
+    fireEvent.blur(screen.getByLabelText('Desde'))
+    expect(buscarEnUrl().has('desde')).toBe(false)
+    expect(api.informe.mock.calls.length).toBe(llamadas)
+    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-11-05' } })
+    expect(buscarEnUrl().get('desde')).toBe('2026-11-05')
+  })
+
+  it('vaciar la fecha se aplica al salir del campo, no mientras se edita', async () => {
+    montar('/informes?informe=ventas-netas&desde=2026-11-05')
+    await screen.findByText('Disco corte 7"')
+    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '' } })
+    expect(buscarEnUrl().get('desde')).toBe('2026-11-05')
+    fireEvent.blur(screen.getByLabelText('Desde'))
+    expect(buscarEnUrl().has('desde')).toBe(false)
+  })
+
+  it('buscar en el inventario no le quita el foco al campo', async () => {
+    const teclado = userEvent.setup()
+    montar()
+    await screen.findByText('Disco de corte 7"')
+    await teclado.type(screen.getByLabelText('Buscar'), 'tubo{Enter}')
+    expect(buscarEnUrl().get('q')).toBe('tubo')
+    expect(screen.getByLabelText('Buscar')).toHaveFocus()
+  })
+})
