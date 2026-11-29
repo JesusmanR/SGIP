@@ -1,12 +1,15 @@
 package co.com.bspstore.sgip.api;
 
 import co.com.bspstore.sgip.api.dto.InformeInventario;
+import co.com.bspstore.sgip.api.dto.InformePendientes;
 import co.com.bspstore.sgip.api.dto.InformeSinMovimiento;
 import co.com.bspstore.sgip.api.dto.InformeVentas;
 import co.com.bspstore.sgip.logica.FiltroInvalidoException;
 import co.com.bspstore.sgip.logica.informes.Agrupacion;
+import co.com.bspstore.sgip.logica.informes.EstadoDeReposicion;
 import co.com.bspstore.sgip.logica.informes.Periodo;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeInventario;
+import co.com.bspstore.sgip.logica.informes.ServicioInformePendientes;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeSinMovimiento;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeVentas;
 import jakarta.servlet.http.HttpServletResponse;
@@ -39,12 +42,14 @@ public class InformesControlador {
     private final ServicioInformeInventario inventario;
     private final ServicioInformeSinMovimiento sinMovimiento;
     private final ServicioInformeVentas ventasNetas;
+    private final ServicioInformePendientes pendientes;
 
     public InformesControlador(ServicioInformeInventario inventario, ServicioInformeSinMovimiento sinMovimiento,
-                               ServicioInformeVentas ventasNetas) {
+                               ServicioInformeVentas ventasNetas, ServicioInformePendientes pendientes) {
         this.inventario = inventario;
         this.sinMovimiento = sinMovimiento;
         this.ventasNetas = ventasNetas;
+        this.pendientes = pendientes;
     }
 
     /**
@@ -138,6 +143,31 @@ public class InformesControlador {
         Periodo periodo = ventasNetas.periodo(desde, hasta);
         Descarga salida = new Descarga(respuesta, ventasNetas.nombreDeArchivo(periodo));
         ventasNetas.escribirExcel(periodo, agrupacion, salida);
+        salida.aplicarCabeceras();
+    }
+
+    /**
+     * Los pendientes de reposición (RF-69): los encargos que faltan por reponer ({@code estado = PENDIENTE}, por
+     * omisión) o que ya llegaron ({@code LLEGO}), de la venta más antigua a la más reciente. Un {@code estado}
+     * desconocido es un 400. {@code tamano} por omisión es 50 y el máximo 200.
+     */
+    @GetMapping("/pendientes-reposicion")
+    public InformePendientes pendientesReposicion(
+            @RequestParam(required = false) String estado,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "50") int tamano) {
+        EstadoDeReposicion filtro = EstadoDeReposicion.de(estado);
+        return pendientes.pagina(filtro, pagina, tamano);
+    }
+
+    /** El mismo informe como .xlsx, completo y sin paginar. El estado se valida antes de abrir la descarga. */
+    @GetMapping("/pendientes-reposicion/excel")
+    public void pendientesReposicionExcel(
+            @RequestParam(required = false) String estado,
+            HttpServletResponse respuesta) throws IOException {
+        EstadoDeReposicion filtro = EstadoDeReposicion.de(estado);
+        Descarga salida = new Descarga(respuesta, pendientes.nombreDeArchivo());
+        pendientes.escribirExcel(filtro, salida);
         salida.aplicarCabeceras();
     }
 

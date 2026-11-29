@@ -9,6 +9,7 @@ import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.datos.RepositorioPlataforma;
 import co.com.bspstore.sgip.logica.ServicioSesion;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeInventario;
+import co.com.bspstore.sgip.logica.informes.ServicioInformePendientes;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeSinMovimiento;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeVentas;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
@@ -57,6 +58,7 @@ class InformeInventarioControladorTest {
 
     @MockitoBean ServicioSesion sesiones;
     @MockitoBean RepositorioPlataforma plataforma;
+    @MockitoBean ServicioInformePendientes pendientes;
     @MockitoBean ServicioInformeInventario servicio;
     // No es de este informe, pero el controlador lo recibe.
     @MockitoBean ServicioInformeSinMovimiento sinMovimiento;

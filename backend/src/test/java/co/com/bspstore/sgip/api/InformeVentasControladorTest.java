@@ -12,6 +12,7 @@ import co.com.bspstore.sgip.logica.informes.Agrupacion;
 import co.com.bspstore.sgip.logica.informes.Periodo;
 import co.com.bspstore.sgip.logica.informes.PeriodoInvalidoException;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeInventario;
+import co.com.bspstore.sgip.logica.informes.ServicioInformePendientes;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeSinMovimiento;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeVentas;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
@@ -64,6 +65,7 @@ class InformeVentasControladorTest {
 
     @MockitoBean ServicioSesion sesiones;
     @MockitoBean RepositorioPlataforma plataforma;
+    @MockitoBean ServicioInformePendientes pendientes;
     @MockitoBean ServicioInformeVentas servicio;
     // No son de este informe, pero el controlador los recibe.
     @MockitoBean ServicioInformeInventario inventario;

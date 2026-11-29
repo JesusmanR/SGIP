@@ -11,6 +11,7 @@ import co.com.bspstore.sgip.logica.ServicioSesion;
 import co.com.bspstore.sgip.logica.informes.Periodo;
 import co.com.bspstore.sgip.logica.informes.PeriodoInvalidoException;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeInventario;
+import co.com.bspstore.sgip.logica.informes.ServicioInformePendientes;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeSinMovimiento;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeVentas;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
@@ -76,7 +77,9 @@ class InformesRolesTest {
             RAIZ + "/sin-movimiento",
             RAIZ + "/sin-movimiento/excel",
             RAIZ + "/ventas-netas",
-            RAIZ + "/ventas-netas/excel");
+            RAIZ + "/ventas-netas/excel",
+            RAIZ + "/pendientes-reposicion",
+            RAIZ + "/pendientes-reposicion/excel");
 
     /** Las identidades que no deben entrar; {@code null} es un usuario sin ningún rol. */
     private static final List<String> SIN_ACCESO = java.util.Arrays.asList("VENDEDOR", "SUPER_ADMIN", "CLIENTE", null);
@@ -86,6 +89,7 @@ class InformesRolesTest {
     // Dependencias de los filtros: los filtros son los de verdad y lo único que se finge es la base.
     @MockitoBean ServicioSesion sesiones;
     @MockitoBean RepositorioPlataforma plataforma;
+    @MockitoBean ServicioInformePendientes pendientes;
     // Lo que se finge es el servicio de cada informe: aquí solo se prueba quién entra.
     @MockitoBean ServicioInformeInventario inventario;
     @MockitoBean ServicioInformeSinMovimiento sinMovimiento;

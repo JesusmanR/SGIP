@@ -1,5 +1,6 @@
 package co.com.bspstore.sgip.datos;
 
+import co.com.bspstore.sgip.api.dto.InformePendientes;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -7,6 +8,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Los encargos (RF-42, RF-69): las líneas de venta con {@code cantidad_encargo > 0} que todavía no se
@@ -68,6 +70,24 @@ public class RepositorioEncargos {
                 .param("tope", tope)
                 .query(FilaDeEncargo.class)
                 .list();
+    }
+
+    /** Lo que las tarjetas del informe de pendientes dicen, más cuántas filas tiene la tabla con el filtro. */
+    public record TotalesDePendientes(long encargos, long unidadesPorReponer, long unidadesBajoCero, long filas) {}
+
+    /** Provisional (rojo): lo implementa el commit siguiente. */
+    public TotalesDePendientes totalesParaInforme(Integer empresaId, boolean llego) {
+        throw new UnsupportedOperationException("pendiente");
+    }
+
+    /** Provisional (rojo): lo implementa el commit siguiente. */
+    public List<InformePendientes.Fila> paginaParaInforme(Integer empresaId, boolean llego, int pagina, int tamano) {
+        throw new UnsupportedOperationException("pendiente");
+    }
+
+    /** Provisional (rojo): lo implementa el commit siguiente. */
+    public void recorrerParaInforme(Integer empresaId, boolean llego, Consumer<InformePendientes.Fila> fila) {
+        throw new UnsupportedOperationException("pendiente");
     }
 
     /**
