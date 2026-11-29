@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.util.List;
 
 /**
  * Los pendientes de reposición (RF-69): la pantalla y el Excel.
@@ -61,9 +62,10 @@ public class ServicioInformePendientes {
     public InformePendientes pagina(EstadoDeReposicion estado, int pagina, int tamano) {
         Integer empresa = ContextoEmpresa.empresaActual();
         TotalesDePendientes t = repositorio.totalesParaInforme(empresa, estado.llego());
+        List<InformePendientes.Fila> filas = repositorio.paginaParaInforme(empresa, estado.llego(),
+                ParametrosComunes.pagina(pagina), ParametrosComunes.tamano(tamano));
         return new InformePendientes(estado.name(), t.encargos(), t.unidadesPorReponer(), t.unidadesBajoCero(),
-                repositorio.paginaParaInforme(empresa, estado.llego(), ParametrosComunes.pagina(pagina), ParametrosComunes.tamano(tamano)),
-                t.filas());
+                filas, t.filas());
     }
 
     /**
