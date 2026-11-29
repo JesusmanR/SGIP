@@ -17,7 +17,9 @@ import java.util.List;
  * @param unidadesPorReponer Σ {@code cantidad_encargo} de esas líneas
  * @param unidadesBajoCero   Σ −existencia de los productos activos en negativo: la cifra del Panel. Puede
  *                           diferir de {@code unidadesPorReponer} cuando hubo recepciones parciales o
- *                           salidas sin encargo
+ *                           salidas sin encargo. Un encargo de un producto inactivo sí cuenta en
+ *                           {@code encargos} y en {@code unidadesPorReponer} (se le debe al cliente), pero no
+ *                           aquí, porque el Panel solo mira productos activos
  * @param filas              la página pedida, de la venta más antigua a la más reciente
  * @param totalFilas         cuántas filas tiene la tabla completa con el filtro de {@code estado}
  */
