@@ -304,6 +304,7 @@ class CotizacionConBaseTest {
 
         assertEquals(caja.consumidorFinalId, c.clienteId());
         assertEquals("Consumidor final", c.clienteNombre());
+        assertTrue(c.consumidorFinal(), "el cliente genérico se marca como Consumidor final");
     }
 
     @Test
@@ -314,6 +315,7 @@ class CotizacionConBaseTest {
 
         assertEquals("Cliente " + caja.empresa.marca.toLowerCase(), c.clienteNombre());
         assertEquals("9" + caja.empresa.marca.toLowerCase(), c.clienteIdentificacion());
+        assertFalse(c.consumidorFinal(), "un cliente identificado no es Consumidor final");
     }
 
     @Test

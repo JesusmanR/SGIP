@@ -29,12 +29,21 @@ import { imprimirRecibo } from './imprimir.js'
 import useVentaEnCurso, { MENSAJE_AMBIGUO } from './useVentaEnCurso.js'
 import {
   agregarProducto, armarRecibo, armarSolicitud, bloqueoDeVenta, cargaDeCotizacion, descuentoDe,
-  lineaDeProducto, limitarCambios, lineasParaVista, motivosDeAutorizacion, puedeCobrar,
+  errorDeEstado, lineaDeProducto, limitarCambios, lineasCargables, lineasParaVista, motivosDeAutorizacion, puedeCobrar,
 } from './venta.js'
 
 const SIN_DESCUENTO = { tipo: 'PORCENTAJE', valor: '' }
 const BASE = /^\d{1,12}$/
 const VENCIO_MIENTRAS_COBRABAS = /^La cotización venció mientras la cobrabas/
+
+/**
+ * El producto de hoy de cada código, en paralelo: `{ código: ProductoParaCaja | null }`, con null si ya no
+ * existe (404). Un fallo de red o de tiempo no se traga: quien llama decide qué hacer.
+ */
+async function productosDeHoy(codigos) {
+  const hoy = await Promise.all(codigos.map((codigo) => productoPorCodigo(codigo)))
+  return Object.fromEntries(codigos.map((codigo, i) => [codigo, hoy[i]]))
+}
 
 /** Sin turno abierto no se vende: el cajero cuenta lo que hay en el cajón y lo abre. */
 function AbrirTurno({ alAbrir }) {
@@ -215,7 +224,7 @@ function Venta({ turno }) {
 
   function agregarDelCatalogo(producto) {
     if (congeladoAhora.current) return
-    setLineas((actuales) => agregarProducto(actuales, producto))
+    setLineas((actuales) => agregarProducto(actuales, producto, cotizacion?.productos))
     setPagos([])
   }
 
@@ -232,7 +241,16 @@ function Venta({ turno }) {
     } catch (error) {
       return error.message || 'No se pudo consultar la cotización.'
     }
-    const carga = cargaDeCotizacion(detalle)
+    const previo = errorDeEstado(detalle)
+    if (previo) return previo
+    // La existencia, y para una vencida la tarifa, son las de hoy: cada producto se consulta (en paralelo).
+    let deHoy
+    try {
+      deHoy = await productosDeHoy(lineasCargables(detalle).map((l) => l.codigo))
+    } catch {
+      return 'No se pudo consultar la existencia de los productos. Revisa la conexión e inténtalo otra vez.'
+    }
+    const carga = cargaDeCotizacion(detalle, deHoy)
     if (carga.error) return carga.error
     setLineas(carga.lineas)
     setCliente(carga.cliente)
@@ -250,20 +268,31 @@ function Venta({ turno }) {
   async function quitarCotizacion() {
     if (congeladoAhora.current) return
     setQuitandoCotizacion(true)
+    setMensaje(null)
     try {
-      const actuales = await Promise.all(lineas.map(async (l) => {
-        try { return { l, hoy: await productoPorCodigo(l.producto.codigo) } } catch { return { l, hoy: null } }
-      }))
+      let deHoy
+      try {
+        deHoy = await productosDeHoy(lineas.map((l) => l.producto.codigo))
+      } catch {
+        // Sin red no se toca nada: ni el carrito ni la cotización.
+        setMensaje('No se pudieron consultar los precios de hoy. Revisa la conexión; la cotización sigue cargada.')
+        return
+      }
       const nuevas = []
       const perdidas = []
-      for (const { l, hoy } of actuales) {
-        if (hoy?.vendible !== false && hoy) {
-          nuevas.push({ ...lineaDeProducto(hoy), clave: l.clave, cantidad: l.cantidad })
+      for (const l of lineas) {
+        const hoy = deHoy[l.producto.codigo]
+        if (hoy && hoy.vendible !== false) {
+          nuevas.push({
+            ...lineaDeProducto(hoy), clave: l.clave, cantidad: l.cantidad,
+            descuentoTipo: l.descuentoTipo, descuentoValor: l.descuentoValor,
+          })
         } else perdidas.push(l.producto.nombre)
       }
       setLineas(nuevas)
       setCotizacion(null)
       setPagos([])
+      if (nuevas.length === 0) setCliente(null)
       setMensaje(perdidas.length ? `${perdidas.join(', ')} ya no está disponible y se quitó del carrito.` : null)
     } finally {
       setQuitandoCotizacion(false)

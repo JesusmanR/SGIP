@@ -65,7 +65,7 @@ class CotizacionPdfTest {
         }
         return new CotizacionDetalle(1L, "COT-00000001", estado, LocalDate.of(2026, 4, 1),
                 LocalDate.of(2026, 4, 10), 5, 3, "Ferretería Ruiz", "1020304050", 7, "Ana Pérez", lineas, subtotal,
-                iva, subtotal.add(iva), observaciones, null, "ANULADA".equals(estado) ? "Ya compró en otra parte" : null);
+                iva, subtotal.add(iva), observaciones, null, "ANULADA".equals(estado) ? "Ya compró en otra parte" : null, false);
     }
 
     private static CotizacionDetalle cotizacion(String estado) {
@@ -283,7 +283,7 @@ class CotizacionPdfTest {
         CotizacionDetalle c = new CotizacionDetalle(base.id(), base.numero(), base.estado(), base.fechaEmision(),
                 base.fechaVencimiento(), base.vigenciaDias(), base.clienteId(), base.clienteNombre(),
                 base.clienteIdentificacion(), base.usuarioId(), nombre, base.lineas(), base.subtotal(), base.iva(),
-                base.total(), base.observaciones(), base.ventaId(), base.motivoAnulacion());
+                base.total(), base.observaciones(), base.ventaId(), base.motivoAnulacion(), false);
 
         byte[] bytes = pdf.generar(c, empresa());
 
@@ -303,7 +303,7 @@ class CotizacionPdfTest {
             CotizacionDetalle c = new CotizacionDetalle(base.id(), base.numero(), base.estado(), base.fechaEmision(),
                     base.fechaVencimiento(), base.vigenciaDias(), base.clienteId(), base.clienteNombre(),
                     base.clienteIdentificacion(), base.usuarioId(), base.creadaPor(), base.lineas(), base.subtotal(),
-                    base.iva(), base.total(), base.observaciones(), base.ventaId(), "palabra ".repeat(palabras));
+                    base.iva(), base.total(), base.observaciones(), base.ventaId(), "palabra ".repeat(palabras), false);
             byte[] bytes = pdf.generar(c, empresa());
             try (PDDocument documento = Loader.loadPDF(bytes)) {
                 for (int p = 1; p <= documento.getNumberOfPages(); p++) {
@@ -356,7 +356,7 @@ class CotizacionPdfTest {
         CotizacionDetalle conCliente = new CotizacionDetalle(c.id(), c.numero(), c.estado(), c.fechaEmision(),
                 c.fechaVencimiento(), c.vigenciaDias(), c.clienteId(), "Ferretería 😀 Ruiz", c.clienteIdentificacion(),
                 c.usuarioId(), c.creadaPor(), c.lineas(), c.subtotal(), c.iva(), c.total(), c.observaciones(),
-                c.ventaId(), c.motivoAnulacion());
+                c.ventaId(), c.motivoAnulacion(), false);
 
         byte[] bytes = assertDoesNotThrow(() -> pdf.generar(conCliente, empresa()));
         String t = texto(bytes);
