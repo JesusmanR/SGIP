@@ -253,6 +253,15 @@ export const api = {
   descargarPlantilla: (proveedorId) =>
     descargar(`/api/v1/importaciones/plantilla${consulta({ proveedorId })}`,
       'plantilla-precios.xlsx', 'No se pudo descargar la plantilla.'),
+  /**
+   * Un informe (RF-57, RF-58, RF-59, RF-69): `inventario-valorizado`, `sin-movimiento`,
+   * `ventas-netas` o `pendientes-reposicion`. Los filtros vacíos no viajan.
+   */
+  informe: (nombre, filtros = {}) => pedir(`/informes/${nombre}${consulta(filtros)}`),
+  /** El mismo informe en .xlsx, completo y sin paginar, con los filtros de la pantalla. */
+  descargarInforme: (nombre, filtros = {}) =>
+    descargar(`/api/v1/informes/${nombre}/excel${consulta(filtros)}`,
+      'informe.xlsx', 'No se pudo descargar el informe.'),
   empresa: () => pedir('/empresa'),
   /** Los cinco datos de contacto, siempre completos: lo que falte queda en blanco. Nunca el resumen del GET. */
   guardarEmpresa: (d) => pedir('/empresa', {

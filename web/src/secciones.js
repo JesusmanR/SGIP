@@ -27,6 +27,7 @@ export const secciones = [
   { ruta: '/caja/encargos', etiqueta: 'Encargos', roles: ADMIN, grupo: 'Operación' },
   { ruta: '/caja/turnos', etiqueta: 'Turnos de caja', roles: ADMIN, grupo: 'Operación' },
   { ruta: '/panel', etiqueta: 'Panel', roles: ADMIN, grupo: 'Operación' },
+  { ruta: '/informes', etiqueta: 'Informes', roles: ADMIN, grupo: 'Operación' },
   { ruta: '/catalogo', etiqueta: 'Catálogo', roles: DE_EMPRESA, grupo: 'Operación' },
   { ruta: '/clientes', etiqueta: 'Clientes', roles: VENDEN, grupo: 'Operación' },
   { ruta: '/importar', etiqueta: 'Importar precios', roles: ADMIN, grupo: 'Operación' },

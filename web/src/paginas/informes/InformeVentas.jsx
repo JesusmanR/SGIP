@@ -1,0 +1,71 @@
+import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
+import {
+  BarraDeFiltros, Cifras, FiltroFecha, Nota, PeriodoUsado, Resultado, TablaPaginada, entreFechas, pesos, unidades,
+  useInforme,
+} from './piezas.jsx'
+
+export const NOMBRE = 'ventas-netas'
+
+function columnasDe(agrupar) {
+  return [
+    { clave: 'nombre', titulo: agrupar === 'vendedor' ? 'Vendedor' : 'Producto', principal: true },
+    { clave: 'vendidas', titulo: 'Vendidas', numerica: true, render: (f) => unidades(f.vendidas) },
+    { clave: 'devueltas', titulo: 'Devueltas', numerica: true, render: (f) => unidades(f.devueltas) },
+    { clave: 'subtotal', titulo: 'Subtotal', numerica: true, render: (f) => pesos(f.subtotal) },
+    { clave: 'descuentos', titulo: 'Desc.', numerica: true, render: (f) => pesos(f.descuentos) },
+    { clave: 'iva', titulo: 'IVA', numerica: true, render: (f) => pesos(f.iva) },
+    { clave: 'devoluciones', titulo: 'Devol.', numerica: true, render: (f) => pesos(f.devoluciones) },
+    { clave: 'neto', titulo: 'Neto', numerica: true, render: (f) => pesos(f.neto) },
+  ]
+}
+
+/** Ventas netas (RF-59): lo vendido menos lo devuelto, con IVA, por producto o por vendedor. */
+export default function InformeVentas({ filtros, pagina, alCambiar, alCambiarPagina }) {
+  const consulta = useInforme(NOMBRE, filtros, pagina)
+  const agrupar = filtros.agrupar === 'vendedor' ? 'vendedor' : 'producto'
+
+  return (
+    <>
+      <BarraDeFiltros informe={NOMBRE} filtrosDeDescarga={filtros} error={consulta.error}>
+        <FiltroFecha id="desde" etiqueta="Desde" valor={filtros.desde} alCambiar={alCambiar} />
+        <FiltroFecha id="hasta" etiqueta="Hasta" valor={filtros.hasta} alCambiar={alCambiar} />
+        <div className="campo">
+          <label htmlFor="informe-agrupar"><span>Agrupar por</span></label>
+          <select id="informe-agrupar" value={agrupar} onChange={(e) => alCambiar({ agrupar: e.target.value })}>
+            <option value="producto">Producto</option>
+            <option value="vendedor">Vendedor</option>
+          </select>
+        </div>
+      </BarraDeFiltros>
+      <Resultado consulta={consulta}>
+        {(datos) => {
+          const t = datos.totales
+          return (
+            <>
+              <PeriodoUsado periodo={datos.periodo} />
+              <Cifras etiqueta="Cifras de ventas netas" items={[
+                { rotulo: 'Vendido (con IVA)', valor: pesos(t.vendido) },
+                { rotulo: 'Devoluciones', valor: pesos(t.devoluciones) },
+                { rotulo: 'Ingreso neto', valor: pesos(t.neto) },
+                { rotulo: 'Descuentos', valor: pesos(t.descuentos) },
+                { rotulo: 'IVA incluido', valor: pesos(t.iva) },
+              ]} />
+              {datos.totalFilas === 0 ? (
+                <EstadoVacio titulo={`No hubo ventas entre ${entreFechas(datos.periodo)}.`}
+                             detalle="Prueba con otro período." />
+              ) : (
+                <>
+                  <TablaPaginada etiqueta="Ventas netas" columnas={columnasDe(datos.agrupar)} datos={datos}
+                                 pagina={consulta.paginaMostrada} alCambiarPagina={alCambiarPagina} />
+                  <Nota>
+                    Todo va con IVA incluido. Un neto negativo aparece cuando se devuelve algo que se vendió en otro período.
+                  </Nota>
+                </>
+              )}
+            </>
+          )
+        }}
+      </Resultado>
+    </>
+  )
+}
