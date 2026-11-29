@@ -271,4 +271,14 @@ export const api = {
   imagenesDe: (productoId) => pedir(`/productos/${productoId}/imagenes`),
   borrarImagen: (imagenId) => pedir(`/imagenes/${imagenId}`, { method: 'DELETE' }),
   hacerPrincipal: (imagenId) => pedir(`/imagenes/${imagenId}/principal`, { method: 'POST' }),
+
+  // Cotizaciones (RF-37). El navegador nunca manda precios: el servidor los toma y los congela.
+  cotizaciones: ({ estado, q, pagina } = {}) => pedir(`/cotizaciones${consulta({ estado, q, pagina })}`),
+  cotizacion: (id) => pedir(`/cotizaciones/${id}`),
+  cotizacionPorNumero: (numero) => pedir(`/cotizaciones/numero/${encodeURIComponent(numero)}`),
+  crearCotizacion: ({ clienteId, lineas, observaciones }) =>
+    pedir('/cotizaciones', { method: 'POST', body: { clienteId, lineas, observaciones } }),
+  anularCotizacion: (id, motivo) => pedir(`/cotizaciones/${id}/anulacion`, { method: 'POST', body: { motivo } }),
+  descargarCotizacionPdf: (id) =>
+    descargar(`/api/v1/cotizaciones/${id}/pdf`, 'cotizacion.pdf', 'No se pudo descargar la cotización.'),
 }

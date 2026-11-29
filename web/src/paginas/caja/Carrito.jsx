@@ -31,6 +31,7 @@ function Producto({ linea, alCambiar }) {
       <span className="sub-linea">
         {`${linea.producto.codigo}${linea.producto.presentacion ? ` · ${linea.producto.presentacion}` : ''}`}
       </span>
+      {linea.tope != null && <span className="sub-linea">Cotizadas: {linea.tope}. No se pueden agregar más.</span>}
       {linea.encargo && <span className="insignia umbral">Encargo</span>}
       {falta > 0 && !linea.encargo && (
         <>

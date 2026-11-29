@@ -26,6 +26,14 @@ public class ServicioEmpresa {
         this.empresas = empresas;
     }
 
+    /** Los datos de la empresa de la sesión, los de «Mi empresa», para los documentos (el PDF de la cotización). */
+    @Transactional(readOnly = true)
+    public EmpresaResumen resumen() {
+        Integer id = ContextoEmpresa.empresaActual();
+        return EmpresaResumen.de(empresas.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("La empresa no existe.")));
+    }
+
     /**
      * Sustituye los cinco datos de contacto de la empresa de la sesión y devuelve cómo quedó.
      * {@code flush} para que, si la base rechazara algo, el error salga aquí y no en el cierre de la

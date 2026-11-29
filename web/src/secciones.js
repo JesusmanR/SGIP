@@ -23,6 +23,7 @@ export const secciones = [
   { ruta: '/caja', etiqueta: 'Caja', roles: VENDEN, grupo: 'Operación' },
   { ruta: '/caja/domicilios', etiqueta: 'Domicilios', roles: VENDEN, grupo: 'Operación' },
   { ruta: '/caja/devoluciones', etiqueta: 'Devoluciones', roles: VENDEN, grupo: 'Operación' },
+  { ruta: '/cotizaciones', etiqueta: 'Cotizaciones', roles: VENDEN, grupo: 'Operación' },
   { ruta: '/caja/encargos', etiqueta: 'Encargos', roles: ADMIN, grupo: 'Operación' },
   { ruta: '/caja/turnos', etiqueta: 'Turnos de caja', roles: ADMIN, grupo: 'Operación' },
   { ruta: '/panel', etiqueta: 'Panel', roles: ADMIN, grupo: 'Operación' },
