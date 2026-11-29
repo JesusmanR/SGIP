@@ -80,6 +80,41 @@ public class RepositorioInformeVentas {
     /** De mayor a menor neto; a igual neto, el de menor id. */
     private static final String ORDEN = "ORDER BY neto DESC, t.id";
 
+    /**
+     * Las dos ramas con el id de cada agrupación: el producto de la línea o el vendedor de la venta. Cada
+     * sentencia sale de constantes, una por agrupación, y no de un método que arme el texto: así
+     * {@code database/verificar_sql_del_backend.py} la sabe reconstruir y pasar por {@code PREPARE}.
+     */
+    private static final String RAMAS_POR_PRODUCTO = RAMAS.formatted("i.producto_id", "di.producto_id");
+    private static final String RAMAS_POR_VENDEDOR = RAMAS.formatted("v.usuario_id", "v.usuario_id");
+
+    /** El nombre del producto o del vendedor (aunque esté inactivo), unido por el id de la agrupación. */
+    private static final String NOMBRE_DE_PRODUCTO =
+            "JOIN productos n ON n.empresa_id = :empresa AND n.producto_id = t.id";
+    private static final String NOMBRE_DE_VENDEDOR =
+            "JOIN usuarios n ON n.empresa_id = :empresa AND n.usuario_id = t.id";
+
+    /** La tabla agrupada, con el nombre y en su orden. */
+    private static final String TABLA = """
+            SELECT t.id, n.nombre AS nombre, %s
+              FROM (%s) t
+              %s
+             GROUP BY t.id, n.nombre
+             %s
+            """;
+    private static final String TABLA_POR_PRODUCTO =
+            TABLA.formatted(SUMAS, RAMAS_POR_PRODUCTO, NOMBRE_DE_PRODUCTO, ORDEN);
+    private static final String TABLA_POR_VENDEDOR =
+            TABLA.formatted(SUMAS, RAMAS_POR_VENDEDOR, NOMBRE_DE_VENDEDOR, ORDEN);
+
+    /** Los totales de todo el período y cuántas filas tiene la tabla. */
+    private static final String RESUMEN = """
+            SELECT COUNT(DISTINCT t.id) AS filas, %s
+              FROM (%s) t
+            """;
+    private static final String RESUMEN_POR_PRODUCTO = RESUMEN.formatted(SUMAS, RAMAS_POR_PRODUCTO);
+    private static final String RESUMEN_POR_VENDEDOR = RESUMEN.formatted(SUMAS, RAMAS_POR_VENDEDOR);
+
     private final JdbcClient jdbc;
 
     public RepositorioInformeVentas(JdbcClient jdbc) {
@@ -93,7 +128,10 @@ public class RepositorioInformeVentas {
      */
     public InformeVentas pagina(Integer empresa, Periodo periodo, Agrupacion agrupar, int pagina, int tamano) {
         Resumen resumen = resumen(empresa, periodo, agrupar);
-        List<Fila> filas = jdbc.sql(tabla(agrupar) + " LIMIT :tamano OFFSET :desplazamiento")
+        var consulta = agrupar == Agrupacion.VENDEDOR
+                ? jdbc.sql(TABLA_POR_VENDEDOR + " LIMIT :tamano OFFSET :desplazamiento")
+                : jdbc.sql(TABLA_POR_PRODUCTO + " LIMIT :tamano OFFSET :desplazamiento");
+        List<Fila> filas = consulta
                 .param("empresa", empresa)
                 .param("inicio", periodo.inicio())
                 .param("fin", periodo.fin())
@@ -106,10 +144,8 @@ public class RepositorioInformeVentas {
 
     /** Los totales de todo el período y cuántas filas tiene la tabla (para el Excel, que recorre la tabla aparte). */
     public Resumen resumen(Integer empresa, Periodo periodo, Agrupacion agrupar) {
-        return jdbc.sql("""
-                        SELECT COUNT(DISTINCT t.id) AS filas, %s
-                          FROM (%s) t
-                        """.formatted(SUMAS, ramas(agrupar)))
+        var consulta = agrupar == Agrupacion.VENDEDOR ? jdbc.sql(RESUMEN_POR_VENDEDOR) : jdbc.sql(RESUMEN_POR_PRODUCTO);
+        return consulta
                 .param("empresa", empresa)
                 .param("inicio", periodo.inicio())
                 .param("fin", periodo.fin())
@@ -127,7 +163,8 @@ public class RepositorioInformeVentas {
      * lanzar otra sentencia por la misma conexión: {@code fila} solo debe escribir.
      */
     public void recorrer(Integer empresa, Periodo periodo, Agrupacion agrupar, Consumer<Fila> fila) {
-        jdbc.sql(tabla(agrupar))
+        var consulta = agrupar == Agrupacion.VENDEDOR ? jdbc.sql(TABLA_POR_VENDEDOR) : jdbc.sql(TABLA_POR_PRODUCTO);
+        consulta
                 .withFetchSize(Integer.MIN_VALUE)
                 .param("empresa", empresa)
                 .param("inicio", periodo.inicio())
@@ -136,27 +173,6 @@ public class RepositorioInformeVentas {
     }
 
     // ------------------------------------------------------------------------------ por dentro
-
-    /** Las dos ramas con el id de la agrupación: el producto de la línea o el vendedor de la venta. */
-    private static String ramas(Agrupacion agrupar) {
-        return agrupar == Agrupacion.VENDEDOR
-                ? RAMAS.formatted("v.usuario_id", "v.usuario_id")
-                : RAMAS.formatted("i.producto_id", "di.producto_id");
-    }
-
-    /** La tabla agrupada, con el nombre del producto o del vendedor (aunque esté inactivo) y en su orden. */
-    private static String tabla(Agrupacion agrupar) {
-        String nombre = agrupar == Agrupacion.VENDEDOR
-                ? "JOIN usuarios n ON n.empresa_id = :empresa AND n.usuario_id = t.id"
-                : "JOIN productos n ON n.empresa_id = :empresa AND n.producto_id = t.id";
-        return """
-                SELECT t.id, n.nombre AS nombre, %s
-                  FROM (%s) t
-                  %s
-                 GROUP BY t.id, n.nombre
-                 %s
-                """.formatted(SUMAS, ramas(agrupar), nombre, ORDEN);
-    }
 
     private static Fila fila(ResultSet rs) throws SQLException {
         return new Fila(rs.getInt("id"), rs.getString("nombre"), rs.getLong("vendidas"), rs.getLong("devueltas"),
