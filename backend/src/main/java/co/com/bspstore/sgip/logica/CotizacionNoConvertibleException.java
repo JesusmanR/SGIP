@@ -18,6 +18,11 @@ public class CotizacionNoConvertibleException extends RuntimeException {
         return new CotizacionNoConvertibleException("La cotización " + numero + " está anulada.");
     }
 
+    /** Un estado guardado que la aplicación nunca escribe (BORRADOR, VENCIDA): no se cobra. */
+    public static CotizacionNoConvertibleException noCobrable(String numero) {
+        return new CotizacionNoConvertibleException("La cotización " + numero + " no se puede cobrar en su estado actual.");
+    }
+
     /** La caja armó el total con los precios congelados y, entre cargarla y cobrarla, pasó la medianoche del vencimiento. */
     public static CotizacionNoConvertibleException vencida() {
         return new CotizacionNoConvertibleException("La cotización venció mientras la cobrabas; vuelve a cargarla.");

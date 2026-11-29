@@ -180,7 +180,7 @@ public class RegistradorDeVenta {
         //    productos, y solo se mira que exista y sea de la empresa. Su estado se decide después de la clave.
         CotizacionBloqueada cotizacion = s.cotizacion() == null ? null
                 : cotizaciones.bloquear(empresa, s.cotizacion().id())
-                        .orElseThrow(() -> new RecursoNoEncontradoException("La cotización no existe."));
+                        .orElseThrow(() -> new RecursoNoEncontradoException(ServicioCotizaciones.COTIZACION_NO_EXISTE));
 
         // 4. Los productos, en orden ascendente de id.
         List<Integer> ids = s.lineas().stream().map(LineaSolicitada::productoId).toList();
@@ -199,12 +199,18 @@ public class RegistradorDeVenta {
             return repetida(empresa, existente.get(), huella);
         }
 
+        // El estado de la cotización y su vencimiento se deciden antes de resolver el cliente (diseño §5.5, pasos 5 y 6):
+        // una cotización ya convertida es un 409 aunque el cliente de la venta no exista.
+        boolean preciosCongelados = cotizacion != null && validarEstadoDeLaCotizacion(cotizacion, s, hoy);
+
         // 6. El cliente y, si algún pago es con saldo a favor, la fila de su saldo (FOR UPDATE): va antes
         //    de cualquier consecutivo. Los medios se
         //    leen aquí una vez y el validador los reutiliza; una venta sin saldo no gana ninguna consulta.
         Cliente cliente = cliente(empresa, s.clienteId());
-        // La cotización contra lo que ya se sabe de la venta: su estado, su vencimiento, el cliente y las cantidades.
-        boolean preciosCongelados = cotizacion != null && validarCotizacion(cotizacion, s, cliente, productos, hoy);
+        // La cotización contra lo que ya se sabe de la venta: el cliente y las cantidades.
+        if (cotizacion != null) {
+            validarCotizacionContraLaVenta(cotizacion, s, cliente, productos);
+        }
         // Un domicilio exige un cliente identificado con sus datos: se mira antes de crear nada.
         Domicilio domicilio = s.domicilio();
         boolean contraEntrega = domicilio != null && domicilio.contraEntrega();
@@ -364,25 +370,34 @@ public class RegistradorDeVenta {
     // ------------------------------------------------------------ cotización
 
     /**
-     * Lo que se decide de la cotización ya tomada y con la clave de idempotencia ya revisada, en el orden del
-     * diseño §5.5: su estado (409), su vencimiento frente a lo que la caja creía (409), el cliente (400) y las
-     * cantidades (400). Devuelve si se cobra con los precios congelados: solo si la caja armó el total con ellos y
-     * la cotización sigue vigente HOY según el reloj del servidor; el valor que manda el cliente nunca congela los
-     * precios de una vencida. Con {@code preciosCongelados = false} se cobra a los precios de hoy, vigente o no.
+     * Lo primero que se decide de la cotización ya tomada y con la clave de idempotencia ya revisada, en el orden del
+     * diseño §5.5: su estado guardado (409) y su vencimiento frente a lo que la caja creía (409). Devuelve si se cobra
+     * con los precios congelados: solo si la caja armó el total con ellos y la cotización sigue vigente HOY según el
+     * reloj del servidor; el valor que manda el cliente nunca congela los precios de una vencida. Con
+     * {@code preciosCongelados = false} se cobra a los precios de hoy, vigente o no.
      */
-    private static boolean validarCotizacion(CotizacionBloqueada c, SolicitudVenta s, Cliente cliente,
-                                             Map<Integer, ProductoBloqueado> productos, LocalDate hoy) {
+    private static boolean validarEstadoDeLaCotizacion(CotizacionBloqueada c, SolicitudVenta s, LocalDate hoy) {
         if ("CONVERTIDA".equals(c.estado())) {
             throw CotizacionNoConvertibleException.yaConvertida(c.numero());
         }
         if ("ANULADA".equals(c.estado())) {
             throw CotizacionNoConvertibleException.anulada(c.numero());
         }
+        // Un estado que la aplicación nunca escribe (BORRADOR, VENCIDA) tampoco se cobra: 409 y no un 500 al marcarla.
+        if (!"VIGENTE".equals(c.estado())) {
+            throw CotizacionNoConvertibleException.noCobrable(c.numero());
+        }
         boolean vigente = c.fechaVencimiento() == null || !c.fechaVencimiento().isBefore(hoy);
         boolean congelar = s.cotizacion().preciosCongelados();
         if (congelar && !vigente) {
             throw CotizacionNoConvertibleException.vencida();
         }
+        return congelar;
+    }
+
+    /** Después del estado y con el cliente ya resuelto: el cliente de la venta (400) y las cantidades (400). */
+    private static void validarCotizacionContraLaVenta(CotizacionBloqueada c, SolicitudVenta s, Cliente cliente,
+                                                       Map<Integer, ProductoBloqueado> productos) {
         if (!c.clienteId().equals(cliente.id())) {
             throw new VentaInvalidaException("El cliente de la venta no es el de la cotización.");
         }
@@ -393,7 +408,6 @@ public class RegistradorDeVenta {
                         + productos.get(l.productoId()).nombre() + "; no se pueden vender más con sus precios.");
             }
         }
-        return congelar;
     }
 
     // ------------------------------------------------------------ precio
