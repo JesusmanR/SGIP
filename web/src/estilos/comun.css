@@ -148,11 +148,11 @@ a.boton.enlace-boton.secundario { color: var(--tinta); }
 /* ── Objetivos táctiles ───────────────────────────────────────────────
    En el celular o con puntero táctil todo lo que se toca solo mide al menos 44 px: botones (también
    los menudos), enlaces con aspecto de botón, campos y los enlaces que no van dentro de un párrafo
-   (los de una fila de tabla o los que una tarjeta de sección lleva sueltos). Va después de
+   (los de una fila de tabla, los que una tarjeta de sección lleva sueltos o en su cabecera). Va después de
    .enlace-boton, que fija 32 px con la misma especificidad. */
 @media (max-width: 48rem), (pointer: coarse) {
   .boton, .enlace-boton, .campo input, .campo select { min-height: var(--toque-minimo); }
-  .tabla-tarjetas a:not(.boton), .tarjeta-seccion > a:not(.boton) {
+  .tabla-tarjetas a:not(.boton), .tarjeta-seccion > a:not(.boton), .tarjeta-seccion-acciones a:not(.boton) {
     display: inline-flex; align-items: center; min-height: var(--toque-minimo);
   }
 }
