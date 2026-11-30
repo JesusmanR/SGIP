@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { listarTurnos } from '../../servicios/api/caja.js'
-import { entrar, errorApi, pesos } from './ayuda.js'
+import { entrar, errorApi, pesos, esperarCabeceraComun } from './ayuda.js'
 import Turnos from './Turnos.jsx'
 
 vi.mock('../../servicios/api/caja.js')
@@ -83,5 +83,14 @@ describe('turnos de caja', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Se cayó')
     await userEvent.click(screen.getByRole('button', { name: /reintentar/i }))
     expect(await screen.findByRole('table')).toBeInTheDocument()
+  })
+})
+
+describe('cabecera común de turnos', () => {
+  it('usa EncabezadoPagina: h1 «Turnos de caja» con la etiqueta «Caja»', async () => {
+    entrar('ADMINISTRADOR')
+    montar()
+    await screen.findByRole('heading', { level: 1, name: /turnos de caja/i })
+    esperarCabeceraComun('Turnos de caja', 'Caja')
   })
 })
