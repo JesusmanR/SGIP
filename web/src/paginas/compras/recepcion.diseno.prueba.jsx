@@ -33,7 +33,8 @@ describe('recepción de una orden', () => {
     expect(document.querySelector('.encabezado-pagina h1')).toHaveTextContent(/OC-0012/)
   })
 
-  it('la revisión también es una TarjetaSeccion con el foco en su título', async () => {
+  // El foco va a la región entera (TarjetaSeccion acepta ref y tabIndex): el lector anuncia su nombre.
+  it('la revisión también es una TarjetaSeccion y el foco va a ella', async () => {
     await abrir()
     await userEvent.type(screen.getByLabelText('Llegan ahora: Tornillo M6'), '8')
     await userEvent.click(screen.getByRole('button', { name: /revisar recepción/i }))
@@ -41,7 +42,8 @@ describe('recepción de una orden', () => {
     expect(tarjeta).toHaveClass('tarjeta-seccion')
     expect(within(tarjeta).getByRole('button', { name: /confirmar recepción/i })).toBeInTheDocument()
     expect(within(tarjeta).getByRole('button', { name: /volver a editar/i })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /confirma la recepción/i })).toHaveFocus()
+    expect(tarjeta).toHaveFocus()
+    expect(tarjeta).toHaveAttribute('tabindex', '-1')
     expect(recibirOrden).not.toHaveBeenCalled()
   })
 })

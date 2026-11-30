@@ -52,19 +52,20 @@ async function agregar(...productos) {
 }
 
 describe('foco en la recepción', () => {
-  it('al pasar a confirmar el foco va al encabezado del paso, no se pierde', async () => {
+  // El foco va a la tarjeta del paso (región con nombre), que TarjetaSeccion deja enfocar con ref.
+  it('al pasar a confirmar el foco va a la tarjeta del paso, no se pierde', async () => {
     await abrirOrden()
     await userEvent.type(llegan('Tornillo M6'), '8')
     await userEvent.click(screen.getByRole('button', { name: /revisar recepción/i }))
-    expect(screen.getByRole('heading', { name: /confirma la recepción/i })).toHaveFocus()
+    expect(screen.getByRole('region', { name: /confirma la recepción/i })).toHaveFocus()
   })
 
-  it('al volver a editar el foco va al encabezado del formulario', async () => {
+  it('al volver a editar el foco va a la tarjeta del formulario', async () => {
     await abrirOrden()
     await userEvent.type(llegan('Tornillo M6'), '8')
     await userEvent.click(screen.getByRole('button', { name: /revisar recepción/i }))
     await userEvent.click(screen.getByRole('button', { name: /volver a editar/i }))
-    expect(screen.getByRole('heading', { name: /registrar una recepción/i })).toHaveFocus()
+    expect(screen.getByRole('region', { name: /registrar una recepción/i })).toHaveFocus()
   })
 
   it('tras recibir el foco va al aviso de éxito', async () => {
