@@ -50,7 +50,7 @@
 /* ── Rejilla de la venta ───────────────────────────────────────────── */
 .caja-rejilla {
   display: grid; gap: var(--espacio-4) var(--espacio-5); align-items: start;
-  grid-template-columns: minmax(0, 1fr) minmax(19rem, 22rem);
+  grid-template-columns: minmax(0, 1fr) minmax(19rem, 21rem);
 }
 .caja-columna-principal { min-width: 0; }
 .caja-columna-resumen {
@@ -60,7 +60,9 @@
   max-height: calc(100vh - 2 * var(--espacio-4)); overflow-y: auto;
   padding: var(--espacio-2); margin: calc(-1 * var(--espacio-2));
 }
-.caja-secciones { display: grid; gap: var(--espacio-4); }
+/* Una pista que encoge: con la pista implícita la tarjeta del carrito tomaba el ancho mínimo de su tabla,
+   se salía de la columna y el resumen fijo la tapaba. Así, si la tabla no cabe, se desplaza en su caja. */
+.caja-secciones { display: grid; gap: var(--espacio-4); grid-template-columns: minmax(0, 1fr); }
 
 /* ── Tarjetas numeradas ────────────────────────────────────────────── */
 .caja-resumen {
@@ -101,10 +103,12 @@
 .caja-carrito .tabla-tarjetas-caja { border-radius: 9px; }
 .caja-carrito .tabla-tarjetas thead th { background: var(--lienzo); }
 /* En la tabla del carrito los encabezados no se parten y el nombre del producto conserva un ancho mínimo;
-   el descuento y la cantidad ceden espacio para que quepa a 1440 px sin partir «Precio (sin IVA)». */
+   el descuento, la cantidad y el relleno de las celdas ceden espacio para que la tabla quepa al lado del
+   resumen desde 1361 px sin partir «Precio (sin IVA)». */
 @media (min-width: 48.01rem) {
+  .caja-carrito .tabla-tarjetas th, .caja-carrito .tabla-tarjetas td { padding-inline: var(--espacio-2); }
   .caja-carrito .tabla-tarjetas thead th { white-space: nowrap; }
-  .caja-carrito .tabla-tarjetas tbody th { min-width: 9rem; }
+  .caja-carrito .tabla-tarjetas tbody th { min-width: 8rem; }
   .caja-carrito .tabla-tarjetas .caja-cantidad { width: 4.5rem; }
   .caja-carrito .tabla-tarjetas .caja-descuento-tipo { width: 4rem; }
   .caja-carrito .tabla-tarjetas .caja-descuento-valor { width: 5rem; }
@@ -196,8 +200,9 @@
 .recibo-pagos { margin-top: var(--espacio-3); }
 .recibo-pie { margin-top: var(--espacio-3); text-align: center; color: var(--tinta-2); font-size: var(--t-etiqueta); }
 
-/* ── Celular: una columna, las tarjetas se apilan y el resumen queda debajo ── */
-@media (max-width: 72rem) {
+/* ── Una columna: las tarjetas se apilan y el resumen queda debajo ──
+   Por debajo de 1360 px la tabla del carrito (unos 690 px) no cabe al lado del resumen. */
+@media (max-width: 85rem) {
   .caja-rejilla { grid-template-columns: minmax(0, 1fr); }
   .caja-columna-resumen { position: static; max-height: none; overflow-y: visible; }
 }
