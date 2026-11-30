@@ -31,3 +31,18 @@ export async function sinDesbordeHorizontal(page) {
   }))
   expect(desborde, 'el documento no debe ser más ancho que la ventana').toBeLessThanOrEqual(ancho + 1)
 }
+
+/**
+ * Deja la captura de un hallazgo en la carpeta del informe (SGIP_E2E_CAPTURAS)
+ * y, siempre, adjunta al resultado de la prueba.
+ */
+export async function capturarHallazgo(page, info, nombre) {
+  const imagen = await page.screenshot()
+  await info.attach(nombre, { body: imagen, contentType: 'image/png' })
+  const carpeta = process.env.SGIP_E2E_CAPTURAS
+  if (carpeta) {
+    const { writeFile, mkdir } = await import('node:fs/promises')
+    await mkdir(carpeta, { recursive: true })
+    await writeFile(`${carpeta}/${nombre}-${info.project.name}.png`, imagen)
+  }
+}
