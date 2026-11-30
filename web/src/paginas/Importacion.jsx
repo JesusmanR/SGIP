@@ -444,7 +444,8 @@ function ImportacionAdministrador() {
             )}
           >
             <ResumenCifras
-                cifras={[
+              etiqueta="Resumen de la carga"
+              cifras={[
                 { rotulo: 'Registros leídos', valor: NUMERO.format(carga.leidos), pie: carga.nombreArchivo },
                 {
                   rotulo: 'Aceptados', valor: NUMERO.format(carga.aceptados), tono: 'exito',
