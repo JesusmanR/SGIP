@@ -89,8 +89,14 @@ describe('hoja de estilos de la caja', () => {
     expect(regla[1]).toMatch(/overflow-y:\s*auto/)
   })
 
-  it('las dos columnas pasan a una sola por debajo de 72 rem', () => {
-    expect(css).toMatch(/@media \(max-width: 72rem\)\s*\{\s*\.caja-rejilla/)
+  // Entre 1153 y 1365 px la tabla del carrito (unos 700 px) no cabía junto al resumen y este tapaba «Quitar».
+  it('las dos columnas pasan a una sola por debajo de 85 rem (1360 px): la tabla del carrito no cabe al lado del resumen', () => {
+    expect(css).toMatch(/@media \(max-width: 85rem\)\s*\{\s*\.caja-rejilla/)
+  })
+
+  it('la columna de las tarjetas encoge con la rejilla: si la tabla no cabe, se desplaza dentro de su caja y no pasa bajo el resumen', () => {
+    const regla = css.match(/\.caja-secciones\s*\{([^}]*)\}/)
+    expect(regla[1]).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/)
   })
 
   it('no escribe colores sueltos: todo sale de tokens.css', () => {
