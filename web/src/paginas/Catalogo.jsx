@@ -11,14 +11,15 @@ import FormularioProducto from '../componentes/FormularioProducto.jsx'
 import Galeria from '../componentes/Galeria.jsx'
 import SubirImagen from '../componentes/SubirImagen.jsx'
 import { api } from '../servicios/api.js'
+import { costoEnPesos, porcentaje } from '../servicios/formato.js'
 import { subirImagenes } from '../servicios/subidas.js'
 import { esAdministrador } from '../servicios/sesion.js'
-
-import { leerVista, guardarVista, ESTADOS, TONO_DE_STOCK } from './catalogo/ayudas.js'
 import AvisosProducto from './catalogo/AvisosProducto.jsx'
 import PrecioAnotado from './catalogo/PrecioAnotado.jsx'
 import TarjetaProducto from './catalogo/TarjetaProducto.jsx'
-import { costoEnPesos, porcentaje } from '../servicios/formato.js'
+import {
+  ESTADOS, TONO_DE_STOCK, esCostoProvisional, guardarVista, leerVista, textoCuenta,
+} from './catalogo/ayudas.js'
 import '../estilos/catalogo.css'
 
 /** Pantalla P-03 · Catálogo de productos. */
@@ -161,22 +162,19 @@ export default function Catalogo() {
           <span className="sub-linea">
             Cód. {p.codigo}
             {p.sku && p.sku !== p.codigo ? ` · SKU ${p.sku}` : ''}
-            {/* Quien vende no puede añadir imágenes: sin ninguna, no se le
-                ofrece un botón que no lleva a nada que pueda hacer. */}
-            {(esAdmin || p.tieneImagen === 1) && (
-              <>
-                {' · '}
-                <button
-                  type="button"
-                  className="enlace"
-                  aria-label={`${p.tieneImagen === 1 ? 'Ver' : 'Añadir'} imágenes de ${p.nombre}`}
-                  onClick={() => abrirGaleria(p)}
-                >
-                  {p.tieneImagen === 1 ? 'ver imágenes' : 'añadir imágenes'}
-                </button>
-              </>
-            )}
           </span>
+          {/* Quien vende no puede añadir imágenes: sin ninguna, no se le
+              ofrece un botón que no lleva a nada que pueda hacer. */}
+          {(esAdmin || p.tieneImagen === 1) && (
+            <button
+              type="button"
+              className="enlace"
+              aria-label={`${p.tieneImagen === 1 ? 'Ver' : 'Añadir'} imágenes de ${p.nombre}`}
+              onClick={() => abrirGaleria(p)}
+            >
+              {p.tieneImagen === 1 ? 'ver imágenes' : 'añadir imágenes'}
+            </button>
+          )}
         </div>
       ),
     },
@@ -428,12 +426,7 @@ export default function Catalogo() {
             ? (
               <EstadoVacio
                 titulo="Ningún producto coincide con los filtros."
-                detalle="Prueba con otra búsqueda o quita los filtros."
-                accion={(
-                  <button type="button" className="boton secundario" onClick={limpiarFiltros}>
-                    Limpiar filtros
-                  </button>
-                )}
+                detalle="Prueba con otra búsqueda o quita los filtros con «Limpiar filtros», arriba."
               />
             )
             : <EstadoVacio titulo="El catálogo está vacío." />
@@ -442,9 +435,7 @@ export default function Catalogo() {
         {!error && productos.length > 0 && (
           <>
             <div className="catalogo-herramientas">
-              <p className="catalogo-cuenta">
-                {productos.length === 1 ? '1 producto' : `${productos.length} productos`}
-              </p>
+              <p className="catalogo-cuenta">{cargando ? '' : textoCuenta(productos.length)}</p>
               <div className="catalogo-vista" role="group" aria-label="Vista de la lista">
                 {[['tabla', 'Tabla'], ['tarjetas', 'Tarjetas']].map(([valor, texto]) => (
                   <button
@@ -509,7 +500,7 @@ export default function Catalogo() {
               </p>
             )}
 
-            {!cargando && esAdmin && productos.some((p) => p.costoProvisional === true || p.costoProvisional === 1) && (
+            {!cargando && esAdmin && productos.some(esCostoProvisional) && (
               <p className="leyenda">
                 «Costo pendiente de registrar» marca un producto creado al vender, con un costo provisional de 1 peso.
                 Edítalo y escribe su costo real para que su ganancia sea correcta.

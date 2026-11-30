@@ -5,23 +5,40 @@
 /* Cada celda es un solo bloque, para que en celular el rótulo ocupe su
    columna y todo el contenido de la celda la otra. */
 .celda { min-width: 0; }
-.celda-producto { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; min-width: 11rem; }
+.celda-producto { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+/* El ancho mínimo del nombre solo en pantallas anchas: a 1280 px la columna
+   «Acciones» tiene que seguir dentro de la caja de la tabla. */
+@media (min-width: 90rem) { .tabla-tarjetas .celda-producto { min-width: 11rem; } }
 .producto-nombre { font-weight: 600; color: var(--tinta); }
 
 .seccion-catalogo .tabla-tarjetas td, .seccion-catalogo .tabla-tarjetas th { vertical-align: top; }
 .seccion-catalogo .tabla-tarjetas .sub-linea { margin-top: 0; }
 .seccion-catalogo .tabla-tarjetas .insignia { margin-top: var(--espacio-1); }
 
-/* Un precio y sus notas: la cifra arriba y las notas juntas en un renglón que
-   se parte solo. Sin un ancho mínimo, cada nota caía en su propia línea. */
+/* Las alertas del administrador pueden partirse en dos renglones: con las tres
+   en nowrap la columna Producto pedía casi 12 rem y empujaba «Acciones» fuera. */
+.celda-producto .insignia {
+  white-space: normal; padding-block: 2px; border-radius: var(--radio-control);
+}
+
+/* Once columnas del administrador: un relleno lateral algo menor en pantalla ancha. */
+@media (min-width: 48.01rem) {
+  .seccion-catalogo .tabla-tarjetas th, .seccion-catalogo .tabla-tarjetas td {
+    padding-inline: var(--espacio-2);
+  }
+}
+
+/* El enlace de imágenes va en su propia línea y no se parte. */
 .seccion-catalogo .enlace { font-size: var(--t-cuerpo); white-space: nowrap; }
-.tabla-tarjetas .numerica .sub-linea { white-space: nowrap; }
+
+/* Un precio y sus notas: la cifra arriba y las notas juntas en un renglón que
+   se parte solo. */
 .precio-cifra { font-weight: 600; color: var(--tinta); }
 .precio-notas {
   display: flex; flex-wrap: wrap; justify-content: flex-end;
   gap: 0 var(--espacio-2); margin-top: 2px;
 }
-.precio-notas .sub-linea { margin-top: 0; white-space: nowrap; }
+.precio-notas .sub-linea { margin-top: 0; }
 
 /* «Editar» de la fila es un botón de tamaño de dedo, no un enlace de once píxeles. */
 .seccion-catalogo .tabla-tarjetas .boton {
@@ -62,13 +79,18 @@
   display: grid; gap: var(--espacio-4);
   grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
 }
+/* Imagen en una franja superior, como Figma 09; el nombre y el estado debajo, los
+   datos al centro y «Editar» siempre al pie, aunque las tarjetas de una fila
+   tengan alturas distintas. */
 .tarjeta-producto {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--espacio-3);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto 1fr auto; gap: var(--espacio-3);
   align-items: start; padding: var(--espacio-4);
   background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio-tarjeta);
 }
-.tarjeta-producto-datos, .tarjeta-producto-acciones { grid-column: 1 / -1; }
+.tarjeta-producto-imagen, .tarjeta-producto-datos, .tarjeta-producto-acciones { grid-column: 1 / -1; }
 .tarjeta-producto-datos {
+  align-content: start; align-self: stretch;
   display: grid; grid-template-columns: 1fr 1fr; gap: var(--espacio-3);
   margin: 0; padding-top: var(--espacio-3); border-top: 1px solid var(--borde);
 }
@@ -78,7 +100,10 @@
 .tarjeta-producto-acciones { display: flex; justify-content: flex-end; }
 .tarjeta-producto-acciones .boton { min-height: var(--toque-minimo); }
 .tarjeta-producto .enlace { min-height: var(--toque-minimo); padding-block: var(--espacio-2); text-align: left; }
-.tarjeta-producto .casilla-imagen { width: 56px; height: 56px; }
+.seccion-catalogo .tarjeta-producto .casilla-imagen {
+  width: 100%; height: 120px; background: var(--acento-sutil);
+}
+.tarjeta-producto .casilla-imagen img { object-fit: contain; }
 
 @media (max-width: 48rem) {
   .seccion-catalogo { padding: var(--espacio-4); }
