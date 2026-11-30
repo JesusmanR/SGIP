@@ -91,10 +91,10 @@ function Ficha({ usuario, recargar, avisoInicial }) {
       {error && <Aviso tipo="peligro">{error}</Aviso>}
 
       <TarjetaSeccion titulo="Datos del usuario" acciones={acciones}>
-        <div className="usuarios-ficha">
+        <div className="ficha">
           <Avatar nombre={usuario.nombre} />
-          <div className="usuarios-ficha-datos">
-            <dl>
+          <div className="ficha-cuerpo">
+            <dl className="ficha-datos">
               <div><dt>Correo</dt><dd>{usuario.correo}</dd></div>
               <div><dt>Rol</dt><dd>{etiquetaDeRol(usuario.rol)}</dd></div>
               <div><dt>Estado</dt><dd><EstadoUsuario usuario={usuario} /></dd></div>

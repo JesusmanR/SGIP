@@ -47,7 +47,7 @@ export default function DetalleProveedor() {
         <Aviso tipo="exito">Proveedor creado. Ya puedes elegirlo al crear productos y órdenes de compra.</Aviso>
       )}
       <TarjetaSeccion titulo="Datos del proveedor" descripcion="Así lo ven los productos y las órdenes de compra.">
-        <div className="proveedor-ficha">
+        <div className="ficha">
           <Avatar nombre={datos.razonSocial} />
           <dl className="proveedor-datos">
             <div><dt>NIT</dt><dd>{datos.nit}</dd></div>

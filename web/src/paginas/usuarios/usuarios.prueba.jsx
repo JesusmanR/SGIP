@@ -138,6 +138,9 @@ describe('ficha con el diseño nuevo', () => {
     const tarjeta = await screen.findByRole('region', { name: 'Datos del usuario' })
     expect(tarjeta).toHaveClass('tarjeta-seccion')
     expect(within(tarjeta).getByText('PS')).toHaveAttribute('aria-hidden', 'true')
+    // La ficha es la pieza común (comun.css): avatar grande al lado de los datos con rótulos.
+    expect(within(tarjeta).getByText('PS').parentElement).toHaveClass('ficha')
+    expect(tarjeta.querySelector('dl')).toHaveClass('ficha-datos')
     expect(within(tarjeta).getByRole('button', { name: 'Desbloquear' })).toBeInTheDocument()
     expect(within(tarjeta).getByRole('button', { name: 'Desactivar' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /eliminar|borrar/i })).not.toBeInTheDocument()

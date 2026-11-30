@@ -9,8 +9,11 @@ import '@fontsource/dm-sans/latin-700.css'
 import '@fontsource/manrope/latin-700.css'
 import '@fontsource/manrope/latin-800.css'
 // La base va primero: la hoja de cada pantalla llega con su página y tiene
-// que quedar después, para ganar en igualdad de especificidad.
+// que quedar después, para ganar en igualdad de especificidad. Las piezas
+// comunes van justo detrás, por la misma razón: si comun.css llegara con la
+// primera pieza que cargue una página, podría quedar detrás de una hoja de pantalla.
 import './estilos/base.css'
+import './estilos/comun.css'
 import App from './App.jsx'
 
 createRoot(document.getElementById('raiz')).render(

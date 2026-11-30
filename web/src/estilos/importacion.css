@@ -38,7 +38,6 @@
 
 /* Cada paso es una tarjeta de sección; entre una y otra queda el aire de la página. */
 .importacion .tarjeta-seccion { margin-bottom: var(--espacio-4); }
-.importacion .importacion-titulo-paso:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 
 /* Qué hacer con una fila rechazada: va en tinta normal y no en la
    auxiliar, porque es la instrucción, no el dato de apoyo. */

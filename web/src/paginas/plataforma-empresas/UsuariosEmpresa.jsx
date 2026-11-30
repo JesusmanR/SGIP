@@ -65,7 +65,7 @@ export default function UsuariosEmpresa({ empresaId, usuarios, alExito }) {
   const columnas = [
     {
       clave: 'nombre', titulo: 'Nombre', principal: true,
-      render: (u) => <span className="empresas-nombre"><Avatar nombre={u.nombre} />{u.nombre}</span>,
+      render: (u) => <span className="nombre-con-avatar"><Avatar nombre={u.nombre} />{u.nombre}</span>,
     },
     { clave: 'correo', titulo: 'Correo' },
     { clave: 'rol', titulo: 'Rol', render: (u) => <InsigniaEstado tono="neutro">{rolEnTexto(u.rol)}</InsigniaEstado> },

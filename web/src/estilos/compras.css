@@ -16,7 +16,6 @@
 .seccion-compras .subtitulo-seccion {
   margin: var(--espacio-5) 0 var(--espacio-3); font-size: var(--t-titulo-tarjeta); line-height: 20px;
 }
-.seccion-compras .subtitulo-seccion:focus-visible { outline: 3px solid var(--acento-sutil); outline-offset: 2px; }
 
 .seccion-compras .total-vista {
   display: flex; justify-content: space-between; align-items: baseline; gap: var(--espacio-3);
@@ -25,8 +24,6 @@
 }
 .seccion-compras .total-vista strong { font-variant-numeric: tabular-nums; }
 
-/* El aviso que recibe el foco por código: que se vea dónde quedó. */
-.seccion-compras [tabindex="-1"]:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 
 /* Buscador de productos de la orden. */
 .busqueda-producto { margin-bottom: var(--espacio-4); }
@@ -50,7 +47,6 @@
 
 /* Recepción: la tarjeta de sección ya trae borde y sombra. */
 .recepcion { margin-top: var(--espacio-5); max-width: 40rem; }
-.recepcion .tarjeta-seccion-titulo:focus-visible { outline: 3px solid var(--acento-sutil); outline-offset: 2px; }
 .recepcion .campo + .boton { margin-bottom: var(--espacio-4); }
 .lista-recepcion { margin: 0 0 var(--espacio-4); padding-left: var(--espacio-5); }
 

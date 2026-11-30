@@ -77,7 +77,7 @@ export default function NuevaCotizacion() {
   const detalleDeLinea = (l) => vista.lineas.find((x) => x.clave === l.clave)
   const columnas = [
     {
-      clave: 'producto', titulo: 'Producto', principal: true,
+      clave: 'producto', titulo: 'Producto', principal: true, clase: 'caja-linea-producto',
       render: (l) => (
         <span className="caja-producto">
           <strong>{nombreDe(l)}</strong>
@@ -86,7 +86,7 @@ export default function NuevaCotizacion() {
       ),
     },
     {
-      clave: 'cantidad', titulo: 'Cantidad',
+      clave: 'cantidad', titulo: 'Cantidad', clase: 'caja-linea-cantidad',
       render: (l) => (
         <input
           type="text" inputMode="numeric" autoComplete="off" aria-label={`Cantidad de ${nombreDe(l)}`}
@@ -95,13 +95,13 @@ export default function NuevaCotizacion() {
         />
       ),
     },
-    { clave: 'precio', titulo: 'Precio (sin IVA)', numerica: true, render: (l) => PESOS.format(precioDe(l)) },
+    { clave: 'precio', titulo: 'Precio (sin IVA)', numerica: true, clase: 'caja-linea-precio', render: (l) => PESOS.format(precioDe(l)) },
     {
-      clave: 'total', titulo: 'Total con IVA', numerica: true,
+      clave: 'total', titulo: 'Total con IVA', numerica: true, clase: 'caja-linea-total',
       render: (l) => (detalleDeLinea(l) ? PESOS.format(detalleDeLinea(l).total) : '—'),
     },
     {
-      clave: 'quitar', titulo: 'Quitar',
+      clave: 'quitar', titulo: 'Quitar', clase: 'caja-linea-quitar',
       render: (l) => (
         <button type="button" className="boton secundario menudo" aria-label={`Quitar ${nombreDe(l)}`} onClick={() => quitar(l.clave)}>
           Quitar
@@ -129,7 +129,11 @@ export default function NuevaCotizacion() {
               <BuscadorProducto entradaRef={buscador} alAgregar={agregar} />
               {lineas.length === 0
                 ? <p className="caja-vacio">Busca un producto para empezar la cotización.</p>
-                : <TablaOTarjetas etiqueta="Productos de la cotización" columnas={columnas} filas={lineas} claveFila={(l) => l.clave} />}
+                : (
+                  <div className="caja-carrito">
+                    <TablaOTarjetas etiqueta="Productos de la cotización" columnas={columnas} filas={lineas} claveFila={(l) => l.clave} />
+                  </div>
+                )}
             </TarjetaSeccion>
           </fieldset>
         </div>

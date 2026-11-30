@@ -7,14 +7,6 @@ import Campo from '../../componentes/comun/Campo.jsx'
 
 const ENTERO = /^\d+$/
 
-/** TarjetaSeccion no reenvía refs: el título de la tarjeta se enfoca buscándolo dentro de su contenedor. */
-function enfocarTitulo(contenedor) {
-  const titulo = contenedor?.querySelector('.tarjeta-seccion-titulo')
-  if (!titulo) return
-  titulo.tabIndex = -1
-  titulo.focus()
-}
-
 /**
  * Registra una entrega contra una orden.
  *
@@ -26,7 +18,9 @@ function enfocarTitulo(contenedor) {
 export default function FormularioRecepcion({ orden, alRecibir, alRechazar }) {
   const formulario = useRef(null)
   const aviso = useRef(null)
-  const revision = useRef(null)
+  // Las tarjetas de cada paso: el foco va a la región entera, que se anuncia por su título.
+  const tarjetaRevision = useRef(null)
+  const tarjetaFormulario = useRef(null)
   // Solo al volver de la revisión el foco va al formulario; al montar no.
   const volvio = useRef(false)
   const [paso, setPaso] = useState('editar')
@@ -49,10 +43,10 @@ export default function FormularioRecepcion({ orden, alRecibir, alRechazar }) {
     if (intentos > 0) formulario.current?.querySelector('[aria-invalid="true"]')?.focus()
   }, [intentos])
   useEffect(() => { if (errorServidor) aviso.current?.focus() }, [errorServidor])
-  // El botón que tenía el foco se desmonta al cambiar de paso: el foco se lleva al encabezado nuevo.
+  // El botón que tenía el foco se desmonta al cambiar de paso: el foco se lleva a la tarjeta nueva.
   useEffect(() => {
-    if (paso === 'revisar') enfocarTitulo(revision.current)
-    else if (volvio.current) { volvio.current = false; enfocarTitulo(formulario.current) }
+    if (paso === 'revisar') tarjetaRevision.current?.focus()
+    else if (volvio.current) { volvio.current = false; tarjetaFormulario.current?.focus() }
   }, [paso])
 
   function revisar(evento) {
@@ -108,8 +102,8 @@ export default function FormularioRecepcion({ orden, alRecibir, alRechazar }) {
 
   if (paso === 'revisar') {
     return (
-      <div ref={revision} className="recepcion">
-        <TarjetaSeccion titulo="Confirma la recepción">
+      <div className="recepcion">
+        <TarjetaSeccion titulo="Confirma la recepción" ref={tarjetaRevision} tabIndex={-1}>
           <ul className="lista-recepcion">
             {entregadas.map((l) => {
               const n = llegaAhora(l)
@@ -138,6 +132,7 @@ export default function FormularioRecepcion({ orden, alRecibir, alRechazar }) {
       <TarjetaSeccion
         titulo="Registrar una recepción"
         descripcion="Escribe solo lo que llegó. Lo que falte seguirá pendiente para otra entrega."
+        ref={tarjetaFormulario} tabIndex={-1}
       >
         {errorServidor && <div ref={aviso} tabIndex={-1}><Aviso tipo="peligro">{errorServidor}</Aviso></div>}
         {pendientes.map((l) => (

@@ -13,6 +13,16 @@ export default defineConfig({
       '/api': { target: process.env.SGIP_API_URL || 'http://localhost:8080', changeOrigin: true },
     },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        // base.css y comun.css van juntos, en ese orden, en un trozo que el HTML enlaza antes que el
+        // resto: si no, comun.css se queda en el trozo compartido de las piezas comunes y llega antes
+        // que base.css. Las hojas de pantalla van después de las dos (pantallas.prueba.js).
+        codeSplitting: { groups: [{ name: 'estilos', test: /[\\/]estilos[\\/](base|comun)\.css$/ }] },
+      },
+    },
+  },
   test: {
     // Las pruebas se llaman *.prueba.js, no *.test.js: el resto del
     // proyecto está en español y el nombre del archivo también.

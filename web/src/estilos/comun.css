@@ -39,6 +39,13 @@
    manda sobre sus cifras, así que repite color y tamaño de la celda. */
 .tabla-tarjetas tbody th { font-weight: 600; font-size: var(--t-cuerpo); color: var(--tinta); }
 .tabla-tarjetas .numerica { text-align: right; font-variant-numeric: tabular-nums; }
+/* El botón de una fila se toca con el dedo (44 px); solo con ratón y en escritorio puede ser compacto.
+   `td` sube la especificidad a (0,2,1) para ganar a `.seccion-caja .boton` (Clientes la lleva); los
+   botones menudos de la caja (`.seccion-caja .boton.menudo`, 0,3,0) siguen en 44 px. */
+.tabla-tarjetas .boton { min-height: var(--toque-minimo); }
+@media (pointer: fine) and (min-width: 48.01rem) {
+  .tabla-tarjetas td .boton { min-height: var(--alto-control); padding: var(--espacio-1) var(--espacio-3); }
+}
 
 @media (max-width: 48rem) {
   .tabla-tarjetas-caja { background: none; border: 0; border-radius: 0; overflow: visible; }
@@ -137,8 +144,28 @@
 }
 a.boton.enlace-boton:not(.secundario) { color: var(--sobre-acento); }
 a.boton.enlace-boton.secundario { color: var(--tinta); }
-/* Un aviso al que se lleva el foco tras un error de envío. */
-.aviso-foco:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+/* ── Objetivos táctiles ───────────────────────────────────────────────
+   En el celular o con puntero táctil todo lo que se toca solo mide al menos 44 px: botones (también
+   los menudos), enlaces con aspecto de botón, campos y los enlaces que no van dentro de un párrafo
+   (los de una fila de tabla, los que una tarjeta de sección lleva sueltos o en su cabecera). Va después de
+   .enlace-boton, que fija 32 px con la misma especificidad. */
+@media (max-width: 48rem), (pointer: coarse) {
+  .boton, .enlace-boton, .campo input, .campo select { min-height: var(--toque-minimo); }
+  .tabla-tarjetas a:not(.boton), .tarjeta-seccion > a:not(.boton), .tarjeta-seccion-acciones a:not(.boton) {
+    display: inline-flex; align-items: center; min-height: var(--toque-minimo);
+  }
+}
+/* Un aviso al que se lleva el foco tras un error de envío: el anillo es el común de abajo; aquí solo
+   la forma, para que el contorno siga las esquinas del aviso. */
+.aviso-foco { border-radius: var(--radio-control); }
+/* Todo lo que recibe el foco por código (títulos de tarjeta, regiones, avisos) se ve igual que lo que
+   se alcanza con el teclado. Con :where la especificidad es mínima: el contenido principal y los
+   diálogos, que lo quitan a propósito (.armazon-contenido, .velo, .caja-velo), siguen ganando. */
+:where([tabindex="-1"]):focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+/* Un contenedor de página (ListaReglas, DetalleUsuario, DetalleCotizacion) recibe el foco para que el
+   lector empiece desde arriba; un anillo alrededor de toda la página no ayuda. Como .armazon-contenido. */
+.contenido:focus { outline: none; }
 
 /* ── Insignia de estado ───────────────────────────────────────────────
    Una sola definición de cada tono; las pantallas eligen el tono, no el
@@ -172,7 +199,7 @@ a.boton.enlace-boton.secundario { color: var(--tinta); }
 .barra-filtros--busqueda .campo:first-child { flex: 1 1 16rem; }
 .barra-filtros input,
 .barra-filtros select { width: 100%; }
-.barra-filtros .enlace { padding-bottom: .6rem; }
+.barra-filtros .enlace { min-height: var(--toque-minimo); padding-inline: var(--espacio-2); }
 .barra-filtros input,
 .barra-filtros select,
 .barra-filtros > .boton { min-height: var(--toque-minimo); }
@@ -183,7 +210,7 @@ a.boton.enlace-boton.secundario { color: var(--tinta); }
 }
 
 /* Un aviso que sigue a una tarjeta, una tabla o la barra de filtros no se pega a ella. */
-:is(.tarjeta, .tarjeta-seccion, .tabla-tarjetas-caja, .tabla-ancha, .barra-filtros) + :is(.aviso, .aviso-estado) {
+:is(.tarjeta, .tarjeta-seccion, .tabla-tarjetas-caja, .barra-filtros) + :is(.aviso, .aviso-estado) {
   margin-top: var(--espacio-4);
 }
 
@@ -213,11 +240,31 @@ a.boton.enlace-boton.secundario { color: var(--tinta); }
 .tarjeta-seccion-titulo { margin: 0; font-size: var(--t-titulo-tarjeta); line-height: 20px; }
 .tarjeta-seccion-descripcion { margin: 2px 0 0; color: var(--tinta-3); font-size: var(--t-etiqueta); }
 .tarjeta-seccion-acciones { flex: none; display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+.tarjeta-seccion-acciones .boton { min-height: var(--toque-minimo); }
 @media (max-width: 48rem) {
   .tarjeta-seccion { padding: var(--espacio-4); }
   .tarjeta-seccion-cabeza { flex-wrap: wrap; }
   .tarjeta-seccion-texto { flex: 1 1 0; }
   .tarjeta-seccion-acciones { flex: 1 1 100%; }
+}
+
+/* ── Nombre con avatar (primera columna de una lista) ────────────────── */
+.nombre-con-avatar { display: inline-flex; align-items: center; gap: var(--espacio-3); min-width: 0; }
+.nombre-con-avatar a { overflow-wrap: anywhere; }
+
+/* ── Ficha: avatar grande al lado de los datos con su rótulo ──────────
+   En el celular el avatar se esconde (el nombre ya está en el título) y cada rótulo va sobre su dato. */
+.ficha { display: flex; align-items: flex-start; gap: var(--espacio-4); }
+.ficha > .avatar { width: 48px; height: 48px; font-size: var(--t-cuerpo); }
+.ficha-cuerpo { min-width: 0; flex: 1 1 auto; }
+.ficha-cuerpo > .nota { margin: var(--espacio-3) 0 0; }
+.ficha-datos { margin: 0; flex: 1 1 auto; min-width: 0; display: grid; gap: var(--espacio-3); }
+.ficha-datos > div { display: grid; grid-template-columns: 8rem 1fr; gap: var(--espacio-3); align-items: center; }
+.ficha-datos dt { color: var(--tinta-2); font-size: var(--t-etiqueta); font-weight: 600; }
+.ficha-datos dd { margin: 0; font-size: var(--t-cuerpo); overflow-wrap: anywhere; }
+@media (max-width: 48rem) {
+  .ficha > .avatar { display: none; }
+  .ficha-datos > div { grid-template-columns: 1fr; gap: var(--espacio-1); }
 }
 
 /* ── Pestañas ─────────────────────────────────────────────────────────── */

@@ -2,28 +2,13 @@
    El color sale solo de tokens.css. Las tarjetas, cifras, insignias y el avatar son de comun.css. */
 
 /* ── Lista y accesos: avatar junto al nombre ───────────────────────── */
-.empresas-nombre { display: inline-flex; align-items: center; gap: var(--espacio-3); min-width: 0; }
-.empresas-estados { display: inline-flex; flex-wrap: wrap; gap: var(--espacio-1) var(--espacio-2); }
-.plataforma-empresas td .boton.menudo { width: auto; min-height: var(--toque-minimo); padding: 0 var(--espacio-3); }
-/* Con puntero fino el botón de la fila no necesita tamaño de dedo. */
-@media (pointer: fine) { .plataforma-empresas td .boton.menudo { min-height: 0; padding: var(--espacio-1) var(--espacio-3); } }
+.plataforma-empresas td .boton.menudo { width: auto; }
 
-/* ── Ficha ─────────────────────────────────────────────────────────── */
-.empresas-ficha { display: flex; align-items: flex-start; gap: var(--espacio-4); }
-.empresas-ficha .avatar { width: 48px; height: 48px; font-size: var(--t-cuerpo); }
-.empresas-ficha dl { margin: 0; flex: 1 1 auto; min-width: 0; display: grid; gap: var(--espacio-3); }
-.empresas-ficha dl > div {
-  display: grid; grid-template-columns: 8rem 1fr; gap: var(--espacio-3); align-items: center;
-}
-.empresas-ficha dt { color: var(--tinta-2); font-size: var(--t-etiqueta); font-weight: 600; }
-.empresas-ficha dd { margin: 0; font-size: var(--t-cuerpo); overflow-wrap: anywhere; }
-.plataforma-empresas .tarjeta-seccion-acciones .boton { min-height: var(--toque-minimo); }
+/* La ficha (avatar grande y datos con rótulo) es la común: .ficha y .ficha-datos de comun.css. */
 
 /* Las tarjetas de sección se apilan con aire entre ellas. */
 .plataforma-empresas .tarjeta-seccion { margin-bottom: var(--espacio-4); }
 
-/* Un lugar al que el foco vuelve por código se ve igual que uno al que se llega con el teclado. */
-.plataforma-empresas .tarjeta-seccion:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .plataforma-empresas .confirmacion { margin-bottom: var(--espacio-4); }
 
 /* ── Formularios: conservan su ancho de lectura dentro del contenido de 1280 px ── */
@@ -34,8 +19,6 @@
 .empresas-formulario .empresas-acciones { margin-top: 0; }
 
 @media (max-width: 48rem) {
-  .empresas-ficha dl > div { grid-template-columns: 1fr; gap: var(--espacio-1); }
-  .empresas-ficha .avatar { display: none; }
   .empresas-acciones .boton { flex: 1 1 100%; }
   /* Sin acción en la fila, la tarjeta no deja un rótulo «Acciones» vacío. */
   .plataforma-empresas td:empty { display: none; }

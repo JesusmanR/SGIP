@@ -103,8 +103,9 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
 }
 .migas { min-width: 0; }
 .migas ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; font-size: 12px; }
-.migas li { min-width: 0; display: flex; }
-.migas li + li::before { content: "/"; margin-right: 6px; color: var(--tinta-3); }
+.migas li { min-width: 0; display: flex; gap: 6px; }
+/* El separador es decoración (aria-hidden en Armazon.jsx): el lector no dice «barra». */
+.miga-separador { color: var(--tinta-3); }
 .miga-raiz { color: var(--tinta-3); }
 .migas [aria-current="page"] { display: block; min-width: 0; font-weight: 700; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* El contador de la prueba (RF-73) va a la derecha de la barra. */

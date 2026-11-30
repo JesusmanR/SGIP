@@ -3,13 +3,7 @@
   max-width: 44rem; margin-bottom: var(--espacio-5); padding: var(--espacio-4);
   background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio-tarjeta);
 }
-.seccion-clientes .clientes-panel:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .seccion-clientes .clientes-panel h2 {
   margin: 0; font-size: var(--t-titulo-tarjeta); font-weight: 700; color: var(--tinta);
 }
 .seccion-clientes .clientes-saldo-cero { color: var(--tinta-3); }
-/* En escritorio el botón de la fila es compacto, como el del Catálogo; en celular recupera el tamaño táctil de la caja. */
-.seccion-clientes .tabla-tarjetas .boton { min-height: 0; padding: var(--espacio-1) var(--espacio-3); font-size: .85rem; }
-@media (max-width: 48rem) {
-  .seccion-clientes .tabla-tarjetas .boton { min-height: var(--toque-minimo); padding: 0 var(--espacio-4); }
-}

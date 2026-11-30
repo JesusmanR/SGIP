@@ -42,10 +42,8 @@
 }
 .precio-notas .sub-linea { margin-top: 0; }
 
-/* «Editar» de la fila es un botón de tamaño de dedo, no un enlace de once píxeles. */
-.seccion-catalogo .tabla-tarjetas .boton {
-  min-height: 32px; padding: 0 var(--espacio-3); font-size: var(--t-cuerpo);
-}
+/* «Editar» de la fila: del tamaño del texto de la tabla, no del de un botón de formulario. */
+.seccion-catalogo .tabla-tarjetas .boton { font-size: var(--t-cuerpo); }
 
 /* La miniatura es el único control de la celda: pide un tamaño que se pueda
    tocar y esquinas como las de los demás controles. */
@@ -73,7 +71,9 @@
 }
 .catalogo-vista-opcion:not(:first-child) { border-left: 1px solid var(--borde-control); }
 .catalogo-vista-opcion[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); }
-.catalogo-vista-opcion:focus-visible { outline: 3px solid var(--acento-sutil); outline-offset: -3px; }
+.catalogo-vista-opcion:focus-visible { outline: 3px solid var(--acento); outline-offset: -3px; }
+/* Hacia dentro, porque la caja recorta (overflow: hidden); sobre el fondo de acento, del color de su texto. */
+.catalogo-vista-opcion[aria-pressed="true"]:focus-visible { outline-color: var(--sobre-acento); }
 
 /* ── Vista de tarjetas ────────────────────────────────────────────────── */
 .catalogo-tarjetas {
@@ -115,7 +115,6 @@
   .seccion-catalogo .tabla-tarjetas .enlace {
     min-height: var(--toque-minimo); padding-inline: var(--espacio-2);
   }
-  .seccion-catalogo .tabla-tarjetas .boton { min-height: var(--toque-minimo); }
   .catalogo-tarjetas { grid-template-columns: 1fr; }
   .tarjeta-producto-cabeza { align-items: flex-start; text-align: left; }
 }

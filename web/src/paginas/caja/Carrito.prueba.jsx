@@ -37,6 +37,17 @@ describe('carrito', () => {
     expect(within(fila).getByText(pesos(23800))).toBeInTheDocument()
   })
 
+  // En la vista compacta (tarjeta angosta) la fila se reacomoda solo con CSS por estas clases: el DOM, y
+  // con él el orden de tabulación, no cambia.
+  it('cada celda de la línea lleva su clase y el tabulador va cantidad → descuento → quitar', () => {
+    montar([lineaDeProducto(TORNILLO)])
+    const fila = screen.getByRole('row', { name: /tornillo m6/i })
+    const clases = [...fila.children].map((c) => [...c.classList].find((x) => x.startsWith('caja-linea-')))
+    expect(clases).toEqual(['caja-linea-producto', 'caja-linea-cantidad', 'caja-linea-precio', 'caja-linea-descuento', 'caja-linea-total', 'caja-linea-quitar'])
+    const orden = [...fila.querySelectorAll('input, select, button')].map((x) => x.getAttribute('aria-label'))
+    expect(orden).toEqual(['Cantidad de Tornillo M6', 'Tipo de descuento de Tornillo M6', 'Descuento de Tornillo M6', 'Quitar Tornillo M6'])
+  })
+
   it('cambiar la cantidad y quitar avisan a la pantalla', async () => {
     const [linea] = [lineaDeProducto(TORNILLO)]
     montar([linea])

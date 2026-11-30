@@ -234,7 +234,7 @@ function Formulario({ modo, regla, categorias = [], proveedores = [] }) {
             </div>
           ) : (
             <>
-              <dl className="precios-datos-fijos">
+              <dl className="ficha-datos precios-datos-fijos">
                 <div><dt>Se aplica a</dt><dd>{textoDeAlcance(regla)}</dd></div>
                 <div><dt>Se cobra</dt><dd>{etiquetaDePago(regla.formaPago)}</dd></div>
               </dl>
