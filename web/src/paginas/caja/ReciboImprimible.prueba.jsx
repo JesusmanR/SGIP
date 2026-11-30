@@ -114,6 +114,14 @@ describe('hoja de estilos de la caja', () => {
     expect(consulta[1]).toMatch(/\[data-etiqueta\]::before\s*\{[^}]*content:\s*attr\(data-etiqueta\)/)
   })
 
+  // «Turno cerrado» y «Devolución registrada» son TarjetaSeccion sin descripción con sus hijos en
+  // rejilla: el margen de la cabecera se sumaba al hueco de la rejilla (y al relleno del desglose) y
+  // dejaba 28-40 px vacíos bajo el título.
+  it('sin descripción no queda hueco bajo el título de una tarjeta de cierre', () => {
+    expect(css.match(/\.caja-cerrado > \.tarjeta-seccion-cabeza\s*\{([^}]*)\}/)?.[1]).toMatch(/margin-bottom:\s*var\(--espacio-1\)/)
+    expect(css.match(/\.caja-cerrado \.caja-desglose\s*\{([^}]*)\}/)?.[1]).toMatch(/padding-top:\s*0/)
+  })
+
   it('la columna de las tarjetas encoge con la rejilla: si la tabla no cabe, se desplaza dentro de su caja y no pasa bajo el resumen', () => {
     const regla = css.match(/\.caja-secciones\s*\{([^}]*)\}/)
     expect(regla[1]).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/)
