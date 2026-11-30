@@ -79,9 +79,9 @@ export default function Carrito({
 
   const filas = lineas.map((l) => ({ ...l, calculo: vista.lineas.find((x) => x.clave === l.clave) }))
   const columnas = [
-    { clave: 'producto', titulo: 'Producto', principal: true, render: (l) => <Producto linea={l} alCambiar={alCambiar} /> },
+    { clave: 'producto', titulo: 'Producto', principal: true, clase: 'caja-linea-producto', render: (l) => <Producto linea={l} alCambiar={alCambiar} /> },
     {
-      clave: 'cantidad', titulo: 'Cantidad',
+      clave: 'cantidad', titulo: 'Cantidad', clase: 'caja-linea-cantidad',
       render: (l) => (
         <input
           type="text" inputMode="numeric" autoComplete="off" aria-label={`Cantidad de ${nombreDe(l)}`}
@@ -90,9 +90,9 @@ export default function Carrito({
         />
       ),
     },
-    { clave: 'precio', titulo: 'Precio (sin IVA)', numerica: true, render: (l) => PESOS.format(precioDe(l)) },
+    { clave: 'precio', titulo: 'Precio (sin IVA)', numerica: true, clase: 'caja-linea-precio', render: (l) => PESOS.format(precioDe(l)) },
     {
-      clave: 'descuento', titulo: 'Descuento',
+      clave: 'descuento', titulo: 'Descuento', clase: 'caja-linea-descuento',
       render: (l) => (
         <SelectorDeDescuento
           etiqueta={`Descuento de ${nombreDe(l)}`} etiquetaTipo={`Tipo de descuento de ${nombreDe(l)}`} tipo={l.descuentoTipo} valor={l.descuentoValor}
@@ -101,9 +101,9 @@ export default function Carrito({
         />
       ),
     },
-    { clave: 'total', titulo: 'Total con IVA', numerica: true, render: (l) => (l.calculo ? PESOS.format(l.calculo.total) : '—') },
+    { clave: 'total', titulo: 'Total con IVA', numerica: true, clase: 'caja-linea-total', render: (l) => (l.calculo ? PESOS.format(l.calculo.total) : '—') },
     {
-      clave: 'quitar', titulo: 'Quitar',
+      clave: 'quitar', titulo: 'Quitar', clase: 'caja-linea-quitar',
       render: (l) => (
         <button type="button" className="boton secundario menudo" aria-label={`Quitar ${nombreDe(l)}`} onClick={() => alQuitar(l.clave)}>
           Quitar

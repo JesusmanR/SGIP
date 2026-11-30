@@ -8,9 +8,10 @@ import '../../estilos/comun.css'
  * tarjetas, donde la cabecera de la tabla se oculta. Así el lector de
  * pantalla no oye el rótulo dos veces.
  *
- * columnas: { clave, titulo, render?, principal?, numerica? }. numerica alinea
+ * columnas: { clave, titulo, render?, principal?, numerica?, clase? }. numerica alinea
  * a la derecha con cifras tabulares. La columna principal
- * es la cabecera de su fila (el nombre del dato).
+ * es la cabecera de su fila (el nombre del dato). clase va en cada celda del cuerpo (no en la
+ * cabecera): sirve para reacomodar la fila solo con CSS sin cambiar el DOM.
  */
 export default function TablaOTarjetas({ columnas, filas, claveFila, etiqueta }) {
   return (
@@ -27,7 +28,7 @@ export default function TablaOTarjetas({ columnas, filas, claveFila, etiqueta })
         {filas.map((fila) => (
           <tr key={claveFila(fila)}>
             {columnas.map((c) => {
-              const clase = c.numerica ? 'numerica' : undefined
+              const clase = [c.numerica && 'numerica', c.clase].filter(Boolean).join(' ') || undefined
               const contenido = c.render ? c.render(fila) : fila[c.clave]
               return c.principal
                 ? <th key={c.clave} scope="row" className={clase} data-etiqueta={c.titulo}>{contenido}</th>

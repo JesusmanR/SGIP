@@ -231,6 +231,44 @@
     content: attr(data-etiqueta); color: var(--tinta-2); font-weight: 500;
     font-size: var(--t-etiqueta); text-align: left;
   }
+
+  /* El carrito (Caja y Nueva cotización) no se apila renglón por renglón (~280 px por producto): cada
+     línea va en dos filas, nombre | total | quitar y cantidad | precio | descuento, con el rótulo
+     pequeño encima del dato. Solo cambia la colocación: el DOM y el orden de tabulación son los mismos. */
+  .caja-carrito .tabla-tarjetas tr {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "producto producto total quitar" "cantidad precio descuento descuento";
+    gap: var(--espacio-1) var(--espacio-2); align-items: start; padding: 6px var(--espacio-3);
+  }
+  .caja-carrito .tabla-tarjetas tr > :is(th, td) {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    padding: 0; text-align: left; min-width: 0;
+  }
+  .caja-carrito .tabla-tarjetas tr > :is(th, td) > * { text-align: left; }
+  .caja-carrito .tabla-tarjetas :is(.caja-linea-producto, .caja-linea-quitar)::before { content: none; }
+  .caja-linea-producto { grid-area: producto; }
+  .caja-linea-total { grid-area: total; }
+  .caja-linea-quitar { grid-area: quitar; }
+  .caja-linea-cantidad { grid-area: cantidad; }
+  .caja-linea-precio { grid-area: precio; }
+  .caja-linea-descuento { grid-area: descuento; }
+  .caja-carrito .tabla-tarjetas tr > .caja-linea-total { align-items: flex-end; text-align: right; }
+  .caja-carrito .tabla-tarjetas tr > .caja-linea-quitar { align-self: center; }
+  /* El precio no es un campo: su cifra se centra a la altura de los campos de su fila. */
+  .caja-carrito .tabla-tarjetas tr > .caja-linea-precio {
+    display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(var(--toque-minimo), auto);
+    align-items: center; justify-items: stretch;
+  }
+  /* Una cifra se parte por el espacio tras «$», no a mitad de número. */
+  .caja-carrito .tabla-tarjetas tr > :is(.caja-linea-precio, .caja-linea-total) { overflow-wrap: break-word; }
+  .caja-carrito .tabla-tarjetas .caja-cantidad { width: 4rem; }
+  .caja-carrito .tabla-tarjetas .caja-descuento-tipo { width: 3.75rem; }
+  .caja-carrito .tabla-tarjetas .caja-descuento-valor { width: 4.5rem; }
+}
+/* En el celular la tarjeta mide ~21 rem: huecos y cantidad más justos para que el precio quepa entero. */
+@container seccion-caja (max-width: 24rem) {
+  .caja-carrito .tabla-tarjetas tr { column-gap: var(--espacio-1); }
+  .caja-carrito .tabla-tarjetas .caja-cantidad { width: 3.5rem; }
 }
 /* ── Por debajo de 1024 px, una columna: las tarjetas se apilan y el resumen queda debajo ── */
 @media (max-width: 63.99rem) {

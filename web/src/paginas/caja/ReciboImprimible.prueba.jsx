@@ -127,6 +127,15 @@ describe('hoja de estilos de la caja', () => {
     }
     // El rótulo va encima del dato, en pequeño; el nombre y «Quitar» no lo repiten.
     expect(consulta).toMatch(/\.caja-carrito \.tabla-tarjetas :is\(\.caja-linea-producto, \.caja-linea-quitar\)::before\s*\{\s*content:\s*none/)
+    // Una cifra solo se parte por el espacio tras «$», no a mitad de número (lo hacía a 390 px).
+    expect(consulta).toMatch(/:is\(\.caja-linea-precio, \.caja-linea-total\)\s*\{[^}]*overflow-wrap:\s*break-word/)
+  })
+
+  it('en el celular (tarjeta de menos de 24 rem) el carrito compacto aprieta huecos y cantidad para que quepa el precio', () => {
+    const angosta = /@container seccion-caja \(max-width: 24rem\)\s*\{([\s\S]*?)\n\}/.exec(css)?.[1]
+    expect(angosta, 'falta la consulta de 24rem').toBeDefined()
+    expect(angosta).toMatch(/\.caja-carrito \.tabla-tarjetas tr\s*\{[^}]*column-gap:\s*var\(--espacio-1\)/)
+    expect(angosta).toMatch(/\.caja-carrito \.tabla-tarjetas \.caja-cantidad\s*\{[^}]*width:\s*3\.5rem/)
   })
 
   // «Turno cerrado» y «Devolución registrada» son TarjetaSeccion sin descripción con sus hijos en
