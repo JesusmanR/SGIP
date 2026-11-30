@@ -5,6 +5,7 @@ import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
+import '../../estilos/precios.css'
 import { apiPrecios } from '../../servicios/api/precios.js'
 import { estadoDeVigencia, hoyISO } from '../../servicios/fechas.js'
 

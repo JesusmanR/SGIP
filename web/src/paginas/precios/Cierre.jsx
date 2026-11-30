@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Confirmacion from '../../componentes/comun/Confirmacion.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiPrecios } from '../../servicios/api/precios.js'
 import { textoDeAlcance } from './reglas.js'
@@ -26,6 +27,7 @@ export default function Cierre({ regla, hoy, alConfirmar, alCancelar, enviando, 
   const productos = alcance?.productos
 
   return (
+    <TarjetaSeccion titulo="Cerrar la regla">
     <Confirmacion
       pregunta={`¿Cerrar la regla de ${textoDeAlcance(regla)}?`}
       textoConfirmar="Sí, cerrar"
@@ -48,5 +50,6 @@ export default function Cierre({ regla, hoy, alConfirmar, alCancelar, enviando, 
         </p>
       )}
     </Confirmacion>
+    </TarjetaSeccion>
   )
 }

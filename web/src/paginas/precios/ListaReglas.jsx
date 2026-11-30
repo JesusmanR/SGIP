@@ -7,10 +7,13 @@ import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
 import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
+import ResumenCifras from '../../componentes/comun/ResumenCifras.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiPrecios } from '../../servicios/api/precios.js'
 import { porcentaje } from '../../servicios/formato.js'
+import '../../estilos/precios.css'
 import Cierre from './Cierre.jsx'
 import { TONO_DE_VIGENCIA, estadoDeVigencia, fechaDia, hoyISO, textoDeVigencia } from '../../servicios/fechas.js'
 import {
@@ -30,7 +33,7 @@ function EstadoRegla({ regla, hoy }) {
 function Acciones({ regla, hoy, alCerrar }) {
   const estado = estadoDeVigencia(regla, hoy)
   const donde = textoDeAlcance(regla)
-  if (estado === 'cerrada') return <span className="sin-acciones">—</span>
+  if (estado === 'cerrada') return <span className="precios-sin-acciones">—</span>
   if (estado === 'proxima') {
     return (
       <Link to={`/precios/${regla.reglaId}/corregir`} className="boton secundario menudo enlace-boton" aria-label={`Corregir la regla de ${donde}`}>
@@ -39,7 +42,7 @@ function Acciones({ regla, hoy, alCerrar }) {
     )
   }
   return (
-    <span className="acciones-fila">
+    <span className="precios-acciones-fila">
       <Link to={`/precios/${regla.reglaId}/reemplazar`} className="boton secundario menudo enlace-boton" aria-label={`Reemplazar la regla de ${donde}`}>
         Reemplazar
       </Link>
@@ -117,19 +120,30 @@ export default function ListaReglas() {
   } else {
     const visibles = datos.filter((r) => verCerradas || estadoDeVigencia(r, hoy) !== 'cerrada')
     const hayCerradas = datos.some((r) => estadoDeVigencia(r, hoy) === 'cerrada')
+    const cuenta = (e) => datos.filter((r) => estadoDeVigencia(r, hoy) === e).length
     cuerpo = (
       <>
-        {hayCerradas && (
-          <label className="casilla">
-            <input type="checkbox" checked={verCerradas} onChange={(e) => setVerCerradas(e.target.checked)} />
-            Ver también las reglas cerradas
-          </label>
-        )}
-        {visibles.length === 0 ? (
-          <EstadoVacio titulo="Ninguna regla rige ahora" detalle="Las reglas cerradas se ven marcando la casilla de arriba." />
-        ) : (
-          <TablaOTarjetas etiqueta="Reglas de ganancia" columnas={columnas} filas={visibles} claveFila={(r) => r.reglaId} />
-        )}
+        <ResumenCifras
+          etiqueta="Resumen de las reglas"
+          cifras={[
+            { rotulo: 'Rigen hoy', valor: cuenta('rige'), tono: 'exito' },
+            { rotulo: 'Empiezan después', valor: cuenta('proxima') },
+            { rotulo: 'Cerradas', valor: cuenta('cerrada'), pie: 'Se conservan en el historial' },
+          ]}
+        />
+        <TarjetaSeccion titulo="Reglas">
+          {hayCerradas && (
+            <label className="casilla">
+              <input type="checkbox" checked={verCerradas} onChange={(e) => setVerCerradas(e.target.checked)} />
+              Ver también las reglas cerradas
+            </label>
+          )}
+          {visibles.length === 0 ? (
+            <EstadoVacio titulo="Ninguna regla rige ahora" detalle="Las reglas cerradas se ven marcando la casilla de arriba." />
+          ) : (
+            <TablaOTarjetas etiqueta="Reglas de ganancia" columnas={columnas} filas={visibles} claveFila={(r) => r.reglaId} />
+          )}
+        </TarjetaSeccion>
       </>
     )
   }
@@ -141,7 +155,7 @@ export default function ListaReglas() {
         subtitulo="Porcentajes generales por categoría o proveedor, para no escribirlos producto por producto."
         acciones={sinPermiso ? null : NUEVA}
       />
-      <div className="nota-seccion">
+      <div className="precios-nota">
         <p>
           Las reglas generales son opcionales: el sistema no pone ninguna por su cuenta. El precio y el porcentaje
           de cada producto se escriben en el producto.
