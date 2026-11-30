@@ -137,12 +137,12 @@
 .caja-resumen-titulo { margin: 0; font-size: 17px; line-height: 24px; font-weight: 500; }
 .caja-cobro .nota, .caja-cobro .campo { margin-bottom: 0; }
 .caja-total {
-  display: flex; align-items: baseline; justify-content: space-between; gap: var(--espacio-3);
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--espacio-3);
   padding: var(--espacio-3) 0 var(--espacio-4); border-top: 1px solid var(--borde);
 }
 .caja-total-rotulo { margin: 0; color: var(--tinta); font-size: var(--t-cuerpo); font-weight: 700; }
 .caja-total-valor {
-  margin: 0; font-size: 1.75rem; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums;
+  margin: 0 0 0 auto; font-size: 1.75rem; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere; text-align: right;
 }
 .caja-cobrar-bloque { display: grid; gap: var(--espacio-2); }
@@ -200,9 +200,40 @@
 .recibo-pagos { margin-top: var(--espacio-3); }
 .recibo-pie { margin-top: var(--espacio-3); text-align: center; color: var(--tinta-2); font-size: var(--t-etiqueta); }
 
-/* ── Una columna: las tarjetas se apilan y el resumen queda debajo ──
-   Por debajo de 1360 px la tabla del carrito (unos 690 px) no cabe al lado del resumen. */
-@media (max-width: 85rem) {
+/* ── Dos columnas desde 1024 px ───────────────────────────────────────
+   Muchas cajas son portátiles de 1280-1366 px: el resumen con «Cobrar» se queda al lado del carrito.
+   Por debajo de 1440 px el resumen se estrecha (cabe un total de 9 cifras) y, si la tarjeta queda más
+   angosta que la tabla (unos 650 px), sus filas se apilan como en el celular, con «Quitar» a la vista.
+   La consulta es de contenedor: depende del ancho de la tarjeta, no del de la ventana. */
+@media (max-width: 89.99rem) {
+  .caja-rejilla { grid-template-columns: minmax(0, 1fr) 18rem; }
+}
+.caja-rejilla .tarjeta-seccion { container: seccion-caja / inline-size; }
+/* Domicilios pone su tabla directo en la columna, sin tarjeta: la columna también es contenedor
+   (la consulta mira el contenedor más cercano con ese nombre). */
+.caja-rejilla .caja-columna-principal { container: seccion-caja / inline-size; }
+@container seccion-caja (max-width: 41rem) {
+  .tabla-tarjetas-caja { background: none; border: 0; border-radius: 0; overflow: visible; }
+  .tabla-tarjetas, .tabla-tarjetas tbody, .tabla-tarjetas tr { display: block; }
+  .tabla-tarjetas thead { display: none; }
+  .tabla-tarjetas tr {
+    background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio-tarjeta);
+    padding: var(--espacio-2) var(--espacio-3); margin-bottom: var(--espacio-3);
+  }
+  .tabla-tarjetas th, .tabla-tarjetas td,
+  .caja-carrito .tabla-tarjetas th, .caja-carrito .tabla-tarjetas td {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); justify-items: end; align-items: start;
+    gap: var(--espacio-3); border-bottom: 0; padding: var(--espacio-1) 0; text-align: right;
+    overflow-wrap: anywhere; min-width: 0;
+  }
+  .tabla-tarjetas td > *, .tabla-tarjetas th > * { grid-column: 2; text-align: right; }
+  .tabla-tarjetas [data-etiqueta]::before {
+    content: attr(data-etiqueta); color: var(--tinta-2); font-weight: 500;
+    font-size: var(--t-etiqueta); text-align: left;
+  }
+}
+/* ── Por debajo de 1024 px, una columna: las tarjetas se apilan y el resumen queda debajo ── */
+@media (max-width: 63.99rem) {
   .caja-rejilla { grid-template-columns: minmax(0, 1fr); }
   .caja-columna-resumen { position: static; max-height: none; overflow-y: visible; }
 }
