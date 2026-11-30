@@ -5,6 +5,7 @@ import EncabezadoPagina from '../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../componentes/comun/EstadoSinPermiso.jsx'
+import TarjetaSeccion from '../componentes/comun/TarjetaSeccion.jsx'
 import SubirImagen from '../componentes/SubirImagen.jsx'
 import { useDatos } from '../hooks/useDatos.js'
 import { api } from '../servicios/api.js'
@@ -58,13 +59,12 @@ function MiPin() {
   }
 
   return (
-    <section className="tarjeta empresa-pin" aria-labelledby="t-pin">
-      <h2 id="t-pin">Mi PIN de autorización</h2>
-      {estado.cargando && <p>Consultando tu PIN…</p>}
+    <TarjetaSeccion titulo="Mi PIN de autorización">
+      {estado.cargando && <p className="empresa-pin-texto">Consultando tu PIN…</p>}
       {estado.error && <div className="aviso error" role="alert">No se pudo consultar el estado de tu PIN.</div>}
       {!estado.cargando && !estado.error && (
         <>
-          <p>
+          <p className="empresa-pin-texto">
             {hay
               ? 'Ya tienes un PIN. Para cambiarlo, escribe el actual y el nuevo.'
               : 'Todavía no tienes un PIN. Créalo para poder autorizar descuentos y devoluciones en la caja.'}
@@ -87,7 +87,7 @@ function MiPin() {
           </form>
         </>
       )}
-    </section>
+    </TarjetaSeccion>
   )
 }
 
@@ -112,14 +112,13 @@ function DatosDeContacto({ empresa, puedeEditar, alGuardar, alFallar }) {
 
   if (!puedeEditar) {
     return (
-      <section className="tarjeta empresa-contacto" aria-labelledby="t-contacto">
-        <h2 id="t-contacto">Datos de contacto</h2>
+      <TarjetaSeccion titulo="Datos de contacto">
         <dl className="empresa-lectura">
           {CONTACTO.map(([campo, etiqueta]) => (
             <div key={campo}><dt>{etiqueta}</dt><dd>{empresa[campo] || '—'}</dd></div>
           ))}
         </dl>
-      </section>
+      </TarjetaSeccion>
     )
   }
 
@@ -145,9 +144,11 @@ function DatosDeContacto({ empresa, puedeEditar, alGuardar, alFallar }) {
   }
 
   return (
-    <section className="tarjeta empresa-contacto" aria-labelledby="t-contacto">
-      <h2 id="t-contacto">Datos de contacto</h2>
-      <p className="sub-linea">El nombre comercial, la dirección y el teléfono salen en el encabezado del recibo.</p>
+    <TarjetaSeccion
+      numero="01"
+      titulo="Datos de contacto"
+      descripcion="El nombre comercial, la dirección y el teléfono salen en el encabezado del recibo."
+    >
       <form onSubmit={guardar} noValidate className="empresa-contacto-formulario">
         {CONTACTO.map(([campo, etiqueta, max]) => (
           <Campo key={campo} etiqueta={etiqueta} motivo={motivos[campo]}>
@@ -164,7 +165,7 @@ function DatosDeContacto({ empresa, puedeEditar, alGuardar, alFallar }) {
           <button type="submit" className="boton" disabled={enviando}>Guardar cambios</button>
         </div>
       </form>
-    </section>
+    </TarjetaSeccion>
   )
 }
 
@@ -226,47 +227,49 @@ export default function Empresa() {
           {fallo && <div className="aviso error" role="alert">{fallo}</div>}
           {aviso && <div className="aviso exito" role="status">{aviso}</div>}
 
-          <section className="tarjeta empresa-perfil" aria-label="Datos de la empresa">
-            <SubirImagen
-              src={empresa.logoUrl}
-              alt={`Logo de ${empresa.razonSocial}`}
-              onSubir={subirLogo}
-              onFallo={fallar}
-              puedeEditar={esAdmin}
-              redondo
-            />
-            <div className="empresa-datos">
-              <p className="titulo-empresa">{empresa.razonSocial}</p>
-              <p className="sub-linea">{empresa.tipoDocumento ?? 'NIT'} {empresa.nit}</p>
-              {esAdmin && <p className="sub-linea">Para cambiarlos, contacta a soporte</p>}
-              <p className="sub-linea">
-                {esAdmin
-                  ? 'Toca el logo para subir o reemplazarlo. JPEG, PNG o WebP; se ajusta solo, sin recortarlo ni deformarlo.'
-                  : 'Solo el administrador puede cambiar el logo.'}
-              </p>
-            </div>
-          </section>
-
-          <DatosDeContacto
-            key={`${empresa.nombreComercial}|${empresa.direccion}|${empresa.ciudad}|${empresa.telefono}|${empresa.correoContacto}`}
-            empresa={empresa}
-            puedeEditar={esAdmin}
-            alGuardar={(guardada) => { setFallo(null); setReemplazo(guardada); setAviso('Datos guardados.') }}
-            alFallar={(mensaje) => { setAviso(null); setFallo(mensaje) }}
-          />
-
-          {esAdmin && (
-            <section className="tarjeta empresa-impuestos" aria-labelledby="t-impuestos">
-              <h2 id="t-impuestos">Impuestos</h2>
-              <p>
-                Son opcionales. Si no cobras IVA no hay nada que configurar y
-                tus precios salen sin impuesto.
-              </p>
-              <Link to="/impuestos">Configurar impuestos</Link>
+          <div className="empresa-cuerpo">
+            <section className="tarjeta empresa-perfil" aria-label="Datos de la empresa">
+              <SubirImagen
+                src={empresa.logoUrl}
+                alt={`Logo de ${empresa.razonSocial}`}
+                onSubir={subirLogo}
+                onFallo={fallar}
+                puedeEditar={esAdmin}
+                redondo
+              />
+              <div className="empresa-datos">
+                <p className="titulo-empresa">{empresa.razonSocial}</p>
+                <p className="sub-linea">{empresa.tipoDocumento ?? 'NIT'} {empresa.nit}</p>
+                {esAdmin && <p className="sub-linea">Para cambiarlos, contacta a soporte</p>}
+                <p className="sub-linea">
+                  {esAdmin
+                    ? 'Toca el logo para subir o reemplazarlo. JPEG, PNG o WebP; se ajusta solo, sin recortarlo ni deformarlo.'
+                    : 'Solo el administrador puede cambiar el logo.'}
+                </p>
+              </div>
             </section>
-          )}
 
-          {esAdmin && <MiPin />}
+            <div className="empresa-formularios">
+              <DatosDeContacto
+                key={`${empresa.nombreComercial}|${empresa.direccion}|${empresa.ciudad}|${empresa.telefono}|${empresa.correoContacto}`}
+                empresa={empresa}
+                puedeEditar={esAdmin}
+                alGuardar={(guardada) => { setFallo(null); setReemplazo(guardada); setAviso('Datos guardados.') }}
+                alFallar={(mensaje) => { setAviso(null); setFallo(mensaje) }}
+              />
+
+              {esAdmin && (
+                <TarjetaSeccion
+                  titulo="Impuestos"
+                  descripcion="Son opcionales. Si no cobras IVA no hay nada que configurar y tus precios salen sin impuesto."
+                >
+                  <Link to="/impuestos">Configurar impuestos</Link>
+                </TarjetaSeccion>
+              )}
+
+              {esAdmin && <MiPin />}
+            </div>
+          </div>
         </>
       )}
     </div>

@@ -1,4 +1,5 @@
 import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
+import '../../estilos/usuarios.css'
 
 /**
  * El estado de una cuenta, siempre en texto: los colores de estado se

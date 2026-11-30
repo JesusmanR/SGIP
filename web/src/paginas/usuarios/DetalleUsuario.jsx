@@ -1,13 +1,16 @@
 import { useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import Avatar from '../../componentes/comun/Avatar.jsx'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import Confirmacion from '../../componentes/comun/Confirmacion.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import { apiUsuarios } from '../../servicios/api/usuarios.js'
 import { fechaCorta } from '../../servicios/formato.js'
 import ConUsuario from './ConUsuario.jsx'
 import EstadoUsuario from './EstadoUsuario.jsx'
 import { etiquetaDeRol } from './roles.js'
+import '../../estilos/usuarios.css'
 
 /** Lo que cada acción con confirmación le dice a quien la va a hacer. */
 const CONFIRMACIONES = {
@@ -58,8 +61,26 @@ function Ficha({ usuario, recargar, avisoInicial }) {
 
   const pedida = confirmando ? CONFIRMACIONES[confirmando](usuario) : null
 
+  const acciones = pedida ? null : (
+    <>
+      {usuario.bloqueado && (
+        <button type="button" className="boton" onClick={() => setConfirmando('desbloquear')}>Desbloquear</button>
+      )}
+      {usuario.activo ? (
+        <button type="button" className="boton secundario" onClick={() => setConfirmando('desactivar')}>Desactivar</button>
+      ) : (
+        <button
+          type="button" className="boton" disabled={enviando}
+          onClick={() => ejecutar((id) => apiUsuarios.activar(id), 'Cuenta activada.')}
+        >
+          Activar
+        </button>
+      )}
+    </>
+  )
+
   return (
-    <div className="contenido usuarios" tabIndex={-1} ref={pagina}>
+    <div className="contenido usuarios-pagina" tabIndex={-1} ref={pagina}>
       <p className="volver"><Link to="/usuarios">Volver a usuarios</Link></p>
       <EncabezadoPagina
         titulo={usuario.nombre}
@@ -69,25 +90,30 @@ function Ficha({ usuario, recargar, avisoInicial }) {
       {exito && <Aviso tipo="exito">{exito}</Aviso>}
       {error && <Aviso tipo="peligro">{error}</Aviso>}
 
-      <section className="tarjeta ficha" aria-label="Datos del usuario">
-        <dl>
-          <div><dt>Correo</dt><dd>{usuario.correo}</dd></div>
-          <div><dt>Rol</dt><dd>{etiquetaDeRol(usuario.rol)}</dd></div>
-          <div><dt>Estado</dt><dd><EstadoUsuario usuario={usuario} /></dd></div>
-          <div><dt>Creado</dt><dd>{fechaCorta(usuario.creadoEn)}</dd></div>
-        </dl>
-        {usuario.bloqueado && (
-          <p className="nota">
-            La cuenta se bloqueó por demasiados intentos fallidos de entrada.
-            Desbloquear no cambia la contraseña.
-          </p>
-        )}
-        {usuario.cambioClaveRequerido && (
-          <p className="nota">
-            Entra con la contraseña inicial que le diste y el sistema le pedirá cambiarla.
-          </p>
-        )}
-      </section>
+      <TarjetaSeccion titulo="Datos del usuario" acciones={acciones}>
+        <div className="usuarios-ficha">
+          <Avatar nombre={usuario.nombre} />
+          <div className="usuarios-ficha-datos">
+            <dl>
+              <div><dt>Correo</dt><dd>{usuario.correo}</dd></div>
+              <div><dt>Rol</dt><dd>{etiquetaDeRol(usuario.rol)}</dd></div>
+              <div><dt>Estado</dt><dd><EstadoUsuario usuario={usuario} /></dd></div>
+              <div><dt>Creado</dt><dd>{fechaCorta(usuario.creadoEn)}</dd></div>
+            </dl>
+            {usuario.bloqueado && (
+              <p className="nota">
+                La cuenta se bloqueó por demasiados intentos fallidos de entrada.
+                Desbloquear no cambia la contraseña.
+              </p>
+            )}
+            {usuario.cambioClaveRequerido && (
+              <p className="nota">
+                Entra con la contraseña inicial que le diste y el sistema le pedirá cambiarla.
+              </p>
+            )}
+          </div>
+        </div>
+      </TarjetaSeccion>
 
       {pedida ? (
         <Confirmacion
@@ -99,23 +125,7 @@ function Ficha({ usuario, recargar, avisoInicial }) {
           alConfirmar={() => ejecutar(pedida.llamar, pedida.exito)}
           alCancelar={() => setConfirmando(null)}
         />
-      ) : (
-        <div className="acciones">
-          {usuario.bloqueado && (
-            <button type="button" className="boton" onClick={() => setConfirmando('desbloquear')}>Desbloquear</button>
-          )}
-          {usuario.activo ? (
-            <button type="button" className="boton secundario" onClick={() => setConfirmando('desactivar')}>Desactivar</button>
-          ) : (
-            <button
-              type="button" className="boton" disabled={enviando}
-              onClick={() => ejecutar((id) => apiUsuarios.activar(id), 'Cuenta activada.')}
-            >
-              Activar
-            </button>
-          )}
-        </div>
-      )}
+      ) : null}
     </div>
   )
 }
