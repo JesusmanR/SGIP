@@ -205,6 +205,94 @@ describe('vista de tarjetas del catálogo', () => {
     expect(api.catalogo).toHaveBeenCalledTimes(1)
   })
 
+  it('cruzaElUmbralEnTarjetaLleva su explicación en el title', async () => {
+    montar()
+    await conFilas()
+    await pasarATarjetas()
+    expect(within(tarjeta('PC-001')).getByText('cruza el umbral'))
+      .toHaveAttribute('title', expect.stringMatching(/Art\. 424/))
+  })
+
+  it('sinProveedorEnTarjetas: lo ve el administrador y no quien vende', async () => {
+    const reservado = { id: 9, nit: 'SIN-PROVEEDOR', razonSocial: 'Sin proveedor' }
+    api.proveedores.mockResolvedValue([...PROVEEDORES, reservado])
+    api.catalogo.mockResolvedValue([conAlertas, PC])
+    montar()
+    await pasarLaEspera()
+    await screen.findByText('CEL-002', { exact: false })
+    await pasarATarjetas()
+    expect(within(tarjeta('CEL-002')).getByText('Sin proveedor')).toBeInTheDocument()
+    expect(within(tarjeta('PC-001')).queryByText('Sin proveedor')).not.toBeInTheDocument()
+    cleanup()
+
+    entrarComo('VENDEDOR')
+    montar()
+    await pasarLaEspera()
+    await screen.findByText('CEL-002', { exact: false })
+    expect(screen.queryByText('Sin proveedor')).not.toBeInTheDocument()
+  })
+
+  describe('el contador de productos', () => {
+    const muchos = (n) => Array.from({ length: n }, (_, i) => ({
+      ...PC, productoId: 100 + i, codigo: `PC-${String(i + 1).padStart(3, '0')}`,
+    }))
+
+    it('dice «1 producto» y «3 productos» con la cifra real', async () => {
+      api.catalogo.mockResolvedValue([PC])
+      const uno = montar()
+      await conFilas()
+      expect(screen.getByText('1 producto')).toBeInTheDocument()
+      uno.unmount()
+      api.catalogo.mockResolvedValue([PC, CEL, MON])
+      montar()
+      await conFilas()
+      expect(screen.getByText('3 productos')).toBeInTheDocument()
+    })
+
+    it('con 50 el servicio pudo cortar la lista: no afirma un total', async () => {
+      api.catalogo.mockResolvedValue(muchos(50))
+      montar()
+      await pasarLaEspera()
+      expect(await screen.findByText(/Se muestran los primeros 50; afina la búsqueda o los filtros/)).toBeInTheDocument()
+      expect(screen.queryByText('50 productos')).not.toBeInTheDocument()
+    })
+
+    it('no se muestra mientras carga', async () => {
+      montar()
+      await conFilas()
+      api.catalogo.mockReturnValue(new Promise(() => {}))
+      await teclado().type(screen.getByLabelText(/buscar/i), 'x')
+      await pasarLaEspera()
+      expect(screen.queryByText(/\d+ productos?$/)).not.toBeInTheDocument()
+    })
+  })
+
+  it('sinResultadosConFiltros: un solo «Limpiar filtros», el de la barra', async () => {
+    api.catalogo.mockResolvedValueOnce([PC, CEL, MON]).mockResolvedValueOnce([])
+    montar()
+    await conFilas()
+    await teclado().type(screen.getByLabelText(/buscar/i), 'zzz')
+    await pasarLaEspera()
+    expect(await screen.findByText(/ningún producto coincide/i)).toBeInTheDocument()
+    const botones = screen.getAllByRole('button', { name: /limpiar filtros/i })
+    expect(botones).toHaveLength(1)
+    expect(screen.getByRole('search')).toContainElement(botones[0])
+  })
+
+  it('desdeLaTarjetaSeAbrenElFormularioYLaGaleria', async () => {
+    api.catalogo.mockResolvedValue([{ ...PC, tieneImagen: 1, imagenPrincipalId: 5 }])
+    montar()
+    await conFilas()
+    await pasarATarjetas()
+    const t = tarjeta('PC-001')
+    await teclado().click(within(t).getByRole('button', { name: /ver imágenes de Portátil/i }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    await teclado().keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await teclado().click(within(tarjeta('PC-001')).getByRole('button', { name: 'Editar Portátil Lenovo V15' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
   it('limpiarFiltros: un solo botón, el de la barra, y limpia', async () => {
     montar()
     await conFilas()
