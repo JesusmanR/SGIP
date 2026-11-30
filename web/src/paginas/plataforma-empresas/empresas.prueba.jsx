@@ -759,7 +759,7 @@ describe('diseño nuevo: lista de empresas', () => {
     const tabla = await screen.findByRole('table', { name: /empresas/i })
     expect(container.querySelector('.encabezado-pagina')).toContainElement(screen.getByRole('heading', { level: 1, name: 'Empresas' }))
     const fila = within(tabla).getAllByRole('row')[1]
-    expect(fila.querySelector('.avatar')).toHaveTextContent('FE')
+    expect(fila.querySelector('.avatar')).toHaveTextContent('FN')
     expect(fila.querySelector('.avatar')).toHaveAttribute('aria-hidden', 'true')
     expect(within(fila).getByText('Activa')).toHaveClass('insignia', 'insignia--exito')
     expect(within(within(tabla).getAllByRole('row')[2]).getByText('En prueba')).toHaveClass('insignia--aviso')
@@ -781,7 +781,7 @@ describe('diseño nuevo: ficha de la empresa', () => {
     const { container } = montar('/plataforma/empresas/4')
     const datos = await screen.findByRole('region', { name: /datos de la empresa/i })
     expect(datos).toHaveClass('tarjeta-seccion')
-    expect(datos.querySelector('.avatar')).toHaveTextContent('FE')
+    expect(datos.querySelector('.avatar')).toHaveTextContent('FN')
     expect(within(datos).getByRole('button', { name: 'Desactivar' })).toBeInTheDocument()
     expect(within(datos).getByText('Activa')).toHaveClass('insignia')
     expect(screen.getByRole('heading', { level: 2, name: 'Identidad' }).closest('section')).toHaveClass('tarjeta-seccion')

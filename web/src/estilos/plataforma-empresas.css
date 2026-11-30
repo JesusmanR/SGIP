@@ -1,54 +1,39 @@
 /* Estilos de la sección plataforma-empresas: solo esta sección escribe aquí.
-   El color sale solo de tokens.css. */
+   El color sale solo de tokens.css. Las tarjetas, cifras, insignias y el avatar son de comun.css. */
 
-/* Cifras de la lista, sacadas de la propia lista. */
-.resumen-empresas {
-  display: flex; flex-wrap: wrap; gap: var(--espacio-2) var(--espacio-5);
-  list-style: none; margin: 0 0 var(--espacio-4); padding: 0;
-  font-size: var(--t-cuerpo); color: var(--tinta-2); font-variant-numeric: tabular-nums;
-}
+/* ── Lista y accesos: avatar junto al nombre ───────────────────────── */
+.empresas-nombre { display: inline-flex; align-items: center; gap: var(--espacio-3); min-width: 0; }
+.empresas-estados { display: inline-flex; flex-wrap: wrap; gap: var(--espacio-1) var(--espacio-2); }
+.plataforma-empresas td .boton.menudo { width: auto; min-height: var(--toque-minimo); padding: 0 var(--espacio-3); }
+/* Con puntero fino el botón de la fila no necesita tamaño de dedo. */
+@media (pointer: fine) { .plataforma-empresas td .boton.menudo { min-height: 0; padding: var(--espacio-1) var(--espacio-3); } }
 
-/* Ficha */
-.plataforma-empresas .ficha { margin-bottom: var(--espacio-4); }
-.plataforma-empresas .ficha dl { margin: 0; display: grid; gap: var(--espacio-3); }
-.plataforma-empresas .ficha dl > div {
+/* ── Ficha ─────────────────────────────────────────────────────────── */
+.empresas-ficha { display: flex; align-items: flex-start; gap: var(--espacio-4); }
+.empresas-ficha .avatar { width: 48px; height: 48px; font-size: var(--t-cuerpo); }
+.empresas-ficha dl { margin: 0; flex: 1 1 auto; min-width: 0; display: grid; gap: var(--espacio-3); }
+.empresas-ficha dl > div {
   display: grid; grid-template-columns: 8rem 1fr; gap: var(--espacio-3); align-items: center;
 }
-.plataforma-empresas .ficha dt { color: var(--tinta-2); font-size: var(--t-etiqueta); font-weight: 600; }
-.plataforma-empresas .ficha dd { margin: 0; font-size: var(--t-cuerpo); overflow-wrap: anywhere; }
-
-.plataforma-empresas .acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); margin-top: var(--espacio-4); }
-.plataforma-empresas .ficha + .acciones { margin-top: 0; }
-.plataforma-empresas .acciones .boton { min-height: var(--toque-minimo); }
-
-/* Usuarios de la empresa y desbloqueo */
-.plataforma-empresas .usuarios-empresa { margin-top: var(--espacio-5); }
-.plataforma-empresas .usuarios-empresa h2 { margin: 0 0 var(--espacio-2); font-size: var(--t-titulo-tarjeta); }
-.plataforma-empresas .usuarios-empresa .confirmacion { margin-top: var(--espacio-4); }
-.plataforma-empresas td .boton.menudo { width: auto; min-height: var(--toque-minimo); padding: 0 var(--espacio-3); }
+.empresas-ficha dt { color: var(--tinta-2); font-size: var(--t-etiqueta); font-weight: 600; }
+.empresas-ficha dd { margin: 0; font-size: var(--t-cuerpo); overflow-wrap: anywhere; }
+.plataforma-empresas .tarjeta-seccion-acciones .boton { min-height: var(--toque-minimo); }
 
 /* Un lugar al que el foco vuelve por código se ve igual que uno al que se llega con el teclado. */
-.plataforma-empresas .ficha:focus-visible,
-.plataforma-empresas .usuarios-empresa:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.plataforma-empresas .tarjeta-seccion:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.plataforma-empresas .confirmacion { margin-bottom: var(--espacio-4); }
 
-/* Formulario */
-.plataforma-empresas .formulario-empresa { max-width: 36rem; }
-.plataforma-empresas .grupo {
-  border: 1px solid var(--borde); border-radius: var(--radio-control);
-  padding: var(--espacio-3) var(--espacio-4); margin: 0 0 var(--espacio-4);
-}
-.plataforma-empresas .grupo legend {
-  padding: 0 var(--espacio-2); font-size: var(--t-etiqueta); font-weight: 600; color: var(--tinta-2);
-}
+/* ── Formularios: conservan su ancho de lectura dentro del contenido de 1280 px ── */
+.empresas-formulario, .empresas-identidad { max-width: 36rem; }
+.plataforma-empresas .campo select { width: 100%; }
+.empresas-acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); margin-top: var(--espacio-4); }
+.empresas-acciones .boton { min-height: var(--toque-minimo); }
+.empresas-formulario .empresas-acciones { margin-top: 0; }
 
 @media (max-width: 48rem) {
-  .plataforma-empresas .ficha dl > div { grid-template-columns: 1fr; gap: var(--espacio-1); }
-  .plataforma-empresas .acciones .boton { flex: 1 1 100%; }
+  .empresas-ficha dl > div { grid-template-columns: 1fr; gap: var(--espacio-1); }
+  .empresas-ficha .avatar { display: none; }
+  .empresas-acciones .boton { flex: 1 1 100%; }
   /* Sin acción en la fila, la tarjeta no deja un rótulo «Acciones» vacío. */
-  .plataforma-empresas .usuarios-empresa td:empty { display: none; }
+  .plataforma-empresas td:empty { display: none; }
 }
-
-/* Identidad: la sección que solo cambia la plataforma */
-.plataforma-empresas .identidad { max-width: 36rem; margin: var(--espacio-4) 0; }
-.plataforma-empresas .identidad h2 { margin: 0 0 var(--espacio-2); font-size: var(--t-titulo-tarjeta); font-weight: 600; }
-.plataforma-empresas .identidad .nota { margin: 0 0 var(--espacio-3); }

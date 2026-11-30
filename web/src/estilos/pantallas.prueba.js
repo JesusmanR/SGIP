@@ -10,7 +10,7 @@ const leer = (nombre) => readFileSync(`src/estilos/${nombre}.css`, 'utf8')
 const sinComentarios = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '')
 const base = sinComentarios(leer('base'))
 
-const hojas = ['acceso', 'catalogo', 'producto', 'importacion', 'panel', 'empresa', 'contador-prueba', 'caja', 'clientes', 'informes', 'inventario', 'usuarios']
+const hojas = ['acceso', 'catalogo', 'producto', 'importacion', 'panel', 'empresa', 'contador-prueba', 'caja', 'clientes', 'informes', 'inventario', 'usuarios', 'plataforma-empresas']
 
 /** Los selectores de nivel superior y los de dentro de @media, sin duplicados. */
 function selectores(css) {
@@ -53,7 +53,7 @@ describe('mensaje de ayuda de campo', () => {
   it('base.css da el color de la ayuda y las hojas de sección no lo repiten', () => {
     expect(base).toMatch(/\.campo-mensaje\.ayuda\s*\{[^}]*color:\s*var\(--tinta-3\)/)
     for (const hoja of ['compras', 'proveedores', 'impuestos', 'inventario', 'plataforma-empresas',
-      'plataforma-tributario', 'precios', 'usuarios']) {
+      'plataforma-tributario', 'precios', 'usuarios', 'plataforma-empresas']) {
       expect(sinComentarios(leer(hoja)), hoja).not.toMatch(/\.campo-mensaje(\.error|\.ayuda)?\s*\{/)
     }
   })

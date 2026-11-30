@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import Campo from '../../componentes/comun/Campo.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import { apiPlataformaEmpresas } from '../../servicios/api/plataforma-empresas.js'
+import '../../estilos/plataforma-empresas.css'
 
 const CAMPO_POR_TIPO = {
   'urn:sgip:empresa:documento-invalido': 'numero',
@@ -99,12 +101,11 @@ export default function IdentidadEmpresa({ empresa, alExito }) {
   }
 
   return (
-    <section className="tarjeta identidad" aria-labelledby="t-identidad">
-      <h2 id="t-identidad">Identidad</h2>
-      <p className="nota">
-        Es lo que identifica a la empresa ante sus clientes y en los recibos. Cámbiala solo para corregir un error o
-        por un cambio legal; queda registrado con tu motivo.
-      </p>
+    <div className="empresas-identidad">
+    <TarjetaSeccion
+      titulo="Identidad"
+      descripcion="Es lo que identifica a la empresa ante sus clientes y en los recibos. Cámbiala solo para corregir un error o por un cambio legal; queda registrado con tu motivo."
+    >
       {error && <Aviso tipo="peligro">{error}</Aviso>}
       <form onSubmit={enviar} noValidate ref={formulario} className="identidad-formulario">
         <Campo etiqueta="Tipo de documento">
@@ -122,12 +123,13 @@ export default function IdentidadEmpresa({ empresa, alExito }) {
         <Campo etiqueta="Motivo" ayuda="Entre 10 y 200 caracteres. Queda en la bitácora de la plataforma." motivo={ver('motivo')}>
           <input type="text" autoComplete="off" maxLength={200} value={datos.motivo} onChange={cambiar('motivo')} />
         </Campo>
-        <div className="acciones">
+        <div className="empresas-acciones">
           <button type="submit" className="boton" disabled={enviando}>
             {enviando ? 'Guardando…' : 'Cambiar identidad'}
           </button>
         </div>
       </form>
-    </section>
+    </TarjetaSeccion>
+    </div>
   )
 }
