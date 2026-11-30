@@ -103,6 +103,56 @@ describe('lista de usuarios', () => {
   })
 })
 
+describe('lista con el diseño nuevo', () => {
+  it('cada fila lleva un avatar con iniciales, el rol en insignia y la acción Editar', async () => {
+    apiUsuarios.listar.mockResolvedValue([ANA, LUIS])
+    montar()
+    const filas = within(await screen.findByRole('table', { name: /usuarios/i })).getAllByRole('row')
+    expect(within(filas[1]).getByText('AP')).toHaveAttribute('aria-hidden', 'true')
+    expect(within(filas[1]).getByText('Vendedor')).toHaveClass('insignia')
+    expect(within(filas[1]).getByRole('link', { name: 'Editar a Ana Pérez' })).toHaveAttribute('href', '/usuarios/7/editar')
+    expect(within(filas[2]).getByText('LG')).toBeInTheDocument()
+  })
+
+  it('dice cuántos usuarios hay con los datos ya cargados', async () => {
+    apiUsuarios.listar.mockResolvedValue([ANA, LUIS])
+    montar()
+    expect(await screen.findByText('2 usuarios')).toBeInTheDocument()
+    expect(apiUsuarios.listar).toHaveBeenCalledTimes(1)
+  })
+
+  it('no ofrece Eliminar ni un estado Pendiente que la API no tiene', async () => {
+    apiUsuarios.listar.mockResolvedValue([ANA, NUEVO])
+    montar()
+    await screen.findByRole('table', { name: /usuarios/i })
+    expect(screen.queryByText(/eliminar|borrar/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/pendiente/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /eliminar|borrar/i })).not.toBeInTheDocument()
+  })
+})
+
+describe('ficha con el diseño nuevo', () => {
+  it('los datos van en una tarjeta de sección con avatar y las acciones en su cabecera', async () => {
+    apiUsuarios.ver.mockResolvedValue(BLOQUEADO)
+    montar('/usuarios/10')
+    const tarjeta = await screen.findByRole('region', { name: 'Datos del usuario' })
+    expect(tarjeta).toHaveClass('tarjeta-seccion')
+    expect(within(tarjeta).getByText('PS')).toHaveAttribute('aria-hidden', 'true')
+    expect(within(tarjeta).getByRole('button', { name: 'Desbloquear' })).toBeInTheDocument()
+    expect(within(tarjeta).getByRole('button', { name: 'Desactivar' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /eliminar|borrar/i })).not.toBeInTheDocument()
+    expect(screen.queryByText(/pendiente/i)).not.toBeInTheDocument()
+  })
+})
+
+describe('formulario de nuevo usuario con el diseño nuevo', () => {
+  it('va en una tarjeta de sección', () => {
+    montar('/usuarios/nuevo')
+    expect(screen.getByRole('region', { name: 'Datos de la cuenta' })).toHaveClass('tarjeta-seccion')
+    expect(screen.getByRole('button', { name: 'Crear usuario' })).toBeInTheDocument()
+  })
+})
+
 describe('ficha de un usuario', () => {
   it('muestra sus datos y el estado en texto, sin ninguna contraseña', async () => {
     apiUsuarios.ver.mockResolvedValue(ANA)

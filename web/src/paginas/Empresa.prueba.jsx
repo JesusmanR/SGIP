@@ -307,3 +307,41 @@ describe('datos de contacto editables', () => {
     expect(screen.getByText('El nombre comercial, la dirección y el teléfono salen en el encabezado del recibo.')).toBeInTheDocument()
   })
 })
+
+describe('Mi empresa con el diseño nuevo', () => {
+  it('contacto, impuestos y PIN van en tarjetas de sección', async () => {
+    montar()
+    await screen.findByText('Comercial Andina S.A.S.')
+    for (const nombre of ['Datos de contacto', 'Impuestos', 'Mi PIN de autorización']) {
+      expect(await screen.findByRole('region', { name: nombre })).toHaveClass('tarjeta-seccion')
+    }
+  })
+
+  it('el administrador edita el contacto dentro de su tarjeta; razón social y NIT quedan fuera como solo lectura', async () => {
+    montar()
+    await screen.findByText('Comercial Andina S.A.S.')
+    const contacto = screen.getByRole('region', { name: 'Datos de contacto' })
+    expect(within(contacto).getAllByRole('textbox')).toHaveLength(5)
+    expect(within(contacto).getByRole('button', { name: 'Guardar cambios' })).toBeInTheDocument()
+    const perfil = screen.getByRole('region', { name: 'Datos de la empresa' })
+    expect(within(perfil).getByText('Comercial Andina S.A.S.')).toBeInTheDocument()
+    expect(within(perfil).getByText(/NIT 901482310-2/)).toBeInTheDocument()
+    expect(within(perfil).queryByRole('textbox')).not.toBeInTheDocument()
+  })
+
+  it('no inventa plan, suscripción ni estado de cuenta que la API no entrega', async () => {
+    montar()
+    await screen.findByText('Comercial Andina S.A.S.')
+    expect(screen.queryByText(/suscripci|plan actual|perfil verificado|cuenta activa/i)).not.toBeInTheDocument()
+  })
+
+  it('el vendedor ve el contacto en una tarjeta de solo lectura', async () => {
+    guardarSesion({ token: 't', nombre: 'Ana', rol: 'VENDEDOR' })
+    montar()
+    await screen.findByText('Comercial Andina S.A.S.')
+    const contacto = screen.getByRole('region', { name: 'Datos de contacto' })
+    expect(contacto).toHaveClass('tarjeta-seccion')
+    expect(within(contacto).getByText('Calle 10 # 5-20')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Impuestos' })).not.toBeInTheDocument()
+  })
+})
