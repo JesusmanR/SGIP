@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import { conSigno, unidades } from './movimientos.js'
 import { NUMERO } from '../../servicios/formato.js'
 
@@ -24,7 +25,7 @@ export default function CuadreProducto({ cuadre }) {
     >
       <div className="cuadre-cabecera">
         <h2 id={id}>Cuadre</h2>
-        <span className={`estado-cuadre ${cuadra ? 'si' : 'no'}`}>{cuadra ? 'Cuadra' : 'No cuadra'}</span>
+        <InsigniaEstado tono={cuadra ? 'exito' : 'peligro'}>{cuadra ? 'Cuadra' : 'No cuadra'}</InsigniaEstado>
       </div>
       {cuadra ? (
         <p>La existencia coincide con la suma de los movimientos: el historial explica todo lo que hay.</p>

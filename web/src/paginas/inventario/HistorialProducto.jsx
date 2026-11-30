@@ -69,7 +69,7 @@ export default function HistorialProducto({ productoId }) {
       {VOLVER}
       <EncabezadoPagina
         titulo={producto.nombre}
-        descripcion={`${producto.codigo} · Historial de movimientos`}
+        subtitulo={`${producto.codigo} · Historial de movimientos`}
         acciones={(
           <>
             <Link to={`/inventario/ingresos/nuevo${aQuery}`} className="boton secundario enlace-boton">Registrar ingreso</Link>

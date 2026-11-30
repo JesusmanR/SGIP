@@ -3,6 +3,7 @@ import {
   BarraDeFiltros, Cifras, FiltroFecha, Nota, PeriodoUsado, Resultado, TablaPaginada, entreFechas, pesos, unidades,
   useInforme,
 } from './piezas.jsx'
+import '../../estilos/informes.css'
 
 export const NOMBRE = 'ventas-netas'
 

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Aviso from '../componentes/comun/Aviso.jsx'
+import { iniciales } from '../componentes/comun/Avatar.jsx'
 import Campo from '../componentes/comun/Campo.jsx'
 import { api, ErrorApi } from '../servicios/api.js'
 import '../estilos/acceso.css'
@@ -17,10 +18,6 @@ const TIPO_ACTUAL_INCORRECTA = 'urn:sgip:clave-actual-incorrecta'
 // El diseño muestra además mayúscula, minúscula y número: el servidor no los
 // pide, y un indicador que los exigiera sería una promesa falsa.
 const MINIMO = 8
-
-function iniciales(nombre) {
-  return nombre.trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join('').toUpperCase()
-}
 
 function Requisito({ cumplido, children }) {
   return (

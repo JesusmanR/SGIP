@@ -3,15 +3,16 @@ import { useSearchParams } from 'react-router-dom'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
+import Pestanas from '../../componentes/comun/Pestanas.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { api } from '../../servicios/api.js'
 import { esAdministrador } from '../../servicios/sesion.js'
-import Pestanas from '../caja/Pestanas.jsx'
 import InformeInventario from './InformeInventario.jsx'
 import InformePendientes from './InformePendientes.jsx'
 import InformeSinMovimiento from './InformeSinMovimiento.jsx'
 import InformeVentas from './InformeVentas.jsx'
 import { fechaCompleta } from './piezas.jsx'
+import '../../estilos/informes.css'
 
 /** Cada informe: su pestaña, su componente y los filtros que viajan en la URL (y al servidor). */
 const INFORMES = [
@@ -94,7 +95,7 @@ function InformesDelAdministrador() {
     <div className="contenido seccion-informes">
       <EncabezadoPagina
         titulo="Informes"
-        descripcion="Lo que hay en bodega, lo que se vende y lo que falta por reponer, con descarga en Excel."
+        subtitulo="Lo que hay en bodega, lo que se vende y lo que falta por reponer, con descarga en Excel."
       />
       <Pestanas etiqueta="Informes" pestanas={PESTANAS} activa={informe.id} alCambiar={irAInforme}>
         {esperandoCategorias

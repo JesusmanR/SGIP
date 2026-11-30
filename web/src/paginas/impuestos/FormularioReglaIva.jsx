@@ -92,7 +92,7 @@ function Formulario({ catalogo, categorias }) {
       <p className="volver"><Link to="/impuestos">Volver a impuestos</Link></p>
       <EncabezadoPagina
         titulo="Nueva regla de IVA"
-        descripcion="Elige a qué productos se aplica y qué impuesto llevan."
+        subtitulo="Elige a qué productos se aplica y qué impuesto llevan."
       />
 
       <form className="tarjeta formulario-regla" onSubmit={enviar} noValidate ref={formulario}>

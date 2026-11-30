@@ -19,7 +19,7 @@ function Pagina() {
     <div className="contenido plataforma-tributario">
       <EncabezadoPagina
         titulo="Datos tributarios"
-        descripcion="Los valores nacionales que usan todas las tiendas: la UVT de cada año y los impuestos."
+        subtitulo="Los valores nacionales que usan todas las tiendas: la UVT de cada año y los impuestos."
       />
       <AlertaUvt alerta={alerta.datos} />
       <SeccionUvt uvt={uvt} alGuardar={alGuardarUvt} />

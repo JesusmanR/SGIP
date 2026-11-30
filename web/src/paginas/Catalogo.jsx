@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import Categorias from '../componentes/Categorias.jsx'
+import BarraFiltros from '../componentes/comun/BarraFiltros.jsx'
 import EncabezadoPagina from '../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../componentes/comun/EstadoError.jsx'
 import EstadoVacio from '../componentes/comun/EstadoVacio.jsx'
+import InsigniaEstado from '../componentes/comun/InsigniaEstado.jsx'
 import TablaOTarjetas from '../componentes/comun/TablaOTarjetas.jsx'
 import FormularioProducto from '../componentes/FormularioProducto.jsx'
 import Galeria from '../componentes/Galeria.jsx'
@@ -65,6 +67,7 @@ function anotaciones(precio, total, cerca, base) {
  * (ADR-0009).
  */
 const ESTADOS = { ACTIVO: 'Disponible', CRITICO: 'Stock bajo', AGOTADO: 'Agotado' }
+const TONO_DE_STOCK = { ACTIVO: 'exito', CRITICO: 'aviso', AGOTADO: 'peligro' }
 
 /** Pantalla P-03 · Catálogo de productos. */
 
@@ -203,17 +206,17 @@ export default function Catalogo() {
               bloquea: sin regla el producto se vende al precio (ADR-0024).
               Es del administrador, que es quien puede crear la regla. */}
           {esAdmin && p.tributacionSinConfigurar === 1 && (
-            <span><span className="insignia critico">Impuestos sin configurar</span></span>
+            <span><InsigniaEstado tono="aviso">Impuestos sin configurar</InsigniaEstado></span>
           )}
           {/* Un producto creado al vender nace con un costo provisional de 1 peso: hasta que el
               administrador registre el real, su ganancia no significa nada. Quien vende no ve costos. */}
           {esAdmin && (p.costoProvisional === true || p.costoProvisional === 1) && (
-            <span><span className="insignia critico">Costo pendiente de registrar</span></span>
+            <span><InsigniaEstado tono="aviso">Costo pendiente de registrar</InsigniaEstado></span>
           )}
           {/* Hasta que el administrador le asigne el proveedor real, el producto no
               entra en ninguna lista de precios: se marca para encontrarlo. */}
           {esAdmin && reservadoId != null && p.proveedorId === reservadoId && (
-            <span><span className="insignia critico">Sin proveedor</span></span>
+            <span><InsigniaEstado tono="aviso">Sin proveedor</InsigniaEstado></span>
           )}
           {/* El código va bajo el nombre. El SKU solo aparece cuando difiere:
               por omisión se copia del código y repetirlo sería ruido. */}
@@ -298,13 +301,14 @@ export default function Catalogo() {
               venta. Quien ofrezca el crédito mirando solo el precio se queda
               corto por el importe del impuesto. */}
           {p.cruzaUmbralEnCredito === 1 && (
-            <span
-              className="insignia umbral"
+            <InsigniaEstado
+              tono="aviso"
+              bloque
               title={'Excluido de IVA al contado y gravado a crédito: el precio '
                 + 'a crédito cruza el umbral del Art. 424.'}
             >
               cruza el umbral
-            </span>
+            </InsigniaEstado>
           )}
         </div>
       ),
@@ -327,9 +331,9 @@ export default function Catalogo() {
       titulo: 'Estado',
       render: (p) => (
         <div className="celda">
-          <span className={`insignia ${(p.estadoStock || '').toLowerCase()}`}>
+          <InsigniaEstado tono={TONO_DE_STOCK[p.estadoStock]}>
             {ESTADOS[p.estadoStock] ?? p.estadoStock}
-          </span>
+          </InsigniaEstado>
         </div>
       ),
     },
@@ -426,7 +430,7 @@ export default function Catalogo() {
       <div className="contenido seccion-catalogo">
         <EncabezadoPagina
           titulo="Catálogo"
-          descripcion="Consulta productos, precios y existencias."
+          subtitulo="Consulta productos, precios y existencias."
           acciones={esAdmin && (
             <>
               <button type="button" className="boton secundario" onClick={() => setPanelCategorias(true)}>
@@ -439,7 +443,7 @@ export default function Catalogo() {
           )}
         />
 
-        <div className="filtros">
+        <BarraFiltros busqueda>
           <label className="campo">
             <span>Buscar por nombre, código o SKU</span>
             <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
@@ -482,7 +486,7 @@ export default function Catalogo() {
               limpiar filtros
             </button>
           )}
-        </div>
+        </BarraFiltros>
 
         {aviso && <div className="aviso error" role="alert">{aviso}</div>}
 

@@ -5,12 +5,12 @@ import Campo from '../../componentes/comun/Campo.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { cerrarTurno, resumenDelTurno } from '../../servicios/api/caja.js'
 import { PESOS } from '../../servicios/formato.js'
 import '../../estilos/caja.css'
 import { nombreDeMedio, textoDeDiferencia } from './formatoCaja.js'
-import SeccionCaja from './SeccionCaja.jsx'
 
 const ENTERO = /^\d{1,12}$/
 
@@ -22,7 +22,7 @@ function Fila({ rotulo, valor }) {
 function ResumenDelTurno({ turno }) {
   const medios = Object.entries(turno.porMedio ?? {})
   return (
-    <SeccionCaja numero="01" titulo="Resumen del turno" descripcion="Lo que el sistema espera encontrar al cerrar.">
+    <TarjetaSeccion numero="01" titulo="Resumen del turno" descripcion="Lo que el sistema espera encontrar al cerrar.">
       <dl className="caja-desglose">
         <Fila rotulo="Base de efectivo" valor={turno.baseEfectivo} />
         <Fila rotulo="Efectivo esperado" valor={turno.efectivoEsperado} />
@@ -35,14 +35,14 @@ function ResumenDelTurno({ turno }) {
             {medios.map(([tipo, monto]) => <Fila key={tipo} rotulo={nombreDeMedio(tipo)} valor={monto} />)}
           </dl>
         )}
-    </SeccionCaja>
+    </TarjetaSeccion>
   )
 }
 
 function Cerrado({ turno }) {
   return (
-    <section className="caja-seccion caja-cerrado" aria-labelledby="turno-cerrado">
-      <h2 id="turno-cerrado" className="caja-seccion-titulo">Turno cerrado</h2>
+    <section className="tarjeta-seccion caja-cerrado" aria-labelledby="turno-cerrado">
+      <h2 id="turno-cerrado" className="tarjeta-seccion-titulo">Turno cerrado</h2>
       <dl className="caja-desglose">
         <Fila rotulo="Efectivo esperado" valor={turno.efectivoEsperado} />
         <Fila rotulo="Efectivo contado" valor={turno.efectivoContado} />
@@ -109,7 +109,7 @@ export default function CierreTurno() {
     cuerpo = (
       <div className="caja-secciones">
         <ResumenDelTurno turno={resumen} />
-        <SeccionCaja numero="02" titulo="Cuenta el efectivo" descripcion="Cuenta lo que hay en el cajón, con la base incluida.">
+        <TarjetaSeccion numero="02" titulo="Cuenta el efectivo" descripcion="Cuenta lo que hay en el cajón, con la base incluida.">
           {fallo && <Aviso tipo="peligro">{fallo}</Aviso>}
           <form onSubmit={enviar} noValidate>
             <Campo etiqueta="Efectivo contado" motivo={motivoContado ?? undefined}>
@@ -129,7 +129,7 @@ export default function CierreTurno() {
               <Link to="/caja" className="boton secundario enlace-boton">Cancelar</Link>
             </div>
           </form>
-        </SeccionCaja>
+        </TarjetaSeccion>
       </div>
     )
   }

@@ -1,16 +1,6 @@
 /* Estilos de la sección plataforma-empresas: solo esta sección escribe aquí.
    El color sale solo de tokens.css. */
 
-/* Estado: siempre con texto, el color solo acompaña. */
-.estado-empresa {
-  display: inline-flex; align-items: center; height: var(--alto-insignia);
-  padding: 0 var(--espacio-2); border-radius: var(--radio-insignia);
-  font-size: var(--t-insignia); font-weight: 600; white-space: nowrap;
-}
-.estado-empresa.activo    { background: var(--exito-fondo); color: var(--exito); }
-.estado-empresa.pendiente { background: var(--aviso-fondo); color: var(--aviso); }
-.estado-empresa.inactivo  { background: var(--lienzo); color: var(--tinta-2); border: 1px solid var(--borde-control); }
-
 /* Cifras de la lista, sacadas de la propia lista. */
 .resumen-empresas {
   display: flex; flex-wrap: wrap; gap: var(--espacio-2) var(--espacio-5);

@@ -67,7 +67,7 @@ export default function ListaEmpresas() {
     <div className="contenido plataforma-empresas">
       <EncabezadoPagina
         titulo="Empresas"
-        descripcion="Las tiendas que usan SGIP. Aquí se administran sus cuentas; sus productos, ventas e inventario no se ven."
+        subtitulo="Las tiendas que usan SGIP. Aquí se administran sus cuentas; sus productos, ventas e inventario no se ven."
         acciones={sinPermiso ? null : NUEVA}
       />
       {cuerpo}

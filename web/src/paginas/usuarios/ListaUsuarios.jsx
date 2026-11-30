@@ -54,7 +54,7 @@ export default function ListaUsuarios() {
     <div className="contenido usuarios">
       <EncabezadoPagina
         titulo="Usuarios"
-        descripcion="Las personas que entran al sistema de tu negocio."
+        subtitulo="Las personas que entran al sistema de tu negocio."
         acciones={sinPermiso ? null : NUEVO}
       />
       {cuerpo}

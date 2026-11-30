@@ -50,7 +50,8 @@ a      { color: var(--acento); }
 
 /* ── Estructura ────────────────────────────────────────────────────── */
 
-.contenido { padding: 1.5rem; max-width: 1100px; margin: 0 auto; }
+/* Un solo ancho máximo para todas las pantallas: el título no salta al cambiar de sección. */
+.contenido { padding: 1.5rem; max-width: var(--ancho-contenido); margin: 0 auto; }
 
 table { width: 100%; border-collapse: collapse; }
 
@@ -69,16 +70,6 @@ th, td { text-align: left; padding: .6rem .5rem; border-bottom: 1px solid var(--
 th { color: var(--tinta-2); font-weight: 600; font-size: .8rem; }
 td.numero, th.numero { text-align: right; font-variant-numeric: tabular-nums; }
 
-.insignia { display: inline-block; padding: .15rem .5rem; border-radius: 10px; font-size: .75rem; font-weight: 600; }
-.insignia.activo  { background: var(--exito-fondo);   color: var(--exito); }
-.insignia.critico { background: var(--aviso-fondo);   color: var(--aviso); }
-.insignia.agotado { background: var(--peligro-fondo); color: var(--peligro); }
-/* El producto excluido de IVA al contado que pasa a gravado a crédito.
-   Lleva los tonos de aviso y no los de peligro: no es un error del
-   catálogo, es una consecuencia del umbral del Art. 424 que quien vende
-   tiene que ver antes de ofrecer el crédito. */
-.insignia.umbral  { background: var(--aviso-fondo);   color: var(--aviso);
-                    display: block; margin-top: .25rem; font-weight: 500; }
 
 /* Segunda línea bajo el nombre del producto: código y, si difiere, SKU.
    También lleva las anotaciones de cada precio, donde la columna está
@@ -119,18 +110,6 @@ td.numero, th.numero { text-align: right; font-variant-numeric: tabular-nums; }
   color: var(--acento); text-decoration: underline; cursor: pointer;
 }
 
-/* ── Filtros del catálogo (RF-16) ───────────────────────────────────
-   Los cuatro controles en una fila que se parte sola en pantallas
-   estrechas. El buscador es el que más texto recibe, de modo que se
-   lleva el espacio sobrante. */
-.filtros {
-  display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end;
-  margin-bottom: 1rem;
-}
-.filtros .campo { margin-bottom: 0; flex: 0 1 11rem; }
-.filtros .campo:first-child { flex: 1 1 16rem; }
-.filtros .enlace { padding-bottom: .6rem; }
-
 /* Un select tiene que verse igual que un input: si no, la fila de
    filtros parece hecha de piezas de dos sistemas distintos. */
 .campo select {
@@ -167,29 +146,12 @@ td.acciones .boton { margin-left: .4rem; }
 /* Un botón de enlace deshabilitado no debe parecer pulsable. */
 .enlace:disabled { color: var(--bruma); text-decoration: none; cursor: not-allowed; }
 
-/* Las cuatro cifras de la carga, en fila y sin encogerse por debajo de
-   lo legible. */
-.tarjetas-cifra {
-  display: grid; gap: .75rem; margin-bottom: 1.25rem;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-}
-.tarjeta.cifra { padding: .9rem 1rem; display: flex; flex-direction: column; gap: .15rem; }
-.cifra-rotulo { font-size: .78rem; color: var(--tinta-2); }
-.cifra-valor  { font-size: 1.75rem; font-weight: 700; line-height: 1.1;
-                font-variant-numeric: tabular-nums; }
-.cifra-pie    { font-size: .75rem; color: var(--tinta-3); }
-.cifra-valor.exito       { color: var(--exito); }
-.cifra-valor.aviso-texto { color: var(--aviso); }
-
 /* El `nowrap` no es cosmético: «+900,0 %» partido en dos renglones deja
    el número y su unidad en líneas distintas, y es justo la cifra que la
    columna existe para hacer saltar. */
 td.numero { white-space: nowrap; }
-.insignia { white-space: nowrap; }
 
 .peligro-texto { color: var(--peligro); font-size: .85rem; font-weight: 600; }
-
-.insignia.peligro { background: var(--peligro-fondo); color: var(--peligro); }
 
 .aviso.exito { background: var(--exito-fondo); color: var(--exito); }
 .aviso:not(.error):not(.exito) { background: var(--aviso-fondo); color: var(--aviso); }

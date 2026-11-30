@@ -13,16 +13,6 @@
 /* ── Estado: siempre con texto, el color solo acompaña ─────────────── */
 .seccion-impuestos .estado-con-nota { display: grid; gap: var(--espacio-1); justify-items: start; }
 .seccion-impuestos .estado-con-nota small { color: var(--tinta-2); font-size: var(--t-etiqueta); text-align: left; }
-.seccion-impuestos .estado-regla {
-  display: inline-flex; align-items: center; min-height: var(--alto-insignia);
-  padding: 0 var(--espacio-2); border-radius: var(--radio-insignia);
-  font-size: var(--t-insignia); font-weight: 600; white-space: nowrap;
-}
-.seccion-impuestos .estado-regla.rige    { background: var(--exito-fondo); color: var(--exito); }
-.seccion-impuestos .estado-regla.proxima { background: var(--info-fondo);  color: var(--info); }
-.seccion-impuestos .estado-regla.cerrada {
-  background: var(--lienzo); color: var(--tinta-2); border: 1px solid var(--borde-control);
-}
 .seccion-impuestos .impuesto-regla { display: grid; gap: 2px; }
 .seccion-impuestos .impuesto-regla small { color: var(--tinta-2); font-size: var(--t-etiqueta); }
 .seccion-impuestos .boton.menudo { width: auto; }

@@ -1,5 +1,6 @@
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import Campo from '../../componentes/comun/Campo.jsx'
+import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import { hoyISO, sumarDias } from '../../servicios/fechas.js'
 import { PESOS } from '../../servicios/formato.js'
 import '../../estilos/caja.css'
@@ -32,7 +33,7 @@ function Producto({ linea, alCambiar }) {
         {`${linea.producto.codigo}${linea.producto.presentacion ? ` · ${linea.producto.presentacion}` : ''}`}
       </span>
       {linea.tope != null && <span className="sub-linea">Cotizadas: {linea.tope}. No se pueden agregar más.</span>}
-      {linea.encargo && <span className="insignia umbral">Encargo</span>}
+      {linea.encargo && <InsigniaEstado tono="aviso" bloque>Encargo</InsigniaEstado>}
       {falta > 0 && !linea.encargo && (
         <>
           <span className="caja-falta">Hay {Math.max(0, linea.producto.existencia)} en existencia; faltan {falta}.</span>

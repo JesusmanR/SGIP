@@ -43,6 +43,9 @@ export function estadoDeVigencia(regla, hoy) {
   return regla.vigenteDesde > hoy ? 'proxima' : 'cerrada'
 }
 
+/** El tono de insignia de cada estado de vigencia. */
+export const TONO_DE_VIGENCIA = { rige: 'exito', proxima: 'info', cerrada: 'apagado' }
+
 /** «Desde el 1 ene 2026» o «Del 1 ene 2026 al 30 jun 2026». */
 export function textoDeVigencia(regla) {
   return regla.vigenteHasta

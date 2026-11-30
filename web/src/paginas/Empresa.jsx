@@ -212,7 +212,7 @@ export default function Empresa() {
     <div className="contenido" aria-busy={cargando || undefined}>
       <EncabezadoPagina
         titulo="Mi empresa"
-        descripcion="Los datos con los que tu empresa aparece en el sistema."
+        subtitulo="Los datos con los que tu empresa aparece en el sistema."
       />
 
       {cargando && !empresa && <EstadoCarga mensaje="Cargando los datos de la empresa…" />}

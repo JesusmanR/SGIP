@@ -2,7 +2,10 @@ import { Link } from 'react-router-dom'
 import EncabezadoPagina from '../componentes/comun/EncabezadoPagina.jsx'
 import EstadoError from '../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../componentes/comun/EstadoSinPermiso.jsx'
+import InsigniaEstado from '../componentes/comun/InsigniaEstado.jsx'
+import ResumenCifras from '../componentes/comun/ResumenCifras.jsx'
 import TablaOTarjetas from '../componentes/comun/TablaOTarjetas.jsx'
+import TarjetaSeccion from '../componentes/comun/TarjetaSeccion.jsx'
 import GraficoMovimiento from '../componentes/GraficoMovimiento.jsx'
 import { useDatos } from '../hooks/useDatos.js'
 import { api } from '../servicios/api.js'
@@ -76,7 +79,7 @@ function PanelAdministrador() {
   if (sinPermiso || error) {
     return (
       <div className="contenido panel-pagina">
-        <EncabezadoPagina titulo="Panel" descripcion={DESCRIPCION} />
+        <EncabezadoPagina titulo="Panel" subtitulo={DESCRIPCION} />
         {sinPermiso
           ? <EstadoSinPermiso />
           : <EstadoError error={error} alReintentar={recargar} />}
@@ -89,7 +92,7 @@ function PanelAdministrador() {
 
   return (
     <div className="contenido panel-pagina">
-      <EncabezadoPagina titulo="Panel" descripcion={DESCRIPCION} />
+      <EncabezadoPagina titulo="Panel" subtitulo={DESCRIPCION} />
 
       {vacio && (
         <p className="aviso" role="status">
@@ -99,27 +102,29 @@ function PanelAdministrador() {
         </p>
       )}
 
-      <section className="tarjetas-cifra" aria-label="Indicadores">
-        <Cifra rotulo="Referencias activas"
-               valor={NUMERO.format(cifras.referenciasActivas)}
-               pie={cifras.altasDeLaSemana > 0
-                 ? `${NUMERO.format(cifras.altasDeLaSemana)} esta semana`
-                 : 'sin altas esta semana'} />
-
-        <Cifra rotulo="Existencia crítica"
-               valor={NUMERO.format(cifras.enExistenciaCritica)}
-               clase={cifras.enExistenciaCritica > 0 ? 'aviso-texto' : undefined}
-               pie="Requieren reposición" />
-
-        <Cifra rotulo="Agotadas"
-               valor={NUMERO.format(cifras.agotadas)}
-               clase={cifras.agotadas > 0 ? 'peligro-cifra' : undefined}
-               pie="Sin unidades disponibles" />
-
-        <Cifra rotulo="Capital en inventario"
-               valor={pesosAbreviados(cifras.capitalAlCosto)}
-               pie={`Al costo · ${PESOS.format(cifras.capitalAlCosto)}`} />
-      </section>
+      <ResumenCifras
+        etiqueta="Indicadores"
+        cifras={[
+          {
+            rotulo: 'Referencias activas', valor: NUMERO.format(cifras.referenciasActivas),
+            pie: cifras.altasDeLaSemana > 0
+              ? `${NUMERO.format(cifras.altasDeLaSemana)} esta semana`
+              : 'sin altas esta semana',
+          },
+          {
+            rotulo: 'Existencia crítica', valor: NUMERO.format(cifras.enExistenciaCritica),
+            tono: cifras.enExistenciaCritica > 0 ? 'aviso' : undefined, pie: 'Requieren reposición',
+          },
+          {
+            rotulo: 'Agotadas', valor: NUMERO.format(cifras.agotadas),
+            tono: cifras.agotadas > 0 ? 'peligro' : undefined, pie: 'Sin unidades disponibles',
+          },
+          {
+            rotulo: 'Capital en inventario', valor: pesosAbreviados(cifras.capitalAlCosto),
+            pie: `Al costo · ${PESOS.format(cifras.capitalAlCosto)}`,
+          },
+        ]}
+      />
 
       {cifras.unidadesPendientes >= PENDIENTES_VISIBLES && (
         <p className="aviso" role="status">
@@ -132,7 +137,7 @@ function PanelAdministrador() {
 
       <div className="panel-rejilla">
         <section className="panel-criticas" aria-labelledby="t-criticas">
-          <header className="tarjeta-cabecera">
+          <header className="panel-criticas-cabecera">
             <h2 id="t-criticas">Existencia crítica</h2>
             {/* Sin nada por debajo del mínimo no hay «todas» que ver:
                 el enlace llevaría a un catálogo filtrado y vacío, que
@@ -157,10 +162,7 @@ function PanelAdministrador() {
           )}
         </section>
 
-        <section className="tarjeta" aria-labelledby="t-carga">
-          <header className="tarjeta-cabecera">
-            <h2 id="t-carga">Última carga de precios</h2>
-          </header>
+        <TarjetaSeccion titulo="Última carga de precios">
 
           {!ultimaCarga ? (
             <p className="vacio-tarjeta">
@@ -178,9 +180,9 @@ function PanelAdministrador() {
                 {ultimaCarga.leidos === 1 ? 'registro' : 'registros'}
               </p>
               <p>
-                <span className={`insignia ${INSIGNIA_CARGA[ultimaCarga.estado] ?? 'activo'}`}>
+                <InsigniaEstado tono={TONO_CARGA[ultimaCarga.estado] ?? 'exito'}>
                   {TEXTO_CARGA[ultimaCarga.estado] ?? ultimaCarga.estado}
-                </span>
+                </InsigniaEstado>
               </p>
 
               <dl className="carga-cifras">
@@ -208,16 +210,12 @@ function PanelAdministrador() {
               {cruces.length > 0 && <Cruces cruces={cruces} />}
             </>
           )}
-        </section>
+        </TarjetaSeccion>
       </div>
 
-      <section className="tarjeta" aria-labelledby="t-movimiento">
-        <header className="tarjeta-cabecera">
-          <h2 id="t-movimiento">Movimiento de inventario</h2>
-          <span className="tarjeta-nota">Últimos 30 días</span>
-        </header>
+      <TarjetaSeccion titulo="Movimiento de inventario" descripcion="Últimos 30 días">
         <GraficoMovimiento dias={movimientos} />
-      </section>
+      </TarjetaSeccion>
     </div>
   )
 }
@@ -242,9 +240,9 @@ const COLUMNAS_CRITICAS = [
   {
     clave: 'estadoStock', titulo: 'Estado',
     render: (p) => (
-      <span className={`insignia ${p.estadoStock.toLowerCase()}`}>
+      <InsigniaEstado tono={p.estadoStock === 'AGOTADO' ? 'peligro' : 'aviso'}>
         {p.estadoStock === 'AGOTADO' ? 'Agotado' : 'Crítico'}
-      </span>
+      </InsigniaEstado>
     ),
   },
   {
@@ -258,11 +256,11 @@ const COLUMNAS_CRITICAS = [
   },
 ]
 
-const INSIGNIA_CARGA = {
-  APLICADA: 'activo',
-  VALIDADA: 'critico',
-  CARGADA: 'critico',
-  RECHAZADA: 'agotado',
+const TONO_CARGA = {
+  APLICADA: 'exito',
+  VALIDADA: 'aviso',
+  CARGADA: 'aviso',
+  RECHAZADA: 'peligro',
 }
 
 const TEXTO_CARGA = {
@@ -270,16 +268,6 @@ const TEXTO_CARGA = {
   VALIDADA: 'Validada, sin aplicar',
   CARGADA: 'Cargada',
   RECHAZADA: 'Rechazada',
-}
-
-function Cifra({ rotulo, valor, pie, clase }) {
-  return (
-    <article className="tarjeta cifra">
-      <span className="cifra-rotulo">{rotulo}</span>
-      <span className={`cifra-valor${clase ? ` ${clase}` : ''}`}>{valor}</span>
-      <span className="cifra-pie">{pie}</span>
-    </article>
-  )
 }
 
 /**
@@ -329,18 +317,17 @@ function Cruces({ cruces }) {
 function Esqueleto() {
   return (
     <div className="contenido panel-pagina" aria-busy="true">
-      <EncabezadoPagina titulo="Panel" descripcion={DESCRIPCION} />
+      <EncabezadoPagina titulo="Panel" subtitulo={DESCRIPCION} />
       <p className="oculto-visualmente" role="status">Cargando los indicadores…</p>
 
-      <div className="tarjetas-cifra">
-        {[0, 1, 2, 3].map((i) => (
-          <article className="tarjeta cifra" key={i} aria-hidden="true">
-            <span className="hueso hueso-rotulo" />
-            <span className="hueso hueso-cifra" />
-            <span className="hueso hueso-pie" />
-          </article>
-        ))}
-      </div>
+      <ResumenCifras
+        aria-hidden="true"
+        cifras={[0, 1, 2, 3].map(() => ({
+          rotulo: <span className="hueso hueso-rotulo" />,
+          valor: <span className="hueso hueso-cifra" />,
+          pie: <span className="hueso hueso-pie" />,
+        }))}
+      />
 
       <div className="panel-rejilla" aria-hidden="true">
         <section className="tarjeta">

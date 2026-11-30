@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import BarraFiltros from '../../componentes/comun/BarraFiltros.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
+import Paginacion from '../../componentes/comun/Paginacion.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { api } from '../../servicios/api.js'
@@ -67,7 +69,6 @@ export default function ListaCotizaciones() {
   }
 
   const datos = lista.datos
-  const totalPaginas = datos ? Math.max(1, Math.ceil(datos.total / datos.tamano)) : 1
   const filtrando = Boolean(estado || q)
   const sinNinguna = !lista.cargando && !lista.error && datos?.elementos.length === 0 && !filtrando
 
@@ -95,26 +96,11 @@ export default function ListaCotizaciones() {
     cuerpo = (
       <>
         <TablaOTarjetas etiqueta="Cotizaciones" columnas={columnas} filas={datos.elementos} claveFila={(c) => c.id} />
-        <div className="cotizaciones-paginacion">
-          <p className="cotizaciones-total" role="status">{datos.total === 1 ? '1 cotización' : `${datos.total} cotizaciones`}</p>
-          {totalPaginas > 1 && (
-            <nav className="cotizaciones-paginas" aria-label="Páginas de cotizaciones">
-              <button
-                type="button" className="boton secundario" disabled={datos.pagina <= 0}
-                onClick={() => cambiar({ pagina: datos.pagina - 1 }, { conservarPagina: true })}
-              >
-                Anterior
-              </button>
-              <span>Página {datos.pagina + 1} de {totalPaginas}</span>
-              <button
-                type="button" className="boton secundario" disabled={datos.pagina + 1 >= totalPaginas}
-                onClick={() => cambiar({ pagina: datos.pagina + 1 }, { conservarPagina: true })}
-              >
-                Siguiente
-              </button>
-            </nav>
-          )}
-        </div>
+        <Paginacion
+          etiqueta="Páginas de cotizaciones" pagina={datos.pagina} total={datos.total} tamano={datos.tamano}
+          singular="cotización" plural="cotizaciones"
+          alCambiar={(pagina) => cambiar({ pagina }, { conservarPagina: true })}
+        />
       </>
     )
   }
@@ -127,7 +113,7 @@ export default function ListaCotizaciones() {
         acciones={sinNinguna ? null : <Link to="/cotizaciones/nueva" className="boton">Nueva cotización</Link>}
       />
 
-      <form className="caja-filtros cotizaciones-filtros" role="search" onSubmit={buscar}>
+      <BarraFiltros as="form" busqueda onSubmit={buscar}>
         <label className="campo">
           <span>Buscar número o cliente</span>
           <input
@@ -143,7 +129,7 @@ export default function ListaCotizaciones() {
           </select>
         </label>
         <button type="submit" className="boton">Buscar</button>
-      </form>
+      </BarraFiltros>
 
       {cuerpo}
     </div>

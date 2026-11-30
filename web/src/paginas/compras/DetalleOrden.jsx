@@ -10,7 +10,7 @@ import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { verOrden } from '../../servicios/api/compras.js'
 import { costoEnPesos, fechaCorta } from '../../servicios/formato.js'
-import { InsigniaEstado, nombreDeEstado } from './EstadoOrden.jsx'
+import EstadoOrden, { nombreDeEstado } from './EstadoOrden.jsx'
 import FormularioRecepcion from './FormularioRecepcion.jsx'
 
 const volver = <Link to="/compras">Volver a órdenes de compra</Link>
@@ -59,7 +59,7 @@ function Orden({ inicial, creada }) {
       {mensaje && <div ref={aviso} tabIndex={-1}><Aviso tipo="exito">{mensaje.texto}</Aviso></div>}
       <dl className="ficha">
         <div><dt>Proveedor</dt><dd>{orden.proveedor}</dd></div>
-        <div><dt>Estado</dt><dd><InsigniaEstado estado={orden.estado} /></dd></div>
+        <div><dt>Estado</dt><dd><EstadoOrden estado={orden.estado} /></dd></div>
         <div><dt>Fecha</dt><dd>{fechaCorta(orden.fecha)}</dd></div>
         <div><dt>Registrada por</dt><dd>{orden.usuario}</dd></div>
         {orden.observacion && <div><dt>Observación</dt><dd>{orden.observacion}</dd></div>}

@@ -176,7 +176,7 @@ export default function FlujoMovimiento({ tipo, productoInicial = null }) {
   return (
     <div className="contenido inventario">
       <p className="volver"><Link to="/inventario">Volver a movimientos</Link></p>
-      <EncabezadoPagina titulo={cfg.titulo} descripcion={cfg.descripcion} />
+      <EncabezadoPagina titulo={cfg.titulo} subtitulo={cfg.descripcion} />
       <p className="paso">{`Paso ${NUMERO_DE_PASO[paso]} de 3: ${PASOS[paso]}`}</p>
 
       {paso === 'formulario' && (

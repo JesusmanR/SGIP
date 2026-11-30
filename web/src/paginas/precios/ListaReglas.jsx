@@ -6,12 +6,13 @@ import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
+import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiPrecios } from '../../servicios/api/precios.js'
 import { porcentaje } from '../../servicios/formato.js'
 import Cierre from './Cierre.jsx'
-import { estadoDeVigencia, fechaDia, hoyISO, textoDeVigencia } from '../../servicios/fechas.js'
+import { TONO_DE_VIGENCIA, estadoDeVigencia, fechaDia, hoyISO, textoDeVigencia } from '../../servicios/fechas.js'
 import {
   etiquetaDeCalculo, etiquetaDePago, factorAPorcentaje, textoDeAlcance,
 } from './reglas.js'
@@ -23,7 +24,7 @@ function EstadoRegla({ regla, hoy }) {
   const estado = estadoDeVigencia(regla, hoy)
   const texto = estado === 'rige' ? 'Rige hoy'
     : estado === 'proxima' ? `Empieza el ${fechaDia(regla.vigenteDesde)}` : 'Cerrada'
-  return <span className={`estado-regla ${estado}`}>{texto}</span>
+  return <InsigniaEstado tono={TONO_DE_VIGENCIA[estado]}>{texto}</InsigniaEstado>
 }
 
 function Acciones({ regla, hoy, alCerrar }) {
@@ -137,7 +138,7 @@ export default function ListaReglas() {
     <div className="contenido seccion-precios" tabIndex={-1} ref={pagina}>
       <EncabezadoPagina
         titulo="Reglas de ganancia"
-        descripcion="Porcentajes generales por categoría o proveedor, para no escribirlos producto por producto."
+        subtitulo="Porcentajes generales por categoría o proveedor, para no escribirlos producto por producto."
         acciones={sinPermiso ? null : NUEVA}
       />
       <div className="nota-seccion">

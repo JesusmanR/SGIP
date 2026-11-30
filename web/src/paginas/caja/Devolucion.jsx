@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import Campo from '../../componentes/comun/Campo.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { ErrorApi } from '../../servicios/api.js'
 import {
@@ -14,7 +15,6 @@ import DialogoPin from './DialogoPin.jsx'
 import {
   cantidadAdevolver, restantes, unidadesParaApi, valorDeUnidades,
 } from './devolucion.js'
-import SeccionCaja from './SeccionCaja.jsx'
 import useEnLinea from './useEnLinea.js'
 import { nuevaClaveDeVenta } from './venta.js'
 
@@ -273,8 +273,8 @@ export default function Devolucion() {
       </header>
 
       {hecho ? (
-        <section className="caja-seccion caja-cerrado" aria-labelledby="devolucion-hecha">
-          <h2 id="devolucion-hecha" className="caja-seccion-titulo">Devolución registrada</h2>
+        <section className="tarjeta-seccion caja-cerrado" aria-labelledby="devolucion-hecha">
+          <h2 id="devolucion-hecha" className="tarjeta-seccion-titulo">Devolución registrada</h2>
           <p className="nota">
             La devolución {hecho.consecutivo} por {PESOS.format(hecho.valorDevuelto)} quedó registrada.
             {Number(hecho.reembolsado) > 0 && ` Se devolvieron ${PESOS.format(hecho.reembolsado)} al cliente.`}
@@ -285,7 +285,7 @@ export default function Devolucion() {
       ) : (
         <div className="caja-rejilla">
           <div className="caja-columna-principal caja-secciones">
-            <SeccionCaja numero="01" titulo="Venta" descripcion="Escribe el consecutivo que aparece en el recibo.">
+            <TarjetaSeccion numero="01" titulo="Venta" descripcion="Escribe el consecutivo que aparece en el recibo.">
               <form className="caja-buscador-fila" onSubmit={buscar} noValidate>
                 <Campo etiqueta="Consecutivo de la venta">
                   <input type="text" autoComplete="off" value={consecutivo} onChange={(e) => setConsecutivo(e.target.value)} />
@@ -301,11 +301,11 @@ export default function Devolucion() {
                 </p>
               )}
               {venta?.estado === 'ANULADA' && <Aviso tipo="aviso">Esta venta ya está anulada.</Aviso>}
-            </SeccionCaja>
+            </TarjetaSeccion>
 
             {venta && venta.estado !== 'ANULADA' && (
               <>
-                <SeccionCaja numero="02" titulo="Productos a devolver" descripcion="Escribe cuántas unidades vuelven de cada producto.">
+                <TarjetaSeccion numero="02" titulo="Productos a devolver" descripcion="Escribe cuántas unidades vuelven de cada producto.">
                   <div className="tabla-tarjetas-caja">
                     <table className="tabla-tarjetas" aria-label="Productos de la venta">
                       <thead>
@@ -347,15 +347,15 @@ export default function Devolucion() {
                   <div className="caja-acciones">
                     <button type="button" className="boton secundario" onClick={anularTodo}>Anular toda la venta</button>
                   </div>
-                </SeccionCaja>
+                </TarjetaSeccion>
 
-                <SeccionCaja numero="03" titulo="Motivo" descripcion="Queda guardado junto a la devolución.">
+                <TarjetaSeccion numero="03" titulo="Motivo" descripcion="Queda guardado junto a la devolución.">
                   <Campo etiqueta="Motivo de la devolución" motivo={errores.motivo}>
                     <textarea rows={3} maxLength={MOTIVO_MAXIMO} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
                   </Campo>
-                </SeccionCaja>
+                </TarjetaSeccion>
 
-                <SeccionCaja
+                <TarjetaSeccion
                   numero="04" titulo="Devolución del dinero"
                   descripcion={pendiente ? 'No hay dinero que repartir.' : 'Reparte lo que se devuelve entre las formas de abajo.'}
                 >
@@ -409,7 +409,7 @@ export default function Devolucion() {
                       </Campo>
                     </div>
                   )}
-                </SeccionCaja>
+                </TarjetaSeccion>
               </>
             )}
           </div>

@@ -259,6 +259,7 @@ describe('lo que oye y lee quien vende', () => {
     await conFilas()
     const insignia = within(fila(screen, 'PC-001')).getByText('cruza el umbral')
     expect(insignia.title).toMatch(/precio a crédito/i)
+    expect(insignia).toHaveClass('insignia--aviso', 'insignia--bloque')
   })
 
   it('no se le ofrece añadir imágenes, que no puede; ver sí, si hay', async () => {

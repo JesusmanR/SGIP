@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import BarraFiltros from '../../componentes/comun/BarraFiltros.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
@@ -53,17 +54,17 @@ export default function ListaMovimientos() {
     <div className="contenido inventario">
       <EncabezadoPagina
         titulo="Movimientos de inventario"
-        descripcion="Cada entrada, salida y ajuste de existencias, del más reciente al más antiguo."
+        subtitulo="Cada entrada, salida y ajuste de existencias, del más reciente al más antiguo."
         acciones={sinPermiso ? null : ACCIONES}
       />
       {!sinPermiso && (
-        <div className="barra-inventario">
+        <BarraFiltros className="barra-inventario">
           <ElegirProducto
             etiqueta="Ver el historial de un producto"
             alElegir={(p) => navegar(`/inventario/productos/${p.productoId}`)}
           />
           <SelectorLimite limite={limite} alCambiar={setLimite} />
-        </div>
+        </BarraFiltros>
       )}
       {cuerpo}
       {!sinPermiso && <p className="nota">{NOTA_SIN_BORRAR}</p>}

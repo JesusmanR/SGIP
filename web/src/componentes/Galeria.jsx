@@ -4,6 +4,7 @@ import { FORMATOS_ACEPTADOS } from '../servicios/imagenes.js'
 import { MAXIMO_POR_PRODUCTO as MAXIMO, subirImagenes } from '../servicios/subidas.js'
 import EstadoCarga from './comun/EstadoCarga.jsx'
 import EstadoError from './comun/EstadoError.jsx'
+import InsigniaEstado from './comun/InsigniaEstado.jsx'
 import useDialogo from './useDialogo.js'
 import '../estilos/producto.css'
 
@@ -188,7 +189,7 @@ export default function Galeria({ productoId, nombre, puedeEditar, onCerrar, onC
                     <Miniatura imagen={i} />
                   </div>
                   {i.principal
-                    ? <span className="insignia activo">Principal</span>
+                    ? <InsigniaEstado tono="exito">Principal</InsigniaEstado>
                     : puedeEditar && (
                       <button
                         type="button"

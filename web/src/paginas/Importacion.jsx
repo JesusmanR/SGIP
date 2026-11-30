@@ -5,6 +5,8 @@ import EstadoCarga from '../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../componentes/comun/EstadoVacio.jsx'
+import InsigniaEstado from '../componentes/comun/InsigniaEstado.jsx'
+import ResumenCifras from '../componentes/comun/ResumenCifras.jsx'
 import TablaOTarjetas from '../componentes/comun/TablaOTarjetas.jsx'
 import { useDatos } from '../hooks/useDatos.js'
 import { api } from '../servicios/api.js'
@@ -15,12 +17,12 @@ import '../estilos/importacion.css'
 
 /** Las categorías que la V30 guarda, con su texto y su color. */
 const PASTILLAS = {
-  REFERENCIA_VACIA: { texto: 'Sin referencia', clase: 'peligro' },
-  REFERENCIA_REPETIDA: { texto: 'Repetida', clase: 'peligro' },
-  REFERENCIA_INEXISTENTE: { texto: 'Sin referencia', clase: 'peligro' },
-  COSTO_NO_NUMERICO: { texto: 'Costo inválido', clase: 'peligro' },
-  COSTO_NO_POSITIVO: { texto: 'Costo inválido', clase: 'peligro' },
-  PRODUCTO_DE_OTRO_PROVEEDOR: { texto: 'De otro proveedor', clase: 'peligro' },
+  REFERENCIA_VACIA: { texto: 'Sin referencia', tono: 'peligro' },
+  REFERENCIA_REPETIDA: { texto: 'Repetida', tono: 'peligro' },
+  REFERENCIA_INEXISTENTE: { texto: 'Sin referencia', tono: 'peligro' },
+  COSTO_NO_NUMERICO: { texto: 'Costo inválido', tono: 'peligro' },
+  COSTO_NO_POSITIVO: { texto: 'Costo inválido', tono: 'peligro' },
+  PRODUCTO_DE_OTRO_PROVEEDOR: { texto: 'De otro proveedor', tono: 'peligro' },
 }
 
 /**
@@ -157,10 +159,10 @@ const columnasVistaPrevia = (cruces) => [
       const cruza = cruces.some((c) => c.productoId === f.productoId)
       const pastilla = f.aceptado
         ? (cruza
-          ? { texto: 'Cruza el umbral', clase: 'critico' }
-          : { texto: 'Aceptado', clase: 'activo' })
-        : (PASTILLAS[f.motivoCodigo] ?? { texto: 'Rechazado', clase: 'peligro' })
-      return <span className={`insignia ${pastilla.clase}`}>{pastilla.texto}</span>
+          ? { texto: 'Cruza el umbral', tono: 'aviso' }
+          : { texto: 'Aceptado', tono: 'exito' })
+        : (PASTILLAS[f.motivoCodigo] ?? { texto: 'Rechazado', tono: 'peligro' })
+      return <InsigniaEstado tono={pastilla.tono}>{pastilla.texto}</InsigniaEstado>
     },
   },
 ]
@@ -318,7 +320,7 @@ function ImportacionAdministrador() {
     <div className="contenido importacion">
       <EncabezadoPagina
         titulo="Importar precios"
-        descripcion="Sube la lista de costos de un proveedor, revisa el resultado y decide si aplicarla."
+        subtitulo="Sube la lista de costos de un proveedor, revisa el resultado y decide si aplicarla."
       />
 
       {/* El indicador de tres pasos. La P-07 lo pide y no es adorno:
@@ -410,32 +412,20 @@ function ImportacionAdministrador() {
 
       {carga && (
         <>
-          <div className="tarjetas-cifra importacion-cifras">
-            <div className="tarjeta cifra">
-              <span className="cifra-rotulo">Registros leídos</span>
-              <strong className="cifra-valor">{NUMERO.format(carga.leidos)}</strong>
-              <span className="cifra-pie">{carga.nombreArchivo}</span>
-            </div>
-            <div className="tarjeta cifra">
-              <span className="cifra-rotulo">Aceptados</span>
-              <strong className="cifra-valor exito">{NUMERO.format(carga.aceptados)}</strong>
-              <span className="cifra-pie">
-                {carga.leidos > 0
+          <ResumenCifras
+            className="importacion-cifras"
+            cifras={[
+              { rotulo: 'Registros leídos', valor: NUMERO.format(carga.leidos), pie: carga.nombreArchivo },
+              {
+                rotulo: 'Aceptados', valor: NUMERO.format(carga.aceptados), tono: 'exito',
+                pie: carga.leidos > 0
                   ? `${porcentaje((carga.aceptados / carga.leidos) * 100, { decimales: 1 })} del archivo`
-                  : '—'}
-              </span>
-            </div>
-            <div className="tarjeta cifra">
-              <span className="cifra-rotulo">Rechazados</span>
-              <strong className="cifra-valor">{NUMERO.format(carga.rechazados)}</strong>
-              <span className="cifra-pie">Con motivo registrado</span>
-            </div>
-            <div className="tarjeta cifra">
-              <span className="cifra-rotulo">Cruzan umbral</span>
-              <strong className="cifra-valor aviso-texto">{NUMERO.format(cruces.length)}</strong>
-              <span className="cifra-pie">Cambian de tratamiento de IVA</span>
-            </div>
-          </div>
+                  : '—',
+              },
+              { rotulo: 'Rechazados', valor: NUMERO.format(carga.rechazados), pie: 'Con motivo registrado' },
+              { rotulo: 'Cruzan umbral', valor: NUMERO.format(cruces.length), tono: 'aviso', pie: 'Cambian de tratamiento de IVA' },
+            ]}
+          />
 
           {/* Qué pasa con las filas que no entran y qué opciones hay.
               Va antes de la tabla: es lo que decide si se aplica ya o se
