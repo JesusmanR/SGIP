@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import BarraFiltros from '../../componentes/comun/BarraFiltros.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
@@ -77,7 +78,7 @@ export default function Turnos() {
         </div>
       </header>
 
-      <div className="caja-filtros">
+      <BarraFiltros>
         <label className="campo">
           <span>Desde</span>
           <input type="date" value={desde} max={hasta || undefined} onChange={(e) => setDesde(e.target.value)} />
@@ -86,7 +87,7 @@ export default function Turnos() {
           <span>Hasta</span>
           <input type="date" value={hasta} min={desde || undefined} onChange={(e) => setHasta(e.target.value)} />
         </label>
-      </div>
+      </BarraFiltros>
 
       {cuerpo}
     </div>

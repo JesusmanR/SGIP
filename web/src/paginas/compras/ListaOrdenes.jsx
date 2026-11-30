@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Aviso from '../../componentes/comun/Aviso.jsx'
+import BarraFiltros from '../../componentes/comun/BarraFiltros.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
@@ -95,14 +96,14 @@ export default function ListaOrdenes() {
         acciones={<Link className="boton" to="/compras/nueva">Nueva orden</Link>}
       />
       {!sinPermiso && !error && (
-        <div className="filtros">
+        <BarraFiltros>
           <div className="campo">
             <label htmlFor="filtro-estado"><span>Estado</span></label>
             <select id="filtro-estado" value={estado} onChange={(e) => cambiarEstado(e.target.value)}>
               {FILTROS.map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
             </select>
           </div>
-        </div>
+        </BarraFiltros>
       )}
       {cuerpo}
       {datos?.length > 0 && (

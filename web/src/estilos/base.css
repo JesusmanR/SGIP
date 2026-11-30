@@ -109,18 +109,6 @@ td.numero, th.numero { text-align: right; font-variant-numeric: tabular-nums; }
   color: var(--acento); text-decoration: underline; cursor: pointer;
 }
 
-/* ── Filtros del catálogo (RF-16) ───────────────────────────────────
-   Los cuatro controles en una fila que se parte sola en pantallas
-   estrechas. El buscador es el que más texto recibe, de modo que se
-   lleva el espacio sobrante. */
-.filtros {
-  display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end;
-  margin-bottom: 1rem;
-}
-.filtros .campo { margin-bottom: 0; flex: 0 1 11rem; }
-.filtros .campo:first-child { flex: 1 1 16rem; }
-.filtros .enlace { padding-bottom: .6rem; }
-
 /* Un select tiene que verse igual que un input: si no, la fila de
    filtros parece hecha de piezas de dos sistemas distintos. */
 .campo select {

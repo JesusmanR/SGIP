@@ -6,8 +6,7 @@
 
 /* ── Barra de búsqueda y límite ────────────────────────────────────── */
 .inventario .barra-inventario {
-  display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--espacio-3) var(--espacio-5);
-  margin-bottom: var(--espacio-4);
+  align-items: flex-start; gap: var(--espacio-3) var(--espacio-5);
 }
 .inventario .barra-inventario .elegir-producto { flex: 1 1 20rem; max-width: 32rem; }
 .inventario .barra-inventario .campo { margin-bottom: 0; }

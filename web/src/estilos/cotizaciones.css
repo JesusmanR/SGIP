@@ -1,24 +1,5 @@
 /* Sección «Cotizaciones». El color sale solo de tokens.css; la tabla y los estados son los comunes (comun.css). */
 
-/* Filtros: el texto manda y el estado ocupa lo justo; en celular cada control a todo el ancho. */
-.seccion-cotizaciones .cotizaciones-filtros { align-items: flex-end; }
-.seccion-cotizaciones .cotizaciones-filtros .campo { flex: 1 1 14rem; max-width: 26rem; }
-.seccion-cotizaciones .cotizaciones-filtros .campo:nth-of-type(2) { flex: 0 1 12rem; }
-.seccion-cotizaciones .cotizaciones-filtros input,
-.seccion-cotizaciones .cotizaciones-filtros select { width: 100%; }
-.seccion-cotizaciones .cotizaciones-filtros > .boton { min-height: var(--toque-minimo); }
-
-/* Paginación */
-.seccion-cotizaciones .cotizaciones-paginacion {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-  gap: var(--espacio-3); margin-top: var(--espacio-4);
-}
-.seccion-cotizaciones .cotizaciones-total { margin: 0; color: var(--tinta-2); font-size: var(--t-cuerpo); font-variant-numeric: tabular-nums; }
-.seccion-cotizaciones .cotizaciones-paginas { display: flex; align-items: center; gap: var(--espacio-3); }
-.seccion-cotizaciones .cotizaciones-paginas span { color: var(--tinta-2); font-size: var(--t-cuerpo); font-variant-numeric: tabular-nums; }
-.seccion-cotizaciones .cotizaciones-paginas .boton { min-height: var(--toque-minimo); }
-.seccion-cotizaciones .cotizaciones-paginas .boton:disabled { background: var(--tarjeta); color: var(--tinta-3); border-color: var(--borde); }
-
 /* Los enlaces con aspecto de botón (Nueva, Volver) miden lo mismo que los botones. */
 .seccion-cotizaciones a.boton { display: inline-flex; align-items: center; justify-content: center; min-height: var(--toque-minimo); text-decoration: none; }
 .seccion-cotizaciones .estado-comun a.boton { margin-top: var(--espacio-3); }
@@ -61,9 +42,6 @@
 .seccion-cotizaciones .cotizacion-totales .cotizacion-total dd { font-size: var(--t-cifra); line-height: 32px; }
 
 @media (max-width: 48rem) {
-  .seccion-cotizaciones .cotizaciones-filtros .campo,
-  .seccion-cotizaciones .cotizaciones-filtros .campo:nth-of-type(2) { flex: 1 1 100%; max-width: none; }
-  .seccion-cotizaciones .cotizaciones-filtros > .boton { flex: 1 1 100%; }
   .seccion-cotizaciones .cotizacion-ficha { padding: var(--espacio-4); }
   .seccion-cotizaciones .cotizacion-totales { width: 100%; }
 }

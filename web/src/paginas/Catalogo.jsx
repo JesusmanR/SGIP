@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Categorias from '../componentes/Categorias.jsx'
+import BarraFiltros from '../componentes/comun/BarraFiltros.jsx'
 import EncabezadoPagina from '../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../componentes/comun/EstadoError.jsx'
@@ -442,7 +443,7 @@ export default function Catalogo() {
           )}
         />
 
-        <div className="filtros">
+        <BarraFiltros>
           <label className="campo">
             <span>Buscar por nombre, código o SKU</span>
             <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
@@ -485,7 +486,7 @@ export default function Catalogo() {
               limpiar filtros
             </button>
           )}
-        </div>
+        </BarraFiltros>
 
         {aviso && <div className="aviso error" role="alert">{aviso}</div>}
 

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import FormularioCliente from '../../componentes/clientes/FormularioCliente.jsx'
+import BarraFiltros from '../../componentes/comun/BarraFiltros.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
 import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
+import Paginacion from '../../componentes/comun/Paginacion.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { actualizarCliente, crearCliente, listarClientes } from '../../servicios/api/caja.js'
@@ -82,7 +84,6 @@ export default function Clientes() {
   ]
 
   const pagina = lista.datos
-  const totalPaginas = pagina ? Math.max(1, Math.ceil(pagina.total / pagina.tamano)) : 1
 
   let cuerpo
   if (lista.cargando) cuerpo = <EstadoCarga />
@@ -96,23 +97,10 @@ export default function Clientes() {
     cuerpo = (
       <>
         <TablaOTarjetas etiqueta="Clientes" filas={pagina.elementos} claveFila={(c) => c.id} columnas={columnas} />
-        <div className="clientes-paginacion">
-          <p className="clientes-total">{pagina.total === 1 ? '1 cliente' : `${pagina.total} clientes`}</p>
-          {totalPaginas > 1 && (
-            <nav className="clientes-paginas" aria-label="Páginas de clientes">
-              <button type="button" className="boton secundario" disabled={pagina.pagina <= 0} onClick={() => irA(pagina.pagina - 1)}>
-                Anterior
-              </button>
-              <span>Página {pagina.pagina + 1} de {totalPaginas}</span>
-              <button
-                type="button" className="boton secundario" disabled={pagina.pagina + 1 >= totalPaginas}
-                onClick={() => irA(pagina.pagina + 1)}
-              >
-                Siguiente
-              </button>
-            </nav>
-          )}
-        </div>
+        <Paginacion
+          etiqueta="Páginas de clientes" pagina={pagina.pagina} total={pagina.total} tamano={pagina.tamano}
+          singular="cliente" plural="clientes" alCambiar={irA}
+        />
       </>
     )
   }
@@ -147,7 +135,7 @@ export default function Clientes() {
         </section>
       )}
 
-      <form className="caja-filtros clientes-busqueda" role="search" onSubmit={buscar}>
+      <BarraFiltros as="form" busqueda onSubmit={buscar}>
         <label className="campo">
           <span>Buscar cliente</span>
           <input
@@ -156,7 +144,7 @@ export default function Clientes() {
           />
         </label>
         <button type="submit" className="boton">Buscar</button>
-      </form>
+      </BarraFiltros>
 
       {cuerpo}
     </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Aviso from '../../componentes/comun/Aviso.jsx'
+import BarraFiltros from '../../componentes/comun/BarraFiltros.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
@@ -88,7 +89,7 @@ export function BarraDeFiltros({ informe, filtrosDeDescarga, error, children }) 
   return (
     <div className="informes-barra">
       <div className="informes-barra-fila">
-        <div className="filtros" role="group" aria-label="Filtros del informe">{children}</div>
+        <BarraFiltros role="group" aria-label="Filtros del informe">{children}</BarraFiltros>
         <button type="button" className="boton secundario" disabled={bajando} aria-busy={bajando || undefined}
                 onClick={descargar}>
           {bajando ? 'Descargando…' : 'Descargar en Excel'}
