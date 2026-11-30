@@ -5,7 +5,7 @@
 /* Cada celda es un solo bloque, para que en celular el rótulo ocupe su
    columna y todo el contenido de la celda la otra. */
 .celda { min-width: 0; }
-.celda-producto { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+.celda-producto { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; min-width: 11rem; }
 .producto-nombre { font-weight: 600; color: var(--tinta); }
 
 .seccion-catalogo .tabla-tarjetas td, .seccion-catalogo .tabla-tarjetas th { vertical-align: top; }
@@ -14,7 +14,8 @@
 
 /* Un precio y sus notas: la cifra arriba y las notas juntas en un renglón que
    se parte solo. Sin un ancho mínimo, cada nota caía en su propia línea. */
-.celda-precio { min-width: 11rem; }
+.seccion-catalogo .enlace { font-size: var(--t-cuerpo); white-space: nowrap; }
+.tabla-tarjetas .numerica .sub-linea { white-space: nowrap; }
 .precio-cifra { font-weight: 600; color: var(--tinta); }
 .precio-notas {
   display: flex; flex-wrap: wrap; justify-content: flex-end;
@@ -82,11 +83,12 @@
 @media (max-width: 48rem) {
   .seccion-catalogo { padding: var(--espacio-4); }
   .celda-producto { align-items: flex-end; text-align: right; }
-  .celda-precio { min-width: 0; }
+  .celda-precio, .celda-producto { min-width: 0; }
   /* Los enlaces de la tarjeta se tocan con el pulgar. */
   .seccion-catalogo .tabla-tarjetas .enlace {
     min-height: var(--toque-minimo); padding-inline: var(--espacio-2);
   }
   .seccion-catalogo .tabla-tarjetas .boton { min-height: var(--toque-minimo); }
   .catalogo-tarjetas { grid-template-columns: 1fr; }
+  .tarjeta-producto-cabeza { align-items: flex-start; text-align: left; }
 }
