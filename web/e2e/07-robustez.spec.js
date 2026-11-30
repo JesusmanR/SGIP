@@ -36,14 +36,15 @@ test('doble clic en «Cobrar» registra una sola venta', async ({ page, api, pre
 
 test('recargar con el cobro en vuelo: al volver se reintenta y queda una sola venta', async ({ page, api, prefijo, entrar }) => {
   const { producto, vendedor } = await cajaConUnProducto({ page, api, prefijo, entrar })
-  // El cobro llega al servidor, pero la respuesta no vuelve: la recarga la corta.
+  // El cobro llega al servidor, pero la respuesta no vuelve: la recarga la corta. Solo la primera
+  // petición se intercepta (times: 1); quitar la ruta a mano dejaría que la petición colgada siguiera
+  // su camino y trajera la respuesta antes de la recarga.
   await page.route('**/api/v1/caja/ventas', async (ruta) => {
     await ruta.fetch()
     await new Promise(() => {})
-  })
+  }, { times: 1 })
   await page.getByRole('button', { name: 'Cobrar', exact: true }).click()
   await expect.poll(() => ventasDe(api, vendedor)).toBe(1)
-  await page.unrouteAll({ behavior: 'ignoreErrors' })
   await page.reload()
   await expect(page.getByText('No sabemos si se registró. Reintenta: no se cobrará dos veces.')).toBeVisible()
   await page.getByRole('button', { name: 'Reintentar el cobro' }).click()
