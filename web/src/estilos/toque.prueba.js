@@ -1,0 +1,73 @@
+/**
+ * Objetivos táctiles de 44 px (criterio del proyecto): en el celular y con puntero táctil todo botón,
+ * campo y enlace aislado llega a `--toque-minimo`. Con ratón en escritorio, los botones de fila de
+ * una tabla pueden ser compactos. Una sola regla en comun.css, sin copias por sección.
+ */
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+const leer = (nombre) => readFileSync(`src/estilos/${nombre}.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+const comun = leer('comun')
+
+/** El cuerpo de la primera @media con esa condición (bloques de un nivel de anidamiento). */
+function media(css, condicion) {
+  const i = css.indexOf(`@media ${condicion}`)
+  if (i < 0) return undefined
+  let nivel = 0
+  for (let j = css.indexOf('{', i); j < css.length; j++) {
+    if (css[j] === '{') nivel++
+    else if (css[j] === '}' && --nivel === 0) return css.slice(css.indexOf('{', i) + 1, j)
+  }
+  return undefined
+}
+const cuerpoDe = (css, selector) => {
+  const esc = selector.replace(/[.:()[\]"=*+>]/g, '\\$&')
+  return new RegExp(`(?:^|[}\\n,])\\s*(?:[^{}]*,\\s*)?${esc}\\s*(?:,[^{}]*)?\\{([^}]*)\\}`).exec(css)?.[1]
+}
+const fuera = (css) => css.replace(/@media[^{]*\{(?:[^{}]*\{[^}]*\})*\s*\}/g, '')
+
+describe('botones de fila de .tabla-tarjetas', () => {
+  it('miden 44 px por omisión', () => {
+    expect(cuerpoDe(fuera(comun), '.tabla-tarjetas .boton')).toMatch(/min-height:\s*var\(--toque-minimo\)/)
+  })
+
+  it('son compactos solo con ratón y en escritorio', () => {
+    const cuerpo = media(comun, '(pointer: fine) and (min-width: 48.01rem)')
+    expect(cuerpo, 'falta la @media compacta').toBeDefined()
+    expect(cuerpoDe(cuerpo, '.tabla-tarjetas .boton')).toMatch(/min-height:\s*var\(--alto-control\)/)
+  })
+
+  it.each([
+    ['clientes', /\.tabla-tarjetas \.boton/],
+    ['catalogo', /\.seccion-catalogo \.tabla-tarjetas \.boton\s*\{/],
+    ['usuarios', /\.tabla-tarjetas \.boton/],
+    ['plataforma-empresas', /td \.boton\.menudo/],
+    ['plataforma-tributario', /td \.boton\.menudo/],
+  ])('%s.css no lleva su copia', (hoja, patron) => {
+    expect(leer(hoja)).not.toMatch(patron)
+  })
+})
+
+describe('en el celular o con puntero táctil', () => {
+  const cuerpo = media(comun, '(max-width: 48rem), (pointer: coarse)')
+
+  it.each(['.boton', '.enlace-boton', '.campo input', '.campo select'])('%s llega a 44 px', (selector) => {
+    expect(cuerpo, 'falta la @media táctil').toBeDefined()
+    expect(cuerpoDe(cuerpo, selector)).toMatch(/min-height:\s*var\(--toque-minimo\)/)
+  })
+
+  it('va después de .enlace-boton, que fija 32 px con la misma especificidad', () => {
+    expect(comun.indexOf('@media (max-width: 48rem), (pointer: coarse)')).toBeGreaterThan(comun.indexOf('.enlace-boton {'))
+  })
+
+  it('los enlaces aislados (en filas de tabla o solos en una tarjeta de sección) llegan a 44 px', () => {
+    expect(cuerpoDe(cuerpo, '.tabla-tarjetas a:not(.boton)')).toMatch(/min-height:\s*var\(--toque-minimo\)/)
+    expect(cuerpoDe(cuerpo, '.tarjeta-seccion > a:not(.boton)')).toMatch(/min-height:\s*var\(--toque-minimo\)/)
+  })
+})
+
+describe('«Limpiar» de la barra de filtros', () => {
+  it('es un objetivo de 44 px, no un enlace con relleno abajo', () => {
+    expect(cuerpoDe(comun, '.barra-filtros .enlace')).toMatch(/min-height:\s*var\(--toque-minimo\)/)
+  })
+})
