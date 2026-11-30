@@ -77,7 +77,8 @@ async function subirLista(teclado, devuelve = carga()) {
   api.cargarLista.mockResolvedValue(devuelve)
   await teclado.selectOptions(await screen.findByLabelText(/proveedor/i), '1')
   await teclado.upload(screen.getByLabelText(/archivo/i), archivo())
-  await screen.findByText(/vista previa/i)
+  // El indicador de pasos y el título de la tarjeta dicen «Vista previa»: se espera la tarjeta.
+  await screen.findByRole('region', { name: /vista previa/i })
 }
 
 describe('importación de lista de precios', () => {
@@ -262,8 +263,8 @@ describe('importación de lista de precios', () => {
       expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
       const pasos = within(screen.getByRole('list', { name: /progreso/i })).getAllByRole('listitem')
       expect(pasos.map((p) => p.textContent)).toEqual(
-        expect.arrayContaining([expect.stringMatching(/cargar archivo/i),
-          expect.stringMatching(/revisar/i), expect.stringMatching(/aplicar/i)]))
+        expect.arrayContaining([expect.stringMatching(/cargar la lista/i),
+          expect.stringMatching(/vista previa/i), expect.stringMatching(/resultado/i)]))
     })
 
     it('el estado de la carga se lee en palabras, no en el código del backend', async () => {
@@ -610,6 +611,40 @@ describe('importación de lista de precios', () => {
       await teclado.click(screen.getByRole('button', { name: /importar otra lista/i }))
       const tarjeta = await screen.findByRole('region', { name: /cargar la lista/i })
       expect(within(tarjeta).getByRole('heading', { level: 2 }).querySelector('[tabindex="-1"]')).toHaveFocus()
+    })
+
+    it('el indicador de pasos usa los mismos nombres que las tarjetas', async () => {
+      montar()
+      await screen.findByLabelText(/proveedor/i)
+      const pasos = within(screen.getByRole('list', { name: /progreso/i })).getAllByRole('listitem')
+      expect(pasos.map((p) => p.textContent)).toEqual(
+        ['1Cargar la lista', '2Vista previa', '3Resultado'])
+    })
+
+    it('con la carga descartada el paso 3 queda completo', async () => {
+      montar()
+      await subirLista(teclado)
+      api.rechazarCarga.mockResolvedValue(carga({ estado: 'RECHAZADA', cruces: [] }))
+      await teclado.click(screen.getByRole('button', { name: /rechazar carga/i }))
+      await screen.findByRole('region', { name: /resultado/i })
+      const pasos = within(screen.getByRole('list', { name: /progreso/i })).getAllByRole('listitem')
+      expect(pasos[2]).toHaveClass('hecho')
+      expect(pasos[2]).toHaveTextContent('✓')
+    })
+
+    it('el último paso no lleva conector hacia la insignia de estado', async () => {
+      montar()
+      await subirLista(teclado)
+      const pasos = within(screen.getByRole('list', { name: /progreso/i })).getAllByRole('listitem')
+      expect(pasos[2]).toHaveClass('ultimo')
+      expect(pasos[3]).toHaveClass('pasos-estado')
+    })
+
+    it('con un estado que no es final no hay tarjeta 03 y «Importar otra lista» sigue disponible', async () => {
+      montar()
+      await subirLista(teclado, carga({ estado: 'CARGADA', cruces: [] }))
+      expect(screen.queryByRole('region', { name: /resultado/i })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /importar otra lista/i })).toBeInTheDocument()
     })
 
     it('el estado de la carga es una InsigniaEstado con su tono y su texto', async () => {
