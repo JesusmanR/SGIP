@@ -42,11 +42,6 @@
 }
 .precio-notas .sub-linea { margin-top: 0; }
 
-/* «Editar» de la fila es un botón de tamaño de dedo, no un enlace de once píxeles. */
-.seccion-catalogo .tabla-tarjetas .boton {
-  min-height: 32px; padding: 0 var(--espacio-3); font-size: var(--t-cuerpo);
-}
-
 /* La miniatura es el único control de la celda: pide un tamaño que se pueda
    tocar y esquinas como las de los demás controles. */
 .seccion-catalogo .casilla-imagen {
@@ -117,7 +112,6 @@
   .seccion-catalogo .tabla-tarjetas .enlace {
     min-height: var(--toque-minimo); padding-inline: var(--espacio-2);
   }
-  .seccion-catalogo .tabla-tarjetas .boton { min-height: var(--toque-minimo); }
   .catalogo-tarjetas { grid-template-columns: 1fr; }
   .tarjeta-producto-cabeza { align-items: flex-start; text-align: left; }
 }

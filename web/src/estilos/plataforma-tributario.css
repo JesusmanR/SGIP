@@ -18,9 +18,7 @@
 
 .tributario-acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); margin-top: var(--espacio-3); }
 .tributario-acciones .boton { min-height: var(--toque-minimo); }
-.plataforma-tributario td .boton.menudo { width: auto; min-height: var(--toque-minimo); padding: 0 var(--espacio-3); }
-/* Con puntero fino el botón de la fila no necesita tamaño de dedo. */
-@media (pointer: fine) { .plataforma-tributario td .boton.menudo { min-height: 0; padding: var(--espacio-1) var(--espacio-3); } }
+.plataforma-tributario td .boton.menudo { width: auto; }
 
 @media (max-width: 48rem) {
   .tributario-acciones .boton { flex: 1 1 100%; }

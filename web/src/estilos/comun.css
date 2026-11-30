@@ -39,6 +39,11 @@
    manda sobre sus cifras, así que repite color y tamaño de la celda. */
 .tabla-tarjetas tbody th { font-weight: 600; font-size: var(--t-cuerpo); color: var(--tinta); }
 .tabla-tarjetas .numerica { text-align: right; font-variant-numeric: tabular-nums; }
+/* El botón de una fila se toca con el dedo (44 px); solo con ratón y en escritorio puede ser compacto. */
+.tabla-tarjetas .boton { min-height: var(--toque-minimo); }
+@media (pointer: fine) and (min-width: 48.01rem) {
+  .tabla-tarjetas .boton { min-height: var(--alto-control); padding: var(--espacio-1) var(--espacio-3); }
+}
 
 @media (max-width: 48rem) {
   .tabla-tarjetas-caja { background: none; border: 0; border-radius: 0; overflow: visible; }
@@ -137,6 +142,18 @@
 }
 a.boton.enlace-boton:not(.secundario) { color: var(--sobre-acento); }
 a.boton.enlace-boton.secundario { color: var(--tinta); }
+
+/* ── Objetivos táctiles ───────────────────────────────────────────────
+   En el celular o con puntero táctil todo lo que se toca solo mide al menos 44 px: botones (también
+   los menudos), enlaces con aspecto de botón, campos y los enlaces que no van dentro de un párrafo
+   (los de una fila de tabla o los que una tarjeta de sección lleva sueltos). Va después de
+   .enlace-boton, que fija 32 px con la misma especificidad. */
+@media (max-width: 48rem), (pointer: coarse) {
+  .boton, .enlace-boton, .campo input, .campo select { min-height: var(--toque-minimo); }
+  .tabla-tarjetas a:not(.boton), .tarjeta-seccion > a:not(.boton) {
+    display: inline-flex; align-items: center; min-height: var(--toque-minimo);
+  }
+}
 /* Un aviso al que se lleva el foco tras un error de envío. */
 .aviso-foco:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 /* Todo lo que recibe el foco por código (títulos de tarjeta, regiones, avisos) se ve igual que lo que
@@ -176,7 +193,7 @@ a.boton.enlace-boton.secundario { color: var(--tinta); }
 .barra-filtros--busqueda .campo:first-child { flex: 1 1 16rem; }
 .barra-filtros input,
 .barra-filtros select { width: 100%; }
-.barra-filtros .enlace { padding-bottom: .6rem; }
+.barra-filtros .enlace { min-height: var(--toque-minimo); padding-inline: var(--espacio-2); }
 .barra-filtros input,
 .barra-filtros select,
 .barra-filtros > .boton { min-height: var(--toque-minimo); }

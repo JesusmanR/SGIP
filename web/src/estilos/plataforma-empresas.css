@@ -4,9 +4,7 @@
 /* ── Lista y accesos: avatar junto al nombre ───────────────────────── */
 .empresas-nombre { display: inline-flex; align-items: center; gap: var(--espacio-3); min-width: 0; }
 .empresas-estados { display: inline-flex; flex-wrap: wrap; gap: var(--espacio-1) var(--espacio-2); }
-.plataforma-empresas td .boton.menudo { width: auto; min-height: var(--toque-minimo); padding: 0 var(--espacio-3); }
-/* Con puntero fino el botón de la fila no necesita tamaño de dedo. */
-@media (pointer: fine) { .plataforma-empresas td .boton.menudo { min-height: 0; padding: var(--espacio-1) var(--espacio-3); } }
+.plataforma-empresas td .boton.menudo { width: auto; }
 
 /* ── Ficha ─────────────────────────────────────────────────────────── */
 .empresas-ficha { display: flex; align-items: flex-start; gap: var(--espacio-4); }

@@ -37,15 +37,14 @@ describe('botones de fila de .tabla-tarjetas', () => {
     expect(cuerpoDe(cuerpo, '.tabla-tarjetas .boton')).toMatch(/min-height:\s*var\(--alto-control\)/)
   })
 
-  it.each([
-    ['clientes', /\.tabla-tarjetas \.boton/],
-    ['catalogo', /\.seccion-catalogo \.tabla-tarjetas \.boton\s*\{/],
-    ['usuarios', /\.tabla-tarjetas \.boton/],
-    ['plataforma-empresas', /td \.boton\.menudo/],
-    ['plataforma-tributario', /td \.boton\.menudo/],
-  ])('%s.css no lleva su copia', (hoja, patron) => {
-    expect(leer(hoja)).not.toMatch(patron)
-  })
+  // Una copia es cualquier regla de botón de fila (`.tabla-tarjetas .boton`, `td .boton…`) que fije su alto.
+  it.each(['clientes', 'catalogo', 'usuarios', 'plataforma-empresas', 'plataforma-tributario'])(
+    '%s.css no lleva su copia', (hoja) => {
+      const copias = [...leer(hoja).matchAll(/([^{}]*)\{([^{}]*)\}/g)]
+        .filter(([, sel, cuerpo]) => /(\.tabla-tarjetas|td) \.boton/.test(sel) && /min-height/.test(cuerpo))
+        .map(([, sel]) => sel.trim())
+      expect(copias).toEqual([])
+    })
 })
 
 describe('en el celular o con puntero táctil', () => {

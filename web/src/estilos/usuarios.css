@@ -34,8 +34,6 @@
 .usuarios-pagina .clave-inicial .nota { margin-top: 0; margin-bottom: var(--espacio-3); }
 .usuarios-acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); margin-top: var(--espacio-4); }
 .usuarios-acciones .boton { min-height: var(--toque-minimo); }
-/* Con puntero fino el botón Editar de la lista no necesita tamaño de dedo. */
-@media (pointer: fine) { .usuarios-pagina .tabla-tarjetas .boton { min-height: 0; padding: var(--espacio-1) var(--espacio-3); } }
 
 @media (max-width: 48rem) {
   .usuarios-ficha dl > div { grid-template-columns: 1fr; gap: var(--espacio-1); }
