@@ -34,7 +34,13 @@ describe('botones de fila de .tabla-tarjetas', () => {
   it('son compactos solo con ratón y en escritorio', () => {
     const cuerpo = media(comun, '(pointer: fine) and (min-width: 48.01rem)')
     expect(cuerpo, 'falta la @media compacta').toBeDefined()
-    expect(cuerpoDe(cuerpo, '.tabla-tarjetas .boton')).toMatch(/min-height:\s*var\(--alto-control\)/)
+    // (0,2,1): gana a `.seccion-caja .boton` (0,2,0), que Clientes también lleva y lo dejaba en 44 px;
+    // los `.menudo` de la caja (`.seccion-caja .boton.menudo`, 0,3,0) siguen en 44 px.
+    expect(cuerpoDe(cuerpo, '.tabla-tarjetas td .boton')).toMatch(/min-height:\s*var\(--alto-control\)/)
+  })
+
+  it('el «Editar» del Catálogo conserva su tamaño de letra', () => {
+    expect(leer('catalogo')).toMatch(/\.seccion-catalogo \.tabla-tarjetas \.boton\s*\{[^}]*font-size:\s*var\(--t-cuerpo\)/)
   })
 
   // Una copia es cualquier regla de botón de fila (`.tabla-tarjetas .boton`, `td .boton…`) que fije su alto.
