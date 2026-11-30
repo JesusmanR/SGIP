@@ -11,7 +11,7 @@
 .proveedor-nombre { display: inline-flex; align-items: center; gap: var(--espacio-3); min-width: 0; }
 .proveedor-nombre a { overflow-wrap: anywhere; }
 
-/* Ficha: avatar a la izquierda y los datos en rejilla; en el celular el avatar va arriba. */
+/* Ficha: avatar a la izquierda y los datos en rejilla. */
 .proveedor-ficha { display: flex; align-items: flex-start; gap: var(--espacio-4); }
 .proveedor-ficha .avatar { width: 48px; height: 48px; font-size: var(--t-cuerpo); }
 .proveedor-datos {
@@ -20,6 +20,7 @@
 }
 .proveedor-datos dt { color: var(--tinta-2); font-size: var(--t-etiqueta); font-weight: 600; }
 .proveedor-datos dd { margin: var(--espacio-1) 0 0; overflow-wrap: anywhere; }
-@media (max-width: 40rem) {
-  .proveedor-ficha { flex-direction: column; }
+/* En el celular el avatar grande se esconde, como en la ficha común de usuarios y empresas. */
+@media (max-width: 48rem) {
+  .proveedor-ficha .avatar { display: none; }
 }

@@ -135,9 +135,9 @@ function Ficha({ empresa, usuarios, recargar, avisoInicial }) {
       {error && <Aviso tipo="peligro">{error}</Aviso>}
 
       <TarjetaSeccion titulo="Datos de la empresa" acciones={acciones} tabIndex={-1} ref={datos}>
-        <div className="empresas-ficha">
+        <div className="ficha">
           <Avatar nombre={empresa.razonSocial} />
-          <dl>
+          <dl className="ficha-datos">
             <div><dt>{empresa.tipoDocumento ?? 'NIT'}</dt><dd>{empresa.nit}</dd></div>
             <div><dt>Estado</dt><dd><EstadoEmpresa estado={empresa.estado} /></dd></div>
             <div><dt>Ciudad</dt><dd>{empresa.ciudad || '—'}</dd></div>

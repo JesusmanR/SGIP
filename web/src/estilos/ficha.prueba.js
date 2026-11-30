@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 const leer = (nombre) => readFileSync(`src/estilos/${nombre}.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 const comun = leer('comun')
 const cuerpo = (css, selector) =>
-  new RegExp(`(?:^|[}\n])\s*${selector.replace(/[.:()[\]>]/g, '\$&')}\s*\{([^}]*)\}`).exec(css)?.[1]
+  new RegExp(`(?:^|[}\\n])\\s*${selector.replace(/[.:()[\]>]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(css)?.[1]
 const celular = (css) => [...css.matchAll(/@media \(max-width: 48rem\)\s*\{((?:[^{}]*\{[^}]*\})*)\s*\}/g)].map((m) => m[1]).join('\n')
 
 describe('ficha común', () => {

@@ -7,18 +7,7 @@
 /* ── Lista ─────────────────────────────────────────────────────────── */
 .usuarios-nombre { display: inline-flex; align-items: center; gap: var(--espacio-3); min-width: 0; }
 
-/* ── Ficha ─────────────────────────────────────────────────────────── */
-.usuarios-ficha { display: flex; align-items: flex-start; gap: var(--espacio-4); }
-.usuarios-ficha .avatar { width: 48px; height: 48px; font-size: var(--t-cuerpo); }
-.usuarios-ficha-datos { min-width: 0; flex: 1 1 auto; }
-.usuarios-ficha dl { margin: 0; display: grid; gap: var(--espacio-3); }
-.usuarios-ficha dl > div {
-  display: grid; grid-template-columns: 8rem 1fr; gap: var(--espacio-3); align-items: center;
-}
-.usuarios-ficha dt { color: var(--tinta-2); font-size: var(--t-etiqueta); font-weight: 600; }
-.usuarios-ficha dd { margin: 0; font-size: var(--t-cuerpo); overflow-wrap: anywhere; }
-.usuarios-ficha .nota { margin: var(--espacio-3) 0 0; }
-.usuarios-pagina .tarjeta-seccion-acciones .boton { min-height: var(--toque-minimo); }
+/* La ficha (avatar grande y datos con rótulo) es la común: .ficha y .ficha-datos de comun.css. */
 
 /* ── Formulario: conserva su ancho de lectura dentro del contenido de 1280 px ── */
 .usuarios-formulario { max-width: 36rem; }
@@ -36,7 +25,5 @@
 .usuarios-acciones .boton { min-height: var(--toque-minimo); }
 
 @media (max-width: 48rem) {
-  .usuarios-ficha dl > div { grid-template-columns: 1fr; gap: var(--espacio-1); }
   .usuarios-acciones .boton { flex: 1 1 100%; }
-  .usuarios-ficha .avatar { display: none; }
 }
