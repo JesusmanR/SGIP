@@ -66,6 +66,7 @@ export default function Acceso() {
       <section className="acceso-formulario">
         <p className="acceso-logo">SGIP</p>
         <form onSubmit={enviar}>
+          <p className="acceso-rotulo">Bienvenido de nuevo</p>
           <h1>Inicia sesión en tu cuenta</h1>
           <p className="sub">Ingresa tus datos para continuar a tu espacio de trabajo.</p>
 
@@ -82,28 +83,31 @@ export default function Acceso() {
             />
           </Campo>
 
-          <Campo etiqueta="Contraseña">
-            <EntradaClave
-              nombre="contraseña"
-              reinicio={envios}
-              value={clave}
-              onChange={(e) => setClave(e.target.value)}
-              autoComplete="current-password"
-              required
-            />
-          </Campo>
+          {/* El enlace va tras el campo en el orden de tabulación (correo, contraseña, mostrar, olvidé,
+              entrar): quien escribe no se detiene en él. El CSS lo sube a la fila de la etiqueta. */}
+          <div className="acceso-campo-clave">
+            <Campo etiqueta="Contraseña">
+              <EntradaClave
+                nombre="contraseña"
+                reinicio={envios}
+                value={clave}
+                onChange={(e) => setClave(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
+            </Campo>
+            <Link className="enlace acceso-olvido" to="/recuperar-clave">¿Olvidaste tu contraseña?</Link>
+          </div>
 
           <button className="boton" type="submit" disabled={enviando}>
             {enviando ? 'Iniciando sesión…' : 'Iniciar sesión'}
           </button>
-          <p className="acceso-pie">
-            <Link className="enlace" to="/recuperar-clave">¿Olvidaste tu contraseña?</Link>
-          </p>
         </form>
       </section>
 
       <aside className="acceso-marca">
         <p className="acceso-logo">SGIP</p>
+        <p className="acceso-rotulo">Inventario inteligente</p>
         <p className="acceso-lema">
           Control total.<br />Decisiones más <em>claras.</em>
         </p>
