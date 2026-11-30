@@ -7,6 +7,7 @@ import EstadoSinPermiso from '../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../componentes/comun/EstadoVacio.jsx'
 import InsigniaEstado from '../componentes/comun/InsigniaEstado.jsx'
 import ResumenCifras from '../componentes/comun/ResumenCifras.jsx'
+import TarjetaSeccion from '../componentes/comun/TarjetaSeccion.jsx'
 import TablaOTarjetas from '../componentes/comun/TablaOTarjetas.jsx'
 import { useDatos } from '../hooks/useDatos.js'
 import { api } from '../servicios/api.js'
@@ -54,6 +55,7 @@ const TEXTO_ESTADO = {
   APLICADA: 'Aplicada',
   RECHAZADA: 'Descartada',
 }
+const TONO_ESTADO = { CARGADA: 'neutro', VALIDADA: 'info', APLICADA: 'exito', RECHAZADA: 'apagado' }
 
 /**
  * Cuánto sube o baja el costo, en porcentaje.
@@ -201,6 +203,8 @@ function ImportacionAdministrador() {
   const descargaEnCurso = useRef(false)
   const volver = useRef(null)
   const botonAplicar = useRef(null)
+  const titulo = useRef(null)
+  const pasoAnterior = useRef(null)
   const cerradaPorUsuario = useRef(false)
   // Guarda síncrona contra el doble envío: `trabajando` es estado y solo
   // cambia en el siguiente render, de modo que dos eventos seguidos
@@ -294,6 +298,17 @@ function ImportacionAdministrador() {
   const elegido = proveedores.find((p) => String(p.id) === String(proveedor))
   const hayPlantilla = Boolean(elegido) && elegido.nit !== NIT_SIN_PROVEEDOR
 
+  // Al cambiar de paso el botón pulsado desaparece: el foco va al título del paso nuevo.
+  // Al abrir la pantalla no se mueve nada.
+  useEffect(() => {
+    if (pasoAnterior.current !== null && pasoAnterior.current !== paso) titulo.current?.focus()
+    pasoAnterior.current = paso
+  }, [paso])
+
+  const tituloPaso = (n, texto) => (
+    <span tabIndex={-1} ref={paso === n ? titulo : undefined} className="importacion-titulo-paso">{texto}</span>
+  )
+
   function cuerpo() {
     if (lista.cargando && !lista.datos) return <EstadoCarga mensaje="Cargando los proveedores…" />
     if (lista.sinPermiso) return <EstadoSinPermiso />
@@ -334,7 +349,11 @@ function ImportacionAdministrador() {
             {nombre}
           </li>
         ))}
-        {estado && <li className="pasos-estado">{TEXTO_ESTADO[estado] ?? estado}</li>}
+        {estado && (
+          <li className="pasos-estado">
+            <InsigniaEstado tono={TONO_ESTADO[estado] ?? 'neutro'}>{TEXTO_ESTADO[estado] ?? estado}</InsigniaEstado>
+          </li>
+        )}
       </ol>
 
       {fallo && (
@@ -347,7 +366,11 @@ function ImportacionAdministrador() {
       {bloqueo}
 
       {!bloqueo && !carga && (
-        <div className="tarjeta">
+        <TarjetaSeccion
+          numero="01"
+          titulo={tituloPaso(0, 'Cargar la lista')}
+          descripcion="Escoge el proveedor y sube su lista de costos."
+        >
           <label className="campo">
             <span>Proveedor</span>
             <select value={proveedor} onChange={(e) => setProveedor(e.target.value)}>
@@ -407,11 +430,19 @@ function ImportacionAdministrador() {
             Se admiten .xlsx y .csv de hasta 10 MB y {NUMERO.format(20000)} filas. El archivo se lee
             y se revisa; el catálogo no cambia hasta que lo apliques.
           </p>
-        </div>
+        </TarjetaSeccion>
       )}
 
       {carga && (
         <>
+          <TarjetaSeccion
+            numero="02"
+            titulo={tituloPaso(1, 'Vista previa')}
+            descripcion="Revisa fila por fila qué cambia antes de decidir."
+            acciones={estado === 'VALIDADA' && (
+              <span className="peligro-texto">El catálogo aún no cambia</span>
+            )}
+          >
           <ResumenCifras
             className="importacion-cifras"
             cifras={[
@@ -447,14 +478,6 @@ function ImportacionAdministrador() {
             </div>
           )}
 
-          <div className="tarjeta">
-            <div className="panel-cabecera">
-              <h2>Vista previa</h2>
-              {estado === 'VALIDADA' && (
-                <span className="peligro-texto">El catálogo aún no cambia</span>
-              )}
-            </div>
-
             <TablaOTarjetas
               etiqueta="Filas leídas de la lista"
               filas={carga.muestra}
@@ -470,7 +493,6 @@ function ImportacionAdministrador() {
                   : `entran los ${NUMERO.format(carga.aceptados)} aceptados`}.
               </p>
             )}
-          </div>
 
           {/* El aviso del umbral. Va aparte y en ámbar porque no es un
               error del archivo: es una consecuencia de los costos
@@ -490,30 +512,6 @@ function ImportacionAdministrador() {
                 {cruces.map((c) => c.nombre || c.codigo).join(', ')}{' '}
                 {cruces.length === 1 ? 'cruza' : 'cruzan'} el umbral
                 del artículo 424 con el costo nuevo.
-              </span>
-            </div>
-          )}
-
-          {estado === 'APLICADA' && (
-            <div className="aviso exito" role="status">
-              <strong>
-                {carga.aceptados === 1
-                  ? '1 referencia actualizada'
-                  : `${NUMERO.format(carga.aceptados)} referencias actualizadas`}
-              </strong>
-              <span className="sub-linea">
-                Los precios por porcentaje ya salen del costo nuevo. Los precios
-                escritos se conservan y cambia su ganancia.
-              </span>
-            </div>
-          )}
-
-          {estado === 'RECHAZADA' && (
-            <div className="aviso" role="status">
-              <strong>Carga descartada</strong>
-              <span className="sub-linea">
-                Ningún costo cambió. El detalle queda registrado para poder
-                reclamarle al proveedor.
               </span>
             </div>
           )}
@@ -566,12 +564,44 @@ function ImportacionAdministrador() {
             </div>
           )}
 
+          </TarjetaSeccion>
+
           {estado !== 'VALIDADA' && (
-            <div className="acciones-pie">
-              <button className="boton" onClick={() => { setCarga(null); setFallo(null) }}>
-                Importar otra lista
-              </button>
+            <TarjetaSeccion
+              numero="03"
+              titulo={tituloPaso(2, 'Resultado')}
+              descripcion="Cómo quedó la carga."
+            >
+          {estado === 'APLICADA' && (
+            <div className="aviso exito" role="status">
+              <strong>
+                {carga.aceptados === 1
+                  ? '1 referencia actualizada'
+                  : `${NUMERO.format(carga.aceptados)} referencias actualizadas`}
+              </strong>
+              <span className="sub-linea">
+                Los precios por porcentaje ya salen del costo nuevo. Los precios
+                escritos se conservan y cambia su ganancia.
+              </span>
             </div>
+          )}
+
+          {estado === 'RECHAZADA' && (
+            <div className="aviso" role="status">
+              <strong>Carga descartada</strong>
+              <span className="sub-linea">
+                Ningún costo cambió. El detalle queda registrado para poder
+                reclamarle al proveedor.
+              </span>
+            </div>
+          )}
+
+              <div className="acciones-pie">
+                <button className="boton" onClick={() => { setCarga(null); setFallo(null) }}>
+                  Importar otra lista
+                </button>
+              </div>
+            </TarjetaSeccion>
           )}
         </>
       )}
