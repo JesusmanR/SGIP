@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import Confirmacion from '../../componentes/comun/Confirmacion.jsx'
@@ -88,7 +88,16 @@ export default function ReglasIva({ responsable, avisoInicial }) {
   const [fallo, setFallo] = useState(null)
   const seccion = useRef(null)
   const enCurso = useRef(false)
+  const recuperarFoco = useRef(false)
   const hoy = hoyISO()
+
+  // Tras cerrar o retirar, la fila (y su botón) puede desaparecer al llegar la lista nueva: si el
+  // foco se perdió con ella, vuelve al título de la tarjeta en vez de caer al <body>.
+  useEffect(() => {
+    if (!recuperarFoco.current || !datos) return
+    recuperarFoco.current = false
+    if (!document.activeElement || document.activeElement === document.body) seccion.current?.focus()
+  }, [datos])
 
   async function ejecutar(pedida) {
     if (enCurso.current) return
@@ -100,6 +109,7 @@ export default function ReglasIva({ responsable, avisoInicial }) {
       await apiImpuestos.cerrarRegla(pidiendo.regla.reglaId, pedida.hasta)
       setPidiendo(null)
       setExito(pedida.exito)
+      recuperarFoco.current = true
       recargar()
     } catch (e) {
       setPidiendo(null)
