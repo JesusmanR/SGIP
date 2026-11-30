@@ -242,6 +242,11 @@ Decisión del usuario: **solo el administrador.**
 - **«Hoy» y la hora** salen del `Clock` de la aplicación, en hora de Bogotá (ADR-0030).
 - **Bloqueos.** La caja no toma el bloqueo de empresa. Su orden es turno → venta → productos (id ascendente) → saldo del cliente → consecutivo → kárdex. Es compatible con el de ADR-0030 (empresa → carga → productos → histórico), porque ningún camino de la caja toma la empresa ni una carga. (Decisión del orquestador.)
 - **Proceso.** TDD, una rama por entrega, `code-reviewer` antes de cada merge y ADR para el PIN y para el saldo a favor.
+- **Disposición de la pantalla (vigente desde 2026-11-30; `web/src/estilos/caja.css`).**
+  - Por debajo de 1024 px (`63.99rem`) va **una columna**: las tarjetas se apilan y el resumen queda debajo.
+  - Desde 1024 px van **dos columnas**: la venta a la izquierda y el resumen a la derecha, fijo al desplazarse. El resumen mide 18rem hasta 1440 px y `minmax(19rem, 21rem)` desde 1440 px (`89.99rem` es el corte).
+  - El carrito es un **contenedor** (`container: seccion-caja`): lo que cambia es el ancho de su tarjeta, no el de la ventana. Con la tarjeta de 41rem o menos, la tabla se apila como tarjetas y cada producto del carrito pasa a **dos filas**: «producto | total | quitar» y «cantidad | precio | descuento». El DOM y el orden de tabulación son los mismos que en la tabla.
+  - «Nueva cotización» usa el mismo carrito (`.caja-carrito`) y hereda esta disposición.
 - **UI.** Skill `impeccable` en modo Operate. `tokens.css` es la única fuente de color. Morado como acento (ADR-0026). Pesos colombianos. Fechas según RNF-16. En el celular, tarjetas en vez de tablas cortadas.
 
 ## 15. Cambios al documento de requisitos (v5)
