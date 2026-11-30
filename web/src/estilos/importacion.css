@@ -28,6 +28,12 @@
 /* El estado va al final de la fila y sin raya detrás: no es un paso
    más, es en cuál está la carga (la insignia pone el color). */
 .pasos-estado { margin-left: auto; }
+/* Sin conector entre el último paso y la insignia de estado. */
+.pasos li.ultimo::after { content: none; }
+@media (max-width: 48rem) {
+  /* En celular la insignia va en su propia línea. */
+  .pasos-estado { flex: 0 0 100%; margin-left: 0; }
+}
 .pasos li.pasos-estado::after { content: none; }
 
 /* Cada paso es una tarjeta de sección; entre una y otra queda el aire de la página. */

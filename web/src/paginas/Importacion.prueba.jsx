@@ -336,7 +336,7 @@ describe('importación de lista de precios', () => {
       await screen.findByRole('alert')
       api.cargarLista.mockResolvedValue(carga())
       await teclado.upload(screen.getByLabelText(/archivo/i), archivo())
-      expect(await screen.findByText(/vista previa/i)).toBeInTheDocument()
+      expect(await screen.findByRole('region', { name: /vista previa/i })).toBeInTheDocument()
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
 

@@ -46,7 +46,8 @@ const QUE_HACER = {
 const NIT_SIN_PROVEEDOR = 'SIN-PROVEEDOR'
 const QUE_HACER_GENERAL = 'Corrige la fila en el archivo y vuelve a subirlo.'
 
-const PASOS = ['Cargar archivo', 'Revisar', 'Aplicar']
+// Mismos nombres que los títulos de las tarjetas 01, 02 y 03.
+const PASOS = ['Cargar la lista', 'Vista previa', 'Resultado']
 
 /** El estado de la carga en palabras; el código del backend no se muestra. */
 const TEXTO_ESTADO = {
@@ -291,6 +292,8 @@ function ImportacionAdministrador() {
 
   const estado = carga?.estado
   const paso = !carga ? 0 : estado === 'VALIDADA' ? 1 : 2
+  // Aplicada o descartada: el último paso ya se cumplió.
+  const terminada = estado === 'APLICADA' || estado === 'RECHAZADA'
   const cruces = carga?.cruces ?? []
   const aGravadas = cruces.filter((c) => c.tratamientoDespues === 'GRAVADO')
   const aExcluidas = cruces.length - aGravadas.length
@@ -342,13 +345,18 @@ function ImportacionAdministrador() {
           su trabajo es dejar claro en todo momento que leer no cambia
           el catálogo y que solo aplicar lo hace. */}
       <ol className="pasos" aria-label="Progreso de la importación">
-        {PASOS.map((nombre, i) => (
-          <li key={nombre} className={i === paso ? 'actual' : i < paso ? 'hecho' : undefined}
-              aria-current={i === paso ? 'step' : undefined}>
-            <span className="pasos-numero">{i < paso ? '✓' : i + 1}</span>
+        {PASOS.map((nombre, i) => {
+          const hecho = i < paso || (terminada && i === paso)
+          const clases = [hecho ? 'hecho' : i === paso ? 'actual' : null,
+            i === PASOS.length - 1 ? 'ultimo' : null].filter(Boolean).join(' ')
+          return (
+          <li key={nombre} className={clases || undefined}
+              aria-current={i === paso && !terminada ? 'step' : undefined}>
+            <span className="pasos-numero">{hecho ? '✓' : i + 1}</span>
             {nombre}
           </li>
-        ))}
+          )
+        })}
         {estado && (
           <li className="pasos-estado">
             <InsigniaEstado tono={TONO_ESTADO[estado] ?? 'neutro'}>{TEXTO_ESTADO[estado] ?? estado}</InsigniaEstado>
@@ -444,8 +452,7 @@ function ImportacionAdministrador() {
             )}
           >
             <ResumenCifras
-              className="importacion-cifras"
-              cifras={[
+                cifras={[
                 { rotulo: 'Registros leídos', valor: NUMERO.format(carga.leidos), pie: carga.nombreArchivo },
                 {
                   rotulo: 'Aceptados', valor: NUMERO.format(carga.aceptados), tono: 'exito',
@@ -566,7 +573,7 @@ function ImportacionAdministrador() {
 
           </TarjetaSeccion>
 
-          {estado !== 'VALIDADA' && (
+          {terminada && (
             <TarjetaSeccion
               numero="03"
               titulo={tituloPaso(2, 'Resultado')}
@@ -602,6 +609,15 @@ function ImportacionAdministrador() {
                   </button>
                 </div>
             </TarjetaSeccion>
+          )}
+
+          {/* Un estado que no es final ni espera decisión: sin tarjeta, pero con salida. */}
+          {!terminada && estado !== 'VALIDADA' && (
+            <div className="acciones-pie">
+              <button className="boton" onClick={() => { setCarga(null); setFallo(null) }}>
+                Importar otra lista
+              </button>
+            </div>
           )}
         </>
       )}
