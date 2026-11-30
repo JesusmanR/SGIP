@@ -36,7 +36,7 @@ export default function TarjetaProducto({
         <span className="sub-linea">
           Cód. {p.codigo}
           {p.sku && p.sku !== p.codigo ? ` · SKU ${p.sku}` : ''}
-          {' · '}{p.categoria}
+          {' '}<span className="tarjeta-producto-categoria">· {p.categoria}</span>
         </span>
         {(esAdmin || p.tieneImagen === 1) && (
           <button

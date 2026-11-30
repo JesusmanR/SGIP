@@ -229,6 +229,8 @@ describe('vista de tarjetas del catálogo', () => {
     montar()
     await pasarLaEspera()
     await screen.findByText('CEL-002', { exact: false })
+    if (!screen.queryByRole('list', { name: 'Productos' })) await pasarATarjetas()
+    expect(screen.getByRole('list', { name: 'Productos' })).toBeInTheDocument()
     expect(screen.queryByText('Sin proveedor')).not.toBeInTheDocument()
   })
 

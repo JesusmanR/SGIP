@@ -18,8 +18,10 @@
 /* Las alertas del administrador pueden partirse en dos renglones: con las tres
    en nowrap la columna Producto pedía casi 12 rem y empujaba «Acciones» fuera. */
 .celda-producto .insignia {
-  white-space: normal; padding-block: 2px; border-radius: var(--radio-control);
+  white-space: normal; padding-block: 2px;
 }
+/* El separador va pegado a la categoría: si no cabe, baja con ella. */
+.tarjeta-producto-categoria { display: inline-block; }
 
 /* Once columnas del administrador: un relleno lateral algo menor en pantalla ancha. */
 @media (min-width: 48.01rem) {
