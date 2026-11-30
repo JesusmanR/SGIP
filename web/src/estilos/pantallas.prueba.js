@@ -10,7 +10,7 @@ const leer = (nombre) => readFileSync(`src/estilos/${nombre}.css`, 'utf8')
 const sinComentarios = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '')
 const base = sinComentarios(leer('base'))
 
-const hojas = ['acceso', 'catalogo', 'producto', 'importacion', 'panel', 'empresa', 'contador-prueba', 'caja', 'clientes', 'informes']
+const hojas = ['acceso', 'catalogo', 'producto', 'importacion', 'panel', 'empresa', 'contador-prueba', 'caja', 'clientes', 'informes', 'inventario']
 
 /** Los selectores de nivel superior y los de dentro de @media, sin duplicados. */
 function selectores(css) {
@@ -107,8 +107,8 @@ describe('clases sin prefijo de sección', () => {
   })
 
   it('inventario.css tiene sus propias clases de cambio', () => {
-    expect(selectores(leer('inventario')).some((s) => /\.cambio-baja/.test(s))).toBe(true)
-    expect(selectores(leer('inventario')).some((s) => /\.cambio\.baja/.test(s))).toBe(false)
+    expect(selectores(leer('inventario')).some((s) => /\.movimiento-cambio-baja/.test(s))).toBe(true)
+    expect(selectores(leer('inventario')).some((s) => /\.cambio(-baja|\.baja)?(?![\w-])/.test(s))).toBe(false)
   })
 
   it('producto.css no define .panel a secas: el panel de diálogo lleva su prefijo', () => {
