@@ -2,6 +2,7 @@ import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
 import { fechaDia } from '../../servicios/fechas.js'
 import { fechaCorta } from '../../servicios/formato.js'
 import { BarraDeFiltros, Cifras, Nota, Resultado, TablaPaginada, unidades, useInforme } from './piezas.jsx'
+import '../../estilos/informes.css'
 
 export const NOMBRE = 'pendientes-reposicion'
 

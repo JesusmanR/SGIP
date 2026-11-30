@@ -9,8 +9,6 @@
    de 44 px y nada que dependa solo del color. En el celular las tarjetas se apilan y
    el resumen queda debajo. */
 
-.seccion-caja.contenido { max-width: 1280px; }
-
 /* ── Controles: el cajero toca, no apunta ──────────────────────────── */
 .seccion-caja .boton,
 .seccion-caja .campo input,

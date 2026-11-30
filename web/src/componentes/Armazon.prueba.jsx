@@ -191,6 +191,31 @@ describe('armazón', () => {
       expect(migas.querySelector('[aria-current]')).toBeNull()
     })
 
+    it('en una subpantalla solo se resalta su enlace, no el de la sección que la contiene', () => {
+      montar('/caja/devoluciones')
+      expect(screen.getByRole('link', { name: 'Devoluciones' })).toHaveAttribute('aria-current', 'page')
+      expect(screen.getByRole('link', { name: 'Caja' })).not.toHaveAttribute('aria-current')
+    })
+
+    it('una ruta sin entrada propia resalta la sección de la que cuelga', () => {
+      montar('/caja/cierre')
+      expect(screen.getByRole('link', { name: 'Caja' })).toHaveAttribute('aria-current', 'page')
+      expect(screen.getAllByRole('link').filter((a) => a.getAttribute('aria-current') === 'page')).toHaveLength(1)
+    })
+
+    it('el menú acerca el enlace activo a la vista', () => {
+      const original = Element.prototype.scrollIntoView
+      const acercar = vi.fn()
+      Element.prototype.scrollIntoView = acercar
+      try {
+        montar('/compras')
+        expect(acercar).toHaveBeenCalled()
+        expect(acercar.mock.contexts[0]).toBe(screen.getByRole('link', { name: 'Órdenes de compra' }))
+      } finally {
+        Element.prototype.scrollIntoView = original
+      }
+    })
+
     it('el perfil muestra las iniciales, el nombre y el rol en palabras', () => {
       guardarSesion({ token: 'abc', nombre: 'Jesús Manuel', rol: 'SUPER_ADMIN' })
       montar()

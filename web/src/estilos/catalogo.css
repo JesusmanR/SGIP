@@ -2,9 +2,6 @@
    Cabecera, estados y tabla son piezas comunes (comun.css); aquí solo lo que
    es de esta pantalla. El color sale solo de tokens.css. */
 
-/* Diez columnas para el administrador: algo más de ancho que el resto. */
-.seccion-catalogo { max-width: 1280px; }
-
 /* Cada celda es un solo bloque, para que en celular el rótulo ocupe su
    columna y todo el contenido de la celda la otra. */
 .celda { min-width: 0; }

@@ -9,7 +9,7 @@ import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiImpuestos } from '../../servicios/api/impuestos.js'
-import { estadoDeVigencia, fechaDia, hoyISO, textoDeVigencia } from '../../servicios/fechas.js'
+import { TONO_DE_VIGENCIA, estadoDeVigencia, fechaDia, hoyISO, textoDeVigencia } from '../../servicios/fechas.js'
 import { descripcionDeImpuesto, textoDeAlcance } from './tributos.js'
 
 /** Lo que cada acción le dice a quien la va a hacer; todo en palabras de tienda. */
@@ -36,15 +36,13 @@ function confirmacion(accion, regla, hoy) {
   }
 }
 
-const TONO_DE_REGLA = { rige: 'exito', proxima: 'info', cerrada: 'apagado' }
-
 function EstadoRegla({ regla, hoy, responsable }) {
   const estado = estadoDeVigencia(regla, hoy)
   const texto = estado === 'rige' ? 'Rige hoy'
     : estado === 'proxima' ? `Empieza el ${fechaDia(regla.vigenteDesde)}` : 'Cerrada'
   return (
     <span className="estado-con-nota">
-      <InsigniaEstado tono={TONO_DE_REGLA[estado]}>{texto}</InsigniaEstado>
+      <InsigniaEstado tono={TONO_DE_VIGENCIA[estado]}>{texto}</InsigniaEstado>
       {estado === 'rige' && !responsable && (
         <small>No se cobra mientras la empresa no sea responsable de IVA.</small>
       )}

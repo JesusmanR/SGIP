@@ -5,6 +5,7 @@ import EstadoSinPermiso from '../componentes/comun/EstadoSinPermiso.jsx'
 import InsigniaEstado from '../componentes/comun/InsigniaEstado.jsx'
 import ResumenCifras from '../componentes/comun/ResumenCifras.jsx'
 import TablaOTarjetas from '../componentes/comun/TablaOTarjetas.jsx'
+import TarjetaSeccion from '../componentes/comun/TarjetaSeccion.jsx'
 import GraficoMovimiento from '../componentes/GraficoMovimiento.jsx'
 import { useDatos } from '../hooks/useDatos.js'
 import { api } from '../servicios/api.js'
@@ -136,7 +137,7 @@ function PanelAdministrador() {
 
       <div className="panel-rejilla">
         <section className="panel-criticas" aria-labelledby="t-criticas">
-          <header className="tarjeta-cabecera">
+          <header className="panel-criticas-cabecera">
             <h2 id="t-criticas">Existencia crítica</h2>
             {/* Sin nada por debajo del mínimo no hay «todas» que ver:
                 el enlace llevaría a un catálogo filtrado y vacío, que
@@ -161,10 +162,7 @@ function PanelAdministrador() {
           )}
         </section>
 
-        <section className="tarjeta" aria-labelledby="t-carga">
-          <header className="tarjeta-cabecera">
-            <h2 id="t-carga">Última carga de precios</h2>
-          </header>
+        <TarjetaSeccion titulo="Última carga de precios">
 
           {!ultimaCarga ? (
             <p className="vacio-tarjeta">
@@ -212,16 +210,12 @@ function PanelAdministrador() {
               {cruces.length > 0 && <Cruces cruces={cruces} />}
             </>
           )}
-        </section>
+        </TarjetaSeccion>
       </div>
 
-      <section className="tarjeta" aria-labelledby="t-movimiento">
-        <header className="tarjeta-cabecera">
-          <h2 id="t-movimiento">Movimiento de inventario</h2>
-          <span className="tarjeta-nota">Últimos 30 días</span>
-        </header>
+      <TarjetaSeccion titulo="Movimiento de inventario" descripcion="Últimos 30 días">
         <GraficoMovimiento dias={movimientos} />
-      </section>
+      </TarjetaSeccion>
     </div>
   )
 }

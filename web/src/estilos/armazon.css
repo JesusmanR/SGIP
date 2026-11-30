@@ -16,7 +16,7 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
    La región existe siempre (así se anuncia el cambio); vacía no ocupa sitio. */
 .aviso-conexion:empty { display: none; }
 .aviso-conexion .aviso-estado {
-  width: calc(100% - 3rem); max-width: calc(1100px - 3rem); margin: var(--espacio-4) auto 0;
+  width: calc(100% - 3rem); max-width: calc(1280px - 3rem); margin: var(--espacio-4) auto 0;
 }
 
 .saltar {
@@ -30,9 +30,9 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
 .menu-lateral {
   grid-column: 1; grid-row: 1; background: var(--menu-fondo); border-right: 1px solid var(--borde-suave);
   display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;
-  padding: 25px 18px 18px;
+  padding: 20px 18px 16px;
 }
-.menu-cabeza { display: flex; align-items: center; justify-content: space-between; padding: 0 10px 27px; }
+.menu-cabeza { display: flex; align-items: center; justify-content: space-between; padding: 0 10px 16px; }
 .marca {
   display: flex; align-items: center; gap: 10px;
   font: 800 20px/1 var(--familia-titulo); letter-spacing: -.035em; color: var(--tinta);
@@ -47,17 +47,27 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
 .marca-sello i:nth-child(3) { height: 16px; }
 .menu-cerrar { display: none; }
 
-.menu-lateral nav { flex: 1; overflow-y: auto; min-height: 0; }
-.menu-grupo { margin-bottom: 18px; }
+/* Los 19 enlaces del administrador caben completos en 900 px de alto. Si la ventana es más baja, el
+   menú se desplaza y una sombra arriba o abajo avisa de que hay más (las dos primeras capas
+   tapan la sombra cuando ya se llegó al extremo). */
+.menu-lateral nav {
+  flex: 1; overflow-y: auto; min-height: 0;
+  background:
+    linear-gradient(var(--menu-fondo) 30%, transparent) center top / 100% 24px no-repeat local,
+    linear-gradient(transparent, var(--menu-fondo) 70%) center bottom / 100% 24px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, var(--borde), transparent) center top / 100% 10px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, var(--borde), transparent) center bottom / 100% 10px no-repeat scroll;
+}
+.menu-grupo { margin-bottom: 10px; }
 /* Un hilo entre grupos (no sobre el primero) y más aire antes del título que después. */
-.menu-grupo:not(:first-child) { border-top: 1px solid var(--borde-suave); padding-top: 20px; }
+.menu-grupo:not(:first-child) { border-top: 1px solid var(--borde-suave); padding-top: 12px; }
 .menu-grupo-titulo {
-  margin: 0 12px 9px; font-size: var(--t-etiqueta); font-weight: 700; letter-spacing: .1em;
+  margin: 0 12px 6px; font-size: var(--t-etiqueta); font-weight: 700; letter-spacing: .1em;
   text-transform: uppercase; color: var(--menu-rotulo);
 }
 .menu-grupo ul { list-style: none; margin: 0; padding: 0; }
 .menu-lateral nav a {
-  display: flex; align-items: center; min-height: 43px; margin: 2px 0; padding: 0 12px;
+  display: flex; align-items: center; min-height: 30px; margin: 1px 0; padding: 0 12px;
   border-radius: 10px; color: var(--menu-texto); text-decoration: none;
   font-size: 14px; font-weight: 500; transition: background-color .18s ease, color .18s ease;
 }
@@ -68,7 +78,7 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
 
 /* ── Perfil ────────────────────────────────────────────────────────── */
 .menu-perfil {
-  margin-top: auto; border-top: 1px solid var(--borde-suave); padding: 15px 5px 0;
+  margin-top: auto; border-top: 1px solid var(--borde-suave); padding: 12px 5px 0;
   display: flex; align-items: center; gap: 9px;
 }
 .menu-avatar {

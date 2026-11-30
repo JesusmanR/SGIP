@@ -34,6 +34,12 @@
    contenido que no cargó. */
 .panel-rejilla { align-items: start; }
 
+.panel-criticas-cabecera {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: var(--espacio-3); margin-bottom: var(--espacio-3);
+}
+.panel-criticas-cabecera h2 { font-size: var(--t-titulo-tarjeta); font-weight: 600; margin: 0; }
+
 .vacio-tarjeta { color: var(--tinta-2); font-size: .9rem; margin: 0; }
 
 /* El código de la referencia bajo su nombre: segunda línea, más

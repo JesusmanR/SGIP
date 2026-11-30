@@ -12,6 +12,7 @@ import InformePendientes from './InformePendientes.jsx'
 import InformeSinMovimiento from './InformeSinMovimiento.jsx'
 import InformeVentas from './InformeVentas.jsx'
 import { fechaCompleta } from './piezas.jsx'
+import '../../estilos/informes.css'
 
 /** Cada informe: su pestaña, su componente y los filtros que viajan en la URL (y al servidor). */
 const INFORMES = [

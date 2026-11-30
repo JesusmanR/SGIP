@@ -1,5 +1,5 @@
-import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import { useId } from 'react'
+import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import { conSigno, unidades } from './movimientos.js'
 import { NUMERO } from '../../servicios/formato.js'
 

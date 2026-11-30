@@ -1,4 +1,5 @@
-/* Piezas compartidas: encabezado de página, tabla o tarjetas, estados y aviso.
+/* Piezas compartidas: encabezado de página, tabla o tarjetas, estados y aviso, insignia de estado,
+   barra de filtros, paginación, tarjeta de sección, pestañas, tarjetas de cifra y avatar.
    El color sale solo de tokens.css. */
 
 .encabezado-pagina {
@@ -172,13 +173,18 @@ a.boton.enlace-boton.secundario { color: var(--tinta); }
 .barra-filtros input,
 .barra-filtros select { width: 100%; }
 .barra-filtros .enlace { padding-bottom: .6rem; }
+.barra-filtros input,
+.barra-filtros select,
+.barra-filtros > .boton { min-height: var(--toque-minimo); }
 @media (max-width: 40rem) {
   .barra-filtros .campo,
   .barra-filtros .campo:first-child { flex: 1 1 100%; }
-  .barra-filtros input,
-  .barra-filtros select,
-  .barra-filtros > .boton { min-height: var(--toque-minimo); }
   .barra-filtros > .boton { flex: 1 1 100%; }
+}
+
+/* Un aviso que sigue a una tarjeta, una tabla o la barra de filtros no se pega a ella. */
+:is(.tarjeta, .tarjeta-seccion, .tabla-tarjetas-caja, .tabla-ancha, .barra-filtros) + :is(.aviso, .aviso-estado) {
+  margin-top: var(--espacio-4);
 }
 
 /* ── Paginación ─────────────────────────────────────────────────────── */
@@ -210,15 +216,8 @@ a.boton.enlace-boton.secundario { color: var(--tinta); }
 @media (max-width: 48rem) {
   .tarjeta-seccion { padding: var(--espacio-4); }
   .tarjeta-seccion-cabeza { flex-wrap: wrap; }
+  .tarjeta-seccion-acciones { flex: 1 1 100%; }
 }
-
-/* Cabecera de una tarjeta simple: título a la izquierda, nota a la derecha. */
-.tarjeta-cabecera {
-  display: flex; align-items: baseline; justify-content: space-between;
-  gap: var(--espacio-3); margin-bottom: var(--espacio-3);
-}
-.tarjeta-cabecera h2 { font-size: var(--t-titulo-tarjeta); font-weight: 600; margin: 0; }
-.tarjeta-nota { font-size: var(--t-etiqueta); color: var(--tinta-3); }
 
 /* ── Pestañas ─────────────────────────────────────────────────────────── */
 .pestanas-lista { display: flex; gap: var(--espacio-1); border-bottom: 1px solid var(--borde); margin-bottom: var(--espacio-4); }
@@ -245,12 +244,12 @@ a.boton.enlace-boton.secundario { color: var(--tinta); }
   font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
 }
 .cifra-pie { font-size: var(--t-etiqueta); color: var(--tinta-3); }
+/* Agotadas en rojo y críticas en ámbar. El rótulo escrito va siempre al lado: esos colores son casi el
+   mismo gris (ver la nota de tokens.css) y una cifra que solo se distinga por el tono no dice nada a
+   quien no lo distinga. */
 .cifra-valor.exito       { color: var(--exito); }
 .cifra-valor.aviso-texto { color: var(--aviso); }
 .cifra-valor.peligro-cifra { color: var(--peligro); }
-/* El rojo para agotadas y el ámbar para críticas es la regla que la especificación de P-02 fija. El rótulo
-   escrito va siempre al lado: los dos colores son casi el mismo gris (ver la nota de tokens.css) y una
-   cifra que solo se distinga por el tono no dice nada a quien no lo distinga. */
 @media (max-width: 40rem) {
   .tarjeta.cifra { padding: var(--espacio-3); }
   .cifra-valor { font-size: var(--t-titulo-pantalla); line-height: 28px; }

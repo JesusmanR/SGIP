@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
+import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import { costoEnPesos } from '../../servicios/formato.js'
 import {
   BarraDeFiltros, Cifras, FiltroCategoria, Nota, Resultado, TablaPaginada, pesos, unidades, useInforme,
 } from './piezas.jsx'
+import '../../estilos/informes.css'
 
 export const NOMBRE = 'inventario-valorizado'
 
@@ -14,7 +16,7 @@ const COLUMNAS = [
     render: (f) => (
       <>
         <span>{f.nombre}</span>
-        {!f.activo && <span className="informes-inactivo">Inactivo</span>}
+        {!f.activo && <InsigniaEstado tono="apagado" className="informes-inactivo">Inactivo</InsigniaEstado>}
       </>
     ),
   },

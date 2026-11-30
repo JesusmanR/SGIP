@@ -12,21 +12,19 @@ import { useDatos } from '../../hooks/useDatos.js'
 import { apiPrecios } from '../../servicios/api/precios.js'
 import { porcentaje } from '../../servicios/formato.js'
 import Cierre from './Cierre.jsx'
-import { estadoDeVigencia, fechaDia, hoyISO, textoDeVigencia } from '../../servicios/fechas.js'
+import { TONO_DE_VIGENCIA, estadoDeVigencia, fechaDia, hoyISO, textoDeVigencia } from '../../servicios/fechas.js'
 import {
   etiquetaDeCalculo, etiquetaDePago, factorAPorcentaje, textoDeAlcance,
 } from './reglas.js'
 
 const NUEVA = <Link to="/precios/nueva" className="boton enlace-boton">Nueva regla</Link>
 
-const TONO_DE_REGLA = { rige: 'exito', proxima: 'info', cerrada: 'apagado' }
-
 /** El estado va siempre en texto: los colores de estado se confunden en escala de grises (ADR-0009). */
 function EstadoRegla({ regla, hoy }) {
   const estado = estadoDeVigencia(regla, hoy)
   const texto = estado === 'rige' ? 'Rige hoy'
     : estado === 'proxima' ? `Empieza el ${fechaDia(regla.vigenteDesde)}` : 'Cerrada'
-  return <InsigniaEstado tono={TONO_DE_REGLA[estado]}>{texto}</InsigniaEstado>
+  return <InsigniaEstado tono={TONO_DE_VIGENCIA[estado]}>{texto}</InsigniaEstado>
 }
 
 function Acciones({ regla, hoy, alCerrar }) {
