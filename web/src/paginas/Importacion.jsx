@@ -443,126 +443,126 @@ function ImportacionAdministrador() {
               <span className="peligro-texto">El catálogo aún no cambia</span>
             )}
           >
-          <ResumenCifras
-            className="importacion-cifras"
-            cifras={[
-              { rotulo: 'Registros leídos', valor: NUMERO.format(carga.leidos), pie: carga.nombreArchivo },
-              {
-                rotulo: 'Aceptados', valor: NUMERO.format(carga.aceptados), tono: 'exito',
-                pie: carga.leidos > 0
-                  ? `${porcentaje((carga.aceptados / carga.leidos) * 100, { decimales: 1 })} del archivo`
-                  : '—',
-              },
-              { rotulo: 'Rechazados', valor: NUMERO.format(carga.rechazados), pie: 'Con motivo registrado' },
-              { rotulo: 'Cruzan umbral', valor: NUMERO.format(cruces.length), tono: 'aviso', pie: 'Cambian de tratamiento de IVA' },
-            ]}
-          />
-
-          {/* Qué pasa con las filas que no entran y qué opciones hay.
-              Va antes de la tabla: es lo que decide si se aplica ya o se
-              corrige primero. */}
-          {estado === 'VALIDADA' && carga.rechazados > 0 && (
-            <div className="aviso" role="status">
-              <strong>
-                {carga.rechazados === 1
-                  ? '1 fila no se aplicará.'
-                  : `${NUMERO.format(carga.rechazados)} filas no se aplicarán.`}
-              </strong>
-              <span className="sub-linea">
-                {carga.rechazados === 1 ? 'Dice' : 'Cada una dice'} abajo qué falló y qué hacer.
-                {' '}{carga.rechazados === 1 ? 'Corrígela' : 'Corrígelas'} en el archivo y
-                vuelve a subirlo, o aplica solo {carga.aceptados === 1
-                  ? 'la aceptada'
-                  : `las ${NUMERO.format(carga.aceptados)} aceptadas`}.
-              </span>
-            </div>
-          )}
-
-            <TablaOTarjetas
-              etiqueta="Filas leídas de la lista"
-              filas={carga.muestra}
-              claveFila={(f) => `${f.numeroFila}-${f.referencia}`}
-              columnas={columnasVistaPrevia(cruces)}
+            <ResumenCifras
+              className="importacion-cifras"
+              cifras={[
+                { rotulo: 'Registros leídos', valor: NUMERO.format(carga.leidos), pie: carga.nombreArchivo },
+                {
+                  rotulo: 'Aceptados', valor: NUMERO.format(carga.aceptados), tono: 'exito',
+                  pie: carga.leidos > 0
+                    ? `${porcentaje((carga.aceptados / carga.leidos) * 100, { decimales: 1 })} del archivo`
+                    : '—',
+                },
+                { rotulo: 'Rechazados', valor: NUMERO.format(carga.rechazados), pie: 'Con motivo registrado' },
+                { rotulo: 'Cruzan umbral', valor: NUMERO.format(cruces.length), tono: 'aviso', pie: 'Cambian de tratamiento de IVA' },
+              ]}
             />
 
-            {carga.leidos > carga.muestra.length && (
-              <p className="leyenda">
-                Se muestran {NUMERO.format(carga.muestra.length)} de {NUMERO.format(carga.leidos)} registros, los
-                rechazados primero. Al aplicar {carga.aceptados === 1
-                  ? 'entra el 1 aceptado'
-                  : `entran los ${NUMERO.format(carga.aceptados)} aceptados`}.
-              </p>
+            {/* Qué pasa con las filas que no entran y qué opciones hay.
+                Va antes de la tabla: es lo que decide si se aplica ya o se
+                corrige primero. */}
+            {estado === 'VALIDADA' && carga.rechazados > 0 && (
+              <div className="aviso" role="status">
+                <strong>
+                  {carga.rechazados === 1
+                    ? '1 fila no se aplicará.'
+                    : `${NUMERO.format(carga.rechazados)} filas no se aplicarán.`}
+                </strong>
+                <span className="sub-linea">
+                  {carga.rechazados === 1 ? 'Dice' : 'Cada una dice'} abajo qué falló y qué hacer.
+                  {' '}{carga.rechazados === 1 ? 'Corrígela' : 'Corrígelas'} en el archivo y
+                  vuelve a subirlo, o aplica solo {carga.aceptados === 1
+                    ? 'la aceptada'
+                    : `las ${NUMERO.format(carga.aceptados)} aceptadas`}.
+                </span>
+              </div>
             )}
 
-          {/* El aviso del umbral. Va aparte y en ámbar porque no es un
-              error del archivo: es una consecuencia de los costos
-              nuevos que quien decide tiene que ver antes de decidir. */}
-          {cruces.length > 0 && estado === 'VALIDADA' && (
-            <div className="aviso" role="status">
-              <strong>
-                {aGravadas.length > 0 && (aGravadas.length === 1
-                  ? 'Una referencia pasaría a causar IVA'
-                  : `${aGravadas.length} referencias pasarían a causar IVA`)}
-                {aGravadas.length > 0 && aExcluidas > 0 && '; '}
-                {aExcluidas > 0 && (aExcluidas === 1
-                  ? 'una dejaría de causarlo'
-                  : `${aExcluidas} dejarían de causarlo`)}
-              </strong>
-              <span className="sub-linea">
-                {cruces.map((c) => c.nombre || c.codigo).join(', ')}{' '}
-                {cruces.length === 1 ? 'cruza' : 'cruzan'} el umbral
-                del artículo 424 con el costo nuevo.
-              </span>
-            </div>
-          )}
+              <TablaOTarjetas
+                etiqueta="Filas leídas de la lista"
+                filas={carga.muestra}
+                claveFila={(f) => `${f.numeroFila}-${f.referencia}`}
+                columnas={columnasVistaPrevia(cruces)}
+              />
 
-          {decidible && !confirmando && (
-            <div className="acciones-pie">
-              <button className="boton secundario" disabled={trabajando}
-                      onClick={() => decidir(api.rechazarCarga,
-                        'La carga sigue pendiente. Vuelve a intentarlo.')}>
-                Rechazar carga
-              </button>
-              <button ref={botonAplicar} className="boton peligro"
-                      disabled={trabajando || carga.aceptados === 0}
-                      onClick={() => setConfirmando(true)}>
-                Aplicar al catálogo
-              </button>
-            </div>
-          )}
+              {carga.leidos > carga.muestra.length && (
+                <p className="leyenda">
+                  Se muestran {NUMERO.format(carga.muestra.length)} de {NUMERO.format(carga.leidos)} registros, los
+                  rechazados primero. Al aplicar {carga.aceptados === 1
+                    ? 'entra el 1 aceptado'
+                    : `entran los ${NUMERO.format(carga.aceptados)} aceptados`}.
+                </p>
+              )}
 
-          {/* «El botón de aplicar exige confirmación explícita», dice la
-              especificación de la P-07. Lo que se confirma no es la
-              acción sino su alcance: cuántas referencias y cuántas
-              cambian de tratamiento tributario. Escape la cierra. */}
-          {decidible && confirmando && (
-            <div className="aviso error" role="alertdialog"
-                 aria-label="Confirmar aplicación al catálogo"
-                 onKeyDown={(e) => { if (e.key === 'Escape') cerrarConfirmacion() }}>
-              <strong>
-                {carga.aceptados === 1
-                  ? 'Se va a actualizar 1 costo del catálogo'
-                  : `Se van a actualizar ${NUMERO.format(carga.aceptados)} costos del catálogo`}
-                {cruces.length > 0 && `, y ${textoCruces(aGravadas.length, aExcluidas)}`}.
-              </strong>
-              <span className="sub-linea">
-                Es una operación de todo o nada y no se deshace sola: para volver
-                atrás hay que cargar la lista anterior.
-              </span>
+            {/* El aviso del umbral. Va aparte y en ámbar porque no es un
+                error del archivo: es una consecuencia de los costos
+                nuevos que quien decide tiene que ver antes de decidir. */}
+            {cruces.length > 0 && estado === 'VALIDADA' && (
+              <div className="aviso" role="status">
+                <strong>
+                  {aGravadas.length > 0 && (aGravadas.length === 1
+                    ? 'Una referencia pasaría a causar IVA'
+                    : `${aGravadas.length} referencias pasarían a causar IVA`)}
+                  {aGravadas.length > 0 && aExcluidas > 0 && '; '}
+                  {aExcluidas > 0 && (aExcluidas === 1
+                    ? 'una dejaría de causarlo'
+                    : `${aExcluidas} dejarían de causarlo`)}
+                </strong>
+                <span className="sub-linea">
+                  {cruces.map((c) => c.nombre || c.codigo).join(', ')}{' '}
+                  {cruces.length === 1 ? 'cruza' : 'cruzan'} el umbral
+                  del artículo 424 con el costo nuevo.
+                </span>
+              </div>
+            )}
+
+            {decidible && !confirmando && (
               <div className="acciones-pie">
-                <button ref={volver} className="boton secundario" disabled={trabajando}
-                        onClick={cerrarConfirmacion}>
-                  Volver a revisar
+                <button className="boton secundario" disabled={trabajando}
+                        onClick={() => decidir(api.rechazarCarga,
+                          'La carga sigue pendiente. Vuelve a intentarlo.')}>
+                  Rechazar carga
                 </button>
-                <button className="boton peligro" disabled={trabajando}
-                        onClick={() => decidir(api.aplicarCarga,
-                          'No se cambió ningún precio. Vuelve a intentarlo; si sigue fallando, '
-                          + 'descarta la carga y súbela de nuevo.')}>
-                  {trabajando ? 'Aplicando…' : 'Sí, aplicar al catálogo'}
+                <button ref={botonAplicar} className="boton peligro"
+                        disabled={trabajando || carga.aceptados === 0}
+                        onClick={() => setConfirmando(true)}>
+                  Aplicar al catálogo
                 </button>
               </div>
-            </div>
-          )}
+            )}
+
+            {/* «El botón de aplicar exige confirmación explícita», dice la
+                especificación de la P-07. Lo que se confirma no es la
+                acción sino su alcance: cuántas referencias y cuántas
+                cambian de tratamiento tributario. Escape la cierra. */}
+            {decidible && confirmando && (
+              <div className="aviso error" role="alertdialog"
+                   aria-label="Confirmar aplicación al catálogo"
+                   onKeyDown={(e) => { if (e.key === 'Escape') cerrarConfirmacion() }}>
+                <strong>
+                  {carga.aceptados === 1
+                    ? 'Se va a actualizar 1 costo del catálogo'
+                    : `Se van a actualizar ${NUMERO.format(carga.aceptados)} costos del catálogo`}
+                  {cruces.length > 0 && `, y ${textoCruces(aGravadas.length, aExcluidas)}`}.
+                </strong>
+                <span className="sub-linea">
+                  Es una operación de todo o nada y no se deshace sola: para volver
+                  atrás hay que cargar la lista anterior.
+                </span>
+                <div className="acciones-pie">
+                  <button ref={volver} className="boton secundario" disabled={trabajando}
+                          onClick={cerrarConfirmacion}>
+                    Volver a revisar
+                  </button>
+                  <button className="boton peligro" disabled={trabajando}
+                          onClick={() => decidir(api.aplicarCarga,
+                            'No se cambió ningún precio. Vuelve a intentarlo; si sigue fallando, '
+                            + 'descarta la carga y súbela de nuevo.')}>
+                    {trabajando ? 'Aplicando…' : 'Sí, aplicar al catálogo'}
+                  </button>
+                </div>
+              </div>
+            )}
 
           </TarjetaSeccion>
 
@@ -572,35 +572,35 @@ function ImportacionAdministrador() {
               titulo={tituloPaso(2, 'Resultado')}
               descripcion="Cómo quedó la carga."
             >
-          {estado === 'APLICADA' && (
-            <div className="aviso exito" role="status">
-              <strong>
-                {carga.aceptados === 1
-                  ? '1 referencia actualizada'
-                  : `${NUMERO.format(carga.aceptados)} referencias actualizadas`}
-              </strong>
-              <span className="sub-linea">
-                Los precios por porcentaje ya salen del costo nuevo. Los precios
-                escritos se conservan y cambia su ganancia.
-              </span>
-            </div>
-          )}
-
-          {estado === 'RECHAZADA' && (
-            <div className="aviso" role="status">
-              <strong>Carga descartada</strong>
-              <span className="sub-linea">
-                Ningún costo cambió. El detalle queda registrado para poder
-                reclamarle al proveedor.
-              </span>
-            </div>
-          )}
-
-              <div className="acciones-pie">
-                <button className="boton" onClick={() => { setCarga(null); setFallo(null) }}>
-                  Importar otra lista
-                </button>
+            {estado === 'APLICADA' && (
+              <div className="aviso exito" role="status">
+                <strong>
+                  {carga.aceptados === 1
+                    ? '1 referencia actualizada'
+                    : `${NUMERO.format(carga.aceptados)} referencias actualizadas`}
+                </strong>
+                <span className="sub-linea">
+                  Los precios por porcentaje ya salen del costo nuevo. Los precios
+                  escritos se conservan y cambia su ganancia.
+                </span>
               </div>
+            )}
+
+            {estado === 'RECHAZADA' && (
+              <div className="aviso" role="status">
+                <strong>Carga descartada</strong>
+                <span className="sub-linea">
+                  Ningún costo cambió. El detalle queda registrado para poder
+                  reclamarle al proveedor.
+                </span>
+              </div>
+            )}
+
+                <div className="acciones-pie">
+                  <button className="boton" onClick={() => { setCarga(null); setFallo(null) }}>
+                    Importar otra lista
+                  </button>
+                </div>
             </TarjetaSeccion>
           )}
         </>
