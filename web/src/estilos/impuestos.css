@@ -15,6 +15,10 @@
 /* ── Acciones ────────────────────── */
 .seccion-impuestos .acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); margin-top: var(--espacio-4); }
 .seccion-impuestos .acciones .boton { min-height: var(--toque-minimo); }
+.seccion-impuestos .impuestos-nota-final { margin-top: var(--espacio-3); }
+
+/* El título que recibe el foco por código: que se vea dónde quedó. */
+.seccion-impuestos [tabindex="-1"]:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 
 /* ── Formularios ───────────────────────────────────────────────────── */
 .seccion-impuestos .impuestos-configuracion,
@@ -57,4 +61,3 @@
   .seccion-impuestos .acciones .boton { flex: 1 1 100%; }
   .seccion-impuestos .buscador { flex-direction: column; }
 }
-.seccion-impuestos .impuestos-nota-final { margin-top: var(--espacio-3); }

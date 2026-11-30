@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import Aviso from '../../componentes/comun/Aviso.jsx'
-import { apiImpuestos } from '../../servicios/api/impuestos.js'
 import Campo from '../../componentes/comun/Campo.jsx'
 import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
+import { apiImpuestos } from '../../servicios/api/impuestos.js'
 import '../../estilos/impuestos.css'
 import { fraccionAPorcentajeTexto, porcentajeTextoAFraccion } from './tributos.js'
 
