@@ -1,6 +1,6 @@
 # Diseño nuevo en el resto de pantallas (entrega del 12 de diciembre)
 
-Estado: revisión 2 · 2026-11-29 · decisiones del orquestador. El usuario delegó el alcance
+Estado: cerrado el 2026-11-30 (ver «Estado final»); revisión 2 · 2026-11-29 · decisiones del orquestador. El usuario delegó el alcance
 («avanzar sin preguntas», 2026-11-25) y fijó la entrega local del 12 de diciembre. La revisión 2
 incorpora la revisión EGM en frío (diseño + preparación para implementar).
 
@@ -67,14 +67,23 @@ o su propio archivo. Sin estado propio salvo lo indicado.
 
 | Pieza | Contrato | Origen que reemplaza |
 |---|---|---|
-| `EncabezadoPagina` | se retira el alias `descripcion` → `subtitulo` en todas las llamadas (cambio mecánico, un commit, en la rama de comunes; **excluye** la prop `descripcion` de `SeccionCaja`) | ~30 llamadas; `comun.prueba.jsx` |
-| `TarjetaSeccion({ numero?, titulo, descripcion?, acciones?, className?, children, ...resto })` (acepta `ref`) | `<section aria-labelledby>`, número `aria-hidden`; `ref` y atributos (`tabIndex`…) van a la `<section>`, que no pierde su clase ni su nombre; enfocar la región entera es válido cuando el paso es la región | se **mueve** `paginas/caja/SeccionCaja.jsx` (queda como reexportación o se sustituyen sus usos); Panel migra `.tarjeta-cabecera`/`.tarjeta-nota` de `panel.css` |
-| `ResumenCifras({ cifras: [{ rotulo, valor, pie? }] })` | envoltura de `.tarjetas-cifra` / `.tarjeta.cifra`; tamaño de cifra único (se quitan las sobreescrituras de `panel.css` e `importacion.css`) | CSS de `base.css` → `comun.css` |
-| `InsigniaEstado({ tono, children })` | presentacional; `tono` ∈ {exito, aviso, info, neutro, peligro, apagado}; colores de cada tono una sola vez | `.insignia` de `base.css`; cada dominio **conserva su mapa** estado → {rótulo, tono}: `EstadoOrden` (sigue exportando `nombreDeEstado`), `EstadoCotizacion`, `estados.js` de empresas; `EstadoUsuario` compone varias insignias; `.estado-*` de compras, cotizaciones, usuarios, plataforma-empresas, `.estado-regla` (precios, impuestos) y `.estado-cuadre` (inventario) pasan a tonos |
+| `EncabezadoPagina({ etiqueta?, titulo, subtitulo?, acciones? })` | el alias `descripcion` se retiró (solo `subtitulo`). Sin `etiqueta`, muestra el grupo de la sección, y solo si hay Router (`useInRouterContext`); fuera de él no pinta etiqueta | ~30 llamadas; `comun.prueba.jsx` |
+| `TarjetaSeccion({ numero?, titulo, descripcion?, acciones?, className?, children, ...resto })` (acepta `ref`) | `<section aria-labelledby>`, número `aria-hidden`; `ref` y atributos (`tabIndex`…) van a la `<section>`, que no pierde su clase ni su nombre; enfocar la región entera es válido cuando el paso es la región | se movió `paginas/caja/SeccionCaja.jsx`; **`SeccionCaja` ya no existe** (todos sus usos pasaron a `TarjetaSeccion`); Panel migra `.tarjeta-cabecera`/`.tarjeta-nota` de `panel.css` |
+| `ResumenCifras({ cifras: [{ rotulo, valor, pie?, tono? }], etiqueta?, className?, ...resto })` | envoltura de `.tarjetas-cifra` / `.tarjeta.cifra`; `etiqueta` es el `aria-label` de la región; `tono` (`exito`, `aviso`, `peligro`) va **por cifra** y se ignora cuando el valor es 0 (`0` o `'0'`: un cero no se pinta de color); tamaño de cifra único (se quitan las sobreescrituras de `panel.css` e `importacion.css`) | CSS de `base.css` → `comun.css` |
+| `InsigniaEstado({ tono = 'neutro', bloque = false, className?, children })` | presentacional; `tono` ∈ {exito, aviso, info, neutro, peligro, apagado}, por omisión `neutro`; `bloque` la pone en su propia línea bajo el dato. `apagado` (inactivo, cerrado, vencido, descartado) lleva borde (`--borde-control`) para que no se confunda con un fondo vacío; colores de cada tono una sola vez | `.insignia` de `base.css`; cada dominio **conserva su mapa** estado → {rótulo, tono}: `EstadoOrden` (sigue exportando `nombreDeEstado`), `EstadoCotizacion`, `estados.js` de empresas; `EstadoUsuario` compone varias insignias; `.estado-*` de compras, cotizaciones, usuarios, plataforma-empresas, `.estado-regla` (precios, impuestos) y `.estado-cuadre` (inventario) pasan a tonos |
 | `Paginacion({ etiqueta, pagina, total, tamano, singular, plural, alCambiar })` | sin estado; conserva «Anterior», «Siguiente» y «Página N de M» y el `role="status"` | `Clientes.jsx` y `ListaCotizaciones.jsx` (la URL y el rango siguen en cada pantalla) |
-| `BarraFiltros({ busqueda?, alLimpiar?, as?, children })` | solo contenedor y estilo (tarjeta, `flex-wrap`, «Limpiar» en un hueco); `busqueda` pone `role="search"`; no impone `<form>`, pero `as="form"` lo permite donde Enter envía la búsqueda (Clientes, Cotizaciones) | `.filtros` (base), `.cotizaciones-filtros`, `.caja-filtros`; Inventario (autocompletar) y Turnos (fechas) solo toman el envoltorio |
+| `BarraFiltros({ busqueda = false, alLimpiar?, textoLimpiar = 'Limpiar', as?, className?, children })` | solo contenedor y estilo (tarjeta, `flex-wrap`, «Limpiar» en un hueco); `busqueda` es un booleano que pone `role="search"`; `textoLimpiar` cambia el rótulo del botón; no impone `<form>`, pero `as="form"` lo permite donde Enter envía la búsqueda (Clientes, Cotizaciones) | `.filtros` (base), `.cotizaciones-filtros`, `.caja-filtros`; Inventario (autocompletar) y Turnos (fechas) solo toman el envoltorio |
 | `Pestanas` | se mueve de `paginas/caja/` con sus reglas renombradas `pestanas*`; la regla `.seccion-caja .caja-pestanas + …` se queda en `caja.css`; se actualizan `caja.prueba.js`, Domicilios e Informes | `paginas/caja/Pestanas.jsx` |
-| `Avatar({ nombre })` | iniciales (dos primeras palabras; una sola palabra → dos primeras letras), un solo color de tokens, `aria-hidden` | nuevo |
+| `Avatar({ nombre })` | iniciales (dos primeras palabras; una sola palabra → dos primeras letras), un solo color de tokens, `aria-hidden`, 32 px. Exporta también `iniciales(nombre)`, que usa el menú del marco: hay una sola regla de iniciales | nuevo |
+| `TablaOTarjetas({ columnas, filas, claveFila, etiqueta })` | `columnas: { clave, titulo, render?, principal?, numerica?, clase? }`. `principal` convierte la celda en `th scope="row"` (el nombre del dato); `numerica` alinea a la derecha con cifras tabulares (también en la cabecera); `clase` va solo en las celdas del cuerpo, para reacomodar la fila con CSS sin cambiar el DOM. En el celular cada fila pasa a tarjeta **solo por CSS**: cada celda lleva `data-etiqueta` y `::before` la pinta, así el lector no oye el rótulo dos veces | tablas propias de cada pantalla (hoy la usan Caja, Catálogo, Clientes, Compras, Cotizaciones, Inventario, Usuarios, Proveedores, Plataforma, Panel, etc.) |
+| Ficha (`.ficha`, `.ficha-cuerpo`, `.ficha-datos`) | solo CSS en `comun.css`: avatar grande de 48 px al lado de una lista `dl` con rótulos de 8rem. En ≤48rem el avatar grande se oculta y los rótulos pasan a una columna. `.orden-ficha` y `.cotizacion-ficha` **no** son esta pieza: son otras rejillas | `usuarios.css`, `plataforma-empresas.css`, `proveedores.css` |
+| Nombre con avatar (`.nombre-con-avatar`) | solo CSS en `comun.css`: avatar y nombre (o enlace) en la primera columna de una lista | las mismas tres hojas |
+| `servicios/estadosCarga.js` | no es una pieza visual: un solo mapa `ESTADOS_CARGA` (y `estadoDeCarga()`) para el estado de una carga de precios: CARGADA y VALIDADA `aviso`, APLICADA `exito`, RECHAZADA («Descartada») `apagado`, porque es una decisión de quien administra y no un fallo. Lo usan Panel e Importación | `Panel.jsx` e `Importacion.jsx` tenían rótulos y tonos distintos |
+
+Qué prueba vigila los duplicados: `estilos/pantallas.prueba.js` impide que una hoja de pantalla
+repita un selector de `base.css` y que se use una hoja fuera de donde se importa;
+`toque.prueba.js`, `foco.prueba.js` y `ficha.prueba.js` impiden que las hojas de pantalla repitan
+las reglas de `comun.css` (objetivos táctiles, foco, ficha y nombre con avatar).
 
 ## Decisiones por pantalla
 
@@ -138,3 +147,29 @@ nuevas cifras.
 
 La disposición exacta frente a cada captura, los nombres de clases dentro de cada hoja de
 pantalla y el reparto en subcomponentes, siempre dentro de los contratos de arriba.
+
+## Estado final (2026-11-30)
+
+**Entró.** Las piezas comunes (T1 a T4, rama `feat/piezas-comunes`); la familia Caja (T5);
+Catálogo con vista de tarjetas (T6); Inventario (T7); Usuarios y Mi empresa (T8); y todo lo de
+«si sobra»: Proveedores y recepción de Compras (T9), Plataforma empresas (T10), Importar precios
+(T11), Reglas de ganancia (T12), Impuestos (T13) y Plataforma tributario (T14). Después, dos
+cierres:
+
+- **Cierre A (`fix/cierre-estilos`):** la Caja en dos columnas desde 1024 px sin solape y con el
+  carrito compacto (ver `2026-11-09-caja-design.md`, «Disposición vigente»); foco visible con el
+  acento y un solo anillo para el foco por código; botones de 44 px con una regla común; ficha y
+  nombre con avatar en `comun.css`; orden de hojas comprobado en el build.
+- **Cierre B (`fix/cierre-pantallas`):** un solo mapa de estados de carga; cifras en 0 sin color;
+  cabecera en los estados de carga, error y sin permiso; tarjetas armadas a mano pasadas a
+  `TarjetaSeccion`; ajustes finos de Panel y Acceso.
+
+**Se aparcó** (no bloquea la entrega):
+
+- Roles `table`/`row`/`cell` en el carrito compacto de la Caja: con la rejilla de dos filas, el
+  lector puede perder la semántica de tabla.
+- Una pieza común para `.proveedor-datos`, `.orden-ficha` y `.cotizacion-ficha`.
+- «Volver» tiene tres formas distintas en las pantallas de detalle.
+- Iconos en las cifras del Panel.
+- `hoyISO` usa la hora local del navegador, no la de Bogotá (ADR-0030).
+- Sin probar: zoom al 200 %, un lector de pantalla real, Firefox y Safari.

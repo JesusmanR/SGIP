@@ -3,10 +3,9 @@
    El color sale solo de tokens.css. */
 
 .encabezado-pagina {
-  display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
   gap: var(--espacio-3) var(--espacio-4); margin-bottom: var(--espacio-5);
 }
-.encabezado-pagina { align-items: flex-end; }
 .encabezado-pagina h1 {
   margin: 5px 0 0; font-size: var(--t-titulo-pagina); font-weight: 700; line-height: 1.2; letter-spacing: -.03em;
 }
