@@ -783,6 +783,9 @@ describe('diseño nuevo: ficha de la empresa', () => {
     const datos = await screen.findByRole('region', { name: /datos de la empresa/i })
     expect(datos).toHaveClass('tarjeta-seccion')
     expect(datos.querySelector('.avatar')).toHaveTextContent('FN')
+    // La ficha es la pieza común (comun.css): avatar grande al lado de los datos con rótulos.
+    expect(datos.querySelector('.avatar').parentElement).toHaveClass('ficha')
+    expect(datos.querySelector('dl')).toHaveClass('ficha-datos')
     expect(within(datos).getByRole('button', { name: 'Desactivar' })).toBeInTheDocument()
     expect(within(datos).getByText('Activa')).toHaveClass('insignia')
     expect(screen.getByRole('heading', { level: 2, name: 'Identidad' }).closest('section')).toHaveClass('tarjeta-seccion')
