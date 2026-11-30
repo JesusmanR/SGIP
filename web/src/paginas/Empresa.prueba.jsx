@@ -157,6 +157,25 @@ describe('los impuestos son opcionales', () => {
 })
 
 
+describe('Mi empresa: tarjetas numeradas', () => {
+  const numeros = () => [...document.querySelectorAll('.tarjeta-seccion-numero')].map((n) => n.textContent)
+
+  it('el administrador ve 01, 02 y 03 en el orden de las tarjetas', async () => {
+    montar()
+    await screen.findByLabelText(/^pin nuevo$/i)
+    expect(numeros()).toEqual(['01', '02', '03'])
+    const titulos = [...document.querySelectorAll('.tarjeta-seccion-titulo')].map((t) => t.textContent)
+    expect(titulos).toEqual(['Datos de contacto', 'Impuestos', 'Mi PIN de autorización'])
+  })
+
+  it('quien solo lee ve su única tarjeta con el 01', async () => {
+    guardarSesion({ token: 't', nombre: 'Luis', rol: 'VENDEDOR' })
+    montar()
+    await screen.findByText('Comercial Andina S.A.S.')
+    expect(numeros()).toEqual(['01'])
+  })
+})
+
 describe('Mi PIN de autorización', () => {
   const seccion = () => screen.getByRole('region', { name: /mi pin de autorización/i })
 
@@ -180,6 +199,16 @@ describe('Mi PIN de autorización', () => {
     montar()
     expect(await screen.findByLabelText(/pin actual/i)).toBeInTheDocument()
     expect(within(seccion()).getByText(/ya tienes un pin/i)).toBeInTheDocument()
+  })
+
+  it('si falla la consulta del PIN ofrece reintentar y vuelve a pedirla', async () => {
+    api.estadoPin.mockRejectedValueOnce(new Error('caído'))
+    api.estadoPin.mockResolvedValueOnce({ configurado: true })
+    montar()
+    expect(await within(await screen.findByRole('region', { name: /mi pin/i })).findByRole('alert')).toHaveTextContent(/no se pudo consultar/i)
+    await userEvent.click(within(seccion()).getByRole('button', { name: /reintentar/i }))
+    expect(await screen.findByLabelText(/pin actual/i)).toBeInTheDocument()
+    expect(api.estadoPin).toHaveBeenCalledTimes(2)
   })
 
   it('la primera vez guarda el PIN nuevo sin PIN actual', async () => {
