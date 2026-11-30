@@ -47,6 +47,16 @@ describe('orden de las hojas', () => {
     expect(main.indexOf("./estilos/base.css")).toBeGreaterThan(-1)
     expect(main.indexOf("./estilos/base.css")).toBeLessThan(main.indexOf("./App.jsx"))
   })
+
+  // En el build las hojas se ordenan por el primer módulo que las importa; si comun.css llega con la
+  // primera pieza común que cargue una página, puede quedar detrás de una hoja de pantalla y pisarla.
+  it('main.jsx carga comun.css justo después de base.css y antes de la aplicación', () => {
+    const main = readFileSync('src/main.jsx', 'utf8')
+    const imports = [...main.matchAll(/^import\s+(?:[^'"]+from\s+)?['"]([^'"]+)['"]/gm)].map((m) => m[1])
+    const i = imports.indexOf('./estilos/base.css')
+    expect(imports[i + 1]).toBe('./estilos/comun.css')
+    expect(imports.indexOf('./estilos/comun.css')).toBeLessThan(imports.indexOf('./App.jsx'))
+  })
 })
 
 describe('mensaje de ayuda de campo', () => {
