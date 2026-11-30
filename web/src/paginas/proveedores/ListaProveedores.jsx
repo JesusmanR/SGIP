@@ -5,7 +5,6 @@ import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
-import Paginacion from '../../componentes/comun/Paginacion.jsx'
 import ResumenCifras from '../../componentes/comun/ResumenCifras.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import '../../estilos/proveedores.css'
@@ -18,7 +17,7 @@ const SIN_DATO = 'No registrado'
 export default function ListaProveedores() {
   const { datos, cargando, error, sinPermiso, recargar } = useDatos(() => listarProveedores(), [])
 
-  const nuevo = <Link className="boton" to="/proveedores/nuevo">Nuevo proveedor</Link>
+  const nuevo = <Link className="boton enlace-boton" to="/proveedores/nuevo">Nuevo proveedor</Link>
 
   let cuerpo
   if (sinPermiso) cuerpo = <EstadoSinPermiso />
@@ -64,11 +63,6 @@ export default function ListaProveedores() {
             { clave: 'plazoDias', titulo: 'Plazo de pago', render: (p) => textoDePlazo(p.plazoDias) },
           ]}
         />
-        {/* La API devuelve todos los proveedores sin paginar: solo se muestra el total. Si algún día pagina, cambiar esto y las cifras juntos. */}
-        <Paginacion
-          etiqueta="Páginas de proveedores" pagina={0} total={datos.length} tamano={datos.length}
-          singular="proveedor" plural="proveedores" alCambiar={() => {}}
-        />
       </>
     )
   }
@@ -78,7 +72,7 @@ export default function ListaProveedores() {
       <EncabezadoPagina
         titulo="Proveedores"
         subtitulo="A quién le compras. Cada producto nuevo necesita un proveedor."
-        acciones={datos?.length ? nuevo : undefined}
+        acciones={sinPermiso ? undefined : nuevo}
       />
       {cuerpo}
     </div>
