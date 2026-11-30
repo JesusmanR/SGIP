@@ -25,7 +25,7 @@ describe.each(hojas)('estilos/%s.css', (nombre) => {
     }
   })
 
-  it('a.boton y su ficha cuelgan de la clase de la sección', () => {
+  it('a.boton cuelga de la clase de la sección y la ficha lleva el nombre con prefijo de sección', () => {
     expect(css).toMatch(new RegExp(`\\.seccion-${nombre} a\\.boton`))
     expect(css).toMatch(new RegExp(FICHA[nombre]))
   })

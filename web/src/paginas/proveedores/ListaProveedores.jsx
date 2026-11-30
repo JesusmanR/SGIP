@@ -64,6 +64,7 @@ export default function ListaProveedores() {
             { clave: 'plazoDias', titulo: 'Plazo de pago', render: (p) => textoDePlazo(p.plazoDias) },
           ]}
         />
+        {/* La API devuelve todos los proveedores sin paginar: solo se muestra el total. Si algún día pagina, cambiar esto y las cifras juntos. */}
         <Paginacion
           etiqueta="Páginas de proveedores" pagina={0} total={datos.length} tamano={datos.length}
           singular="proveedor" plural="proveedores" alCambiar={() => {}}

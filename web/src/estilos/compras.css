@@ -1,6 +1,6 @@
 /* Estilos de la sección compras: solo esta sección escribe aquí.
-   Esta hoja queda cargada en toda la aplicación, así que sus reglas genéricas
-   cuelgan de `.seccion-compras` y no cambian otras pantallas. */
+   Cada pantalla de la sección importa esta hoja (Vite la deja en el paquete común), así que sus reglas
+   genéricas cuelgan de `.seccion-compras` y no cambian otras pantallas. */
 
 .seccion-compras a.boton { display: inline-block; text-decoration: none; text-align: center; }
 
@@ -51,7 +51,6 @@
 /* Recepción: la tarjeta de sección ya trae borde y sombra. */
 .recepcion { margin-top: var(--espacio-5); max-width: 40rem; }
 .recepcion .tarjeta-seccion-titulo:focus-visible { outline: 3px solid var(--acento-sutil); outline-offset: 2px; }
-.recepcion .tarjeta-seccion-cabeza + .campo, .recepcion .tarjeta-seccion-cabeza + div[tabindex] { margin-top: 0; }
 .recepcion .campo + .boton { margin-bottom: var(--espacio-4); }
 .lista-recepcion { margin: 0 0 var(--espacio-4); padding-left: var(--espacio-5); }
 
