@@ -3,7 +3,7 @@
  * con rótulos de 8rem, y los botones de la cabecera de una tarjeta de sección a 44 px. Viven en
  * comun.css; las hojas de sección no las repiten.
  */
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const leer = (nombre) => readFileSync(`src/estilos/${nombre}.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
@@ -27,8 +27,12 @@ describe('ficha común', () => {
     expect(cuerpo(celular(comun), '.ficha > .avatar')).toMatch(/display:\s*none/)
   })
 
-  it('proveedores, que aún tiene su propia ficha, también lo esconde en el celular', () => {
-    expect(celular(leer('proveedores'))).toMatch(/\.proveedor-ficha \.avatar\s*\{[^}]*display:\s*none/)
+  // Proveedores ya usa la ficha común: su avatar grande se esconde en el celular por la regla de comun.css.
+  it('proveedores ya no lleva su propia ficha ni su avatar grande: usa la común', () => {
+    const css = leer('proveedores')
+    expect(css).not.toMatch(/\.proveedor-ficha/)
+    expect(css).not.toMatch(/\.avatar\s*\{/)
+    expect(readFileSync('src/paginas/proveedores/DetalleProveedor.jsx', 'utf8')).toMatch(/className="ficha"/)
   })
 
   it('los botones de la cabecera de una tarjeta de sección miden 44 px', () => {
@@ -40,5 +44,42 @@ describe('ficha común', () => {
     expect(css).not.toMatch(/-ficha/)
     expect(css).not.toMatch(/\.avatar\s*\{[^}]*48px/)
     expect(css).not.toMatch(/\.tarjeta-seccion-acciones \.boton/)
+  })
+})
+
+describe('nombre con avatar común', () => {
+  it('comun.css lo define una vez, con el enlace que se parte si es largo', () => {
+    expect(cuerpo(comun, '.nombre-con-avatar')).toMatch(/display:\s*inline-flex/)
+    expect(cuerpo(comun, '.nombre-con-avatar a')).toMatch(/overflow-wrap:\s*anywhere/)
+  })
+
+  it.each([
+    ['usuarios', /\.usuarios-nombre/],
+    ['plataforma-empresas', /\.empresas-nombre|\.empresas-estados/],
+    ['proveedores', /\.proveedor-nombre/],
+  ])('%s.css no lleva su copia (ni clases sin uso)', (hoja, patron) => {
+    expect(leer(hoja)).not.toMatch(patron)
+  })
+
+  it('ningún JSX usa los nombres viejos', () => {
+    const usos = []
+    const recorrer = (dir) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const ruta = `${dir}/${e.name}`
+        if (e.isDirectory()) recorrer(ruta)
+        else if (/\.jsx$/.test(e.name) && !/prueba/.test(e.name)
+          && /(usuarios-nombre|empresas-nombre|proveedor-nombre|proveedor-ficha|usuarios-ficha|empresas-ficha)/.test(readFileSync(ruta, 'utf8'))) usos.push(ruta)
+      }
+    }
+    recorrer('src')
+    expect(usos).toEqual([])
+  })
+})
+
+describe('datos fijos de una regla de precio', () => {
+  it('usan la lista de datos común y precios.css solo conserva su margen', () => {
+    expect(readFileSync('src/paginas/precios/FormularioRegla.jsx', 'utf8')).toMatch(/className="ficha-datos precios-datos-fijos"/)
+    const precios = leer('precios')
+    expect(precios).not.toMatch(/\.precios-datos-fijos (>|dt|dd)/)
   })
 })
