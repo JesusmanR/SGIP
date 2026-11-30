@@ -8,6 +8,8 @@ import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiImpuestos } from '../../servicios/api/impuestos.js'
 import BuscadorProducto from './BuscadorProducto.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
+import '../../estilos/impuestos.css'
 import Campo from '../../componentes/comun/Campo.jsx'
 import { hoyISO } from '../../servicios/fechas.js'
 import { descripcionDeImpuesto } from './tributos.js'
@@ -95,22 +97,23 @@ function Formulario({ catalogo, categorias }) {
         subtitulo="Elige a qué productos se aplica y qué impuesto llevan."
       />
 
-      <form className="tarjeta formulario-regla" onSubmit={enviar} noValidate ref={formulario}>
+      <TarjetaSeccion titulo="Datos de la regla">
+      <form className="impuestos-formulario" onSubmit={enviar} noValidate ref={formulario}>
         {error && (
           <div tabIndex={-1} ref={aviso} className="aviso-foco">
             <Aviso tipo="peligro">{error}</Aviso>
           </div>
         )}
 
-        <fieldset className="opciones">
+        <fieldset className="impuestos-opciones">
           <legend>A qué productos se aplica</legend>
           {ALCANCES.map((a) => (
-            <label key={a.valor} className="opcion">
+            <label key={a.valor} className="impuestos-opcion">
               <input
                 type="radio" name="alcance" value={a.valor}
                 checked={datos.alcance === a.valor} onChange={() => poner('alcance', a.valor)}
               />
-              <span className="opcion-texto">
+              <span className="impuestos-opcion-texto">
                 <strong>{a.etiqueta}</strong>
                 <small>{a.ayuda}</small>
               </span>
@@ -176,6 +179,7 @@ function Formulario({ catalogo, categorias }) {
           <Link to="/impuestos" className="boton secundario enlace-boton">Cancelar</Link>
         </div>
       </form>
+      </TarjetaSeccion>
     </div>
   )
 }

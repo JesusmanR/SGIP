@@ -7,6 +7,8 @@ import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
+import '../../estilos/impuestos.css'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiImpuestos } from '../../servicios/api/impuestos.js'
 import { TONO_DE_VIGENCIA, estadoDeVigencia, fechaDia, hoyISO, textoDeVigencia } from '../../servicios/fechas.js'
@@ -53,7 +55,7 @@ function EstadoRegla({ regla, hoy, responsable }) {
 function Acciones({ regla, hoy, alElegir }) {
   const estado = estadoDeVigencia(regla, hoy)
   const donde = textoDeAlcance(regla)
-  if (estado === 'cerrada') return <span className="sin-acciones">—</span>
+  if (estado === 'cerrada') return <span className="impuestos-sin-acciones">—</span>
   const accion = estado === 'proxima' ? 'retirar' : 'cerrar'
   return (
     <button
@@ -135,17 +137,11 @@ export default function ReglasIva({ responsable, avisoInicial }) {
   ]
 
   return (
-    <section className="tarjeta reglas-iva" aria-labelledby="titulo-reglas-iva" tabIndex={-1} ref={seccion}>
-      <div className="seccion-cabecera">
-        <div>
-          <h2 id="titulo-reglas-iva">Reglas de IVA</h2>
-          <p className="nota">
-            Dicen qué impuesto lleva cada producto: todos, los de una categoría o uno solo. Si varias
-            alcanzan al mismo producto, gana la más específica.
-          </p>
-        </div>
-        <Link to="/impuestos/reglas/nueva" className="boton enlace-boton">Nueva regla</Link>
-      </div>
+    <TarjetaSeccion
+      titulo={<span tabIndex={-1} ref={seccion}>Reglas de IVA</span>}
+      descripcion="Dicen qué impuesto lleva cada producto: todos, los de una categoría o uno solo. Si varias alcanzan al mismo producto, gana la más específica."
+      acciones={<Link to="/impuestos/reglas/nueva" className="boton enlace-boton">Nueva regla</Link>}
+    >
 
       {responsable && rigen.length === 0 && (
         <Aviso tipo="aviso">
@@ -193,9 +189,9 @@ export default function ReglasIva({ responsable, avisoInicial }) {
           <TablaOTarjetas etiqueta="Reglas de IVA" columnas={columnas} filas={visibles} claveFila={(r) => r.reglaId} />
         )
       )}
-      <p className="nota">
+      <p className="nota impuestos-nota-final">
         Una regla no se edita: para cambiar una que ya rige, ciérrala y crea la nueva.
       </p>
-    </section>
+    </TarjetaSeccion>
   )
 }

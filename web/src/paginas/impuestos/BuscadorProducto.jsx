@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiImpuestos } from '../../servicios/api/impuestos.js'
+import '../../estilos/impuestos.css'
 
 const AYUDA = 'Escribe el nombre o el código del producto y pulsa Buscar.'
 

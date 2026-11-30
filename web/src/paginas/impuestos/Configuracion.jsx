@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import { apiImpuestos } from '../../servicios/api/impuestos.js'
 import Campo from '../../componentes/comun/Campo.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
+import '../../estilos/impuestos.css'
 import { fraccionAPorcentajeTexto, porcentajeTextoAFraccion } from './tributos.js'
 
 const DIAS_MAXIMOS = 365
@@ -108,7 +110,8 @@ export default function Configuracion({ guardada, alGuardar }) {
   const motivoIva = ver('iva')
 
   return (
-    <form className="tarjeta configuracion" onSubmit={enviar} noValidate ref={formulario}>
+    <TarjetaSeccion titulo="Configuración de impuestos">
+    <form className="impuestos-configuracion" onSubmit={enviar} noValidate ref={formulario}>
       {error && (
         <div tabIndex={-1} ref={aviso} className="aviso-foco">
           <Aviso tipo="peligro">{error}</Aviso>
@@ -116,25 +119,25 @@ export default function Configuracion({ guardada, alGuardar }) {
       )}
       {exito && <Aviso tipo="exito">{exito}</Aviso>}
 
-      <fieldset className="opciones">
+      <fieldset className="impuestos-opciones">
         <legend>¿Tu empresa es responsable de IVA?</legend>
-        <label className="opcion">
+        <label className="impuestos-opcion">
           <input
             type="radio" name="responsable" value="si" checked={datos.responsable === 'si'}
             aria-invalid={motivoIva ? 'true' : undefined} aria-describedby="mensaje-iva"
             onChange={() => poner('responsable', 'si')}
           />
-          <span className="opcion-texto">
+          <span className="impuestos-opcion-texto">
             <strong>Sí, cobro IVA</strong>
             <small>Después elige qué impuesto lleva cada producto, en las reglas de más abajo.</small>
           </span>
         </label>
-        <label className="opcion">
+        <label className="impuestos-opcion">
           <input
             type="radio" name="responsable" value="no" checked={datos.responsable === 'no'}
             onChange={() => poner('responsable', 'no')}
           />
-          <span className="opcion-texto">
+          <span className="impuestos-opcion-texto">
             <strong>No, no cobro IVA</strong>
             <small>Muchos comercios pequeños no están obligados a cobrarlo.</small>
           </span>
@@ -186,5 +189,6 @@ export default function Configuracion({ guardada, alGuardar }) {
         </button>
       </div>
     </form>
+    </TarjetaSeccion>
   )
 }

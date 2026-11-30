@@ -3,12 +3,6 @@
    El color sale solo de tokens.css. */
 
 .seccion-impuestos .pila { display: grid; gap: var(--espacio-4); }
-.seccion-impuestos h2 { margin: 0 0 var(--espacio-1); font-size: var(--t-titulo-tarjeta); line-height: 20px; }
-
-.seccion-impuestos .seccion-cabecera {
-  display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
-  gap: var(--espacio-3) var(--espacio-4); margin-bottom: var(--espacio-3);
-}
 
 /* ── Estado: siempre con texto, el color solo acompaña ─────────────── */
 .seccion-impuestos .estado-con-nota { display: grid; gap: var(--espacio-1); justify-items: start; }
@@ -16,33 +10,33 @@
 .seccion-impuestos .impuesto-regla { display: grid; gap: 2px; }
 .seccion-impuestos .impuesto-regla small { color: var(--tinta-2); font-size: var(--t-etiqueta); }
 .seccion-impuestos .boton.menudo { width: auto; }
-.seccion-impuestos .sin-acciones { color: var(--tinta-3); }
+.seccion-impuestos .impuestos-sin-acciones { color: var(--tinta-3); }
 
 /* ── Acciones ────────────────────── */
 .seccion-impuestos .acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); margin-top: var(--espacio-4); }
 .seccion-impuestos .acciones .boton { min-height: var(--toque-minimo); }
 
 /* ── Formularios ───────────────────────────────────────────────────── */
-.seccion-impuestos .configuracion,
-.seccion-impuestos .formulario-regla { max-width: 40rem; }
+.seccion-impuestos .impuestos-configuracion,
+.seccion-impuestos .impuestos-formulario { max-width: 40rem; }
 .seccion-impuestos .campo select { width: 100%; }
 
-.seccion-impuestos .opciones,
+.seccion-impuestos .impuestos-opciones,
 .seccion-impuestos .otros-datos {
   border: 1px solid var(--borde); border-radius: var(--radio-control);
   padding: var(--espacio-3) var(--espacio-4); margin: 0 0 var(--espacio-4);
 }
-.seccion-impuestos .opciones legend,
+.seccion-impuestos .impuestos-opciones legend,
 .seccion-impuestos .otros-datos legend {
   padding: 0 var(--espacio-2); font-size: var(--t-etiqueta); font-weight: 600; color: var(--tinta-2);
 }
-.seccion-impuestos .opcion {
+.seccion-impuestos .impuestos-opcion {
   display: flex; align-items: flex-start; gap: var(--espacio-3);
   padding: var(--espacio-2) 0; min-height: var(--alto-control); cursor: pointer;
 }
-.seccion-impuestos .opcion input { width: 1.1rem; height: 1.1rem; margin: .15rem 0 0; flex: none; accent-color: var(--acento); }
-.seccion-impuestos .opcion-texto { display: grid; gap: 2px; font-size: var(--t-cuerpo); }
-.seccion-impuestos .opcion-texto small { color: var(--tinta-2); font-size: var(--t-etiqueta); }
+.seccion-impuestos .impuestos-opcion input { width: 1.1rem; height: 1.1rem; margin: .15rem 0 0; flex: none; accent-color: var(--acento); }
+.seccion-impuestos .impuestos-opcion-texto { display: grid; gap: 2px; font-size: var(--t-cuerpo); }
+.seccion-impuestos .impuestos-opcion-texto small { color: var(--tinta-2); font-size: var(--t-etiqueta); }
 
 /* ── Buscador de producto ──────────────────────────────────────────── */
 .seccion-impuestos .buscador { display: flex; gap: var(--espacio-2); }
@@ -63,3 +57,4 @@
   .seccion-impuestos .acciones .boton { flex: 1 1 100%; }
   .seccion-impuestos .buscador { flex-direction: column; }
 }
+.seccion-impuestos .impuestos-nota-final { margin-top: var(--espacio-3); }
