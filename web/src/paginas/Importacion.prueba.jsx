@@ -540,6 +540,112 @@ describe('importación de lista de precios', () => {
     })
   })
 
+  describe('diseño nuevo: cabecera, pasos en tarjetas numeradas e insignias', () => {
+    it('el h1 vive en el encabezado de página con la etiqueta de la sección', async () => {
+      const { container } = render(
+        <MemoryRouter initialEntries={['/importar']}><Importacion /></MemoryRouter>)
+      const h1 = await screen.findByRole('heading', { level: 1, name: /importar precios/i })
+      expect(h1.closest('header.encabezado-pagina')).not.toBeNull()
+      expect(container.querySelector('.etiqueta-pagina')).toHaveTextContent('Operación')
+    })
+
+    it('el paso de cargar la lista es una tarjeta de sección numerada 01', async () => {
+      montar()
+      const tarjeta = (await screen.findByRole('region', { name: /cargar la lista/i }))
+      expect(tarjeta).toHaveClass('tarjeta-seccion')
+      expect(tarjeta.querySelector('.tarjeta-seccion-numero')).toHaveTextContent('01')
+      expect(within(tarjeta).getByLabelText(/proveedor/i)).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: /vista previa/i })).not.toBeInTheDocument()
+      // Al abrir la página el foco no se mueve: solo cambia con el paso.
+      expect(document.body).toHaveFocus()
+    })
+
+    it('al llegar la vista previa, es la tarjeta 02 con cifras y el foco en su título', async () => {
+      montar()
+      await subirLista(teclado)
+      const tarjeta = screen.getByRole('region', { name: /vista previa/i })
+      expect(tarjeta.querySelector('.tarjeta-seccion-numero')).toHaveTextContent('02')
+      expect(within(tarjeta).getByRole('table', { name: /filas leídas/i })).toBeInTheDocument()
+      expect(within(tarjeta).getByText(/el catálogo aún no cambia/i)).toBeInTheDocument()
+      expect(within(tarjeta).getByRole('button', { name: /aplicar al catálogo/i })).toBeInTheDocument()
+      expect(within(tarjeta).getByRole('button', { name: /rechazar carga/i })).toBeInTheDocument()
+      expect(tarjeta.querySelector('.tarjetas-cifra')).not.toBeNull()
+      expect(within(tarjeta).getByRole('heading', { level: 2 }).querySelector('[tabindex="-1"]')).toHaveFocus()
+      expect(screen.queryByRole('region', { name: /cargar la lista/i })).not.toBeInTheDocument()
+    })
+
+    it('las cifras son exactamente las de la carga recibida', async () => {
+      montar()
+      await subirLista(teclado)
+      const cifras = [...document.querySelectorAll('.tarjetas-cifra .cifra-valor')].map((n) => n.textContent)
+      expect(cifras).toEqual([NUMERO.format(412), NUMERO.format(398), NUMERO.format(14), NUMERO.format(1)])
+    })
+
+    it('al aplicar aparece la tarjeta 03 «Resultado» con el foco y la salida «Importar otra lista»', async () => {
+      montar()
+      await subirLista(teclado)
+      api.aplicarCarga.mockResolvedValue(carga({ estado: 'APLICADA', cruces: [] }))
+      await teclado.click(screen.getByRole('button', { name: /aplicar al catálogo/i }))
+      await teclado.click(screen.getByRole('button', { name: /sí, aplicar/i }))
+      const tarjeta = await screen.findByRole('region', { name: /resultado/i })
+      expect(tarjeta.querySelector('.tarjeta-seccion-numero')).toHaveTextContent('03')
+      expect(within(tarjeta).getByText(/398 referencias actualizadas/i)).toBeInTheDocument()
+      expect(within(tarjeta).getByRole('button', { name: /importar otra lista/i })).toBeInTheDocument()
+      expect(within(tarjeta).getByRole('heading', { level: 2 }).querySelector('[tabindex="-1"]')).toHaveFocus()
+    })
+
+    it('una carga descartada también cae en el resultado, sin botón de aplicar', async () => {
+      montar()
+      await subirLista(teclado)
+      api.rechazarCarga.mockResolvedValue(carga({ estado: 'RECHAZADA', cruces: [] }))
+      await teclado.click(screen.getByRole('button', { name: /rechazar carga/i }))
+      const tarjeta = await screen.findByRole('region', { name: /resultado/i })
+      expect(within(tarjeta).getByText(/carga descartada/i)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /aplicar al catálogo/i })).not.toBeInTheDocument()
+    })
+
+    it('«Importar otra lista» vuelve al paso 01 con el foco en su título', async () => {
+      montar()
+      await subirLista(teclado, carga({ estado: 'APLICADA', cruces: [] }))
+      await teclado.click(screen.getByRole('button', { name: /importar otra lista/i }))
+      const tarjeta = await screen.findByRole('region', { name: /cargar la lista/i })
+      expect(within(tarjeta).getByRole('heading', { level: 2 }).querySelector('[tabindex="-1"]')).toHaveFocus()
+    })
+
+    it('el estado de la carga es una InsigniaEstado con su tono y su texto', async () => {
+      montar()
+      await subirLista(teclado)
+      const lista = screen.getByRole('list', { name: /progreso/i })
+      expect(within(lista).getByText('Validada')).toHaveClass('insignia', 'insignia--info')
+    })
+
+    it('el resultado de cada fila usa InsigniaEstado: aceptada, cruza el umbral y rechazos', async () => {
+      montar()
+      await subirLista(teclado)
+      const tabla = screen.getByRole('table', { name: /filas leídas/i })
+      expect(within(tabla).getByText('Aceptado')).toHaveClass('insignia', 'insignia--exito')
+      expect(within(tabla).getByText('Cruza el umbral')).toHaveClass('insignia', 'insignia--aviso')
+      expect(within(tabla).getByText('Costo inválido')).toHaveClass('insignia', 'insignia--peligro')
+    })
+
+    it('mientras cargan los proveedores se dice y no se pinta el paso 01', async () => {
+      api.proveedores.mockReturnValue(new Promise(() => {}))
+      montar()
+      expect(await screen.findByText(/cargando los proveedores/i)).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: /cargar la lista/i })).not.toBeInTheDocument()
+    })
+
+    it('el error del archivo sigue avisando con su «qué hacer» sobre el paso 01', async () => {
+      montar()
+      api.cargarLista.mockRejectedValue(new Error('El archivo supera las 20000 filas admitidas.'))
+      await teclado.selectOptions(await screen.findByLabelText(/proveedor/i), '1')
+      await teclado.upload(screen.getByLabelText(/archivo/i), archivo())
+      const alerta = await screen.findByRole('alert')
+      expect(alerta).toHaveTextContent(/vuelve a subirlo/i)
+      expect(screen.getByRole('region', { name: /cargar la lista/i })).toBeInTheDocument()
+    })
+  })
+
   describe('plantilla con los productos del proveedor', () => {
     it('alElegirProveedorApareceDescargarPlantilla', async () => {
       montar()
