@@ -39,10 +39,12 @@
    manda sobre sus cifras, así que repite color y tamaño de la celda. */
 .tabla-tarjetas tbody th { font-weight: 600; font-size: var(--t-cuerpo); color: var(--tinta); }
 .tabla-tarjetas .numerica { text-align: right; font-variant-numeric: tabular-nums; }
-/* El botón de una fila se toca con el dedo (44 px); solo con ratón y en escritorio puede ser compacto. */
+/* El botón de una fila se toca con el dedo (44 px); solo con ratón y en escritorio puede ser compacto.
+   `td` sube la especificidad a (0,2,1) para ganar a `.seccion-caja .boton` (Clientes la lleva); los
+   botones menudos de la caja (`.seccion-caja .boton.menudo`, 0,3,0) siguen en 44 px. */
 .tabla-tarjetas .boton { min-height: var(--toque-minimo); }
 @media (pointer: fine) and (min-width: 48.01rem) {
-  .tabla-tarjetas .boton { min-height: var(--alto-control); padding: var(--espacio-1) var(--espacio-3); }
+  .tabla-tarjetas td .boton { min-height: var(--alto-control); padding: var(--espacio-1) var(--espacio-3); }
 }
 
 @media (max-width: 48rem) {
