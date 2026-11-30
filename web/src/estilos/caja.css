@@ -203,7 +203,7 @@
 }
 @media (max-width: 48rem) {
   .caja-resumen { padding: var(--espacio-4); }
-    .caja-buscador-fila .boton { flex: 1 1 100%; }
+  .caja-buscador-fila .boton { flex: 1 1 100%; }
   .caja-descuento-total { flex-direction: column; align-items: flex-start; }
   .caja-velo { padding: 0; place-items: stretch; }
   .caja-dialogo { max-width: none; max-height: 100%; border-radius: 0; }
