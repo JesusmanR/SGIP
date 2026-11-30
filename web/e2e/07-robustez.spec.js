@@ -8,8 +8,7 @@ import { capturarHallazgo } from './soporte/pantalla.js'
  */
 
 async function ventasDe(api, vendedor) {
-  const informe = await api.get('/informes/ventas-netas?agrupar=vendedor&tamano=500')
-  return informe.filas.find((f) => f.nombre === vendedor.nombre)?.vendidas ?? 0
+  return (await api.ventasNetasDe(vendedor.nombre))?.vendidas ?? 0
 }
 
 async function cajaConUnProducto({ page, api, prefijo, entrar }) {

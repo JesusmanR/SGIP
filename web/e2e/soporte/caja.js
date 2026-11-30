@@ -33,7 +33,8 @@ export function totalACobrar(page) {
 export async function agregarPago(page, { medio = 'Efectivo', monto, recibido, referencia } = {}) {
   await page.getByLabel('Medio de pago').selectOption(medio)
   if (monto !== undefined) await page.getByRole('textbox', { name: 'Monto' }).fill(String(monto))
-  if (referencia !== undefined) await page.getByRole('textbox', { name: 'Referencia' }).fill(referencia)
+  // Transferencia pide «Referencia»; tarjeta, «N.º de aprobación».
+  if (referencia !== undefined) await page.getByRole('textbox', { name: /^(Referencia|N\.º de aprobación)$/ }).fill(referencia)
   if (recibido !== undefined) await page.getByRole('textbox', { name: 'Recibido' }).fill(String(recibido))
   await page.getByRole('button', { name: 'Agregar pago' }).click()
 }

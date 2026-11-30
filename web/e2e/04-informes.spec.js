@@ -51,8 +51,7 @@ test('ventas netas del vendedor cuadran con lo vendido en la corrida', async ({ 
   const vendedor = await api.crearUsuario(prefijo)
   const total = await venderPorApi(vendedor, [{ producto: productos[0], cantidad: 2 }, { producto: productos[1], cantidad: 1 }])
 
-  const informe = await api.get('/informes/ventas-netas?agrupar=vendedor&tamano=500')
-  const suya = informe.filas.find((f) => f.nombre === vendedor.nombre)
+  const suya = await api.ventasNetasDe(vendedor.nombre)
   expect(suya).toMatchObject({ vendidas: 3, devueltas: 0 })
   expect(Number(suya.neto)).toBe(total)
 

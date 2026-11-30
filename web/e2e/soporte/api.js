@@ -54,6 +54,22 @@ export class Api {
     return { ...usuario, correo, clave, sesion, api: new Api(this.request, sesion.token) }
   }
 
+  /**
+   * La fila de ventas netas (agrupadas por vendedor) de un vendedor, recorriendo todas las páginas:
+   * la lista crece con cada corrida y una sola página podría dejarlo fuera. Null si no vendió nada.
+   */
+  async ventasNetasDe(nombre) {
+    let vistas = 0
+    for (let pagina = 0; pagina < 1000; pagina += 1) {
+      const informe = await this.get(`/informes/ventas-netas?agrupar=vendedor&tamano=100&pagina=${pagina}`)
+      const fila = informe.filas.find((f) => f.nombre === nombre)
+      if (fila) return fila
+      vistas += informe.filas.length
+      if (informe.filas.length === 0 || vistas >= informe.totalFilas) return null
+    }
+    throw new Error('Demasiadas páginas de ventas netas')
+  }
+
   crearCategoria(prefijo) {
     return this.post('/categorias', { nombre: `Cat ${prefijo}`, descripcion: 'Creada por el recorrido e2e' })
   }

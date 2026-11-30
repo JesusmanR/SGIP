@@ -129,9 +129,8 @@ test('venta a domicilio contra entrega: se despacha, se entrega y se cobra', asy
   await expect(page.getByRole('button', { name: `Registrar cobro ${consecutivo}` })).toHaveCount(0)
 })
 
-test('cotización: se crea con su cliente y la caja la carga y la cobra', async ({ page, api, prefijo, entrar }, info) => {
-  // H-1: al cargar la cotización, la tarjeta «Productos» queda en blanco (el carrito existe pero no se pinta).
-  test.fail(true, 'H-1: la tarjeta «Productos» de la caja queda en blanco tras cargar una cotización')
+/** Crea una cotización en pantalla, abre turno y la carga en la caja. Devuelve el total cotizado. */
+async function cargarCotizacionNueva({ page, api, prefijo, entrar }) {
   const { productos } = await api.surtido(prefijo, 2)
   const cliente = await crearCliente(api, prefijo)
   const vendedor = await api.crearUsuario(prefijo)
@@ -155,16 +154,30 @@ test('cotización: se crea con su cliente y la caja la carga y la cobra', async 
   await page.getByRole('button', { name: 'Cargar cotización' }).click()
   await page.getByLabel('Número de la cotización').fill(numero)
   await page.getByRole('button', { name: 'Cargar', exact: true }).click()
-  // Las líneas sí llegan al carrito (están en la página)…
+  return { productos, cliente, total }
+}
+
+test('cotización: se crea con su cliente y la caja la carga y la cobra', async ({ page, api, prefijo, entrar }) => {
+  const { productos, cliente, total } = await cargarCotizacionNueva({ page, api, prefijo, entrar })
+  // Las líneas llegan al carrito. Se cuentan en la página y no por lo que se ve: ver H-1.
   await expect(page.locator('table[aria-label="Productos de la venta"] tbody tr')).toHaveCount(productos.length)
-  // …pero no se ven (H-1). Se comprueba sin cortar la prueba para recorrer también el cobro.
-  for (const producto of productos) await expect.soft(filaDe(page, producto), 'H-1').toBeVisible({ timeout: 3000 })
-  if (!(await filaDe(page, productos[0]).isVisible())) await capturarHallazgo(page, info, 'H-1-caja-cotizacion-cargada-en-blanco')
   await expect(page.getByRole('region', { name: 'Cliente' })).toContainText(cliente.nombre)
   await expect(totalACobrar(page)).toHaveText(pesos(total))
   await agregarPago(page, { medio: 'Tarjeta', monto: total, referencia: '4321' })
   await cobrar(page)
-  await expect(page.getByRole('article', { name: 'Recibo de venta' })).toContainText(`Cliente: ${cliente.nombre}`)
+  const recibo = page.getByRole('article', { name: 'Recibo de venta' })
+  await expect(recibo).toContainText(`Cliente: ${cliente.nombre}`)
+  for (const producto of productos) await expect(recibo.getByText(producto.nombre)).toBeVisible()
+})
+
+test('cotización cargada: el cajero ve las líneas en el carrito', async ({ page, api, prefijo, entrar }, info) => {
+  // H-1: al cargar la cotización, la tarjeta «Productos» queda en blanco (el carrito existe pero no se pinta).
+  test.fail(true, 'H-1: la tarjeta «Productos» de la caja queda en blanco tras cargar una cotización')
+  const { productos } = await cargarCotizacionNueva({ page, api, prefijo, entrar })
+  await expect(page.locator('table[aria-label="Productos de la venta"] tbody tr')).toHaveCount(productos.length)
+  if (!(await filaDe(page, productos[0]).isVisible())) await capturarHallazgo(page, info, 'H-1-caja-cotizacion-cargada-en-blanco')
+  for (const producto of productos) await expect(filaDe(page, producto), 'H-1').toBeVisible()
+  await expect(page.getByRole('button', { name: 'Quitar cotización' })).toBeVisible()
 })
 
 test('encargo: se vende lo que no hay y queda pendiente para el administrador', async ({ page, api, prefijo, entrar }) => {
