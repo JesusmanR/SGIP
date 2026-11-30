@@ -26,17 +26,19 @@
 .pasos .actual { color: var(--tinta); font-weight: 600; }
 .pasos .actual .pasos-numero { background: var(--acento); color: var(--sobre-acento); }
 /* El estado va al final de la fila y sin raya detrás: no es un paso
-   más, es en cuál está la carga. */
-.pasos-estado {
-  margin-left: auto; font-size: .75rem; font-weight: 600;
-  padding: .15rem .5rem; border-radius: var(--radio-insignia);
-  background: var(--info-fondo); color: var(--info);
+   más, es en cuál está la carga (la insignia pone el color). */
+.pasos-estado { margin-left: auto; }
+/* Sin conector entre el último paso y la insignia de estado. */
+.pasos li.ultimo::after { content: none; }
+@media (max-width: 48rem) {
+  /* En celular la insignia va en su propia línea. */
+  .pasos-estado { flex: 0 0 100%; margin-left: 0; }
 }
 .pasos li.pasos-estado::after { content: none; }
 
-/* El título de la vista previa es un h2 (la página ya tiene su h1):
-   conserva el tamaño que base.css da al h3 de `.panel-cabecera`. */
-.importacion .panel-cabecera h2 { margin: 0; font-size: 1.1rem; flex: 1; }
+/* Cada paso es una tarjeta de sección; entre una y otra queda el aire de la página. */
+.importacion .tarjeta-seccion { margin-bottom: var(--espacio-4); }
+.importacion .importacion-titulo-paso:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 
 /* Qué hacer con una fila rechazada: va en tinta normal y no en la
    auxiliar, porque es la instrucción, no el dato de apoyo. */
@@ -45,9 +47,21 @@
 /* Un aviso con título y detalle: el detalle baja a su línea. */
 .importacion .aviso strong { display: block; }
 
-/* La vista previa va dentro de su tarjeta: la caja propia de la tabla
+/* La vista previa va dentro de su tarjeta de sección: la caja propia de la tabla
    sobra ahí, y en celular cada fila ya es una tarjeta. */
-.importacion .tarjeta .tabla-tarjetas-caja { border: 0; border-radius: 0; }
+.importacion .tarjeta-seccion .tabla-tarjetas-caja { border: 0; border-radius: 0; }
+
+/* En celular el motivo y el «Qué hacer» son frases largas: van debajo del
+   nombre del producto, a todo el ancho y alineadas a la izquierda, en vez
+   de apretadas en la columna derecha junto al rótulo. */
+@media (max-width: 48rem) {
+  .importacion .tabla-tarjetas td[data-etiqueta="Producto"] .sub-linea {
+    grid-column: 1 / -1; justify-self: stretch; text-align: left; margin-top: .35rem;
+  }
+}
+
+/* La nota de «se muestran N de M» no se pega al aviso que le sigue. */
+.importacion .tarjeta-seccion .leyenda { margin-bottom: var(--espacio-3); }
 
 /* La variación lleva color además del signo, pero el signo va primero:
    quien no distinga los dos tonos sigue leyendo «+3,8 %». */
