@@ -4,8 +4,10 @@ import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import { apiPlataformaTributario } from '../../servicios/api/plataforma-tributario.js'
+import '../../estilos/plataforma-tributario.css'
 import { erroresPorCampo, numeroEscrito, sinCampo } from './campos.js'
 import Campo from '../../componentes/comun/Campo.jsx'
 import { UVT_PESOS } from './formato.js'
@@ -151,16 +153,15 @@ export default function SeccionUvt({ uvt, alGuardar }) {
   }
 
   return (
-    <section className="seccion-tributaria" aria-labelledby="titulo-uvt">
-      <h2 id="titulo-uvt">Unidad de valor tributario (UVT)</h2>
-      <p className="nota">
-        La UVT es opcional para las tiendas: solo la usa quien activó la exclusión de IVA por tope.
-        Se guarda por año para poder reconstruir una factura vieja con el valor de su época.
-      </p>
+    <TarjetaSeccion
+      numero="01"
+      titulo="Unidad de valor tributario (UVT)"
+      descripcion="La UVT es opcional para las tiendas: solo la usa quien activó la exclusión de IVA por tope. Se guarda por año para poder reconstruir una factura vieja con el valor de su época."
+    >
       {lista}
 
       {!sinPermiso && (
-        <form className="tarjeta formulario-tributario" onSubmit={enviar} noValidate ref={formulario} aria-label="Fijar la UVT de un año">
+        <form className="tributario-formulario" onSubmit={enviar} noValidate ref={formulario} aria-label="Fijar la UVT de un año">
           <h3>Fijar la UVT de un año</h3>
           {exito && <Aviso tipo="exito">{exito}</Aviso>}
           {errorServidor && <Aviso tipo="peligro">{errorServidor}</Aviso>}
@@ -176,13 +177,13 @@ export default function SeccionUvt({ uvt, alGuardar }) {
           <Campo etiqueta="Motivo" motivo={ver('motivo')} ayuda="Opcional. Queda en la bitácora de la plataforma.">
             <input type="text" autoComplete="off" value={form.motivo} onChange={cambiar('motivo')} />
           </Campo>
-          <div className="acciones">
+          <div className="tributario-acciones">
             <button type="submit" className="boton" disabled={enviando}>
               {enviando ? 'Guardando…' : 'Fijar UVT'}
             </button>
           </div>
         </form>
       )}
-    </section>
+    </TarjetaSeccion>
   )
 }

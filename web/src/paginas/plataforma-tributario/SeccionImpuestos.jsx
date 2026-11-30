@@ -4,8 +4,11 @@ import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
+import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import { apiPlataformaTributario } from '../../servicios/api/plataforma-tributario.js'
+import '../../estilos/plataforma-tributario.css'
 import { NUMERO, fraccionComoPorcentaje } from '../../servicios/formato.js'
 import { erroresPorCampo, numeroEscrito, sinCampo } from './campos.js'
 import Campo from '../../componentes/comun/Campo.jsx'
@@ -17,6 +20,7 @@ const TRATAMIENTOS = {
   EXCLUIDO_HASTA_UMBRAL: 'Excluido hasta el tope',
   EXCLUIDO: 'Excluido',
 }
+const TONO_TRATAMIENTO = { GRAVADO: 'info', EXCLUIDO_HASTA_UMBRAL: 'aviso', EXCLUIDO: 'neutro' }
 const CAMPOS_DEL_SERVIDOR = ['tarifa', 'umbralUvt', 'fundamento', 'motivo']
 const aNumero = (texto) => Number(String(texto).trim().replace(',', '.'))
 
@@ -122,7 +126,7 @@ function EditarImpuesto({ impuesto, alGuardar, alCancelar }) {
 
   return (
     <form
-      className="tarjeta formulario-tributario" onSubmit={pedirConfirmacion} noValidate ref={formulario}
+      className="tributario-formulario" onSubmit={pedirConfirmacion} noValidate ref={formulario}
       aria-label={`Editar ${impuesto.nombre}`}
     >
       <h3>Editar {impuesto.nombre}</h3>
@@ -130,7 +134,7 @@ function EditarImpuesto({ impuesto, alGuardar, alCancelar }) {
         Cambia lo que rige para todo el país. El código y el tratamiento no se cambian aquí.
       </p>
       {error && <Aviso tipo="peligro">{error}</Aviso>}
-      <fieldset className="campos" disabled={confirmando}>
+      <fieldset className="tributario-campos" disabled={confirmando}>
         <Campo etiqueta="Tarifa (como fracción)" motivo={ver('tarifa')} ayuda="0,19 es el 19 %; 0 es sin impuesto.">
           <input type="text" inputMode="decimal" autoComplete="off" value={form.tarifa} onChange={cambiar('tarifa')} />
         </Campo>
@@ -158,7 +162,7 @@ function EditarImpuesto({ impuesto, alGuardar, alCancelar }) {
           alCancelar={() => setConfirmando(false)}
         />
       ) : (
-        <div className="acciones">
+        <div className="tributario-acciones">
           <button type="submit" className="boton" ref={botonGuardar}>Guardar impuesto</button>
           <button type="button" className="boton secundario" onClick={alCancelar}>Cancelar</button>
         </div>
@@ -186,7 +190,12 @@ export default function SeccionImpuestos({ impuestos }) {
 
   const columnas = [
     { clave: 'nombre', titulo: 'Impuesto', principal: true },
-    { clave: 'tratamiento', titulo: 'Tratamiento', render: (i) => TRATAMIENTOS[i.tratamiento] ?? i.tratamiento },
+    { clave: 'tratamiento', titulo: 'Tratamiento', render: (i) => (
+        <InsigniaEstado tono={TONO_TRATAMIENTO[i.tratamiento] ?? 'neutro'}>
+          {TRATAMIENTOS[i.tratamiento] ?? i.tratamiento}
+        </InsigniaEstado>
+      ),
+    },
     { clave: 'tarifa', titulo: 'Tarifa', numerica: true, render: (i) => fraccionComoPorcentaje(i.tarifa) },
     {
       clave: 'umbralUvt', titulo: 'Tope en UVT', numerica: true,
@@ -221,11 +230,11 @@ export default function SeccionImpuestos({ impuestos }) {
   }
 
   return (
-    <section className="seccion-tributaria" aria-labelledby="titulo-impuestos">
-      <h2 id="titulo-impuestos">Impuestos nacionales</h2>
-      <p className="nota">
-        Lo que rige igual para todas las tiendas. Cada tienda decide por su lado si cobra o no el impuesto.
-      </p>
+    <TarjetaSeccion
+      numero="02"
+      titulo="Impuestos nacionales"
+      descripcion="Lo que rige igual para todas las tiendas. Cada tienda decide por su lado si cobra o no el impuesto."
+    >
       {exito && <Aviso tipo="exito">{exito}</Aviso>}
       {lista}
       {editando && (
@@ -236,6 +245,6 @@ export default function SeccionImpuestos({ impuestos }) {
           alGuardar={(mensaje) => { setExito(mensaje); cerrar(editando.codigo); recargar() }}
         />
       )}
-    </section>
+    </TarjetaSeccion>
   )
 }
