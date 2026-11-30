@@ -19,6 +19,9 @@
 .empresas-ficha dd { margin: 0; font-size: var(--t-cuerpo); overflow-wrap: anywhere; }
 .plataforma-empresas .tarjeta-seccion-acciones .boton { min-height: var(--toque-minimo); }
 
+/* Las tarjetas de sección se apilan con aire entre ellas. */
+.plataforma-empresas .tarjeta-seccion { margin-bottom: var(--espacio-4); }
+
 /* Un lugar al que el foco vuelve por código se ve igual que uno al que se llega con el teclado. */
 .plataforma-empresas .tarjeta-seccion:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .plataforma-empresas .confirmacion { margin-bottom: var(--espacio-4); }
