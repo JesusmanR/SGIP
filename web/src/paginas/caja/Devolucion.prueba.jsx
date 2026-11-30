@@ -601,7 +601,7 @@ describe('devolución', () => {
       await confirmar()
       await waitFor(() => expect(registrarDevolucion).toHaveBeenCalledTimes(4))
       expect(claveDe(3)).toBe(claveDe(1))
-    })
+    }, 15000) // cuatro envíos y ~60 teclas: ~2,9 s sola, pasa de 5 s con la suite entera en una máquina cargada
 
     it('buscar otra venta suelta todas las claves pendientes', async () => {
       registrarDevolucion.mockRejectedValueOnce(new TypeError('Failed to fetch'))
