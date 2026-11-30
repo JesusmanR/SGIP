@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErrorApi } from '../../servicios/api.js'
 import { apiPlataformaTributario } from '../../servicios/api/plataforma-tributario.js'
 import { NUMERO } from '../../servicios/formato.js'
+import { UVT_PESOS } from './formato.js'
 import Tributario from './index.jsx'
 
 vi.mock('../../servicios/api/plataforma-tributario.js', () => ({
@@ -552,16 +553,31 @@ describe('diseño nuevo: cabecera, tarjetas de sección, cifras e insignias', ()
     expect(within(filas[2]).getByText('Excluido hasta el tope')).toHaveClass('insignia')
   })
 
-  it('las cifras salen solo de lo cargado: UVT más reciente, años y tipos de impuesto', async () => {
+  it('la única cifra es la UVT más reciente: no repite el número de filas de las tablas', async () => {
     datosNormales()
     montar()
     const cifras = await screen.findByRole('region', { name: /resumen de datos tributarios/i })
     expect(cifras).toHaveTextContent('UVT más reciente')
     expect(cifras).toHaveTextContent(/2026/)
     expect(cifras).toHaveTextContent(NUMERO.format(52374))
-    expect(cifras).toHaveTextContent('Años con UVT')
-    expect(cifras).toHaveTextContent('Tipos de impuesto')
-    expect(within(cifras).getAllByText('2', { selector: '.cifra-valor' })).toHaveLength(2)
+    expect(cifras).not.toHaveTextContent('Años con UVT')
+    expect(cifras).not.toHaveTextContent('Tipos de impuesto')
+    expect(within(cifras).getAllByRole('article')).toHaveLength(1)
+  })
+
+  it('la UVT más reciente es la del año mayor aunque la lista llegue desordenada, con sus decimales', async () => {
+    datosNormales()
+    apiPlataformaTributario.listarUvt.mockResolvedValue([
+      { anio: 2024, valor: 47065.5, resolucion: null },
+      { anio: 2026, valor: 52374.25, resolucion: null },
+      { anio: 2025, valor: 49799, resolucion: null },
+    ])
+    montar()
+    const cifras = await screen.findByRole('region', { name: /resumen de datos tributarios/i })
+    const tarjeta = within(cifras).getByText('UVT más reciente').closest('article')
+    expect(tarjeta).toHaveTextContent('Año 2026')
+    expect(tarjeta.querySelector('.cifra-valor').textContent).toBe(UVT_PESOS.format(52374.25))
+    expect(tarjeta.querySelector('.cifra-valor').textContent).toMatch(/52\.374,25/)
   })
 
   it('sin datos o con error no inventa cifras', async () => {
