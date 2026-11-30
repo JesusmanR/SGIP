@@ -153,55 +153,55 @@ export default function ReglasIva({ responsable, avisoInicial }) {
       acciones={<Link to="/impuestos/reglas/nueva" className="boton enlace-boton">Nueva regla</Link>}
     >
 
-      {responsable && rigen.length === 0 && (
-        <Aviso tipo="aviso">
-          Falta configurar: dijiste que cobras IVA y todavía no hay una regla que rija. Mientras tanto, tus
-          productos se venden al precio, sin IVA, y salen marcados con un aviso. Esto no impide vender.
-        </Aviso>
-      )}
-      {responsable && rigen.length > 0 && !rigen.some((r) => r.especificidad === 0) && (
-        <p className="nota">
-          Los productos que ninguna regla alcanza se venden sin IVA y salen marcados con un aviso.
+        {responsable && rigen.length === 0 && (
+          <Aviso tipo="aviso">
+            Falta configurar: dijiste que cobras IVA y todavía no hay una regla que rija. Mientras tanto, tus
+            productos se venden al precio, sin IVA, y salen marcados con un aviso. Esto no impide vender.
+          </Aviso>
+        )}
+        {responsable && rigen.length > 0 && !rigen.some((r) => r.especificidad === 0) && (
+          <p className="nota">
+            Los productos que ninguna regla alcanza se venden sin IVA y salen marcados con un aviso.
+          </p>
+        )}
+        {!responsable && (
+          <p className="nota">
+            Tus reglas se conservan, pero no se aplican mientras tu respuesta sea «No»: si vuelves a cobrar IVA,
+            rigen otra vez.
+          </p>
+        )}
+
+        {exito && <Aviso tipo="exito">{exito}</Aviso>}
+        {fallo && <Aviso tipo="peligro">{fallo}</Aviso>}
+
+        {pedida && (
+          <Confirmacion
+            pregunta={pedida.pregunta}
+            detalle={pedida.detalle}
+            textoConfirmar={pedida.boton}
+            enviando={enviando}
+            focoEstable={seccion}
+            alConfirmar={() => ejecutar(pedida)}
+            alCancelar={() => setPidiendo(null)}
+          />
+        )}
+
+        {hayCerradas && (
+          <label className="casilla">
+            <input type="checkbox" checked={verCerradas} onChange={(e) => setVerCerradas(e.target.checked)} />
+            Ver también las reglas cerradas
+          </label>
+        )}
+        {datos.length === 0 ? (
+          <p className="nota">Todavía no hay reglas de IVA.</p>
+        ) : (
+          visibles.length > 0 && (
+            <TablaOTarjetas etiqueta="Reglas de IVA" columnas={columnas} filas={visibles} claveFila={(r) => r.reglaId} />
+          )
+        )}
+        <p className="nota impuestos-nota-final">
+          Una regla no se edita: para cambiar una que ya rige, ciérrala y crea la nueva.
         </p>
-      )}
-      {!responsable && (
-        <p className="nota">
-          Tus reglas se conservan, pero no se aplican mientras tu respuesta sea «No»: si vuelves a cobrar IVA,
-          rigen otra vez.
-        </p>
-      )}
-
-      {exito && <Aviso tipo="exito">{exito}</Aviso>}
-      {fallo && <Aviso tipo="peligro">{fallo}</Aviso>}
-
-      {pedida && (
-        <Confirmacion
-          pregunta={pedida.pregunta}
-          detalle={pedida.detalle}
-          textoConfirmar={pedida.boton}
-          enviando={enviando}
-          focoEstable={seccion}
-          alConfirmar={() => ejecutar(pedida)}
-          alCancelar={() => setPidiendo(null)}
-        />
-      )}
-
-      {hayCerradas && (
-        <label className="casilla">
-          <input type="checkbox" checked={verCerradas} onChange={(e) => setVerCerradas(e.target.checked)} />
-          Ver también las reglas cerradas
-        </label>
-      )}
-      {datos.length === 0 ? (
-        <p className="nota">Todavía no hay reglas de IVA.</p>
-      ) : (
-        visibles.length > 0 && (
-          <TablaOTarjetas etiqueta="Reglas de IVA" columnas={columnas} filas={visibles} claveFila={(r) => r.reglaId} />
-        )
-      )}
-      <p className="nota impuestos-nota-final">
-        Una regla no se edita: para cambiar una que ya rige, ciérrala y crea la nueva.
-      </p>
     </TarjetaSeccion>
   )
 }
