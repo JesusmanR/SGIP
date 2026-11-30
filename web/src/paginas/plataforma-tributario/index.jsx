@@ -1,11 +1,28 @@
 import { Route, Routes } from 'react-router-dom'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
+import ResumenCifras from '../../componentes/comun/ResumenCifras.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiPlataformaTributario } from '../../servicios/api/plataforma-tributario.js'
 import '../../estilos/plataforma-tributario.css'
 import AlertaUvt from './AlertaUvt.jsx'
 import SeccionImpuestos from './SeccionImpuestos.jsx'
 import SeccionUvt from './SeccionUvt.jsx'
+import { UVT_PESOS } from './formato.js'
+
+/**
+ * La única cifra que no repite lo que ya cuenta una tabla: la UVT del año mayor, de la lista ya
+ * cargada (completa, sin tope ni páginas). Si la lista falló o está vacía, no se pinta.
+ */
+function Resumen({ uvt }) {
+  if (!(uvt?.length > 0)) return null
+  const reciente = uvt.reduce((a, b) => (b.anio > a.anio ? b : a))
+  return (
+    <ResumenCifras
+      etiqueta="Resumen de datos tributarios"
+      cifras={[{ rotulo: 'UVT más reciente', valor: UVT_PESOS.format(reciente.valor), pie: `Año ${reciente.anio}` }]}
+    />
+  )
+}
 
 function Pagina() {
   const uvt = useDatos(() => apiPlataformaTributario.listarUvt(), [])
@@ -22,6 +39,7 @@ function Pagina() {
         subtitulo="Los valores nacionales que usan todas las tiendas: la UVT de cada año y los impuestos."
       />
       <AlertaUvt alerta={alerta.datos} />
+      <Resumen uvt={uvt.datos} />
       <SeccionUvt uvt={uvt} alGuardar={alGuardarUvt} />
       <SeccionImpuestos impuestos={impuestos} />
     </div>
