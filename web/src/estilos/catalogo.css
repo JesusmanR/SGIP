@@ -6,11 +6,46 @@
    columna y todo el contenido de la celda la otra. */
 .celda { min-width: 0; }
 .celda-producto { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+/* El ancho mínimo del nombre solo en pantallas anchas: a 1280 px la columna
+   «Acciones» tiene que seguir dentro de la caja de la tabla. */
+@media (min-width: 90rem) { .tabla-tarjetas .celda-producto { min-width: 11rem; } }
 .producto-nombre { font-weight: 600; color: var(--tinta); }
 
 .seccion-catalogo .tabla-tarjetas td, .seccion-catalogo .tabla-tarjetas th { vertical-align: top; }
 .seccion-catalogo .tabla-tarjetas .sub-linea { margin-top: 0; }
 .seccion-catalogo .tabla-tarjetas .insignia { margin-top: var(--espacio-1); }
+
+/* Las alertas del administrador pueden partirse en dos renglones: con las tres
+   en nowrap la columna Producto pedía casi 12 rem y empujaba «Acciones» fuera. */
+.celda-producto .insignia {
+  white-space: normal; padding-block: 2px;
+}
+/* El separador va pegado a la categoría: si no cabe, baja con ella. */
+.tarjeta-producto-categoria { display: inline-block; }
+
+/* Once columnas del administrador: un relleno lateral algo menor en pantalla ancha. */
+@media (min-width: 48.01rem) {
+  .seccion-catalogo .tabla-tarjetas th, .seccion-catalogo .tabla-tarjetas td {
+    padding-inline: var(--espacio-2);
+  }
+}
+
+/* El enlace de imágenes va en su propia línea y no se parte. */
+.seccion-catalogo .enlace { font-size: var(--t-cuerpo); white-space: nowrap; }
+
+/* Un precio y sus notas: la cifra arriba y las notas juntas en un renglón que
+   se parte solo. */
+.precio-cifra { font-weight: 600; color: var(--tinta); }
+.precio-notas {
+  display: flex; flex-wrap: wrap; justify-content: flex-end;
+  gap: 0 var(--espacio-2); margin-top: 2px;
+}
+.precio-notas .sub-linea { margin-top: 0; }
+
+/* «Editar» de la fila es un botón de tamaño de dedo, no un enlace de once píxeles. */
+.seccion-catalogo .tabla-tarjetas .boton {
+  min-height: 32px; padding: 0 var(--espacio-3); font-size: var(--t-cuerpo);
+}
 
 /* La miniatura es el único control de la celda: pide un tamaño que se pueda
    tocar y esquinas como las de los demás controles. */
@@ -18,14 +53,69 @@
   width: 48px; height: 48px; border-radius: var(--radio-control);
 }
 
-/* La leyenda explica las anotaciones de la tabla: va pegada a ella. */
+/* La leyenda explica las anotaciones de la lista: va pegada a ella. */
 .seccion-catalogo .leyenda { margin-top: var(--espacio-3); }
+
+/* ── Selector de vista y cuenta ───────────────────────────────────────── */
+.catalogo-herramientas {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--espacio-3); margin-bottom: var(--espacio-3);
+}
+.catalogo-cuenta { margin: 0; color: var(--tinta-2); font-size: var(--t-cuerpo); }
+.catalogo-vista {
+  display: inline-flex; border: 1px solid var(--borde-control);
+  border-radius: var(--radio-control); overflow: hidden; background: var(--tarjeta);
+}
+.catalogo-vista-opcion {
+  min-height: var(--toque-minimo); padding: 0 var(--espacio-4);
+  border: 0; background: var(--tarjeta); color: var(--tinta);
+  font: inherit; font-size: var(--t-cuerpo); font-weight: 600; cursor: pointer;
+}
+.catalogo-vista-opcion:not(:first-child) { border-left: 1px solid var(--borde-control); }
+.catalogo-vista-opcion[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); }
+.catalogo-vista-opcion:focus-visible { outline: 3px solid var(--acento-sutil); outline-offset: -3px; }
+
+/* ── Vista de tarjetas ────────────────────────────────────────────────── */
+.catalogo-tarjetas {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: var(--espacio-4);
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+}
+/* Imagen en una franja superior, como Figma 09; el nombre y el estado debajo, los
+   datos al centro y «Editar» siempre al pie, aunque las tarjetas de una fila
+   tengan alturas distintas. */
+.tarjeta-producto {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto 1fr auto; gap: var(--espacio-3);
+  align-items: start; padding: var(--espacio-4);
+  background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio-tarjeta);
+}
+.tarjeta-producto-imagen, .tarjeta-producto-datos, .tarjeta-producto-acciones { grid-column: 1 / -1; }
+.tarjeta-producto-datos {
+  align-content: start; align-self: stretch;
+  display: grid; grid-template-columns: 1fr 1fr; gap: var(--espacio-3);
+  margin: 0; padding-top: var(--espacio-3); border-top: 1px solid var(--borde);
+}
+.tarjeta-producto-datos dt { color: var(--tinta-2); font-size: var(--t-etiqueta); font-weight: 500; }
+.tarjeta-producto-datos dd { margin: 2px 0 0; font-variant-numeric: tabular-nums; }
+.tarjeta-producto-datos .precio-notas { justify-content: flex-start; }
+.tarjeta-producto-acciones { display: flex; justify-content: flex-end; }
+.tarjeta-producto-acciones .boton { min-height: var(--toque-minimo); }
+.tarjeta-producto .enlace { min-height: var(--toque-minimo); padding-block: var(--espacio-2); text-align: left; }
+.seccion-catalogo .tarjeta-producto .casilla-imagen {
+  width: 100%; height: 120px; background: var(--acento-sutil);
+}
+.tarjeta-producto .casilla-imagen img { object-fit: contain; }
 
 @media (max-width: 48rem) {
   .seccion-catalogo { padding: var(--espacio-4); }
   .celda-producto { align-items: flex-end; text-align: right; }
+  .celda-precio, .celda-producto { min-width: 0; }
   /* Los enlaces de la tarjeta se tocan con el pulgar. */
   .seccion-catalogo .tabla-tarjetas .enlace {
     min-height: var(--toque-minimo); padding-inline: var(--espacio-2);
   }
+  .seccion-catalogo .tabla-tarjetas .boton { min-height: var(--toque-minimo); }
+  .catalogo-tarjetas { grid-template-columns: 1fr; }
+  .tarjeta-producto-cabeza { align-items: flex-start; text-align: left; }
 }
