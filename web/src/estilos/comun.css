@@ -204,7 +204,7 @@ a.boton.enlace-boton.secundario { color: var(--tinta); }
 }
 
 /* Un aviso que sigue a una tarjeta, una tabla o la barra de filtros no se pega a ella. */
-:is(.tarjeta, .tarjeta-seccion, .tabla-tarjetas-caja, .tabla-ancha, .barra-filtros) + :is(.aviso, .aviso-estado) {
+:is(.tarjeta, .tarjeta-seccion, .tabla-tarjetas-caja, .barra-filtros) + :is(.aviso, .aviso-estado) {
   margin-top: var(--espacio-4);
 }
 

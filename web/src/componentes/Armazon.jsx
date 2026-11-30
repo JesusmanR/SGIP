@@ -165,7 +165,12 @@ export default function Armazon() {
           <nav className="migas" aria-label="Ruta de navegación">
             <ol>
               <li className="miga-raiz">Espacio de trabajo</li>
-              {seccionActual && <li><span aria-current="page">{seccionActual.etiqueta}</span></li>}
+              {seccionActual && (
+                <li>
+                  <span className="miga-separador" aria-hidden="true">/</span>
+                  <span aria-current="page">{seccionActual.etiqueta}</span>
+                </li>
+              )}
             </ol>
           </nav>
           <ContadorPrueba rol={sesion?.rol} />
