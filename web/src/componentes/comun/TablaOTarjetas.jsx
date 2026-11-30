@@ -8,6 +8,10 @@ import '../../estilos/comun.css'
  * tarjetas, donde la cabecera de la tabla se oculta. Así el lector de
  * pantalla no oye el rótulo dos veces.
  *
+ * Los roles de tabla van explícitos: cuando el CSS cambia `display` de table/tr/td
+ * (celular, carrito compacto), algunos navegadores quitan la semántica nativa y
+ * el lector dejaría de leer una tabla.
+ *
  * columnas: { clave, titulo, render?, principal?, numerica?, clase? }. numerica alinea
  * a la derecha con cifras tabulares. La columna principal
  * es la cabecera de su fila (el nombre del dato). clase va en cada celda del cuerpo (no en la
@@ -16,23 +20,23 @@ import '../../estilos/comun.css'
 export default function TablaOTarjetas({ columnas, filas, claveFila, etiqueta }) {
   return (
     <div className="tabla-tarjetas-caja">
-    <table className="tabla-tarjetas" aria-label={etiqueta}>
-      <thead>
-        <tr>
+    <table role="table" className="tabla-tarjetas" aria-label={etiqueta}>
+      <thead role="rowgroup">
+        <tr role="row">
           {columnas.map((c) => (
-            <th key={c.clave} scope="col" className={c.numerica ? 'numerica' : undefined}>{c.titulo}</th>
+            <th key={c.clave} role="columnheader" scope="col" className={c.numerica ? 'numerica' : undefined}>{c.titulo}</th>
           ))}
         </tr>
       </thead>
-      <tbody>
+      <tbody role="rowgroup">
         {filas.map((fila) => (
-          <tr key={claveFila(fila)}>
+          <tr key={claveFila(fila)} role="row">
             {columnas.map((c) => {
               const clase = [c.numerica && 'numerica', c.clase].filter(Boolean).join(' ') || undefined
               const contenido = c.render ? c.render(fila) : fila[c.clave]
               return c.principal
-                ? <th key={c.clave} scope="row" className={clase} data-etiqueta={c.titulo}>{contenido}</th>
-                : <td key={c.clave} className={clase} data-etiqueta={c.titulo}>{contenido}</td>
+                ? <th key={c.clave} role="rowheader" scope="row" className={clase} data-etiqueta={c.titulo}>{contenido}</th>
+                : <td key={c.clave} role="cell" className={clase} data-etiqueta={c.titulo}>{contenido}</td>
             })}
           </tr>
         ))}
