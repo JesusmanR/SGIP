@@ -85,7 +85,7 @@ beforeEach(() => {
   apiImpuestos.reglas.mockResolvedValue([])
   apiImpuestos.categorias.mockResolvedValue([{ id: 3, nombre: 'Libros' }, { id: 4, nombre: 'Papelería' }])
   vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date(2026, 10, 6, 21, 0, 0))
+  vi.setSystemTime(new Date('2026-11-06T21:00:00-05:00'))
 })
 
 afterEach(() => {

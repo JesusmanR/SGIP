@@ -62,7 +62,7 @@ beforeEach(() => {
   apiPrecios.proveedores.mockResolvedValue(PROVEEDORES)
   apiPrecios.alcance.mockResolvedValue({ categoriaId: null, proveedorId: null, productos: 12 })
   vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date(2026, 10, 6, 21, 0, 0))
+  vi.setSystemTime(new Date('2026-11-06T21:00:00-05:00'))
 })
 
 afterEach(() => {

@@ -7,10 +7,11 @@
  * Fechas de vigencia: el backend manda y recibe `LocalDate` (`2026-11-06`),
  * un día sin hora ni zona.
  *
- * Todo se razona en hora de Bogotá (UTC-5 fija, sin horario de verano; el
+ * Los días se calculan en hora de Bogotá (UTC-5 fija, sin horario de verano; el
  * backend hace lo mismo, ADR-0031), no en la zona del navegador: «hoy» sale
  * del instante UTC menos cinco horas, sin `Intl`. Así un cajero con el equipo
- * en otra zona ve el mismo día que el servidor.
+ * en otra zona ve el mismo día que el servidor. Mostrar un instante ya
+ * guardado (`fechaHora`, `fechaCorta`) sigue usando la zona del navegador.
  *
  * Dos trampas que esto evita. `new Date('2026-11-06')` es medianoche UTC, que
  * en Colombia es el 5 a las 7 de la noche, y `toISOString()` da el día
