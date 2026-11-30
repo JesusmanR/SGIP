@@ -42,8 +42,7 @@ function ResumenDelTurno({ turno }) {
 
 function Cerrado({ turno }) {
   return (
-    <section className="tarjeta-seccion caja-cerrado" aria-labelledby="turno-cerrado">
-      <h2 id="turno-cerrado" className="tarjeta-seccion-titulo">Turno cerrado</h2>
+    <TarjetaSeccion titulo="Turno cerrado" className="caja-cerrado">
       <dl className="caja-desglose">
         <Fila rotulo="Efectivo esperado" valor={turno.efectivoEsperado} />
         <Fila rotulo="Efectivo contado" valor={turno.efectivoContado} />
@@ -51,7 +50,7 @@ function Cerrado({ turno }) {
       <p className="caja-diferencia" role="status">{textoDeDiferencia(turno.diferencia, { cuadra: 'El efectivo cuadra' })}</p>
       {turno.observacion && <p className="nota">Observación: {turno.observacion}</p>}
       <Link to="/caja" className="boton enlace-boton">Volver a la caja</Link>
-    </section>
+    </TarjetaSeccion>
   )
 }
 

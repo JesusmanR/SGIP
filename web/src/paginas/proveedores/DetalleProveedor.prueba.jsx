@@ -68,4 +68,16 @@ describe('detalle de proveedor', () => {
     montar({ pathname: '/proveedores/4', state: { creado: true } })
     expect(await screen.findByText(/proveedor creado/i)).toBeInTheDocument()
   })
+
+  it.each([
+    ['cargando', () => verProveedor.mockReturnValue(new Promise(() => {}))],
+    ['con error', () => verProveedor.mockRejectedValue(new ErrorApi(500, 'x'))],
+    ['sin permiso', () => verProveedor.mockRejectedValue(new ErrorApi(403, 'x'))],
+    ['inexistente', () => verProveedor.mockRejectedValue(new ErrorApi(404, 'x'))],
+  ])('%s sigue teniendo su cabecera con un solo h1', async (_c, preparar) => {
+    preparar()
+    montar('/proveedores/4')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Proveedor' })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  })
 })

@@ -26,6 +26,13 @@ describe('medios de pago', () => {
     expect(interruptor(/tarjeta/i)).toBeChecked()
   })
 
+  it('la lista va en una TarjetaSeccion con el nombre de siempre', async () => {
+    render(<MediosPago />)
+    const tarjeta = await screen.findByRole('region', { name: 'Medios de pago de la empresa' })
+    expect(tarjeta.querySelector('header.tarjeta-seccion-cabeza')).not.toBeNull()
+    expect(within(tarjeta).getByText('Transferencia')).toBeInTheDocument()
+  })
+
   it('desactiva y vuelve a activar un medio', async () => {
     render(<MediosPago />)
     await screen.findByText('Transferencia')

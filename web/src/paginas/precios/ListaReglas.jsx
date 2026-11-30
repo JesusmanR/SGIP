@@ -126,7 +126,7 @@ export default function ListaReglas() {
         <ResumenCifras
           etiqueta="Resumen de las reglas"
           cifras={[
-            { rotulo: 'Rigen hoy', valor: cuenta('rige'), tono: cuenta('rige') > 0 ? 'exito' : undefined },
+            { rotulo: 'Rigen hoy', valor: cuenta('rige'), tono: 'exito' },
             { rotulo: 'Empiezan después', valor: cuenta('proxima') },
             { rotulo: 'Cerradas', valor: cuenta('cerrada'), pie: 'Se conservan en el historial' },
           ]}

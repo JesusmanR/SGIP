@@ -270,15 +270,14 @@ export default function Devolucion() {
       />
 
       {hecho ? (
-        <section className="tarjeta-seccion caja-cerrado" aria-labelledby="devolucion-hecha">
-          <h2 id="devolucion-hecha" className="tarjeta-seccion-titulo">Devolución registrada</h2>
+        <TarjetaSeccion titulo="Devolución registrada" className="caja-cerrado">
           <p className="nota">
             La devolución {hecho.consecutivo} por {PESOS.format(hecho.valorDevuelto)} quedó registrada.
             {Number(hecho.reembolsado) > 0 && ` Se devolvieron ${PESOS.format(hecho.reembolsado)} al cliente.`}
             {Number(hecho.saldoPorCobrar) > 0 && ` A esta venta le quedan ${PESOS.format(hecho.saldoPorCobrar)} por cobrar.`}
           </p>
           <button type="button" className="boton" onClick={otra}>Otra devolución</button>
-        </section>
+        </TarjetaSeccion>
       ) : (
         <div className="caja-rejilla">
           <div className="caja-columna-principal caja-secciones">

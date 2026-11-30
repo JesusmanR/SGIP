@@ -651,7 +651,16 @@ describe('importación de lista de precios', () => {
       montar()
       await subirLista(teclado)
       const lista = screen.getByRole('list', { name: /progreso/i })
-      expect(within(lista).getByText('Validada')).toHaveClass('insignia', 'insignia--info')
+      expect(within(lista).getByText('Validada, sin aplicar')).toHaveClass('insignia', 'insignia--aviso')
+    })
+
+    it('con 0 aceptados la cifra no lleva tono y el resumen se alcanza por su nombre', async () => {
+      montar()
+      await subirLista(teclado, carga({ aceptados: 0, cruces: [] }))
+      const resumen = screen.getByRole('region', { name: 'Resumen de la carga' })
+      const cifra = within(within(resumen).getByText('Aceptados').closest('article')).getByText('0')
+      expect(cifra).toHaveClass('cifra-valor')
+      expect(cifra.className).not.toMatch(/exito|aviso-texto|peligro-cifra/)
     })
 
     it('el resultado de cada fila usa InsigniaEstado: aceptada, cruza el umbral y rechazos', async () => {

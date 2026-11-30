@@ -23,16 +23,22 @@ export default function DetalleProveedor() {
     () => verProveedor(proveedorId), [proveedorId],
   )
 
-  if (sinPermiso) return <div className="contenido seccion-proveedores"><EstadoSinPermiso /></div>
+  // Carga, error y sin permiso llevan la misma cabecera (el h1) que la ficha ya cargada.
+  const enPagina = (contenido, conVolver = true) => (
+    <div className="contenido seccion-proveedores">
+      <EncabezadoPagina titulo="Proveedor" acciones={conVolver ? volver : undefined} />
+      {contenido}
+    </div>
+  )
+  if (sinPermiso) return enPagina(<EstadoSinPermiso />)
   if (error?.estado === 404) {
-    return (
-      <div className="contenido seccion-proveedores">
-        <EstadoVacio titulo="Ese proveedor no existe" detalle="Quizá el enlace está mal escrito." accion={volver} />
-      </div>
+    return enPagina(
+      <EstadoVacio titulo="Ese proveedor no existe" detalle="Quizá el enlace está mal escrito." accion={volver} />,
+      false,
     )
   }
-  if (error) return <div className="contenido seccion-proveedores"><EstadoError error={error} alReintentar={recargar} /></div>
-  if (cargando && !datos) return <div className="contenido seccion-proveedores"><EstadoCarga mensaje="Cargando proveedor…" /></div>
+  if (error) return enPagina(<EstadoError error={error} alReintentar={recargar} />)
+  if (cargando && !datos) return enPagina(<EstadoCarga mensaje="Cargando proveedor…" />)
 
   return (
     <div className="contenido seccion-proveedores">
