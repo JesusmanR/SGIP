@@ -27,8 +27,7 @@ export default function ListaProveedores() {
     cuerpo = (
       <EstadoVacio
         titulo="Todavía no hay proveedores"
-        detalle="Para crear productos primero necesitas al menos un proveedor."
-        accion={<Link className="boton" to="/proveedores/nuevo">Crear el primer proveedor</Link>}
+        detalle="Para crear productos primero necesitas al menos un proveedor. Crea el primero con «Nuevo proveedor», arriba a la derecha."
       />
     )
   } else {

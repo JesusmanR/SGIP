@@ -114,11 +114,11 @@ function PanelAdministrador() {
           },
           {
             rotulo: 'Existencia crítica', valor: NUMERO.format(cifras.enExistenciaCritica),
-            tono: cifras.enExistenciaCritica > 0 ? 'aviso' : undefined, pie: 'Requieren reposición',
+            tono: 'aviso', pie: 'Requieren reposición',
           },
           {
             rotulo: 'Agotadas', valor: NUMERO.format(cifras.agotadas),
-            tono: cifras.agotadas > 0 ? 'peligro' : undefined, pie: 'Sin unidades disponibles',
+            tono: 'peligro', pie: 'Sin unidades disponibles',
           },
           {
             rotulo: 'Capital en inventario', valor: pesosAbreviados(cifras.capitalAlCosto),
