@@ -6,7 +6,7 @@
  * encargo, entregaEstimada }`. `producto` es el `ProductoParaCaja` del servidor: la caja solo vende
  * productos del catálogo, nunca crea uno.
  */
-import { MESES, hoyISO } from '../../servicios/fechas.js'
+import { MESES, ahoraISO, hoyISO } from '../../servicios/fechas.js'
 
 export const CANTIDAD_MAXIMA = 99999
 
@@ -289,7 +289,6 @@ export function armarSolicitud({
   return solicitud
 }
 
-const dos = (n) => String(n).padStart(2, '0')
 
 /** El recibo con los importes que devolvió el servidor; de la pantalla solo salen los nombres. */
 /**
@@ -322,7 +321,7 @@ export function armarRecibo({ empresa, venta, lineas, pagos, cliente, cajero, do
   return {
     empresa: venta.empresa ?? copiaDeLaEmpresa(empresa),
     consecutivo: venta.consecutivo,
-    fecha: `${hoyISO(ahora)}T${dos(ahora.getHours())}:${dos(ahora.getMinutes())}`,
+    fecha: ahoraISO(ahora),
     cajero,
     cliente: cliente ? { nombre: cliente.nombre, identificacion: cliente.identificacion } : null,
     lineas: lineas.map((l) => {

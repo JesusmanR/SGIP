@@ -7,16 +7,33 @@
  * Fechas de vigencia: el backend manda y recibe `LocalDate` (`2026-11-06`),
  * un día sin hora ni zona.
  *
+ * Todo se razona en hora de Bogotá (UTC-5 fija, sin horario de verano; el
+ * backend hace lo mismo, ADR-0031), no en la zona del navegador: «hoy» sale
+ * del instante UTC menos cinco horas, sin `Intl`. Así un cajero con el equipo
+ * en otra zona ve el mismo día que el servidor.
+ *
  * Dos trampas que esto evita. `new Date('2026-11-06')` es medianoche UTC, que
  * en Colombia es el 5 a las 7 de la noche, y `toISOString()` da el día
- * siguiente desde las 7 de la noche. Aquí «hoy» sale de los componentes
- * locales y un día se interpreta como medianoche local.
+ * siguiente desde las 7 de la noche. Aquí un día se interpreta sin zona
+ * (`sumarDias` opera en UTC puro sobre el día escrito).
  */
 const dos = (n) => String(n).padStart(2, '0')
 
-/** Hoy, en hora local, como `AAAA-MM-DD`. */
+const DESFASE_BOGOTA_MS = 5 * 60 * 60 * 1000
+
+/** El instante como componentes UTC de la hora de Bogotá (se leen con los métodos `getUTC*`). */
+const enBogota = (ahora) => new Date(ahora.getTime() - DESFASE_BOGOTA_MS)
+
+/** Hoy, en hora de Bogotá, como `AAAA-MM-DD`. */
 export function hoyISO(ahora = new Date()) {
-  return `${ahora.getFullYear()}-${dos(ahora.getMonth() + 1)}-${dos(ahora.getDate())}`
+  const b = enBogota(ahora)
+  return `${b.getUTCFullYear()}-${dos(b.getUTCMonth() + 1)}-${dos(b.getUTCDate())}`
+}
+
+/** Ahora, en hora de Bogotá, como `AAAA-MM-DDTHH:mm`. */
+export function ahoraISO(ahora = new Date()) {
+  const b = enBogota(ahora)
+  return `${hoyISO(ahora)}T${dos(b.getUTCHours())}:${dos(b.getUTCMinutes())}`
 }
 
 /** El día `n` días después (o antes, si es negativo) de otro, sin pasar por la zona horaria. */
