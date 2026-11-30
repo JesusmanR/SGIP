@@ -519,7 +519,9 @@ describe('devolución', () => {
     })
   })
 
-  describe('clave de idempotencia', () => {
+  // Cada prueba de este grupo escribe un PIN y varios envíos: 1,1-2,4 s sola (medido el 2026-11-30)
+  // y más de 5 s con la suite entera en una máquina cargada. El límite va al grupo entero.
+  describe('clave de idempotencia', { timeout: 15000 }, () => {
     const claveDe = (n) => registrarDevolucion.mock.calls[n][0].clave
 
     async function prepararAdmin() {
@@ -602,7 +604,7 @@ describe('devolución', () => {
       await confirmar()
       await waitFor(() => expect(registrarDevolucion).toHaveBeenCalledTimes(4))
       expect(claveDe(3)).toBe(claveDe(1))
-    }, 15000) // cuatro envíos y ~60 teclas: ~2,9 s sola, pasa de 5 s con la suite entera en una máquina cargada
+    })
 
     it('buscar otra venta suelta todas las claves pendientes', async () => {
       registrarDevolucion.mockRejectedValueOnce(new TypeError('Failed to fetch'))
