@@ -709,6 +709,23 @@ describe('diseño nuevo: tarjetas de sección', () => {
     expect(screen.getByRole('button', { name: /cerrar la regla/i })).toHaveFocus()
   })
 
+  it('tras confirmar «Sí, cerrar» el botón desaparece y el foco cae en el título de la tarjeta de reglas', async () => {
+    apiImpuestos.configuracion.mockResolvedValue(RESPONSABLE)
+    apiImpuestos.reglas
+      .mockResolvedValueOnce([REGLA])
+      .mockResolvedValue([{ ...REGLA, vigente: false, vigenteHasta: '2026-11-05' }])
+    apiImpuestos.cerrarRegla.mockResolvedValue({})
+    montar()
+    await screen.findByRole('table', { name: /reglas de iva/i })
+    await userEvent.click(screen.getByRole('button', { name: /cerrar la regla/i }))
+    await userEvent.click(screen.getByRole('button', { name: /sí, cerrar/i }))
+    await screen.findByText(/regla cerrada/i)
+    await waitFor(() => expect(screen.queryByRole('button', { name: /cerrar la regla/i })).not.toBeInTheDocument())
+    const titulo = within(screen.getByRole('region', { name: 'Reglas de IVA' })).getByText('Reglas de IVA', { selector: 'span' })
+    expect(titulo).toHaveAttribute('tabindex', '-1')
+    expect(titulo).toHaveFocus()
+  })
+
   it('la nueva regla es una tarjeta de sección con el formulario y sus acciones', async () => {
     apiImpuestos.configuracion.mockResolvedValue(RESPONSABLE)
     montar('/impuestos/reglas/nueva')
