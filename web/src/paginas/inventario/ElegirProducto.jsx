@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
+import '../../estilos/inventario.css'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiInventario } from '../../servicios/api/inventario.js'
 import { NUMERO } from '../../servicios/formato.js'
@@ -41,22 +42,22 @@ export default function ElegirProducto({ etiqueta, alElegir, error: errorDelForm
   if (buscado && buscado === texto.trim()) {
     if (error) {
       resultados = (
-        <div className="busqueda-error">
+        <div className="elegir-error">
           <Aviso tipo="peligro">{error.message}</Aviso>
           <button type="button" className="boton secundario" onClick={recargar}>Reintentar</button>
         </div>
       )
     } else if (cargando && !datos) {
-      resultados = <p role="status" className="busqueda-estado">Buscando…</p>
+      resultados = <p role="status" className="elegir-estado">Buscando…</p>
     } else if (datos?.length === 0) {
-      resultados = <p role="status" className="busqueda-estado">No hay productos con esa búsqueda. Prueba con otra parte del nombre o con el código.</p>
+      resultados = <p role="status" className="elegir-estado">No hay productos con esa búsqueda. Prueba con otra parte del nombre o con el código.</p>
     } else if (datos) {
       resultados = (
         <>
-          <ul className="resultados" aria-label="Resultados de la búsqueda">
+          <ul className="elegir-resultados" aria-label="Resultados de la búsqueda">
             {datos.map((p) => (
               <li key={p.productoId}>
-                <button type="button" className="resultado" onClick={() => alElegir(p)}>
+                <button type="button" className="elegir-resultado" onClick={() => alElegir(p)}>
                   <strong>{p.nombre}</strong>
                   <span>{p.codigo}</span>
                   <span>Existencia: {NUMERO.format(p.existencia)}</span>
@@ -65,7 +66,7 @@ export default function ElegirProducto({ etiqueta, alElegir, error: errorDelForm
             ))}
           </ul>
           {datos.length >= TOPE_BUSQUEDA && (
-            <p role="status" className="busqueda-estado">
+            <p role="status" className="elegir-estado">
               Se muestran los primeros {TOPE_BUSQUEDA}. Escribe más del nombre para afinar.
             </p>
           )}
@@ -78,7 +79,7 @@ export default function ElegirProducto({ etiqueta, alElegir, error: errorDelForm
     <div className="elegir-producto">
       <div className="campo">
         <label htmlFor={id}><span>{etiqueta}</span></label>
-        <div className="buscador">
+        <div className="elegir-buscador">
           <input
             id={id}
             type="text"

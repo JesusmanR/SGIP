@@ -60,10 +60,10 @@ export default function BuscadorProducto({ elegido, alElegir, alCambiar, motivo 
       )
     } else if (datos) {
       resultados = (
-        <ul className="resultados" aria-label="Resultados de la búsqueda">
+        <ul className="impuestos-resultados" aria-label="Resultados de la búsqueda">
           {datos.map((p) => (
             <li key={p.productoId}>
-              <button type="button" className="resultado" onClick={() => alElegir(p)}>
+              <button type="button" className="impuestos-resultado" onClick={() => alElegir(p)}>
                 <strong>{p.nombre}</strong>
                 <span>{p.codigo}</span>
               </button>

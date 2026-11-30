@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import '../../estilos/inventario.css'
 import { LIMITES } from './movimientos.js'
 
 export default function SelectorLimite({ limite, alCambiar }) {

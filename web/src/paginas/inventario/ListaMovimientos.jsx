@@ -6,6 +6,7 @@ import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
+import '../../estilos/inventario.css'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiInventario } from '../../servicios/api/inventario.js'
 import ElegirProducto from './ElegirProducto.jsx'
@@ -51,7 +52,7 @@ export default function ListaMovimientos() {
   }
 
   return (
-    <div className="contenido inventario">
+    <div className="contenido seccion-inventario">
       <EncabezadoPagina
         titulo="Movimientos de inventario"
         subtitulo="Cada entrada, salida y ajuste de existencias, del más reciente al más antiguo."

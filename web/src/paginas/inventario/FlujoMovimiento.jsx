@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import Campo from '../../componentes/comun/Campo.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
+import '../../estilos/inventario.css'
 import { apiInventario } from '../../servicios/api/inventario.js'
 import { NUMERO } from '../../servicios/formato.js'
 import ElegirProducto from './ElegirProducto.jsx'
@@ -22,6 +24,7 @@ const ENTERO = /^\d+$/
 const TIPOS = {
   ajuste: {
     titulo: 'Ajustar existencia',
+    tarjeta: 'Datos del ajuste',
     descripcion: 'Cuenta lo que hay en el estante y deja escrito por qué difiere de lo que dice el sistema.',
     etiquetaNumero: 'Cantidad contada',
     ayudaNumero: 'Lo que cuentas ahora. El sistema calcula la diferencia.',
@@ -35,6 +38,7 @@ const TIPOS = {
   },
   ingreso: {
     titulo: 'Registrar ingreso',
+    tarjeta: 'Datos del ingreso',
     descripcion: 'Anota la mercancía que entra a la bodega.',
     etiquetaNumero: 'Cantidad que entra',
     ayudaNumero: 'Unidades que llegaron.',
@@ -174,146 +178,158 @@ export default function FlujoMovimiento({ tipo, productoInicial = null }) {
   }
 
   return (
-    <div className="contenido inventario">
+    <div className="contenido seccion-inventario">
       <p className="volver"><Link to="/inventario">Volver a movimientos</Link></p>
       <EncabezadoPagina titulo={cfg.titulo} subtitulo={cfg.descripcion} />
       <p className="paso">{`Paso ${NUMERO_DE_PASO[paso]} de 3: ${PASOS[paso]}`}</p>
 
       {paso === 'formulario' && (
-        <form className="tarjeta formulario-inventario" onSubmit={revisar} noValidate ref={formulario}>
-          {producto ? (
-            <div className="producto-elegido">
-              <div>
-                <strong>{producto.nombre}</strong>
-                <span>{producto.codigo}</span>
+        <TarjetaSeccion numero="01" titulo={cfg.tarjeta}>
+          <form className="formulario-inventario" onSubmit={revisar} noValidate ref={formulario}>
+            {producto ? (
+              <div className="flujo-producto">
+                <div>
+                  <strong>{producto.nombre}</strong>
+                  <span>{producto.codigo}</span>
+                </div>
+                <div className="flujo-dato">
+                  <span>Existencia actual</span>
+                  <strong>{NUMERO.format(producto.existencia)}</strong>
+                </div>
+                <button
+                  type="button"
+                  className="boton secundario"
+                  onClick={() => { setDatos((d) => ({ ...d, producto: null })); setFoco((n) => n + 1) }}
+                >
+                  Cambiar producto
+                </button>
               </div>
-              <div className="dato">
-                <span>Existencia actual</span>
-                <strong>{NUMERO.format(producto.existencia)}</strong>
-              </div>
-              <button
-                type="button"
-                className="boton secundario"
-                onClick={() => { setDatos((d) => ({ ...d, producto: null })); setFoco((n) => n + 1) }}
-              >
-                Cambiar producto
-              </button>
+            ) : (
+              <ElegirProducto
+                etiqueta="Producto"
+                error={ver('producto')}
+                alElegir={(p) => { setDatos((d) => ({ ...d, producto: p })); setFoco((n) => n + 1) }}
+              />
+            )}
+
+            <Campo etiqueta={cfg.etiquetaNumero} ayuda={cfg.ayudaNumero} motivo={ver('numero')}>
+              <input type="text" inputMode="numeric" autoComplete="off" value={datos.numero} onChange={cambiar('numero')} />
+            </Campo>
+
+            <Campo etiqueta={cfg.etiquetaMotivo} motivo={ver('motivo')}>
+              <input
+                type="text"
+                autoComplete="off"
+                list={tipo === 'ajuste' ? 'motivos-ajuste' : undefined}
+                value={datos.motivo}
+                onChange={cambiar('motivo')}
+              />
+            </Campo>
+            {tipo === 'ajuste' && (
+              <datalist id="motivos-ajuste">
+                {MOTIVOS_SUGERIDOS.map((s) => <option key={s} value={s} />)}
+              </datalist>
+            )}
+
+            <Campo etiqueta="Documento o referencia (opcional)" motivo={ver('documento')}>
+              <input type="text" autoComplete="off" value={datos.documento} onChange={cambiar('documento')} />
+            </Campo>
+
+            <p className="nota">{NOTA_SIN_BORRAR}</p>
+            <div className="acciones">
+              <button type="submit" className="boton">{cfg.revisar}</button>
+              <Link to="/inventario" className="boton secundario enlace-boton">Cancelar</Link>
             </div>
-          ) : (
-            <ElegirProducto
-              etiqueta="Producto"
-              error={ver('producto')}
-              alElegir={(p) => { setDatos((d) => ({ ...d, producto: p })); setFoco((n) => n + 1) }}
-            />
-          )}
-
-          <Campo etiqueta={cfg.etiquetaNumero} ayuda={cfg.ayudaNumero} motivo={ver('numero')}>
-            <input type="text" inputMode="numeric" autoComplete="off" value={datos.numero} onChange={cambiar('numero')} />
-          </Campo>
-
-          <Campo etiqueta={cfg.etiquetaMotivo} motivo={ver('motivo')}>
-            <input
-              type="text"
-              autoComplete="off"
-              list={tipo === 'ajuste' ? 'motivos-ajuste' : undefined}
-              value={datos.motivo}
-              onChange={cambiar('motivo')}
-            />
-          </Campo>
-          {tipo === 'ajuste' && (
-            <datalist id="motivos-ajuste">
-              {MOTIVOS_SUGERIDOS.map((s) => <option key={s} value={s} />)}
-            </datalist>
-          )}
-
-          <Campo etiqueta="Documento o referencia (opcional)" motivo={ver('documento')}>
-            <input type="text" autoComplete="off" value={datos.documento} onChange={cambiar('documento')} />
-          </Campo>
-
-          <p className="nota">{NOTA_SIN_BORRAR}</p>
-          <div className="acciones">
-            <button type="submit" className="boton">{cfg.revisar}</button>
-            <Link to="/inventario" className="boton secundario enlace-boton">Cancelar</Link>
-          </div>
-        </form>
+          </form>
+        </TarjetaSeccion>
       )}
 
       {paso === 'revision' && (
-        <section className="tarjeta revision" aria-labelledby="titulo-revision">
-          <h2 id="titulo-revision" tabIndex={-1} ref={titulo}>Revisa antes de confirmar</h2>
-          {error && (
-            <div tabIndex={-1} ref={aviso} className="aviso-foco"><Aviso tipo="peligro">{error}</Aviso></div>
-          )}
-          <dl className="cifras-revision">
-            <dt>Producto</dt>
-            <dd>{producto.nombre} <small>{producto.codigo}</small></dd>
-            <dt>Existencia actual</dt>
-            <dd>{NUMERO.format(actual)}</dd>
-            <dt>Cambio</dt>
-            <dd>{conSigno(cambio)} {Math.abs(cambio) === 1 ? 'unidad' : 'unidades'}</dd>
-            <dt>Existencia resultante</dt>
-            <dd>{NUMERO.format(actual + cambio)} <small>vista previa</small></dd>
-            {datos.motivo.trim() && (<><dt>Motivo</dt><dd>{datos.motivo.trim()}</dd></>)}
-            {datos.documento.trim() && (<><dt>Documento</dt><dd>{datos.documento.trim()}</dd></>)}
-          </dl>
-          {cambio === 0 ? (
-            <p className="nota">
-              No hay nada que ajustar: lo que contaste ({NUMERO.format(numero)}) es igual a la
-              existencia. No se registrará ningún movimiento.
-            </p>
-          ) : (
-            <p className="nota">
-              Es una vista previa con la existencia que viste al elegir el producto: al confirmar
-              verás la que calcula el sistema. {cfg.consecuencia}
-            </p>
-          )}
-          <div className="acciones">
-            {cambio !== 0 && (
-              <button type="button" className="boton" disabled={enviando} onClick={confirmar}>
-                {enviando ? 'Registrando…' : cfg.confirmar}
-              </button>
+        <TarjetaSeccion
+          numero="02"
+          titulo={<span tabIndex={-1} ref={titulo} className="titulo-paso">Revisa antes de confirmar</span>}
+        >
+          <div className="revision">
+            {error && (
+              <div tabIndex={-1} ref={aviso} className="aviso-foco"><Aviso tipo="peligro">{error}</Aviso></div>
             )}
-            <button type="button" className="boton secundario" disabled={enviando} onClick={() => { setPaso('formulario'); setFoco((n) => n + 1) }}>
-              Corregir
-            </button>
+            <dl className="cifras-revision">
+              <dt>Producto</dt>
+              <dd>{producto.nombre} <small>{producto.codigo}</small></dd>
+              <dt>Existencia actual</dt>
+              <dd>{NUMERO.format(actual)}</dd>
+              <dt>Cambio</dt>
+              <dd>{conSigno(cambio)} {Math.abs(cambio) === 1 ? 'unidad' : 'unidades'}</dd>
+              <dt>Existencia resultante</dt>
+              <dd>{NUMERO.format(actual + cambio)} <small>vista previa</small></dd>
+              {datos.motivo.trim() && (<><dt>Motivo</dt><dd>{datos.motivo.trim()}</dd></>)}
+              {datos.documento.trim() && (<><dt>Documento</dt><dd>{datos.documento.trim()}</dd></>)}
+            </dl>
+            {cambio === 0 ? (
+              <p className="nota">
+                No hay nada que ajustar: lo que contaste ({NUMERO.format(numero)}) es igual a la
+                existencia. No se registrará ningún movimiento.
+              </p>
+            ) : (
+              <p className="nota">
+                Es una vista previa con la existencia que viste al elegir el producto: al confirmar
+                verás la que calcula el sistema. {cfg.consecuencia}
+              </p>
+            )}
+            <div className="acciones">
+              {cambio !== 0 && (
+                <button type="button" className="boton" disabled={enviando} onClick={confirmar}>
+                  {enviando ? 'Registrando…' : cfg.confirmar}
+                </button>
+              )}
+              <button type="button" className="boton secundario" disabled={enviando} onClick={() => { setPaso('formulario'); setFoco((n) => n + 1) }}>
+                Corregir
+              </button>
+            </div>
           </div>
-        </section>
+        </TarjetaSeccion>
       )}
 
       {paso === 'listo' && (
-        <section className="tarjeta listo" aria-labelledby="titulo-listo">
-          <h2 id="titulo-listo" tabIndex={-1} ref={titulo}>
-            {resultado ? cfg.registrado : 'Sin cambios'}
-          </h2>
-          {resultado ? (
-            <>
-              <p>{producto.nombre} ahora tiene {unidades(resultado.existenciaPosterior)}.</p>
-              {resultado.existenciaAnterior !== actual && (
-                <p className="nota">
-                  Mientras tanto la existencia cambió: cuando lo revisaste era {NUMERO.format(actual)} y
-                  al registrarlo era {NUMERO.format(resultado.existenciaAnterior)}. Vale esta cifra.
-                </p>
-              )}
-              <dl className="cifras-revision">
-                <dt>Existencia anterior</dt>
-                <dd>{NUMERO.format(resultado.existenciaAnterior)}</dd>
-                <dt>Cambio</dt>
-                <dd>{conSigno(resultado.existenciaPosterior - resultado.existenciaAnterior)}</dd>
-                <dt>Existencia resultante</dt>
-                <dd>{NUMERO.format(resultado.existenciaPosterior)}</dd>
-              </dl>
-            </>
-          ) : (
-            <p>El conteo coincide con la existencia del sistema: no se registró ningún movimiento.</p>
+        <TarjetaSeccion
+          numero="03"
+          titulo={(
+            <span tabIndex={-1} ref={titulo} className="titulo-paso">
+              {resultado ? cfg.registrado : 'Sin cambios'}
+            </span>
           )}
-          <div className="acciones">
-            <Link to={`/inventario/productos/${producto.productoId}`} className="boton enlace-boton">
-              Ver el historial de este producto
-            </Link>
-            <button type="button" className="boton secundario" onClick={empezarOtro}>{cfg.otro}</button>
-            <Link to="/inventario" className="boton secundario enlace-boton">Volver a movimientos</Link>
+        >
+          <div className="listo">
+            {resultado ? (
+              <>
+                <p>{producto.nombre} ahora tiene {unidades(resultado.existenciaPosterior)}.</p>
+                {resultado.existenciaAnterior !== actual && (
+                  <p className="nota">
+                    Mientras tanto la existencia cambió: cuando lo revisaste era {NUMERO.format(actual)} y
+                    al registrarlo era {NUMERO.format(resultado.existenciaAnterior)}. Vale esta cifra.
+                  </p>
+                )}
+                <dl className="cifras-revision">
+                  <dt>Existencia anterior</dt>
+                  <dd>{NUMERO.format(resultado.existenciaAnterior)}</dd>
+                  <dt>Cambio</dt>
+                  <dd>{conSigno(resultado.existenciaPosterior - resultado.existenciaAnterior)}</dd>
+                  <dt>Existencia resultante</dt>
+                  <dd>{NUMERO.format(resultado.existenciaPosterior)}</dd>
+                </dl>
+              </>
+            ) : (
+              <p>El conteo coincide con la existencia del sistema: no se registró ningún movimiento.</p>
+            )}
+            <div className="acciones">
+              <Link to={`/inventario/productos/${producto.productoId}`} className="boton enlace-boton">
+                Ver el historial de este producto
+              </Link>
+              <button type="button" className="boton secundario" onClick={empezarOtro}>{cfg.otro}</button>
+              <Link to="/inventario" className="boton secundario enlace-boton">Volver a movimientos</Link>
+            </div>
           </div>
-        </section>
+        </TarjetaSeccion>
       )}
     </div>
   )

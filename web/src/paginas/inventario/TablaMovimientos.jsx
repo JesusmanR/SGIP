@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom'
+import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
+import '../../estilos/inventario.css'
 import { fechaCorta, NUMERO } from '../../servicios/formato.js'
 import { conSigno, LIMITE_MAXIMO, tipoDe, variacion } from './movimientos.js'
 
@@ -38,11 +40,11 @@ export default function TablaMovimientos({ movimientos, porProducto = false, eti
     }]),
     {
       clave: 'tipo', titulo: 'Tipo',
-      render: (m) => <span className={`tipo-movimiento ${tipoDe(m.tipo).clase}`}>{tipoDe(m.tipo).texto}</span>,
+      render: (m) => <InsigniaEstado tono={tipoDe(m.tipo).tono}>{tipoDe(m.tipo).texto}</InsigniaEstado>,
     },
     {
       clave: 'variacion', titulo: 'Cambio', numerica: true,
-      render: (m) => <span className={`cambio ${variacion(m) < 0 ? 'cambio-baja' : ''}`}>{conSigno(variacion(m))}</span>,
+      render: (m) => <span className={`movimiento-cambio ${variacion(m) < 0 ? 'movimiento-cambio-baja' : ''}`}>{conSigno(variacion(m))}</span>,
     },
     {
       clave: 'existencia', titulo: 'Existencia', numerica: true,
