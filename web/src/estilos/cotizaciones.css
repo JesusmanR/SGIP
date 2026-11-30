@@ -9,7 +9,6 @@
 .seccion-cotizaciones .cotizaciones-resumen .campo,
 .seccion-cotizaciones .cotizaciones-resumen .nota { margin-bottom: 0; }
 .seccion-cotizaciones .cotizaciones-resumen textarea { width: 100%; font: inherit; font-size: var(--t-cuerpo); resize: vertical; min-height: 5rem; }
-.seccion-cotizaciones .caja-congelable { min-width: 0; border: 0; padding: 0; margin: 0; }
 
 /* Detalle */
 .seccion-cotizaciones:focus-visible { outline: none; }
