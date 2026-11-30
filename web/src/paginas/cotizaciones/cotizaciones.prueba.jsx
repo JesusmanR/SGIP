@@ -181,6 +181,15 @@ describe('nueva cotización', () => {
     expect(screen.getByTestId('total-cotizacion')).toHaveTextContent(pesos(119000))
   })
 
+  it('las líneas usan el mismo carrito compacto que la caja (contenedor y clases por celda)', async () => {
+    montar('/cotizaciones/nueva')
+    await agregar(TORNILLO)
+    const fila = screen.getByRole('row', { name: /tornillo m6/i })
+    expect(fila.closest('.caja-carrito')).not.toBeNull()
+    const clases = [...fila.children].map((c) => [...c.classList].find((x) => x.startsWith('caja-linea-')))
+    expect(clases).toEqual(['caja-linea-producto', 'caja-linea-cantidad', 'caja-linea-precio', 'caja-linea-total', 'caja-linea-quitar'])
+  })
+
   it('nuevaGuardaSinPreciosYVaAlDetalleDondeSeVeCuandoVence', async () => {
     montar('/cotizaciones/nueva')
     await userEvent.click(screen.getByRole('button', { name: /^consumidor final$/i }))

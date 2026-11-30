@@ -114,6 +114,21 @@ describe('hoja de estilos de la caja', () => {
     expect(consulta[1]).toMatch(/\[data-etiqueta\]::before\s*\{[^}]*content:\s*attr\(data-etiqueta\)/)
   })
 
+  // Ronda 2: con el carrito apilado cada producto gastaba ~280 px (un rótulo y un valor por renglón).
+  // En una tarjeta angosta cada línea va en dos filas: nombre | total | quitar y cantidad | precio | descuento.
+  it('el carrito angosto acomoda cada línea en dos filas por áreas de rejilla', () => {
+    const consulta = /@container seccion-caja \(max-width: 41rem\)\s*\{([\s\S]*?)\n\}/.exec(css)[1]
+    const fila = consulta.match(/\.caja-carrito \.tabla-tarjetas tr\s*\{([^}]*)\}/)?.[1]
+    expect(fila, 'falta la fila compacta del carrito').toBeDefined()
+    expect(fila).toMatch(/display:\s*grid/)
+    expect(fila).toMatch(/grid-template-areas:\s*"producto producto total quitar"\s*"cantidad precio descuento descuento"/)
+    for (const area of ['producto', 'cantidad', 'precio', 'descuento', 'total', 'quitar']) {
+      expect(consulta).toMatch(new RegExp(String.raw`\.caja-linea-${area}\s*\{[^}]*grid-area:\s*${area}`))
+    }
+    // El rótulo va encima del dato, en pequeño; el nombre y «Quitar» no lo repiten.
+    expect(consulta).toMatch(/\.caja-carrito \.tabla-tarjetas :is\(\.caja-linea-producto, \.caja-linea-quitar\)::before\s*\{\s*content:\s*none/)
+  })
+
   // «Turno cerrado» y «Devolución registrada» son TarjetaSeccion sin descripción con sus hijos en
   // rejilla: el margen de la cabecera se sumaba al hueco de la rejilla (y al relleno del desglose) y
   // dejaba 28-40 px vacíos bajo el título.

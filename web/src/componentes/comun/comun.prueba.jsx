@@ -93,6 +93,23 @@ describe('TablaOTarjetas', () => {
     expect(screen.getByRole('rowheader', { name: 'Mouse' })).not.toHaveClass('numerica')
   })
 
+  it('una columna puede dar su clase a cada celda (cabecera de fila incluida), junto a numerica', () => {
+    render(
+      <TablaOTarjetas
+        columnas={[
+          { clave: 'n', titulo: 'Nombre', principal: true, clase: 'linea-nombre' },
+          { clave: 'c', titulo: 'Cantidad', numerica: true, clase: 'linea-cantidad' },
+        ]}
+        filas={[{ id: 1, n: 'Mouse', c: 3 }]}
+        claveFila={(f) => f.id}
+        etiqueta="Stock"
+      />,
+    )
+    expect(screen.getByRole('rowheader', { name: 'Mouse' })).toHaveClass('linea-nombre')
+    expect(screen.getByRole('cell', { name: '3' })).toHaveClass('linea-cantidad', 'numerica')
+    expect(screen.getByRole('columnheader', { name: 'Cantidad' })).not.toHaveClass('linea-cantidad')
+  })
+
   it('cada dato lleva su etiqueta para la tarjeta de celular, solo por CSS', () => {
     montar()
     expect(screen.getByRole('cell', { name: '$ 10' })).toHaveAttribute('data-etiqueta', 'Precio')
