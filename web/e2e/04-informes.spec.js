@@ -30,15 +30,20 @@ async function comoAdministrador(page, entrar, request, ruta) {
 
 /** Busca una fila por su texto recorriendo las páginas de una tabla paginada de informes. */
 async function filaEnPaginas(page, tabla, texto) {
-  for (let i = 0; i < 20; i += 1) {
-    const fila = page.getByRole('table', { name: tabla }).getByRole('row').filter({ hasText: texto })
+  const filas = page.getByRole('table', { name: tabla }).getByRole('row')
+  const estado = page.getByRole('navigation', { name: `Páginas de ${tabla.toLowerCase()}` }).getByRole('status')
+  for (let i = 0; i < 30; i += 1) {
+    // Se espera a que la página pedida esté pintada antes de mirar sus filas.
+    await expect(estado).toHaveText(/^Mostrando /)
+    const fila = filas.filter({ hasText: texto })
     if (await fila.count()) return fila
-    const siguiente = page.getByRole('button', { name: /siguiente/i })
+    const siguiente = page.getByRole('button', { name: 'Siguiente', exact: true })
     if (!(await siguiente.isVisible()) || await siguiente.isDisabled()) break
+    const antes = await estado.innerText()
     await siguiente.click()
-    await page.waitForLoadState('networkidle')
+    await expect(estado).not.toHaveText(antes)
   }
-  return page.getByRole('table', { name: tabla }).getByRole('row').filter({ hasText: texto })
+  return filas.filter({ hasText: texto })
 }
 
 test('ventas netas del vendedor cuadran con lo vendido en la corrida', async ({ page, entrar, request, api, prefijo }) => {
