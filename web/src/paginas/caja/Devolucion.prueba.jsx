@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   CLAVE_EN_USO, mediosDePago, registrarDevolucion, saldoDeCliente, turnoActual, ventaPorConsecutivo,
 } from '../../servicios/api/caja.js'
-import { MEDIOS, entrar, errorApi, pesos, prepararApi } from './ayuda.js'
+import { MEDIOS, entrar, errorApi, pesos, prepararApi, esperarCabeceraComun } from './ayuda.js'
 import Devolucion from './Devolucion.jsx'
 
 vi.mock('../../servicios/api/caja.js')
@@ -676,5 +676,13 @@ describe('devolución', () => {
       expect(await screen.findByRole('heading', { name: /devolución registrada/i })).toBeInTheDocument()
       expect(screen.getByText(/D-00000007/)).toBeInTheDocument()
     })
+  })
+})
+
+describe('cabecera común de devolución', () => {
+  it('usa EncabezadoPagina: h1 «Devolución» con la etiqueta «Caja»', async () => {
+    montar()
+    esperarCabeceraComun('Devolución', 'Caja')
+    expect(screen.getByRole('link', { name: /volver a la caja/i }).closest('.encabezado-acciones')).not.toBeNull()
   })
 })

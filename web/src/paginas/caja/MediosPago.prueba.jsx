@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { cambiarActivoMedio, listarMedios } from '../../servicios/api/caja.js'
-import { MEDIOS, entrar, errorApi } from './ayuda.js'
+import { MEDIOS, entrar, errorApi, esperarCabeceraComun } from './ayuda.js'
 import MediosPago from './MediosPago.jsx'
 
 vi.mock('../../servicios/api/caja.js')
@@ -70,5 +70,12 @@ describe('medios de pago', () => {
     listarMedios.mockRejectedValue(errorApi(403, 'No'))
     render(<MediosPago />)
     expect(await screen.findByText(/no tienes permiso/i)).toBeInTheDocument()
+  })
+})
+
+describe('cabecera común de medios de pago', () => {
+  it('usa EncabezadoPagina: h1 «Medios de pago» con la etiqueta «Configuración»', async () => {
+    render(<MediosPago />)
+    esperarCabeceraComun('Medios de pago', 'Configuración')
   })
 })

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
@@ -90,11 +91,11 @@ export default function Encargos() {
 
   return (
     <div className="contenido seccion-caja">
-      <header className="caja-cabecera">
-        <p className="caja-eyebrow">Caja</p>
-        <h1>Encargos</h1>
-        <p className="caja-subtitulo">Productos que se vendieron sin existencia y que el cliente espera.</p>
-      </header>
+      <EncabezadoPagina
+        etiqueta="Caja"
+        titulo="Encargos"
+        subtitulo="Productos que se vendieron sin existencia y que el cliente espera."
+      />
       {fallo && <Aviso tipo="peligro">{fallo}</Aviso>}
       {admin ? (
         <Pestanas etiqueta="Estado del encargo" pestanas={PESTANAS} activa={estado} alCambiar={(id) => { setFallo(null); setEstado(id) }}>

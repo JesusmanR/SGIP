@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { entregarEncargo, listarEncargos } from '../../servicios/api/caja.js'
-import { entrar, errorApi } from './ayuda.js'
+import { entrar, errorApi, esperarCabeceraComun } from './ayuda.js'
 import Encargos from './Encargos.jsx'
 
 vi.mock('../../servicios/api/caja.js')
@@ -75,5 +75,12 @@ describe('encargos', () => {
     listarEncargos.mockRejectedValue(errorApi(403, 'No autorizado'))
     render(<Encargos />)
     expect(await screen.findByText(/no tienes permiso/i)).toBeInTheDocument()
+  })
+})
+
+describe('cabecera común de encargos', () => {
+  it('usa EncabezadoPagina: h1 «Encargos» con la etiqueta «Caja»', async () => {
+    render(<Encargos />)
+    esperarCabeceraComun('Encargos', 'Caja')
   })
 })

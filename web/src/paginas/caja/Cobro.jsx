@@ -81,7 +81,7 @@ export default function Cobro({
 
   return (
     <section className="caja-cobro caja-resumen" aria-labelledby={idTitulo}>
-      <p className="caja-eyebrow" aria-hidden="true">{rotulo}</p>
+      <p className="caja-resumen-rotulo" aria-hidden="true">{rotulo}</p>
       <h2 id={idTitulo} className="caja-resumen-titulo">{titulo}</h2>
 
       {desglose && (

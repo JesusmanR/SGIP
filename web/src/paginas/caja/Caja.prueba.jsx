@@ -7,7 +7,7 @@ import {
   abrirTurno, CLAVE_EN_USO, mediosDePago, productoPorCodigo, productosPorTexto, registrarVenta, saldoDeCliente, turnoActual,
 } from '../../servicios/api/caja.js'
 import { CLAVE_VENTA_PENDIENTE } from '../../servicios/ventaPendiente.js'
-import { ANA, LLAVE_A, LLAVE_B, MEDIOS, PINTURA, TORNILLO, entrar, errorApi, pesos, prepararApi, ventaDelServidor } from './ayuda.js'
+import { ANA, LLAVE_A, LLAVE_B, MEDIOS, PINTURA, TORNILLO, entrar, errorApi, pesos, prepararApi, ventaDelServidor, esperarCabeceraComun } from './ayuda.js'
 import Caja from './Caja.jsx'
 
 vi.mock('../../servicios/api/caja.js')
@@ -883,5 +883,13 @@ describe('caja: una venta restaurada que da un 403 que no es de PIN', () => {
     expect(sessionStorage.getItem(CLAVE_VENTA_PENDIENTE)).toBeNull()
     expect(screen.queryByText(/no sabemos si se registró/i)).not.toBeInTheDocument()
     expect(await screen.findByLabelText(/buscar producto/i)).toBeInTheDocument()
+  })
+})
+
+describe('cabecera común de la caja', () => {
+  it('usa EncabezadoPagina: h1 «Caja» con la etiqueta «Ventas»', async () => {
+    await abrir()
+    esperarCabeceraComun('Caja', 'Ventas')
+    expect(document.querySelector('.encabezado-pagina .subtitulo-pagina')).toHaveTextContent(/\S/)
   })
 })

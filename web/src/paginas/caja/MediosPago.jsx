@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
@@ -70,11 +71,11 @@ export default function MediosPago() {
 
   return (
     <div className="contenido seccion-caja caja-angosta">
-      <header className="caja-cabecera">
-        <p className="caja-eyebrow">Configuración</p>
-        <h1>Medios de pago</h1>
-        <p className="caja-subtitulo">Elige con qué se puede pagar en la caja. Debe quedar al menos uno activo.</p>
-      </header>
+      <EncabezadoPagina
+        etiqueta="Configuración"
+        titulo="Medios de pago"
+        subtitulo="Elige con qué se puede pagar en la caja. Debe quedar al menos uno activo."
+      />
       {fallo && <Aviso tipo="peligro">{fallo}</Aviso>}
       {cuerpo}
     </div>

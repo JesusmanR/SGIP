@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { cerrarTurno, resumenDelTurno } from '../../servicios/api/caja.js'
-import { entrar, errorApi, pesos } from './ayuda.js'
+import { entrar, errorApi, pesos, esperarCabeceraComun } from './ayuda.js'
 import CierreTurno from './CierreTurno.jsx'
 
 vi.mock('../../servicios/api/caja.js')
@@ -138,5 +138,13 @@ describe('cierre del turno', () => {
     render(<MemoryRouter><CierreTurno /></MemoryRouter>)
     expect(await screen.findByText(/no hay un turno abierto/i)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /volver a la caja/i })).toBeInTheDocument()
+  })
+})
+
+describe('cabecera común de cierre de turno', () => {
+  it('usa EncabezadoPagina: h1 «Cerrar turno» con la etiqueta «Caja»', async () => {
+    await abrir()
+    esperarCabeceraComun('Cerrar turno', 'Caja')
+    expect(document.querySelector('.encabezado-pagina .subtitulo-pagina')).toHaveTextContent(/turno/i)
   })
 })

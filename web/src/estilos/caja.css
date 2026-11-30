@@ -41,14 +41,11 @@
 .caja-abrir { max-width: 28rem; }
 .caja-abrir h2 { margin: 0 0 var(--espacio-2); font-size: var(--t-titulo-pantalla); }
 
-/* ── Encabezado propio de la caja ──────────────────────────────────── */
-.caja-cabecera { margin-bottom: var(--espacio-5); }
-.caja-eyebrow {
+/* ── Rótulo del resumen ────────────────────────────────────────────── */
+.caja-resumen-rotulo {
   margin: 0; color: var(--acento); font-size: var(--t-etiqueta); font-weight: 800;
   letter-spacing: .14em; text-transform: uppercase;
 }
-.caja-cabecera h1 { margin: var(--espacio-1) 0 0; font-size: 28px; line-height: 34px; font-weight: 750; letter-spacing: -.03em; }
-.caja-subtitulo { margin: var(--espacio-1) 0 0; color: var(--tinta-3); font-size: var(--t-cuerpo); }
 
 /* ── Rejilla de la venta ───────────────────────────────────────────── */
 .caja-rejilla {
@@ -103,6 +100,15 @@
 /* Las líneas van dentro de su tarjeta, sin un segundo marco pesado. */
 .caja-carrito .tabla-tarjetas-caja { border-radius: 9px; }
 .caja-carrito .tabla-tarjetas thead th { background: var(--lienzo); }
+/* En la tabla del carrito los encabezados no se parten y el nombre del producto conserva un ancho mínimo;
+   el descuento y la cantidad ceden espacio para que quepa a 1440 px sin partir «Precio (sin IVA)». */
+@media (min-width: 48.01rem) {
+  .caja-carrito .tabla-tarjetas thead th { white-space: nowrap; }
+  .caja-carrito .tabla-tarjetas tbody th { min-width: 9rem; }
+  .caja-carrito .tabla-tarjetas .caja-cantidad { width: 4.5rem; }
+  .caja-carrito .tabla-tarjetas .caja-descuento-tipo { width: 4rem; }
+  .caja-carrito .tabla-tarjetas .caja-descuento-valor { width: 5rem; }
+}
 .caja-pie-carrito { display: grid; gap: var(--espacio-3); margin-top: var(--espacio-3); max-width: 28rem; }
 .caja-pie-carrito .campo { margin-bottom: 0; }
 
@@ -197,7 +203,6 @@
 }
 @media (max-width: 48rem) {
   .caja-resumen { padding: var(--espacio-4); }
-  .caja-cabecera h1 { font-size: 24px; line-height: 30px; }
   .caja-buscador-fila .boton { flex: 1 1 100%; }
   .caja-descuento-total { flex-direction: column; align-items: flex-start; }
   .caja-velo { padding: 0; place-items: stretch; }
@@ -224,8 +229,6 @@
 .caja-columna-resumen .aviso-estado .caja-acciones { display: flex; }
 
 /* ── Turnos y cierre del turno ─────────────────────────────────────── */
-.caja-cabecera-fila { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--espacio-3) var(--espacio-4); }
-.caja-cabecera-acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
 .seccion-caja .enlace-boton { min-height: var(--toque-minimo); padding: 0 var(--espacio-4); }
 .seccion-caja.caja-angosta { max-width: 44rem; }
 .caja-subtitulo-lista { margin: var(--espacio-4) 0 0; font-size: var(--t-cuerpo); font-weight: 700; color: var(--tinta-2); }
