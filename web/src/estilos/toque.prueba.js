@@ -69,6 +69,11 @@ describe('en el celular o con puntero táctil', () => {
     expect(cuerpoDe(cuerpo, '.tabla-tarjetas a:not(.boton)')).toMatch(/min-height:\s*var\(--toque-minimo\)/)
     expect(cuerpoDe(cuerpo, '.tarjeta-seccion > a:not(.boton)')).toMatch(/min-height:\s*var\(--toque-minimo\)/)
   })
+
+  // «Ver todas» del Panel va en las acciones de la cabecera de su tarjeta: medía 21 px a 390 px.
+  it('los enlaces de las acciones de una tarjeta de sección también llegan a 44 px', () => {
+    expect(cuerpoDe(cuerpo, '.tarjeta-seccion-acciones a:not(.boton)')).toMatch(/min-height:\s*var\(--toque-minimo\)/)
+  })
 })
 
 describe('«Limpiar» de la barra de filtros', () => {
