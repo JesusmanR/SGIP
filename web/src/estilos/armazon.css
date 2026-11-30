@@ -16,7 +16,7 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
    La región existe siempre (así se anuncia el cambio); vacía no ocupa sitio. */
 .aviso-conexion:empty { display: none; }
 .aviso-conexion .aviso-estado {
-  width: calc(100% - 3rem); max-width: calc(1280px - 3rem); margin: var(--espacio-4) auto 0;
+  width: calc(100% - 3rem); max-width: calc(var(--ancho-contenido) - 3rem); margin: var(--espacio-4) auto 0;
 }
 
 .saltar {
@@ -135,6 +135,11 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
   html:has(.menu-lateral.abierto) { overflow: hidden; }
   .menu-lateral nav a { min-height: var(--toque-minimo); }
   .armazon-barra .contador-prueba { order: 3; flex-basis: 100%; margin-left: 0; padding-bottom: var(--espacio-2); }
+}
+
+/* Pantalla táctil de escritorio (la caja con tableta): enlaces del menú a tamaño de dedo. */
+@media (pointer: coarse) {
+  .menu-lateral nav a { min-height: var(--toque-minimo); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -51,7 +51,7 @@ a      { color: var(--acento); }
 /* ── Estructura ────────────────────────────────────────────────────── */
 
 /* Un solo ancho máximo para todas las pantallas: el título no salta al cambiar de sección. */
-.contenido { padding: 1.5rem; max-width: 1280px; margin: 0 auto; }
+.contenido { padding: 1.5rem; max-width: var(--ancho-contenido); margin: 0 auto; }
 
 table { width: 100%; border-collapse: collapse; }
 
