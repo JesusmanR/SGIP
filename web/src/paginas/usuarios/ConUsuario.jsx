@@ -6,6 +6,7 @@ import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiUsuarios } from '../../servicios/api/usuarios.js'
+import '../../estilos/usuarios.css'
 
 const VOLVER = <Link to="/usuarios">Volver a usuarios</Link>
 
@@ -30,7 +31,7 @@ export default function ConUsuario({ usuarioId, hijos }) {
   else cuerpo = <EstadoCarga mensaje={cargando ? 'Cargando usuario…' : undefined} />
 
   return (
-    <div className="contenido usuarios">
+    <div className="contenido usuarios-pagina">
       <EncabezadoPagina titulo="Usuario" />
       {cuerpo}
     </div>

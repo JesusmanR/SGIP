@@ -3,8 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import Campo from '../../componentes/comun/Campo.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import { apiUsuarios } from '../../servicios/api/usuarios.js'
 import { ROLES } from './roles.js'
+import '../../estilos/usuarios.css'
 
 const FORMA_DE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -104,14 +106,19 @@ export default function FormularioUsuario({ modo, usuario }) {
   const volver = esAlta ? '/usuarios' : `/usuarios/${usuario.usuarioId}`
 
   return (
-    <div className="contenido usuarios">
+    <div className="contenido usuarios-pagina">
       <p className="volver"><Link to={volver}>{esAlta ? 'Volver a usuarios' : 'Volver a la ficha'}</Link></p>
       <EncabezadoPagina
         titulo={esAlta ? 'Nuevo usuario' : `Editar a ${usuario.nombre}`}
         subtitulo={esAlta ? 'Crea la cuenta de una persona de tu negocio.' : undefined}
       />
 
-      <form className="tarjeta formulario-usuario" onSubmit={enviar} noValidate ref={formulario}>
+      <div className="usuarios-formulario">
+      <TarjetaSeccion
+        titulo="Datos de la cuenta"
+        descripcion={esAlta ? 'Nombre, correo, rol y la contraseña con la que entrará la primera vez.' : 'Solo se cambian el nombre y el rol.'}
+      >
+      <form className="formulario-usuario" onSubmit={enviar} noValidate ref={formulario}>
         {error && (
           <div tabIndex={-1} ref={aviso} className="aviso-foco">
             <Aviso tipo="peligro">{error}</Aviso>
@@ -144,7 +151,7 @@ export default function FormularioUsuario({ modo, usuario }) {
         {esAlta ? (
           <fieldset className="clave-inicial">
             <legend>Primera entrada</legend>
-            <p className="nota">
+            <p className="usuarios-nota">
               Es la contraseña con la que la persona entra por primera vez. El sistema le pedirá
               cambiarla en esa primera entrada y deberá cambiarla antes de hacer cualquier otra cosa.
               Entrégasela por un medio privado: esta pantalla no la vuelve a mostrar.
@@ -157,16 +164,18 @@ export default function FormularioUsuario({ modo, usuario }) {
             </Campo>
           </fieldset>
         ) : (
-          <p className="nota">Editar no cambia contraseñas: solo el nombre y el rol.</p>
+          <p className="usuarios-nota">Editar no cambia contraseñas: solo el nombre y el rol.</p>
         )}
 
-        <div className="acciones">
+        <div className="usuarios-acciones">
           <button type="submit" className="boton" disabled={enviando}>
             {esAlta ? (enviando ? 'Creando…' : 'Crear usuario') : (enviando ? 'Guardando…' : 'Guardar cambios')}
           </button>
           <Link to={volver} className="boton secundario enlace-boton">Cancelar</Link>
         </div>
       </form>
+      </TarjetaSeccion>
+      </div>
     </div>
   )
 }
