@@ -14,60 +14,12 @@ import { api } from '../servicios/api.js'
 import { subirImagenes } from '../servicios/subidas.js'
 import { esAdministrador } from '../servicios/sesion.js'
 
-import { PESOS, costoEnPesos, porcentaje } from '../servicios/formato.js'
+import { leerVista, guardarVista, ESTADOS, TONO_DE_STOCK } from './catalogo/ayudas.js'
+import AvisosProducto from './catalogo/AvisosProducto.jsx'
+import PrecioAnotado from './catalogo/PrecioAnotado.jsx'
+import TarjetaProducto from './catalogo/TarjetaProducto.jsx'
+import { costoEnPesos, porcentaje } from '../servicios/formato.js'
 import '../estilos/catalogo.css'
-
-/**
- * Si el total con impuesto dice algo que el precio no diga ya.
- *
- * Un producto excluido tiene total igual a precio, y pintar «con IVA
- * 2.520.000» debajo de «2.520.000» no informa: ocupa sitio y obliga a
- * comparar dos cifras para descubrir que son la misma.
- */
-function conImpuesto(precio, total) {
-  if (precio == null || total == null) return false
-  return Math.round(Number(total)) !== Math.round(Number(precio))
-}
-
-/**
- * Lo que hay que decir de un precio, además de su cifra.
- *
- * La vista expone cinco columnas alrededor de cada precio y ninguna se
- * veía en pantalla. Van como renglones pequeños bajo la cifra, y cada
- * uno aparece solo en su caso, de modo que la fila corriente sigue
- * midiendo un renglón:
- *
- *   · el total con impuesto, cuando difiere del precio;
- *   · que el precio está cerca del umbral del artículo 424, porque una
- *     subida de costo lo volvería gravado y eso cambia la cifra que ve
- *     el cliente;
- *   · con qué base se calculó, pero solo si fue SOBRE_PRECIO. El RF-32
- *     pide que la interfaz diga cuál de las dos aplicó, y decirlo en
- *     todas las filas repetiría la misma palabra doscientas veces: lo
- *     que se señala es la minoritaria, y la leyenda bajo la tabla dice
- *     qué significa su ausencia. Por eso la leyenda no es decorativa:
- *     sin ella la anotación no se puede interpretar;
- *   · que el precio está escrito a mano y no sale de un porcentaje. Sin
- *     esto, la leyenda diría de él que se calcula sobre el costo. La vista
- *     lo deja sin base, y un producto sin regla no tiene ni base ni precio.
- */
-function anotaciones(precio, total, cerca, base) {
-  const partes = []
-  if (conImpuesto(precio, total)) partes.push(`con IVA ${PESOS.format(total)}`)
-  if (cerca === 1) partes.push('cerca del umbral')
-  if (base === 'SOBRE_PRECIO') partes.push('sobre el precio')
-  if (precio != null && base == null) partes.push('precio escrito')
-  return partes
-}
-
-/**
- * El estado de existencia con palabras. El servidor manda un código y el
- * código no es lo que se le dice a quien vende; la insignia lleva siempre
- * texto, porque los colores de estado se confunden en escala de grises
- * (ADR-0009).
- */
-const ESTADOS = { ACTIVO: 'Disponible', CRITICO: 'Stock bajo', AGOTADO: 'Agotado' }
-const TONO_DE_STOCK = { ACTIVO: 'exito', CRITICO: 'aviso', AGOTADO: 'peligro' }
 
 /** Pantalla P-03 · Catálogo de productos. */
 
@@ -92,6 +44,7 @@ export default function Catalogo() {
   const [editando, setEditando] = useState(null)
   const [creando, setCreando] = useState(false)
   const [panelCategorias, setPanelCategorias] = useState(false)
+  const [vista, setVista] = useState(leerVista)
 
   // Las listas de los selectores se piden una sola vez: no cambian
   // mientras se teclea en el buscador.
@@ -137,6 +90,8 @@ export default function Catalogo() {
   const limpiarFiltros = () => {
     setBusqueda(''); setCategoria(''); setProveedor(''); setEstado('')
   }
+  const abrirGaleria = (p) => setGaleria({ id: p.productoId, nombre: p.nombre })
+  const cambiarVista = (siguiente) => { setVista(siguiente); guardarVista(siguiente) }
   const reintentar = () => { setError(null); setCargando(true); setIntento((n) => n + 1) }
 
   /** Sube las imágenes elegidas en el recuadro de una fila y deja la primera como principal. */
@@ -200,24 +155,7 @@ export default function Catalogo() {
           <span className="producto-nombre">
             {p.nombre}{p.presentacion ? ` · ${p.presentacion}` : ''}
           </span>
-          {/* El aviso va en la fila del producto: enterarse de que falta la
-              regla de impuesto al facturar es enterarse tarde. Solo lo recibe
-              la empresa que se declaró responsable de IVA. Informa y no
-              bloquea: sin regla el producto se vende al precio (ADR-0024).
-              Es del administrador, que es quien puede crear la regla. */}
-          {esAdmin && p.tributacionSinConfigurar === 1 && (
-            <span><InsigniaEstado tono="aviso">Impuestos sin configurar</InsigniaEstado></span>
-          )}
-          {/* Un producto creado al vender nace con un costo provisional de 1 peso: hasta que el
-              administrador registre el real, su ganancia no significa nada. Quien vende no ve costos. */}
-          {esAdmin && (p.costoProvisional === true || p.costoProvisional === 1) && (
-            <span><InsigniaEstado tono="aviso">Costo pendiente de registrar</InsigniaEstado></span>
-          )}
-          {/* Hasta que el administrador le asigne el proveedor real, el producto no
-              entra en ninguna lista de precios: se marca para encontrarlo. */}
-          {esAdmin && reservadoId != null && p.proveedorId === reservadoId && (
-            <span><InsigniaEstado tono="aviso">Sin proveedor</InsigniaEstado></span>
-          )}
+          <AvisosProducto producto={p} esAdmin={esAdmin} reservadoId={reservadoId} />
           {/* El código va bajo el nombre. El SKU solo aparece cuando difiere:
               por omisión se copia del código y repetirlo sería ruido. */}
           <span className="sub-linea">
@@ -232,7 +170,7 @@ export default function Catalogo() {
                   type="button"
                   className="enlace"
                   aria-label={`${p.tieneImagen === 1 ? 'Ver' : 'Añadir'} imágenes de ${p.nombre}`}
-                  onClick={() => setGaleria({ id: p.productoId, nombre: p.nombre })}
+                  onClick={() => abrirGaleria(p)}
                 >
                   {p.tieneImagen === 1 ? 'ver imágenes' : 'añadir imágenes'}
                 </button>
@@ -278,11 +216,13 @@ export default function Catalogo() {
       titulo: 'Contado',
       numerica: true,
       render: (p) => (
-        <div className="celda">
-          {p.precioContado == null ? '—' : PESOS.format(p.precioContado)}
-          {anotaciones(p.precioContado, p.totalContado, p.cercaUmbral, p.baseContado).map((t) => (
-            <span className="sub-linea" key={t}>{t}</span>
-          ))}
+        <div className="celda celda-precio">
+          <PrecioAnotado
+            precio={p.precioContado}
+            total={p.totalContado}
+            cerca={p.cercaUmbral}
+            base={p.baseContado}
+          />
         </div>
       ),
     },
@@ -291,25 +231,14 @@ export default function Catalogo() {
       titulo: 'Crédito',
       numerica: true,
       render: (p) => (
-        <div className="celda">
-          {p.precioCredito == null ? '—' : PESOS.format(p.precioCredito)}
-          {anotaciones(p.precioCredito, p.totalCredito, p.cercaUmbralCredito, p.baseCredito).map((t) => (
-            <span className="sub-linea" key={t}>{t}</span>
-          ))}
-          {/* El caso que el margen provoca por sí solo: excluido de contado y
-              gravado a crédito, porque el umbral se mide contra el precio de
-              venta. Quien ofrezca el crédito mirando solo el precio se queda
-              corto por el importe del impuesto. */}
-          {p.cruzaUmbralEnCredito === 1 && (
-            <InsigniaEstado
-              tono="aviso"
-              bloque
-              title={'Excluido de IVA al contado y gravado a crédito: el precio '
-                + 'a crédito cruza el umbral del Art. 424.'}
-            >
-              cruza el umbral
-            </InsigniaEstado>
-          )}
+        <div className="celda celda-precio">
+          <PrecioAnotado
+            precio={p.precioCredito}
+            total={p.totalCredito}
+            cerca={p.cercaUmbralCredito}
+            base={p.baseCredito}
+            cruza={p.cruzaUmbralEnCredito === 1}
+          />
         </div>
       ),
     },
@@ -344,11 +273,11 @@ export default function Catalogo() {
         <div className="celda">
           <button
             type="button"
-            className="enlace"
+            className="boton secundario"
             aria-label={`Editar ${p.nombre}`}
             onClick={() => setEditando(p)}
           >
-            editar
+            Editar
           </button>
         </div>
       ),
@@ -443,7 +372,11 @@ export default function Catalogo() {
           )}
         />
 
-        <BarraFiltros busqueda>
+        <BarraFiltros
+          busqueda
+          alLimpiar={hayFiltro ? limpiarFiltros : undefined}
+          textoLimpiar="Limpiar filtros"
+        >
           <label className="campo">
             <span>Buscar por nombre, código o SKU</span>
             <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
@@ -480,12 +413,6 @@ export default function Catalogo() {
               ))}
             </select>
           </label>
-
-          {hayFiltro && (
-            <button type="button" className="enlace" onClick={limpiarFiltros}>
-              limpiar filtros
-            </button>
-          )}
         </BarraFiltros>
 
         {aviso && <div className="aviso error" role="alert">{aviso}</div>}
@@ -514,12 +441,48 @@ export default function Catalogo() {
 
         {!error && productos.length > 0 && (
           <>
-            <TablaOTarjetas
-              etiqueta="Productos del catálogo"
-              filas={productos}
-              claveFila={(p) => p.productoId}
-              columnas={columnas}
-            />
+            <div className="catalogo-herramientas">
+              <p className="catalogo-cuenta">
+                {productos.length === 1 ? '1 producto' : `${productos.length} productos`}
+              </p>
+              <div className="catalogo-vista" role="group" aria-label="Vista de la lista">
+                {[['tabla', 'Tabla'], ['tarjetas', 'Tarjetas']].map(([valor, texto]) => (
+                  <button
+                    key={valor}
+                    type="button"
+                    className="catalogo-vista-opcion"
+                    aria-pressed={vista === valor}
+                    onClick={() => cambiarVista(valor)}
+                  >
+                    {texto}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {vista === 'tarjetas' ? (
+              <ul className="catalogo-tarjetas" aria-label="Productos">
+                {productos.map((p) => (
+                  <TarjetaProducto
+                    key={p.productoId}
+                    producto={p}
+                    esAdmin={esAdmin}
+                    reservadoId={reservadoId}
+                    alEditar={setEditando}
+                    alAbrirGaleria={abrirGaleria}
+                    alSubir={subirDeLaFila}
+                    alFallar={setAviso}
+                  />
+                ))}
+              </ul>
+            ) : (
+              <TablaOTarjetas
+                etiqueta="Productos del catálogo"
+                filas={productos}
+                claveFila={(p) => p.productoId}
+                columnas={columnas}
+              />
+            )}
 
             {/* Sin esta línea, la anotación «sobre el precio» no se puede
                 interpretar: quien no la vea en una fila no sabe si es que

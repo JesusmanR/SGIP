@@ -114,7 +114,10 @@ export default function SubirImagen({
         {subiendo ? (
           <span className="pista">…</span>
         ) : objeto ? (
-          <img src={objeto} alt={alt} />
+          // Diferida: en una lista larga solo se pintan las que se ven. La
+          // descarga autenticada ya está hecha; esto solo evita decodificar y
+          // pintar las que están fuera de pantalla.
+          <img src={objeto} alt={alt} loading="lazy" decoding="async" />
         ) : (
           <span className="pista">{fallo ? '!' : puedeEditar ? '+' : '—'}</span>
         )}

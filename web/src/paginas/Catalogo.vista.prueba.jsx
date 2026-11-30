@@ -94,8 +94,8 @@ describe('vista de tarjetas del catálogo', () => {
   })
 
   it('sinLocalStorageAbreEnTabla: si el acceso lanza, la pantalla carga y cambiar no rompe', async () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('bloqueado') })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('bloqueado') })
+    // Solo localStorage: la sesión vive en sessionStorage y no debe verse afectada.
+    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => { throw new Error('bloqueado') })
     montar()
     await conFilas()
     expect(screen.getByRole('table')).toBeInTheDocument()
@@ -120,7 +120,7 @@ describe('vista de tarjetas del catálogo', () => {
     expect(t).toHaveTextContent('2.520.000')
     expect(t).toHaveTextContent('cerca del umbral')
     expect(t).toHaveTextContent('2.625.000')
-    expect(t).toHaveTextContent('con IVA 3.123.750')
+    expect(t).toHaveTextContent(/con IVA .*3\.123\.750/)
     expect(within(t).getByText('cruza el umbral')).toBeInTheDocument()
     expect(t).toHaveTextContent('mín. 3')
     expect(within(t).getByText('12')).toBeInTheDocument()
