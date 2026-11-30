@@ -11,7 +11,6 @@
 .seccion-cotizaciones .cotizaciones-resumen textarea { width: 100%; font: inherit; font-size: var(--t-cuerpo); resize: vertical; min-height: 5rem; }
 
 /* Detalle */
-.seccion-cotizaciones:focus-visible { outline: none; }
 .seccion-cotizaciones .cotizacion-estado-fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-3); margin-bottom: var(--espacio-4); }
 .seccion-cotizaciones .cotizacion-estado-fila .nota { margin: 0; }
 .seccion-cotizaciones .cotizacion-ficha {

@@ -156,12 +156,16 @@ a.boton.enlace-boton.secundario { color: var(--tinta); }
     display: inline-flex; align-items: center; min-height: var(--toque-minimo);
   }
 }
-/* Un aviso al que se lleva el foco tras un error de envío. */
-.aviso-foco:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+/* Un aviso al que se lleva el foco tras un error de envío: el anillo es el común de abajo; aquí solo
+   la forma, para que el contorno siga las esquinas del aviso. */
+.aviso-foco { border-radius: var(--radio-control); }
 /* Todo lo que recibe el foco por código (títulos de tarjeta, regiones, avisos) se ve igual que lo que
    se alcanza con el teclado. Con :where la especificidad es mínima: el contenido principal y los
    diálogos, que lo quitan a propósito (.armazon-contenido, .velo, .caja-velo), siguen ganando. */
 :where([tabindex="-1"]):focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+/* Un contenedor de página (ListaReglas, DetalleUsuario, DetalleCotizacion) recibe el foco para que el
+   lector empiece desde arriba; un anillo alrededor de toda la página no ayuda. Como .armazon-contenido. */
+.contenido:focus { outline: none; }
 
 /* ── Insignia de estado ───────────────────────────────────────────────
    Una sola definición de cada tono; las pantallas eligen el tono, no el
