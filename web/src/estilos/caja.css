@@ -41,14 +41,11 @@
 .caja-abrir { max-width: 28rem; }
 .caja-abrir h2 { margin: 0 0 var(--espacio-2); font-size: var(--t-titulo-pantalla); }
 
-/* ── Encabezado propio de la caja ──────────────────────────────────── */
-.caja-cabecera { margin-bottom: var(--espacio-5); }
-.caja-eyebrow {
+/* ── Rótulo del resumen ────────────────────────────────────────────── */
+.caja-resumen-rotulo {
   margin: 0; color: var(--acento); font-size: var(--t-etiqueta); font-weight: 800;
   letter-spacing: .14em; text-transform: uppercase;
 }
-.caja-cabecera h1 { margin: var(--espacio-1) 0 0; font-size: 28px; line-height: 34px; font-weight: 750; letter-spacing: -.03em; }
-.caja-subtitulo { margin: var(--espacio-1) 0 0; color: var(--tinta-3); font-size: var(--t-cuerpo); }
 
 /* ── Rejilla de la venta ───────────────────────────────────────────── */
 .caja-rejilla {
@@ -197,8 +194,7 @@
 }
 @media (max-width: 48rem) {
   .caja-resumen { padding: var(--espacio-4); }
-  .caja-cabecera h1 { font-size: 24px; line-height: 30px; }
-  .caja-buscador-fila .boton { flex: 1 1 100%; }
+    .caja-buscador-fila .boton { flex: 1 1 100%; }
   .caja-descuento-total { flex-direction: column; align-items: flex-start; }
   .caja-velo { padding: 0; place-items: stretch; }
   .caja-dialogo { max-width: none; max-height: 100%; border-radius: 0; }
@@ -224,8 +220,6 @@
 .caja-columna-resumen .aviso-estado .caja-acciones { display: flex; }
 
 /* ── Turnos y cierre del turno ─────────────────────────────────────── */
-.caja-cabecera-fila { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--espacio-3) var(--espacio-4); }
-.caja-cabecera-acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
 .seccion-caja .enlace-boton { min-height: var(--toque-minimo); padding: 0 var(--espacio-4); }
 .seccion-caja.caja-angosta { max-width: 44rem; }
 .caja-subtitulo-lista { margin: var(--espacio-4) 0 0; font-size: var(--t-cuerpo); font-weight: 700; color: var(--tinta-2); }

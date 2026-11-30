@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import Campo from '../../componentes/comun/Campo.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
@@ -136,13 +137,11 @@ export default function CierreTurno() {
 
   return (
     <div className="contenido seccion-caja caja-angosta" aria-busy={turno.cargando || undefined}>
-      <header className="caja-cabecera">
-        <p className="caja-eyebrow">Caja</p>
-        <h1>Cerrar turno</h1>
-        <p className="caja-subtitulo">
-          {resumen?.cajero ? `Turno de ${resumen.cajero}` : 'Cuenta el efectivo y cierra el turno.'}
-        </p>
-      </header>
+      <EncabezadoPagina
+        etiqueta="Caja"
+        titulo="Cerrar turno"
+        subtitulo={resumen?.cajero ? `Turno de ${resumen.cajero}` : 'Cuenta el efectivo y cierra el turno.'}
+      />
       {cuerpo}
     </div>
   )

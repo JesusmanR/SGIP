@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import BarraFiltros from '../../componentes/comun/BarraFiltros.jsx'
+import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
@@ -65,18 +66,12 @@ export default function Turnos() {
 
   return (
     <div className="contenido seccion-caja">
-      <header className="caja-cabecera caja-cabecera-fila">
-        <div>
-          <p className="caja-eyebrow">Caja</p>
-          <h1>{titulo}</h1>
-          <p className="caja-subtitulo">
-            {admin ? 'Los cierres de todos los cajeros, con lo que sobró o faltó.' : 'Tus turnos y cómo cerró cada uno.'}
-          </p>
-        </div>
-        <div className="caja-cabecera-acciones">
-          <Link to="/caja" className="boton secundario enlace-boton">Volver a la caja</Link>
-        </div>
-      </header>
+      <EncabezadoPagina
+        etiqueta="Caja"
+        titulo={titulo}
+        subtitulo={admin ? 'Los cierres de todos los cajeros, con lo que sobró o faltó.' : 'Tus turnos y cómo cerró cada uno.'}
+        acciones={<Link to="/caja" className="boton secundario enlace-boton">Volver a la caja</Link>}
+      />
 
       <BarraFiltros>
         <label className="campo">

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import Campo from '../../componentes/comun/Campo.jsx'
 import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
@@ -261,16 +262,12 @@ export default function Devolucion() {
 
   return (
     <div className="contenido seccion-caja">
-      <header className="caja-cabecera caja-cabecera-fila">
-        <div>
-          <p className="caja-eyebrow">Caja</p>
-          <h1>Devolución</h1>
-          <p className="caja-subtitulo">Devolver unidades de una venta o anularla completa.</p>
-        </div>
-        <div className="caja-cabecera-acciones">
-          <Link to="/caja" className="boton secundario enlace-boton">Volver a la caja</Link>
-        </div>
-      </header>
+      <EncabezadoPagina
+        etiqueta="Caja"
+        titulo="Devolución"
+        subtitulo="Devolver unidades de una venta o anularla completa."
+        acciones={<Link to="/caja" className="boton secundario enlace-boton">Volver a la caja</Link>}
+      />
 
       {hecho ? (
         <section className="tarjeta-seccion caja-cerrado" aria-labelledby="devolucion-hecha">
@@ -417,7 +414,7 @@ export default function Devolucion() {
           {venta && venta.estado !== 'ANULADA' && (
             <div className="caja-columna-resumen">
               <section className="caja-cobro caja-resumen" aria-labelledby="resumen-devolucion">
-                <p className="caja-eyebrow" aria-hidden="true">Resumen</p>
+                <p className="caja-resumen-rotulo" aria-hidden="true">Resumen</p>
                 <h2 id="resumen-devolucion" className="caja-resumen-titulo">Resumen de la devolución</h2>
                 <div className="caja-total">
                   <p className="caja-total-rotulo">Valor a devolver</p>
