@@ -22,8 +22,6 @@
 /* Las tarjetas de sección se apilan con aire entre ellas. */
 .plataforma-empresas .tarjeta-seccion { margin-bottom: var(--espacio-4); }
 
-/* Un lugar al que el foco vuelve por código se ve igual que uno al que se llega con el teclado. */
-.plataforma-empresas .tarjeta-seccion:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .plataforma-empresas .confirmacion { margin-bottom: var(--espacio-4); }
 
 /* ── Formularios: conservan su ancho de lectura dentro del contenido de 1280 px ── */

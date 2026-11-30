@@ -139,6 +139,10 @@ a.boton.enlace-boton:not(.secundario) { color: var(--sobre-acento); }
 a.boton.enlace-boton.secundario { color: var(--tinta); }
 /* Un aviso al que se lleva el foco tras un error de envío. */
 .aviso-foco:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+/* Todo lo que recibe el foco por código (títulos de tarjeta, regiones, avisos) se ve igual que lo que
+   se alcanza con el teclado. Con :where la especificidad es mínima: el contenido principal y los
+   diálogos, que lo quitan a propósito (.armazon-contenido, .velo, .caja-velo), siguen ganando. */
+:where([tabindex="-1"]):focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 
 /* ── Insignia de estado ───────────────────────────────────────────────
    Una sola definición de cada tono; las pantallas eligen el tono, no el

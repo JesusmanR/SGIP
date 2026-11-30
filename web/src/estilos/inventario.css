@@ -80,7 +80,6 @@
 .seccion-inventario .formulario-inventario,
 .seccion-inventario .revision,
 .seccion-inventario .listo { max-width: 36rem; }
-.seccion-inventario .titulo-paso:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .seccion-inventario .listo p { margin: 0 0 var(--espacio-2); font-size: var(--t-cuerpo); }
 .seccion-inventario .aviso-foco { margin-bottom: var(--espacio-3); }
 

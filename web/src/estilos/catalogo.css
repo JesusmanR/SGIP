@@ -73,7 +73,9 @@
 }
 .catalogo-vista-opcion:not(:first-child) { border-left: 1px solid var(--borde-control); }
 .catalogo-vista-opcion[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); }
-.catalogo-vista-opcion:focus-visible { outline: 3px solid var(--acento-sutil); outline-offset: -3px; }
+.catalogo-vista-opcion:focus-visible { outline: 3px solid var(--acento); outline-offset: -3px; }
+/* Hacia dentro, porque la caja recorta (overflow: hidden); sobre el fondo de acento, del color de su texto. */
+.catalogo-vista-opcion[aria-pressed="true"]:focus-visible { outline-color: var(--sobre-acento); }
 
 /* ── Vista de tarjetas ────────────────────────────────────────────────── */
 .catalogo-tarjetas {
