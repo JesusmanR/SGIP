@@ -3,7 +3,7 @@ import globals from 'globals'
 import react from 'eslint-plugin-react'
 
 export default [
-  { ignores: ['dist/**'] },
+  { ignores: ['dist/**', 'test-results/**', 'playwright-report/**'] },
   {
     files: ['**/*.{js,jsx}'],
     languageOptions: {
