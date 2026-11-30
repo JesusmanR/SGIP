@@ -100,6 +100,15 @@
 /* Las líneas van dentro de su tarjeta, sin un segundo marco pesado. */
 .caja-carrito .tabla-tarjetas-caja { border-radius: 9px; }
 .caja-carrito .tabla-tarjetas thead th { background: var(--lienzo); }
+/* En la tabla del carrito los encabezados no se parten y el nombre del producto conserva un ancho mínimo;
+   el descuento y la cantidad ceden espacio para que quepa a 1440 px sin partir «Precio (sin IVA)». */
+@media (min-width: 48.01rem) {
+  .caja-carrito .tabla-tarjetas thead th { white-space: nowrap; }
+  .caja-carrito .tabla-tarjetas tbody th { min-width: 9rem; }
+  .caja-carrito .tabla-tarjetas .caja-cantidad { width: 4.5rem; }
+  .caja-carrito .tabla-tarjetas .caja-descuento-tipo { width: 4rem; }
+  .caja-carrito .tabla-tarjetas .caja-descuento-valor { width: 5rem; }
+}
 .caja-pie-carrito { display: grid; gap: var(--espacio-3); margin-top: var(--espacio-3); max-width: 28rem; }
 .caja-pie-carrito .campo { margin-bottom: 0; }
 
