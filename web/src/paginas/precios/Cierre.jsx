@@ -27,29 +27,31 @@ export default function Cierre({ regla, hoy, alConfirmar, alCancelar, enviando, 
   const productos = alcance?.productos
 
   return (
-    <TarjetaSeccion titulo="Cerrar la regla">
-    <Confirmacion
-      pregunta={`¿Cerrar la regla de ${textoDeAlcance(regla)}?`}
-      textoConfirmar="Sí, cerrar"
-      enviando={enviando || pulsado}
-      focoEstable={focoEstable}
-      alConfirmar={() => { setPulsado(true); alConfirmar(empiezaHoy ? hoy : undefined) }}
-      alCancelar={alCancelar}
-    >
-      <p>
-        {empiezaHoy
-          ? 'Empezó hoy: seguirá aplicando hasta el final de hoy y desde mañana ya no.'
-          : 'Deja de aplicar desde hoy.'}
-        {' '}No se borra: queda en el historial.
-      </p>
-      {typeof productos === 'number' && (
-        <p>
-          {`Hoy alcanza ${productos} ${productos === 1 ? 'producto' : 'productos'} sin precio propio.`}
-          {' '}Si otra regla general los alcanza, se usará esa; si no, se quedan sin precio de venta
-          hasta que haya otra regla o escribas el precio en el producto.
-        </p>
-      )}
-    </Confirmacion>
-    </TarjetaSeccion>
+    <div className="precios-cierre">
+      <TarjetaSeccion titulo="Cerrar la regla">
+        <Confirmacion
+          pregunta={`¿Cerrar la regla de ${textoDeAlcance(regla)}?`}
+          textoConfirmar="Sí, cerrar"
+          enviando={enviando || pulsado}
+          focoEstable={focoEstable}
+          alConfirmar={() => { setPulsado(true); alConfirmar(empiezaHoy ? hoy : undefined) }}
+          alCancelar={alCancelar}
+        >
+          <p>
+            {empiezaHoy
+              ? 'Empezó hoy: seguirá aplicando hasta el final de hoy y desde mañana ya no.'
+              : 'Deja de aplicar desde hoy.'}
+            {' '}No se borra: queda en el historial.
+          </p>
+          {typeof productos === 'number' && (
+            <p>
+              {`Hoy alcanza ${productos} ${productos === 1 ? 'producto' : 'productos'} sin precio propio.`}
+              {' '}Si otra regla general los alcanza, se usará esa; si no, se quedan sin precio de venta
+              hasta que haya otra regla o escribas el precio en el producto.
+            </p>
+          )}
+        </Confirmacion>
+      </TarjetaSeccion>
+    </div>
   )
 }
