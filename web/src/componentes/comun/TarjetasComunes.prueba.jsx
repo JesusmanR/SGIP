@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import { createRef } from 'react'
 import { describe, expect, it } from 'vitest'
 
 import Avatar from './Avatar.jsx'
@@ -6,6 +7,20 @@ import ResumenCifras from './ResumenCifras.jsx'
 import TarjetaSeccion from './TarjetaSeccion.jsx'
 
 describe('TarjetaSeccion', () => {
+  it('tarjetaSeccionReenviaRefYAtributosSinPerderNombreNiClase', () => {
+    const ref = createRef()
+    render(
+      <TarjetaSeccion titulo="Datos" tabIndex={-1} ref={ref} className="extra" aria-labelledby="otro" data-x="1">x</TarjetaSeccion>,
+    )
+    const region = screen.getByRole('region', { name: 'Datos' })
+    expect(ref.current).toBe(region)
+    expect(region).toHaveAttribute('tabindex', '-1')
+    expect(region).toHaveAttribute('data-x', '1')
+    expect(region).toHaveClass('tarjeta-seccion', 'extra')
+    region.focus()
+    expect(region).toHaveFocus()
+  })
+
   it('tarjetaSeccionNumeroOcultoYTituloEtiquetaLaSeccion', () => {
     render(<TarjetaSeccion numero="02" titulo="Productos" descripcion="Agrega lo que se vende"><p>cuerpo</p></TarjetaSeccion>)
     const region = screen.getByRole('region', { name: 'Productos' })
