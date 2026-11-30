@@ -54,6 +54,18 @@ describe('un solo anillo para el foco que se pone por código', () => {
     expect(leer(hoja)).not.toMatch(patron)
   })
 
+  // Un contenedor de página (ListaReglas, DetalleUsuario, DetalleCotizacion) recibe el foco para que el
+  // lector empiece desde arriba, pero un anillo alrededor de toda la página no ayuda: como .armazon-contenido.
+  it('los contenedores de página reciben el foco sin anillo, con una sola regla', () => {
+    expect(regla('comun', '.contenido:focus')).toMatch(/outline:\s*none/)
+    expect(leer('cotizaciones')).not.toMatch(/\.seccion-cotizaciones:focus-visible/)
+  })
+
+  it('el aviso enfocable no repite el anillo común; solo da la forma redondeada del contorno', () => {
+    expect(leer('comun')).not.toMatch(/\.aviso-foco:focus-visible/)
+    expect(regla('comun', '.aviso-foco')).toMatch(/border-radius/)
+  })
+
   it('ninguna hoja de pantalla vuelve a declarar el anillo de [tabindex="-1"]', () => {
     const hojas = readdirSync('src/estilos').filter((f) => f.endsWith('.css') && f !== 'comun.css')
     for (const h of hojas) expect(leer(h.replace('.css', '')), h).not.toMatch(/\[tabindex="-1"\]:focus-visible/)
