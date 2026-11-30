@@ -71,6 +71,14 @@ describe('cierre del turno', () => {
     expect(screen.getByRole('link', { name: /volver a la caja/i })).toHaveAttribute('href', '/caja')
   })
 
+  it('el turno cerrado es una TarjetaSeccion (región con su encabezado)', async () => {
+    await abrir()
+    await userEvent.type(contado(), '150000')
+    await userEvent.click(cerrar())
+    const tarjeta = await screen.findByRole('region', { name: /turno cerrado/i })
+    expect(tarjeta.querySelector('header.tarjeta-seccion-cabeza')).not.toBeNull()
+  })
+
   it('con el efectivo cuadrado cierra sin observación', async () => {
     await abrir()
     await userEvent.type(contado(), '150000')

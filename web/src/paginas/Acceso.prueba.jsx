@@ -187,7 +187,24 @@ describe('pantalla de acceso', () => {
       expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/recuperar-clave'])
     })
 
-    it('con el teclado se recorre correo, contraseña, mostrar y entrar, y Enter envía', async () => {
+    it('«¿Olvidaste tu contraseña?» va junto al campo de la contraseña, pero tras él para no estorbar al teclear', () => {
+      const olvido = screen.getByRole('link', { name: '¿Olvidaste tu contraseña?' })
+      const campo = olvido.closest('.acceso-campo-clave')
+      expect(campo).not.toBeNull()
+      expect(campo.contains(screen.getByLabelText(/contraseña/i))).toBe(true)
+      expect(olvido.compareDocumentPosition(screen.getByLabelText(/contraseña/i)) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+    })
+
+    it('lleva un rótulo sobre el título y otro sobre el titular de la marca', () => {
+      const titulo = screen.getByRole('heading', { level: 1 })
+      expect(titulo.previousElementSibling).toHaveTextContent('Bienvenido de nuevo')
+      expect(titulo.previousElementSibling).toHaveClass('acceso-rotulo')
+      const lema = document.querySelector('.acceso-lema')
+      expect(lema.previousElementSibling).toHaveTextContent('Inventario inteligente')
+      expect(lema.previousElementSibling).toHaveClass('acceso-rotulo')
+    })
+
+    it('con el teclado se recorre correo, contraseña, mostrar, olvidé y entrar, y Enter envía', async () => {
       api.entrar.mockResolvedValue({ token: 'abc', nombre: 'Ana', rol: 'VENDEDOR' })
       const teclado = userEvent.setup()
       await teclado.type(screen.getByLabelText(/correo/i), 'ana@bsp.com.co')
@@ -196,6 +213,8 @@ describe('pantalla de acceso', () => {
       await teclado.keyboard('secreta')
       await teclado.tab()
       expect(screen.getByRole('button', { name: /mostrar contraseña/i })).toHaveFocus()
+      await teclado.tab()
+      expect(screen.getByRole('link', { name: '¿Olvidaste tu contraseña?' })).toHaveFocus()
       await teclado.tab()
       expect(screen.getByRole('button', { name: /iniciar sesión/i })).toHaveFocus()
       await teclado.keyboard('{Enter}')

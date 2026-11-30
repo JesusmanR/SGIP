@@ -4,6 +4,7 @@ import Aviso from '../../componentes/comun/Aviso.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { cambiarActivoMedio, listarMedios } from '../../servicios/api/caja.js'
 import '../../estilos/caja.css'
@@ -46,7 +47,7 @@ export default function MediosPago() {
   else if (medios.error) cuerpo = <EstadoError error={medios.error} alReintentar={medios.recargar} />
   else {
     cuerpo = (
-      <section className="tarjeta-seccion" aria-label="Medios de pago de la empresa">
+      <TarjetaSeccion titulo="Medios de pago de la empresa">
         <ul className="caja-medios">
           {filas.map((m) => (
             <li key={m.id}>
@@ -65,7 +66,7 @@ export default function MediosPago() {
             </li>
           ))}
         </ul>
-      </section>
+      </TarjetaSeccion>
     )
   }
 

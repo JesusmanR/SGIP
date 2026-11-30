@@ -35,7 +35,11 @@ describe('lista de proveedores', () => {
     montar()
     expect(await screen.findByText(/todavía no hay proveedores/i)).toBeInTheDocument()
     expect(screen.getByText(/para crear productos/i)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /crear el primer proveedor/i })).toHaveAttribute('href', '/proveedores/nuevo')
+    // Un solo camino a «nuevo»: el botón de la cabecera; el texto del estado vacío lo señala.
+    const enlaces = screen.getAllByRole('link').filter((a) => a.getAttribute('href') === '/proveedores/nuevo')
+    expect(enlaces).toHaveLength(1)
+    expect(enlaces[0]).toHaveTextContent('Nuevo proveedor')
+    expect(screen.getByText(/arriba a la derecha/i)).toBeInTheDocument()
   })
 
   it('un error dice qué pasó y reintenta', async () => {

@@ -9,6 +9,7 @@ import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
 import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
+import EstadoUsuario from '../usuarios/EstadoUsuario.jsx'
 import { apiPlataformaEmpresas } from '../../servicios/api/plataforma-empresas.js'
 import '../../estilos/plataforma-empresas.css'
 
@@ -16,16 +17,6 @@ const ROLES = { ADMINISTRADOR: 'Administrador', VENDEDOR: 'Vendedor', CLIENTE: '
 
 /** Un rol que esta pantalla no conoce se muestra tal cual, en lugar de esconderlo. */
 const rolEnTexto = (rol) => ROLES[rol] ?? rol
-
-/** El estado va siempre en texto: el color no alcanza para quien no lo distingue. */
-function EstadoAcceso({ usuario }) {
-  return (
-    <span className="empresas-estados">
-      <InsigniaEstado tono={usuario.activo ? 'exito' : 'apagado'}>{usuario.activo ? 'Activo' : 'Desactivado'}</InsigniaEstado>
-      {usuario.bloqueado && <InsigniaEstado tono="peligro">Bloqueado</InsigniaEstado>}
-    </span>
-  )
-}
 
 /**
  * Pantallas 74 y 75, «Accesos»: las personas de la empresa y, en quien hoy no
@@ -78,7 +69,7 @@ export default function UsuariosEmpresa({ empresaId, usuarios, alExito }) {
     },
     { clave: 'correo', titulo: 'Correo' },
     { clave: 'rol', titulo: 'Rol', render: (u) => <InsigniaEstado tono="neutro">{rolEnTexto(u.rol)}</InsigniaEstado> },
-    { clave: 'estado', titulo: 'Estado', render: (u) => <EstadoAcceso usuario={u} /> },
+    { clave: 'estado', titulo: 'Estado', render: (u) => <EstadoUsuario usuario={u} /> },
     {
       clave: 'acciones', titulo: 'Acciones',
       render: (u) => (u.bloqueado ? (

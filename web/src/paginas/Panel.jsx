@@ -10,6 +10,7 @@ import GraficoMovimiento from '../componentes/GraficoMovimiento.jsx'
 import { useDatos } from '../hooks/useDatos.js'
 import { api } from '../servicios/api.js'
 import { NUMERO, PESOS, fechaCorta, pesosAbreviados } from '../servicios/formato.js'
+import { estadoDeCarga } from '../servicios/estadosCarga.js'
 import { esAdministrador } from '../servicios/sesion.js'
 import '../estilos/panel.css'
 
@@ -113,11 +114,11 @@ function PanelAdministrador() {
           },
           {
             rotulo: 'Existencia crítica', valor: NUMERO.format(cifras.enExistenciaCritica),
-            tono: cifras.enExistenciaCritica > 0 ? 'aviso' : undefined, pie: 'Requieren reposición',
+            tono: 'aviso', pie: 'Requieren reposición',
           },
           {
             rotulo: 'Agotadas', valor: NUMERO.format(cifras.agotadas),
-            tono: cifras.agotadas > 0 ? 'peligro' : undefined, pie: 'Sin unidades disponibles',
+            tono: 'peligro', pie: 'Sin unidades disponibles',
           },
           {
             rotulo: 'Capital en inventario', valor: pesosAbreviados(cifras.capitalAlCosto),
@@ -136,19 +137,17 @@ function PanelAdministrador() {
       )}
 
       <div className="panel-rejilla">
-        <section className="panel-criticas" aria-labelledby="t-criticas">
-          <header className="panel-criticas-cabecera">
-            <h2 id="t-criticas">Existencia crítica</h2>
-            {/* Sin nada por debajo del mínimo no hay «todas» que ver:
-                el enlace llevaría a un catálogo filtrado y vacío, que
-                es ofrecer una puerta a un cuarto que no existe. */}
-            {criticas.length > 0 && (
-              <Link to="/catalogo?estado=CRITICO">Ver todas</Link>
-            )}
-          </header>
-
+        <TarjetaSeccion
+          className="panel-criticas"
+          titulo="Existencia crítica"
+          acciones={criticas.length > 0 && (
+            // Sin nada por debajo del mínimo no hay «todas» que ver: el enlace llevaría a un catálogo
+            // filtrado y vacío. El nombre accesible empieza por el texto visible (WCAG 2.5.3).
+            <Link to="/catalogo?estado=CRITICO" aria-label="Ver todas las existencias críticas">Ver todas</Link>
+          )}
+        >
           {criticas.length === 0 ? (
-            <p className="tarjeta vacio-tarjeta">
+            <p className="vacio-tarjeta">
               Ninguna referencia por debajo de su mínimo.{' '}
               {vacio ? 'Aún no hay catálogo que vigilar.' : 'Nada que reponer hoy.'}
             </p>
@@ -160,7 +159,7 @@ function PanelAdministrador() {
               columnas={COLUMNAS_CRITICAS}
             />
           )}
-        </section>
+        </TarjetaSeccion>
 
         <TarjetaSeccion titulo="Última carga de precios">
 
@@ -180,8 +179,8 @@ function PanelAdministrador() {
                 {ultimaCarga.leidos === 1 ? 'registro' : 'registros'}
               </p>
               <p>
-                <InsigniaEstado tono={TONO_CARGA[ultimaCarga.estado] ?? 'exito'}>
-                  {TEXTO_CARGA[ultimaCarga.estado] ?? ultimaCarga.estado}
+                <InsigniaEstado tono={estadoDeCarga(ultimaCarga.estado).tono}>
+                  {estadoDeCarga(ultimaCarga.estado).rotulo}
                 </InsigniaEstado>
               </p>
 
@@ -255,20 +254,6 @@ const COLUMNAS_CRITICAS = [
     ),
   },
 ]
-
-const TONO_CARGA = {
-  APLICADA: 'exito',
-  VALIDADA: 'aviso',
-  CARGADA: 'aviso',
-  RECHAZADA: 'peligro',
-}
-
-const TEXTO_CARGA = {
-  APLICADA: 'Aplicada',
-  VALIDADA: 'Validada, sin aplicar',
-  CARGADA: 'Cargada',
-  RECHAZADA: 'Rechazada',
-}
 
 /**
  * El aviso de las referencias que cambiaron de tratamiento tributario

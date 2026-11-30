@@ -59,9 +59,14 @@ function MiPin() {
   }
 
   return (
-    <TarjetaSeccion titulo="Mi PIN de autorización">
+    <TarjetaSeccion numero="03" titulo="Mi PIN de autorización">
       {estado.cargando && <p className="empresa-pin-texto">Consultando tu PIN…</p>}
-      {estado.error && <div className="aviso error" role="alert">No se pudo consultar el estado de tu PIN.</div>}
+      {estado.error && (
+        <div className="aviso error" role="alert">
+          <p>No se pudo consultar el estado de tu PIN.</p>
+          <button type="button" className="boton secundario" onClick={estado.recargar}>Reintentar</button>
+        </div>
+      )}
       {!estado.cargando && !estado.error && (
         <>
           <p className="empresa-pin-texto">
@@ -112,7 +117,7 @@ function DatosDeContacto({ empresa, puedeEditar, alGuardar, alFallar }) {
 
   if (!puedeEditar) {
     return (
-      <TarjetaSeccion titulo="Datos de contacto">
+      <TarjetaSeccion numero="01" titulo="Datos de contacto">
         <dl className="empresa-lectura">
           {CONTACTO.map(([campo, etiqueta]) => (
             <div key={campo}><dt>{etiqueta}</dt><dd>{empresa[campo] || '—'}</dd></div>
@@ -260,6 +265,7 @@ export default function Empresa() {
 
               {esAdmin && (
                 <TarjetaSeccion
+                  numero="02"
                   titulo="Impuestos"
                   descripcion="Son opcionales. Si no cobras IVA no hay nada que configurar y tus precios salen sin impuesto."
                 >

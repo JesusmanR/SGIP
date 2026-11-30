@@ -61,6 +61,11 @@ describe('ResumenCifras', () => {
     render(<ResumenCifras cifras={[{ rotulo: 'R', valor: 'V', tono }]} />)
     expect(screen.getByText('V')).toHaveClass('cifra-valor', clase)
   })
+
+  it.each([['0'], [0]])('un valor en cero (%j) no se pinta con el color del tono', (valor) => {
+    render(<ResumenCifras cifras={[{ rotulo: 'R', valor, tono: 'exito' }]} />)
+    expect(screen.getByText('0').className).not.toMatch(/exito|aviso-texto|peligro-cifra/)
+  })
 })
 
 describe('Avatar', () => {

@@ -81,11 +81,30 @@ describe('lista de proveedores con el diseño nuevo', () => {
     expect(document.querySelector('.tarjetas-cifra')).toBeNull()
   })
 
-  it('el pie dice cuántos proveedores hay', async () => {
+  it('no repite el total abajo: «Proveedores activos» ya dice cuántos hay', async () => {
     listarProveedores.mockResolvedValue([PROVEEDOR])
     montar()
     await screen.findByRole('table')
-    expect(screen.getByRole('status')).toHaveTextContent('1 proveedor')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['cargando', () => listarProveedores.mockReturnValue(new Promise(() => {}))],
+    ['con error', () => listarProveedores.mockRejectedValue(new ErrorApi(500, 'x'))],
+    ['sin proveedores', () => listarProveedores.mockResolvedValue([])],
+  ])('«Nuevo proveedor» sigue visible %s, como «Nuevo usuario»', async (_c, preparar) => {
+    preparar()
+    montar()
+    const enlace = screen.getByRole('link', { name: /^nuevo proveedor$/i })
+    expect(enlace).toHaveAttribute('href', '/proveedores/nuevo')
+    expect(enlace).toHaveClass('boton', 'enlace-boton')
+  })
+
+  it('sin permiso no hay «Nuevo proveedor»', async () => {
+    listarProveedores.mockRejectedValue(new ErrorApi(403, 'x'))
+    montar()
+    await screen.findByText(/no tienes permiso/i)
+    expect(screen.queryByRole('link', { name: /^nuevo proveedor$/i })).not.toBeInTheDocument()
   })
 })
 

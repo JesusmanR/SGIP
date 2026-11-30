@@ -88,16 +88,22 @@ export default function DetalleOrden() {
   const { state } = useLocation()
   const { datos, cargando, error, sinPermiso, recargar } = useDatos(() => verOrden(ordenId), [ordenId])
 
-  if (sinPermiso) return <div className="contenido seccion-compras"><EstadoSinPermiso /></div>
+  // Carga, error y sin permiso llevan la misma cabecera (el h1) que la orden ya cargada.
+  const enPagina = (contenido, conVolver = true) => (
+    <div className="contenido seccion-compras">
+      <EncabezadoPagina titulo="Orden de compra" acciones={conVolver ? volver : undefined} />
+      {contenido}
+    </div>
+  )
+  if (sinPermiso) return enPagina(<EstadoSinPermiso />)
   if (error?.estado === 404) {
-    return (
-      <div className="contenido seccion-compras">
-        <EstadoVacio titulo="Esa orden no existe" detalle="Quizá el enlace está mal escrito." accion={volver} />
-      </div>
+    return enPagina(
+      <EstadoVacio titulo="Esa orden no existe" detalle="Quizá el enlace está mal escrito." accion={volver} />,
+      false,
     )
   }
-  if (error) return <div className="contenido seccion-compras"><EstadoError error={error} alReintentar={recargar} /></div>
-  if (cargando && !datos) return <div className="contenido seccion-compras"><EstadoCarga mensaje="Cargando orden…" /></div>
+  if (error) return enPagina(<EstadoError error={error} alReintentar={recargar} />)
+  if (cargando && !datos) return enPagina(<EstadoCarga mensaje="Cargando orden…" />)
 
   return <Orden key={datos.ordenId} inicial={datos} creada={state?.creada} />
 }
