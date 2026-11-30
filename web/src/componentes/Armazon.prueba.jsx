@@ -200,10 +200,10 @@ describe('armazón', () => {
       expect(within(perfil).getByText('Super administrador')).toBeInTheDocument()
     })
 
-    it('con un solo nombre, una inicial', () => {
+    it('con un solo nombre, sus dos primeras letras', () => {
       guardarSesion({ token: 'abc', nombre: 'Ana', rol: 'VENDEDOR' })
       montar()
-      expect(within(screen.getByRole('region', { name: /tu perfil/i })).getByText('A')).toBeInTheDocument()
+      expect(within(screen.getByRole('region', { name: /tu perfil/i })).getByText('AN')).toBeInTheDocument()
     })
 
     it('el menú del celular trae su botón de cerrar, que devuelve el foco al botón del menú', async () => {

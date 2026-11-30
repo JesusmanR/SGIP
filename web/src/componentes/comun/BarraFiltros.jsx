@@ -9,7 +9,7 @@ export default function BarraFiltros({
   as: Etiqueta = 'div', busqueda = false, alLimpiar, textoLimpiar = 'Limpiar', className, children, ...resto
 }) {
   return (
-    <Etiqueta className={['barra-filtros', className].filter(Boolean).join(' ')} role={busqueda ? 'search' : undefined} {...resto}>
+    <Etiqueta className={['barra-filtros', busqueda && 'barra-filtros--busqueda', className].filter(Boolean).join(' ')} role={busqueda ? 'search' : undefined} {...resto}>
       {children}
       {alLimpiar && <button type="button" className="enlace barra-filtros-limpiar" onClick={alLimpiar}>{textoLimpiar}</button>}
     </Etiqueta>

@@ -168,7 +168,7 @@ a.boton.enlace-boton.secundario { color: var(--tinta); }
   background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio-tarjeta);
 }
 .barra-filtros .campo { margin-bottom: 0; flex: 0 1 12rem; }
-.barra-filtros .campo:first-child { flex: 1 1 16rem; }
+.barra-filtros--busqueda .campo:first-child { flex: 1 1 16rem; }
 .barra-filtros input,
 .barra-filtros select { width: 100%; }
 .barra-filtros .enlace { padding-bottom: .6rem; }
@@ -206,9 +206,10 @@ a.boton.enlace-boton.secundario { color: var(--tinta); }
 .tarjeta-seccion-texto { min-width: 0; flex: 1 1 auto; }
 .tarjeta-seccion-titulo { margin: 0; font-size: var(--t-titulo-tarjeta); line-height: 20px; }
 .tarjeta-seccion-descripcion { margin: 2px 0 0; color: var(--tinta-3); font-size: var(--t-etiqueta); }
-.tarjeta-seccion-acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+.tarjeta-seccion-acciones { flex: none; display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
 @media (max-width: 48rem) {
   .tarjeta-seccion { padding: var(--espacio-4); }
+  .tarjeta-seccion-cabeza { flex-wrap: wrap; }
 }
 
 /* Cabecera de una tarjeta simple: título a la izquierda, nota a la derecha. */
@@ -220,7 +221,6 @@ a.boton.enlace-boton.secundario { color: var(--tinta); }
 .tarjeta-nota { font-size: var(--t-etiqueta); color: var(--tinta-3); }
 
 /* ── Pestañas ─────────────────────────────────────────────────────────── */
-.pestanas { min-width: 0; }
 .pestanas-lista { display: flex; gap: var(--espacio-1); border-bottom: 1px solid var(--borde); margin-bottom: var(--espacio-4); }
 .pestana {
   min-height: var(--toque-minimo); padding: 0 var(--espacio-4); border: 0; background: none; cursor: pointer;
@@ -248,6 +248,9 @@ a.boton.enlace-boton.secundario { color: var(--tinta); }
 .cifra-valor.exito       { color: var(--exito); }
 .cifra-valor.aviso-texto { color: var(--aviso); }
 .cifra-valor.peligro-cifra { color: var(--peligro); }
+/* El rojo para agotadas y el ámbar para críticas es la regla que la especificación de P-02 fija. El rótulo
+   escrito va siempre al lado: los dos colores son casi el mismo gris (ver la nota de tokens.css) y una
+   cifra que solo se distinga por el tono no dice nada a quien no lo distinga. */
 @media (max-width: 40rem) {
   .tarjeta.cifra { padding: var(--espacio-3); }
   .cifra-valor { font-size: var(--t-titulo-pantalla); line-height: 28px; }

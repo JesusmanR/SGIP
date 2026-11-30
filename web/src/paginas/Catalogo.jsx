@@ -443,7 +443,7 @@ export default function Catalogo() {
           )}
         />
 
-        <BarraFiltros>
+        <BarraFiltros busqueda>
           <label className="campo">
             <span>Buscar por nombre, código o SKU</span>
             <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />

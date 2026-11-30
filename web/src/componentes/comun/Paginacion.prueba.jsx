@@ -42,6 +42,13 @@ describe('BarraFiltros', () => {
     expect(screen.getByRole('search')).toBeInTheDocument()
   })
 
+  it('solo la barra con busqueda agranda el primer campo (clase de búsqueda)', () => {
+    const { container, rerender } = render(<BarraFiltros busqueda><input /></BarraFiltros>)
+    expect(container.firstChild).toHaveClass('barra-filtros--busqueda')
+    rerender(<BarraFiltros><input /></BarraFiltros>)
+    expect(container.firstChild).not.toHaveClass('barra-filtros--busqueda')
+  })
+
   it('sin busqueda no es una región de búsqueda', () => {
     render(<BarraFiltros><label>Estado<select /></label></BarraFiltros>)
     expect(screen.queryByRole('search')).toBeNull()

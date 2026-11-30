@@ -109,7 +109,7 @@ export default function Domicilios() {
       render: (d) => (
         <span className="caja-producto">
           <span>{d.direccion}, {d.ciudad}</span>
-          <span className="tarjeta-seccion-descripcion">Recibe {d.recibe} · {d.telefono}</span>
+          <span className="caja-producto-detalle">Recibe {d.recibe} · {d.telefono}</span>
         </span>
       ),
     },

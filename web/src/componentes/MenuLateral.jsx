@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { NavLink } from 'react-router-dom'
+import { iniciales } from './comun/Avatar.jsx'
 import { etiquetaDeRol, seccionesDe } from '../secciones.js'
 
 /** Agrupa conservando el orden de la tabla: el grupo aparece donde aparece su primera sección. */
@@ -11,12 +12,6 @@ function agrupar(lista) {
     g.items.push(s)
   }
   return grupos
-}
-
-/** «Jesús Manuel» → «JM»; un solo nombre, una inicial. */
-export function iniciales(nombre) {
-  return (nombre ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 2)
-    .map((p) => p[0].toUpperCase()).join('')
 }
 
 /**

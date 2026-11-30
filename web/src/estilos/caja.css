@@ -93,6 +93,7 @@
   border-radius: var(--radio-tarjeta);
 }
 .caja-producto { display: flex; flex-direction: column; align-items: flex-start; gap: var(--espacio-1); text-align: left; }
+.caja-producto-detalle { color: var(--tinta-3); font-size: var(--t-etiqueta); }
 .caja-falta { color: var(--aviso); font-weight: 600; font-size: var(--t-cuerpo); }
 .caja-fecha { display: grid; gap: var(--espacio-1); font-size: var(--t-etiqueta); color: var(--tinta-2); }
 /* Descuento: tipo (% / $) y valor en una sola fila compacta; mismo control en las líneas y en el total. */
@@ -235,7 +236,6 @@
 
 /* ── Pestañas, domicilios, medios de pago y devolución ─────────────── */
 .caja-acciones-fila { display: flex; flex-wrap: wrap; gap: var(--espacio-2); justify-content: flex-end; }
-.seccion-caja .pestanas + .caja-columna-resumen { margin-top: var(--espacio-4); }
 
 .caja-medios { list-style: none; margin: 0; padding: 0; }
 .caja-medios li {

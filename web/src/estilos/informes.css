@@ -39,6 +39,7 @@
 }
 
 .informes-paginacion {
+  /* No usa Paginacion: muestra un rango «Mostrando a–b de N», no «N clientes», y sus botones no llevan el número de página. */
   display: flex; flex-wrap: wrap; gap: var(--espacio-3); align-items: center; justify-content: space-between;
   margin-top: var(--espacio-4);
 }
