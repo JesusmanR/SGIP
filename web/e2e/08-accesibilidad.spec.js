@@ -40,6 +40,8 @@ for (const { rol, rutas } of PANTALLAS) {
       await expect(page.locator('main h1').first()).toBeVisible()
       await page.waitForLoadState('networkidle')
       expect(await violaciones(page)).toEqual([])
+      // Ni a 1366 ni a 390 de ancho la página se sale por la derecha.
+      await sinDesbordeHorizontal(page)
     })
   }
 }

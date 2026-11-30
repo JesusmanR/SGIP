@@ -67,3 +67,19 @@ test('«¿Olvidaste tu contraseña?» pide el código y llega al paso de la cont
   await entrarPorFormulario(page, usuario.correo, usuario.clave)
   await expect(page).toHaveURL(/\/caja$/)
 })
+
+test('cinco claves malas bloquean la cuenta; el administrador la desbloquea', async ({ page, api, prefijo, request }) => {
+  const usuario = await api.crearUsuario(prefijo)
+  for (let i = 0; i < 5; i += 1) {
+    await request.post('/api/v1/auth/login', { data: { correo: usuario.correo, clave: `Mala-${i}-xxxxxxxx` } })
+  }
+  // Bloqueada, ni con la clave buena entra; el mensaje es el mismo de siempre (no confirma nada).
+  await entrarPorFormulario(page, usuario.correo, usuario.clave)
+  await expect(page.locator('.aviso-estado--peligro').first()).toBeVisible()
+  await expect(page).toHaveURL(/\/acceso$/)
+  expect((await api.get(`/usuarios/${usuario.usuarioId}`)).bloqueado).toBe(true)
+
+  await api.post(`/usuarios/${usuario.usuarioId}/desbloquear`)
+  await entrarPorFormulario(page, usuario.correo, usuario.clave)
+  await expect(page).toHaveURL(/\/caja$/)
+})
