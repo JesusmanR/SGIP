@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import Confirmacion from '../../componentes/comun/Confirmacion.jsx'
@@ -7,6 +7,8 @@ import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
+import '../../estilos/impuestos.css'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiImpuestos } from '../../servicios/api/impuestos.js'
 import { TONO_DE_VIGENCIA, estadoDeVigencia, fechaDia, hoyISO, textoDeVigencia } from '../../servicios/fechas.js'
@@ -53,7 +55,7 @@ function EstadoRegla({ regla, hoy, responsable }) {
 function Acciones({ regla, hoy, alElegir }) {
   const estado = estadoDeVigencia(regla, hoy)
   const donde = textoDeAlcance(regla)
-  if (estado === 'cerrada') return <span className="sin-acciones">—</span>
+  if (estado === 'cerrada') return <span className="impuestos-sin-acciones">—</span>
   const accion = estado === 'proxima' ? 'retirar' : 'cerrar'
   return (
     <button
@@ -86,7 +88,16 @@ export default function ReglasIva({ responsable, avisoInicial }) {
   const [fallo, setFallo] = useState(null)
   const seccion = useRef(null)
   const enCurso = useRef(false)
+  const recuperarFoco = useRef(false)
   const hoy = hoyISO()
+
+  // Tras cerrar o retirar, la fila (y su botón) puede desaparecer al llegar la lista nueva: si el
+  // foco se perdió con ella, vuelve al título de la tarjeta en vez de caer al <body>.
+  useEffect(() => {
+    if (!recuperarFoco.current || !datos) return
+    recuperarFoco.current = false
+    if (!document.activeElement || document.activeElement === document.body) seccion.current?.focus()
+  }, [datos])
 
   async function ejecutar(pedida) {
     if (enCurso.current) return
@@ -98,6 +109,7 @@ export default function ReglasIva({ responsable, avisoInicial }) {
       await apiImpuestos.cerrarRegla(pidiendo.regla.reglaId, pedida.hasta)
       setPidiendo(null)
       setExito(pedida.exito)
+      recuperarFoco.current = true
       recargar()
     } catch (e) {
       setPidiendo(null)
@@ -135,67 +147,61 @@ export default function ReglasIva({ responsable, avisoInicial }) {
   ]
 
   return (
-    <section className="tarjeta reglas-iva" aria-labelledby="titulo-reglas-iva" tabIndex={-1} ref={seccion}>
-      <div className="seccion-cabecera">
-        <div>
-          <h2 id="titulo-reglas-iva">Reglas de IVA</h2>
+    <TarjetaSeccion
+      titulo={<span tabIndex={-1} ref={seccion}>Reglas de IVA</span>}
+      descripcion="Dicen qué impuesto lleva cada producto: todos, los de una categoría o uno solo. Si varias alcanzan al mismo producto, gana la más específica."
+      acciones={<Link to="/impuestos/reglas/nueva" className="boton enlace-boton">Nueva regla</Link>}
+    >
+
+        {responsable && rigen.length === 0 && (
+          <Aviso tipo="aviso">
+            Falta configurar: dijiste que cobras IVA y todavía no hay una regla que rija. Mientras tanto, tus
+            productos se venden al precio, sin IVA, y salen marcados con un aviso. Esto no impide vender.
+          </Aviso>
+        )}
+        {responsable && rigen.length > 0 && !rigen.some((r) => r.especificidad === 0) && (
           <p className="nota">
-            Dicen qué impuesto lleva cada producto: todos, los de una categoría o uno solo. Si varias
-            alcanzan al mismo producto, gana la más específica.
+            Los productos que ninguna regla alcanza se venden sin IVA y salen marcados con un aviso.
           </p>
-        </div>
-        <Link to="/impuestos/reglas/nueva" className="boton enlace-boton">Nueva regla</Link>
-      </div>
+        )}
+        {!responsable && (
+          <p className="nota">
+            Tus reglas se conservan, pero no se aplican mientras tu respuesta sea «No»: si vuelves a cobrar IVA,
+            rigen otra vez.
+          </p>
+        )}
 
-      {responsable && rigen.length === 0 && (
-        <Aviso tipo="aviso">
-          Falta configurar: dijiste que cobras IVA y todavía no hay una regla que rija. Mientras tanto, tus
-          productos se venden al precio, sin IVA, y salen marcados con un aviso. Esto no impide vender.
-        </Aviso>
-      )}
-      {responsable && rigen.length > 0 && !rigen.some((r) => r.especificidad === 0) && (
-        <p className="nota">
-          Los productos que ninguna regla alcanza se venden sin IVA y salen marcados con un aviso.
+        {exito && <Aviso tipo="exito">{exito}</Aviso>}
+        {fallo && <Aviso tipo="peligro">{fallo}</Aviso>}
+
+        {pedida && (
+          <Confirmacion
+            pregunta={pedida.pregunta}
+            detalle={pedida.detalle}
+            textoConfirmar={pedida.boton}
+            enviando={enviando}
+            focoEstable={seccion}
+            alConfirmar={() => ejecutar(pedida)}
+            alCancelar={() => setPidiendo(null)}
+          />
+        )}
+
+        {hayCerradas && (
+          <label className="casilla">
+            <input type="checkbox" checked={verCerradas} onChange={(e) => setVerCerradas(e.target.checked)} />
+            Ver también las reglas cerradas
+          </label>
+        )}
+        {datos.length === 0 ? (
+          <p className="nota">Todavía no hay reglas de IVA.</p>
+        ) : (
+          visibles.length > 0 && (
+            <TablaOTarjetas etiqueta="Reglas de IVA" columnas={columnas} filas={visibles} claveFila={(r) => r.reglaId} />
+          )
+        )}
+        <p className="nota impuestos-nota-final">
+          Una regla no se edita: para cambiar una que ya rige, ciérrala y crea la nueva.
         </p>
-      )}
-      {!responsable && (
-        <p className="nota">
-          Tus reglas se conservan, pero no se aplican mientras tu respuesta sea «No»: si vuelves a cobrar IVA,
-          rigen otra vez.
-        </p>
-      )}
-
-      {exito && <Aviso tipo="exito">{exito}</Aviso>}
-      {fallo && <Aviso tipo="peligro">{fallo}</Aviso>}
-
-      {pedida && (
-        <Confirmacion
-          pregunta={pedida.pregunta}
-          detalle={pedida.detalle}
-          textoConfirmar={pedida.boton}
-          enviando={enviando}
-          focoEstable={seccion}
-          alConfirmar={() => ejecutar(pedida)}
-          alCancelar={() => setPidiendo(null)}
-        />
-      )}
-
-      {hayCerradas && (
-        <label className="casilla">
-          <input type="checkbox" checked={verCerradas} onChange={(e) => setVerCerradas(e.target.checked)} />
-          Ver también las reglas cerradas
-        </label>
-      )}
-      {datos.length === 0 ? (
-        <p className="nota">Todavía no hay reglas de IVA.</p>
-      ) : (
-        visibles.length > 0 && (
-          <TablaOTarjetas etiqueta="Reglas de IVA" columnas={columnas} filas={visibles} claveFila={(r) => r.reglaId} />
-        )
-      )}
-      <p className="nota">
-        Una regla no se edita: para cambiar una que ya rige, ciérrala y crea la nueva.
-      </p>
-    </section>
+    </TarjetaSeccion>
   )
 }
