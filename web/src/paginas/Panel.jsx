@@ -10,6 +10,7 @@ import GraficoMovimiento from '../componentes/GraficoMovimiento.jsx'
 import { useDatos } from '../hooks/useDatos.js'
 import { api } from '../servicios/api.js'
 import { NUMERO, PESOS, fechaCorta, pesosAbreviados } from '../servicios/formato.js'
+import { estadoDeCarga } from '../servicios/estadosCarga.js'
 import { esAdministrador } from '../servicios/sesion.js'
 import '../estilos/panel.css'
 
@@ -180,8 +181,8 @@ function PanelAdministrador() {
                 {ultimaCarga.leidos === 1 ? 'registro' : 'registros'}
               </p>
               <p>
-                <InsigniaEstado tono={TONO_CARGA[ultimaCarga.estado] ?? 'exito'}>
-                  {TEXTO_CARGA[ultimaCarga.estado] ?? ultimaCarga.estado}
+                <InsigniaEstado tono={estadoDeCarga(ultimaCarga.estado).tono}>
+                  {estadoDeCarga(ultimaCarga.estado).rotulo}
                 </InsigniaEstado>
               </p>
 
@@ -255,20 +256,6 @@ const COLUMNAS_CRITICAS = [
     ),
   },
 ]
-
-const TONO_CARGA = {
-  APLICADA: 'exito',
-  VALIDADA: 'aviso',
-  CARGADA: 'aviso',
-  RECHAZADA: 'peligro',
-}
-
-const TEXTO_CARGA = {
-  APLICADA: 'Aplicada',
-  VALIDADA: 'Validada, sin aplicar',
-  CARGADA: 'Cargada',
-  RECHAZADA: 'Rechazada',
-}
 
 /**
  * El aviso de las referencias que cambiaron de tratamiento tributario

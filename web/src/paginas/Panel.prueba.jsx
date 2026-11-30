@@ -203,6 +203,17 @@ describe('la tarjeta de la última carga', () => {
     expect(within(seccion).getByText('Validada, sin aplicar')).toBeInTheDocument()
     expect(within(seccion).getByText(/no ha cambiado ningún costo/)).toBeInTheDocument()
   })
+
+  it.each([
+    ['CARGADA', 'Cargada, sin revisar', 'insignia--aviso'],
+    ['APLICADA', 'Aplicada', 'insignia--exito'],
+    ['RECHAZADA', 'Descartada', 'insignia--apagado'],
+  ])('el estado %s de la última carga se llama «%s» (mismo mapa que Importación)', async (estado, texto, clase) => {
+    api.panel.mockResolvedValue(panelCon({ ultimaCarga: { ...PANEL.ultimaCarga, estado }, cruces: [] }))
+    montar()
+    const seccion = await screen.findByRole('region', { name: /última carga/i })
+    expect(within(seccion).getByText(texto)).toHaveClass('insignia', clase)
+  })
 })
 
 

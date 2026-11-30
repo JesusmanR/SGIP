@@ -11,6 +11,7 @@ import TarjetaSeccion from '../componentes/comun/TarjetaSeccion.jsx'
 import TablaOTarjetas from '../componentes/comun/TablaOTarjetas.jsx'
 import { useDatos } from '../hooks/useDatos.js'
 import { api } from '../servicios/api.js'
+import { estadoDeCarga } from '../servicios/estadosCarga.js'
 import { esAdministrador } from '../servicios/sesion.js'
 
 import { NUMERO, costoEnPesos, porcentaje } from '../servicios/formato.js'
@@ -48,15 +49,6 @@ const QUE_HACER_GENERAL = 'Corrige la fila en el archivo y vuelve a subirlo.'
 
 // Mismos nombres que los títulos de las tarjetas 01, 02 y 03.
 const PASOS = ['Cargar la lista', 'Vista previa', 'Resultado']
-
-/** El estado de la carga en palabras; el código del backend no se muestra. */
-const TEXTO_ESTADO = {
-  CARGADA: 'Cargada',
-  VALIDADA: 'Validada',
-  APLICADA: 'Aplicada',
-  RECHAZADA: 'Descartada',
-}
-const TONO_ESTADO = { CARGADA: 'neutro', VALIDADA: 'info', APLICADA: 'exito', RECHAZADA: 'apagado' }
 
 /**
  * Cuánto sube o baja el costo, en porcentaje.
@@ -359,7 +351,7 @@ function ImportacionAdministrador() {
         })}
         {estado && (
           <li className="pasos-estado">
-            <InsigniaEstado tono={TONO_ESTADO[estado] ?? 'neutro'}>{TEXTO_ESTADO[estado] ?? estado}</InsigniaEstado>
+            <InsigniaEstado tono={estadoDeCarga(estado).tono}>{estadoDeCarga(estado).rotulo}</InsigniaEstado>
           </li>
         )}
       </ol>
