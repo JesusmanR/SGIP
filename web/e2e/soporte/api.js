@@ -72,10 +72,19 @@ export class Api {
     })
   }
 
-  /** Una categoría y un proveedor propios con `cuantos` productos de costos distintos. */
-  async surtido(prefijo, cuantos = 3, { existencia = 20, existenciaMinima = 2 } = {}) {
+  /** El primer proveedor de la muestra: para no llenar la lista de proveedores con uno por prueba. */
+  async proveedorDeLaMuestra() {
+    const lista = await this.get('/proveedores')
+    return lista.find((p) => !/^Proveedor E/.test(p.razonSocial)) ?? lista[0]
+  }
+
+  /**
+   * Una categoría propia con `cuantos` productos de costos distintos. El proveedor es
+   * el de la muestra, salvo que se pida uno propio (`proveedorPropio`).
+   */
+  async surtido(prefijo, cuantos = 3, { existencia = 20, existenciaMinima = 2, proveedorPropio = false } = {}) {
     const categoria = await this.crearCategoria(prefijo)
-    const proveedor = await this.crearProveedor(prefijo)
+    const proveedor = proveedorPropio ? await this.crearProveedor(prefijo) : await this.proveedorDeLaMuestra()
     const productos = []
     for (let i = 1; i <= cuantos; i += 1) {
       productos.push(await this.crearProducto({

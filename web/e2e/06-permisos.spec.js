@@ -64,7 +64,7 @@ test.describe('vendedor', () => {
   })
 
   test('en la pantalla del catálogo no aparece el costo ni el proveedor', async ({ page, entrar, request, api, prefijo }) => {
-    await api.surtido(prefijo, 1)
+    await api.surtido(prefijo, 1, { proveedorPropio: true })
     const sesion = await Api.entrar(request, CUENTAS.vendedor.correo, CUENTAS.vendedor.clave)
     await entrar(page, sesion, '/catalogo')
     await page.getByRole('searchbox').or(page.getByLabel(/buscar/i)).first().fill(prefijo)
