@@ -59,7 +59,6 @@ function MiPin() {
   }
 
   return (
-    <>
     <TarjetaSeccion titulo="Mi PIN de autorización">
       {estado.cargando && <p className="empresa-pin-texto">Consultando tu PIN…</p>}
       {estado.error && <div className="aviso error" role="alert">No se pudo consultar el estado de tu PIN.</div>}
@@ -89,7 +88,6 @@ function MiPin() {
         </>
       )}
     </TarjetaSeccion>
-    </>
   )
 }
 
@@ -230,47 +228,47 @@ export default function Empresa() {
           {aviso && <div className="aviso exito" role="status">{aviso}</div>}
 
           <div className="empresa-cuerpo">
-          <section className="tarjeta empresa-perfil" aria-label="Datos de la empresa">
-            <SubirImagen
-              src={empresa.logoUrl}
-              alt={`Logo de ${empresa.razonSocial}`}
-              onSubir={subirLogo}
-              onFallo={fallar}
-              puedeEditar={esAdmin}
-              redondo
-            />
-            <div className="empresa-datos">
-              <p className="titulo-empresa">{empresa.razonSocial}</p>
-              <p className="sub-linea">{empresa.tipoDocumento ?? 'NIT'} {empresa.nit}</p>
-              {esAdmin && <p className="sub-linea">Para cambiarlos, contacta a soporte</p>}
-              <p className="sub-linea">
-                {esAdmin
-                  ? 'Toca el logo para subir o reemplazarlo. JPEG, PNG o WebP; se ajusta solo, sin recortarlo ni deformarlo.'
-                  : 'Solo el administrador puede cambiar el logo.'}
-              </p>
+            <section className="tarjeta empresa-perfil" aria-label="Datos de la empresa">
+              <SubirImagen
+                src={empresa.logoUrl}
+                alt={`Logo de ${empresa.razonSocial}`}
+                onSubir={subirLogo}
+                onFallo={fallar}
+                puedeEditar={esAdmin}
+                redondo
+              />
+              <div className="empresa-datos">
+                <p className="titulo-empresa">{empresa.razonSocial}</p>
+                <p className="sub-linea">{empresa.tipoDocumento ?? 'NIT'} {empresa.nit}</p>
+                {esAdmin && <p className="sub-linea">Para cambiarlos, contacta a soporte</p>}
+                <p className="sub-linea">
+                  {esAdmin
+                    ? 'Toca el logo para subir o reemplazarlo. JPEG, PNG o WebP; se ajusta solo, sin recortarlo ni deformarlo.'
+                    : 'Solo el administrador puede cambiar el logo.'}
+                </p>
+              </div>
+            </section>
+
+            <div className="empresa-formularios">
+              <DatosDeContacto
+                key={`${empresa.nombreComercial}|${empresa.direccion}|${empresa.ciudad}|${empresa.telefono}|${empresa.correoContacto}`}
+                empresa={empresa}
+                puedeEditar={esAdmin}
+                alGuardar={(guardada) => { setFallo(null); setReemplazo(guardada); setAviso('Datos guardados.') }}
+                alFallar={(mensaje) => { setAviso(null); setFallo(mensaje) }}
+              />
+
+              {esAdmin && (
+                <TarjetaSeccion
+                  titulo="Impuestos"
+                  descripcion="Son opcionales. Si no cobras IVA no hay nada que configurar y tus precios salen sin impuesto."
+                >
+                  <Link to="/impuestos">Configurar impuestos</Link>
+                </TarjetaSeccion>
+              )}
+
+              {esAdmin && <MiPin />}
             </div>
-          </section>
-
-          <div className="empresa-formularios">
-          <DatosDeContacto
-            key={`${empresa.nombreComercial}|${empresa.direccion}|${empresa.ciudad}|${empresa.telefono}|${empresa.correoContacto}`}
-            empresa={empresa}
-            puedeEditar={esAdmin}
-            alGuardar={(guardada) => { setFallo(null); setReemplazo(guardada); setAviso('Datos guardados.') }}
-            alFallar={(mensaje) => { setAviso(null); setFallo(mensaje) }}
-          />
-
-          {esAdmin && (
-            <TarjetaSeccion
-              titulo="Impuestos"
-              descripcion="Son opcionales. Si no cobras IVA no hay nada que configurar y tus precios salen sin impuesto."
-            >
-              <Link to="/impuestos">Configurar impuestos</Link>
-            </TarjetaSeccion>
-          )}
-
-          {esAdmin && <MiPin />}
-          </div>
           </div>
         </>
       )}

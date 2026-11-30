@@ -101,13 +101,13 @@ function Ficha({ usuario, recargar, avisoInicial }) {
               <div><dt>Creado</dt><dd>{fechaCorta(usuario.creadoEn)}</dd></div>
             </dl>
             {usuario.bloqueado && (
-              <p className="usuarios-nota">
+              <p className="nota">
                 La cuenta se bloqueó por demasiados intentos fallidos de entrada.
                 Desbloquear no cambia la contraseña.
               </p>
             )}
             {usuario.cambioClaveRequerido && (
-              <p className="usuarios-nota">
+              <p className="nota">
                 Entra con la contraseña inicial que le diste y el sistema le pedirá cambiarla.
               </p>
             )}

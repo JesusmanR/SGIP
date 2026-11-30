@@ -17,12 +17,11 @@
 }
 .usuarios-ficha dt { color: var(--tinta-2); font-size: var(--t-etiqueta); font-weight: 600; }
 .usuarios-ficha dd { margin: 0; font-size: var(--t-cuerpo); overflow-wrap: anywhere; }
-.usuarios-nota { margin: var(--espacio-3) 0 0; color: var(--tinta-2); font-size: var(--t-cuerpo); }
+.usuarios-ficha .nota { margin: var(--espacio-3) 0 0; }
 .usuarios-pagina .tarjeta-seccion-acciones .boton { min-height: var(--toque-minimo); }
 
 /* ── Formulario: conserva su ancho de lectura dentro del contenido de 1280 px ── */
 .usuarios-formulario { max-width: 36rem; }
-.usuarios-pagina .formulario-usuario { max-width: none; }
 .usuarios-pagina .dato-fijo { margin: 0; font-size: var(--t-cuerpo); color: var(--tinta); overflow-wrap: anywhere; }
 .usuarios-pagina .campo select { width: 100%; }
 .usuarios-pagina .clave-inicial {
@@ -32,9 +31,11 @@
 .usuarios-pagina .clave-inicial legend {
   padding: 0 var(--espacio-2); font-size: var(--t-etiqueta); font-weight: 600; color: var(--tinta-2);
 }
-.usuarios-pagina .clave-inicial .usuarios-nota { margin-top: 0; margin-bottom: var(--espacio-3); }
+.usuarios-pagina .clave-inicial .nota { margin-top: 0; margin-bottom: var(--espacio-3); }
 .usuarios-acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); margin-top: var(--espacio-4); }
 .usuarios-acciones .boton { min-height: var(--toque-minimo); }
+/* Con puntero fino el botón Editar de la lista no necesita tamaño de dedo. */
+@media (pointer: fine) { .usuarios-pagina .tabla-tarjetas .boton { min-height: 0; padding: var(--espacio-1) var(--espacio-3); } }
 
 @media (max-width: 48rem) {
   .usuarios-ficha dl > div { grid-template-columns: 1fr; gap: var(--espacio-1); }

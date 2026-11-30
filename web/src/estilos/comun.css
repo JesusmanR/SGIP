@@ -216,6 +216,7 @@ a.boton.enlace-boton.secundario { color: var(--tinta); }
 @media (max-width: 48rem) {
   .tarjeta-seccion { padding: var(--espacio-4); }
   .tarjeta-seccion-cabeza { flex-wrap: wrap; }
+  .tarjeta-seccion-texto { flex: 1 1 0; }
   .tarjeta-seccion-acciones { flex: 1 1 100%; }
 }
 

@@ -116,9 +116,9 @@ export default function FormularioUsuario({ modo, usuario }) {
       <div className="usuarios-formulario">
       <TarjetaSeccion
         titulo="Datos de la cuenta"
-        descripcion={esAlta ? 'Nombre, correo, rol y la contraseña con la que entrará la primera vez.' : 'Solo se cambian el nombre y el rol.'}
+        descripcion={esAlta ? 'Nombre, correo, rol y la contraseña con la que entrará la primera vez.' : undefined}
       >
-      <form className="formulario-usuario" onSubmit={enviar} noValidate ref={formulario}>
+      <form onSubmit={enviar} noValidate ref={formulario}>
         {error && (
           <div tabIndex={-1} ref={aviso} className="aviso-foco">
             <Aviso tipo="peligro">{error}</Aviso>
@@ -151,7 +151,7 @@ export default function FormularioUsuario({ modo, usuario }) {
         {esAlta ? (
           <fieldset className="clave-inicial">
             <legend>Primera entrada</legend>
-            <p className="usuarios-nota">
+            <p className="nota">
               Es la contraseña con la que la persona entra por primera vez. El sistema le pedirá
               cambiarla en esa primera entrada y deberá cambiarla antes de hacer cualquier otra cosa.
               Entrégasela por un medio privado: esta pantalla no la vuelve a mostrar.
@@ -164,7 +164,7 @@ export default function FormularioUsuario({ modo, usuario }) {
             </Campo>
           </fieldset>
         ) : (
-          <p className="usuarios-nota">Editar no cambia contraseñas: solo el nombre y el rol.</p>
+          <p className="nota">Editar no cambia contraseñas: solo el nombre y el rol.</p>
         )}
 
         <div className="usuarios-acciones">

@@ -65,6 +65,7 @@ export default function ListaUsuarios() {
           filas={datos}
           claveFila={(u) => u.usuarioId}
         />
+        {/* La API devuelve todos los usuarios: Paginacion solo muestra el total, no hay páginas que cambiar. */}
         <Paginacion
           etiqueta="Usuarios" pagina={0} total={datos.length} tamano={datos.length}
           singular="usuario" plural="usuarios" alCambiar={() => {}}
