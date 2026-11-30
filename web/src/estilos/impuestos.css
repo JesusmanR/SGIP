@@ -47,14 +47,14 @@
 /* ── Buscador de producto ──────────────────────────────────────────── */
 .seccion-impuestos .buscador { display: flex; gap: var(--espacio-2); }
 .seccion-impuestos .buscador input { flex: 1 1 auto; }
-.seccion-impuestos .resultados { list-style: none; margin: 0 0 var(--espacio-4); padding: 0; display: grid; gap: var(--espacio-1); }
-.seccion-impuestos .resultado {
+.seccion-impuestos .impuestos-resultados { list-style: none; margin: 0 0 var(--espacio-4); padding: 0; display: grid; gap: var(--espacio-1); }
+.seccion-impuestos .impuestos-resultado {
   width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--espacio-2);
   min-height: var(--toque-minimo); padding: var(--espacio-2) var(--espacio-3); text-align: left;
   background: var(--tarjeta); color: var(--tinta); border: 1px solid var(--borde-control);
   border-radius: var(--radio-control); font-size: var(--t-cuerpo); cursor: pointer;
 }
-.seccion-impuestos .resultado span { color: var(--tinta-2); }
+.seccion-impuestos .impuestos-resultado span { color: var(--tinta-2); }
 .seccion-impuestos .producto-elegido-caja { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-3); }
 .seccion-impuestos .producto-elegido { margin: 0; font-size: var(--t-cuerpo); overflow-wrap: anywhere; }
 .seccion-impuestos .busqueda-error { margin-bottom: var(--espacio-4); }
