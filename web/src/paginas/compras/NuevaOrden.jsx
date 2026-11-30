@@ -11,6 +11,7 @@ import { useDatos } from '../../hooks/useDatos.js'
 import { PRODUCTOS_POR_BUSQUEDA, buscarProductos, crearOrden } from '../../servicios/api/compras.js'
 import { listarProveedores } from '../../servicios/api/proveedores.js'
 import Campo from '../../componentes/comun/Campo.jsx'
+import '../../estilos/compras.css'
 import { costoEnPesos } from '../../servicios/formato.js'
 
 const CANTIDAD = /^\d+$/

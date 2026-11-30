@@ -7,6 +7,7 @@ import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
+import '../../estilos/compras.css'
 import { useDatos } from '../../hooks/useDatos.js'
 import { verOrden } from '../../servicios/api/compras.js'
 import { costoEnPesos, fechaCorta } from '../../servicios/formato.js'
@@ -57,7 +58,7 @@ function Orden({ inicial, creada }) {
         <Aviso tipo="exito">Orden creada. Todavía no cambia el inventario: eso ocurre al registrar la recepción.</Aviso>
       )}
       {mensaje && <div ref={aviso} tabIndex={-1}><Aviso tipo="exito">{mensaje.texto}</Aviso></div>}
-      <dl className="ficha">
+      <dl className="orden-ficha">
         <div><dt>Proveedor</dt><dd>{orden.proveedor}</dd></div>
         <div><dt>Estado</dt><dd><EstadoOrden estado={orden.estado} /></dd></div>
         <div><dt>Fecha</dt><dd>{fechaCorta(orden.fecha)}</dd></div>

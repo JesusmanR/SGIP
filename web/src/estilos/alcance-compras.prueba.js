@@ -8,6 +8,9 @@ import { describe, expect, it } from 'vitest'
 
 const hojas = ['compras', 'proveedores']
 
+/** La ficha ya no se llama `.ficha` (la usan Usuarios y Empresas): cada sección tiene la suya con prefijo. */
+const FICHA = { compras: String.raw`\.seccion-compras \.orden-ficha`, proveedores: String.raw`\.proveedor-datos` }
+
 describe.each(hojas)('estilos/%s.css', (nombre) => {
   const css = readFileSync(`src/estilos/${nombre}.css`, 'utf8')
   const selectores = [...css.matchAll(/^([^\s@/}{][^{]*)\{/gm)].map((m) => m[1].trim())
@@ -22,8 +25,8 @@ describe.each(hojas)('estilos/%s.css', (nombre) => {
     }
   })
 
-  it('a.boton y .ficha cuelgan de la clase de la sección', () => {
+  it('a.boton cuelga de la clase de la sección y la ficha lleva el nombre con prefijo de sección', () => {
     expect(css).toMatch(new RegExp(`\\.seccion-${nombre} a\\.boton`))
-    expect(css).toMatch(new RegExp(`\\.seccion-${nombre} \\.ficha`))
+    expect(css).toMatch(new RegExp(FICHA[nombre]))
   })
 })

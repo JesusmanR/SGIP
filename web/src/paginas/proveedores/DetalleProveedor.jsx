@@ -1,10 +1,13 @@
 import { Link, useLocation, useParams } from 'react-router-dom'
 import Aviso from '../../componentes/comun/Aviso.jsx'
+import Avatar from '../../componentes/comun/Avatar.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
+import '../../estilos/proveedores.css'
 import { useDatos } from '../../hooks/useDatos.js'
 import { verProveedor } from '../../servicios/api/proveedores.js'
 import { textoDePlazo } from './plazo.js'
@@ -37,13 +40,18 @@ export default function DetalleProveedor() {
       {state?.creado && (
         <Aviso tipo="exito">Proveedor creado. Ya puedes elegirlo al crear productos y órdenes de compra.</Aviso>
       )}
-      <dl className="ficha">
-        <div><dt>NIT</dt><dd>{datos.nit}</dd></div>
-        <div><dt>Persona de contacto</dt><dd>{datos.contacto || SIN_DATO}</dd></div>
-        <div><dt>Correo</dt><dd>{datos.correo || SIN_DATO}</dd></div>
-        <div><dt>Teléfono</dt><dd>{datos.telefono || SIN_DATO}</dd></div>
-        <div><dt>Plazo de pago</dt><dd>{textoDePlazo(datos.plazoDias)}</dd></div>
-      </dl>
+      <TarjetaSeccion titulo="Datos del proveedor" descripcion="Así lo ven los productos y las órdenes de compra.">
+        <div className="proveedor-ficha">
+          <Avatar nombre={datos.razonSocial} />
+          <dl className="proveedor-datos">
+            <div><dt>NIT</dt><dd>{datos.nit}</dd></div>
+            <div><dt>Persona de contacto</dt><dd>{datos.contacto || SIN_DATO}</dd></div>
+            <div><dt>Correo</dt><dd>{datos.correo || SIN_DATO}</dd></div>
+            <div><dt>Teléfono</dt><dd>{datos.telefono || SIN_DATO}</dd></div>
+            <div><dt>Plazo de pago</dt><dd>{textoDePlazo(datos.plazoDias)}</dd></div>
+          </dl>
+        </div>
+      </TarjetaSeccion>
     </div>
   )
 }

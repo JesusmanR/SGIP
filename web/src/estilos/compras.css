@@ -1,17 +1,17 @@
 /* Estilos de la sección compras: solo esta sección escribe aquí.
-   Esta hoja queda cargada en toda la aplicación, así que sus reglas genéricas
-   cuelgan de `.seccion-compras` y no cambian otras pantallas. */
+   Cada pantalla de la sección importa esta hoja (Vite la deja en el paquete común), así que sus reglas
+   genéricas cuelgan de `.seccion-compras` y no cambian otras pantallas. */
 
 .seccion-compras a.boton { display: inline-block; text-decoration: none; text-align: center; }
 
-.seccion-compras .ficha {
+.seccion-compras .orden-ficha {
   display: grid; gap: var(--espacio-3) var(--espacio-5); margin: 0 0 var(--espacio-5);
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   background: var(--tarjeta); border: 1px solid var(--borde);
   border-radius: var(--radio-tarjeta); padding: var(--espacio-4);
 }
-.seccion-compras .ficha dt { color: var(--tinta-2); font-size: var(--t-etiqueta); font-weight: 600; }
-.seccion-compras .ficha dd { margin: var(--espacio-1) 0 0; overflow-wrap: anywhere; }
+.seccion-compras .orden-ficha dt { color: var(--tinta-2); font-size: var(--t-etiqueta); font-weight: 600; }
+.seccion-compras .orden-ficha dd { margin: var(--espacio-1) 0 0; overflow-wrap: anywhere; }
 
 .seccion-compras .subtitulo-seccion {
   margin: var(--espacio-5) 0 var(--espacio-3); font-size: var(--t-titulo-tarjeta); line-height: 20px;
@@ -48,9 +48,10 @@
 .entrada-celda:focus-visible { outline: 3px solid var(--acento-sutil); border-color: var(--acento); }
 .entrada-celda[aria-invalid="true"] { border-color: var(--peligro); }
 
-/* Recepción. */
+/* Recepción: la tarjeta de sección ya trae borde y sombra. */
 .recepcion { margin-top: var(--espacio-5); max-width: 40rem; }
-.recepcion > .boton { margin-bottom: var(--espacio-4); }
+.recepcion .tarjeta-seccion-titulo:focus-visible { outline: 3px solid var(--acento-sutil); outline-offset: 2px; }
+.recepcion .campo + .boton { margin-bottom: var(--espacio-4); }
 .lista-recepcion { margin: 0 0 var(--espacio-4); padding-left: var(--espacio-5); }
 
 @media (max-width: 48rem) {
