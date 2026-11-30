@@ -57,3 +57,6 @@
   .seccion-precios .acciones .boton { flex: 1 1 100%; }
   .seccion-precios .precios-simulacion .boton { width: 100%; }
 }
+
+/* La confirmación de cierre es una tarjeta suelta sobre las cifras. */
+.seccion-precios > .tarjeta-seccion { margin-bottom: var(--espacio-4); }
