@@ -2,57 +2,58 @@
    Todo cuelga de .seccion-precios porque la hoja queda cargada en toda la aplicación.
    El color sale solo de tokens.css. */
 
-.seccion-precios .nota-seccion {
+.seccion-precios .precios-nota {
   background: var(--info-fondo); color: var(--info); border-radius: var(--radio-control);
   padding: var(--espacio-3) var(--espacio-4); margin-bottom: var(--espacio-4);
 }
-.seccion-precios .nota-seccion p { margin: 0 0 var(--espacio-2); font-size: var(--t-cuerpo); max-width: 70ch; }
-.seccion-precios .nota-seccion p:last-child { margin-bottom: 0; }
+.seccion-precios .precios-nota p { margin: 0 0 var(--espacio-2); font-size: var(--t-cuerpo); max-width: 70ch; }
+.seccion-precios .precios-nota p:last-child { margin-bottom: 0; }
 
-.seccion-precios .acciones-fila { display: inline-flex; flex-wrap: wrap; gap: var(--espacio-2); justify-content: flex-end; }
+.seccion-precios .precios-acciones-fila { display: inline-flex; flex-wrap: wrap; gap: var(--espacio-2); justify-content: flex-end; }
 .seccion-precios .boton.menudo { width: auto; }
-.seccion-precios .sin-acciones { color: var(--tinta-3); }
+.seccion-precios .precios-sin-acciones { color: var(--tinta-3); }
 
 /* ── Acciones ────────────────────── */
 .seccion-precios .acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); margin-top: var(--espacio-4); }
 .seccion-precios .acciones .boton { min-height: var(--toque-minimo); }
 
 /* ── Formulario ────────────────────────────────────────────────────── */
-.seccion-precios .formulario-regla { max-width: 40rem; }
+.seccion-precios .precios-formulario { max-width: 60rem; display: grid; gap: var(--espacio-4); }
+.seccion-precios .precios-formulario .acciones { margin-top: 0; }
 .seccion-precios .campo select { width: 100%; }
 
-.seccion-precios .datos-fijos { margin: 0 0 var(--espacio-3); display: grid; gap: var(--espacio-2); }
-.seccion-precios .datos-fijos > div { display: grid; grid-template-columns: 8rem 1fr; gap: var(--espacio-3); }
-.seccion-precios .datos-fijos dt { color: var(--tinta-2); font-size: var(--t-etiqueta); font-weight: 600; }
-.seccion-precios .datos-fijos dd { margin: 0; font-size: var(--t-cuerpo); overflow-wrap: anywhere; }
+.seccion-precios .precios-datos-fijos { margin: 0 0 var(--espacio-3); display: grid; gap: var(--espacio-2); }
+.seccion-precios .precios-datos-fijos > div { display: grid; grid-template-columns: 8rem 1fr; gap: var(--espacio-3); }
+.seccion-precios .precios-datos-fijos dt { color: var(--tinta-2); font-size: var(--t-etiqueta); font-weight: 600; }
+.seccion-precios .precios-datos-fijos dd { margin: 0; font-size: var(--t-cuerpo); overflow-wrap: anywhere; }
 
-.seccion-precios .alcance {
-  margin: 0 0 var(--espacio-4); color: var(--tinta-2); font-size: var(--t-cuerpo); max-width: 65ch;
+.seccion-precios .precios-alcance {
+  margin: var(--espacio-3) 0 0; color: var(--tinta-2); font-size: var(--t-cuerpo); max-width: 65ch;
 }
 
-.seccion-precios .opciones {
+.seccion-precios .precios-opciones {
   border: 1px solid var(--borde); border-radius: var(--radio-control);
   padding: var(--espacio-3) var(--espacio-4); margin: 0 0 var(--espacio-4);
 }
-.seccion-precios .opciones legend {
+.seccion-precios .precios-opciones legend {
   padding: 0 var(--espacio-2); font-size: var(--t-etiqueta); font-weight: 600; color: var(--tinta-2);
 }
-.seccion-precios .opcion {
+.seccion-precios .precios-opcion {
   display: flex; align-items: flex-start; gap: var(--espacio-3);
   padding: var(--espacio-2) 0; min-height: var(--alto-control); cursor: pointer;
 }
-.seccion-precios .opcion input { width: 1.1rem; height: 1.1rem; margin: .15rem 0 0; flex: none; accent-color: var(--acento); }
-.seccion-precios .opcion-texto { display: grid; gap: 2px; font-size: var(--t-cuerpo); }
-.seccion-precios .opcion-texto small { color: var(--tinta-2); font-size: var(--t-etiqueta); }
+.seccion-precios .precios-opcion input { width: 1.1rem; height: 1.1rem; margin: .15rem 0 0; flex: none; accent-color: var(--acento); }
+.seccion-precios .precios-opcion-texto { display: grid; gap: 2px; font-size: var(--t-cuerpo); }
+.seccion-precios .precios-opcion-texto small { color: var(--tinta-2); font-size: var(--t-etiqueta); }
 
-.seccion-precios .simulacion {
-  border-top: 1px solid var(--borde); padding-top: var(--espacio-4); margin-top: var(--espacio-2);
-}
-.seccion-precios .simulacion .boton { min-height: var(--toque-minimo); margin-bottom: var(--espacio-3); }
-.seccion-precios .resultado-simulacion { margin-top: var(--espacio-2); }
+.seccion-precios .precios-simulacion .boton { min-height: var(--toque-minimo); margin-bottom: var(--espacio-3); }
+.seccion-precios .precios-resultado { margin-top: var(--espacio-2); }
 
 @media (max-width: 48rem) {
-  .seccion-precios .datos-fijos > div { grid-template-columns: 1fr; gap: var(--espacio-1); }
+  .seccion-precios .precios-datos-fijos > div { grid-template-columns: 1fr; gap: var(--espacio-1); }
   .seccion-precios .acciones .boton { flex: 1 1 100%; }
-  .seccion-precios .simulacion .boton { width: 100%; }
+  .seccion-precios .precios-simulacion .boton { width: 100%; }
 }
+
+/* La confirmación de cierre es una tarjeta suelta sobre las cifras: solo ella lleva margen. */
+.seccion-precios .precios-cierre { margin-bottom: var(--espacio-4); }
