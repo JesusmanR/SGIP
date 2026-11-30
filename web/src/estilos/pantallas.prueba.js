@@ -124,6 +124,12 @@ describe('una hoja de pantalla solo se usa donde se importa', () => {
   })
 })
 
+describe('restos', () => {
+  it('comun.css no nombra .tabla-ancha, que ninguna pantalla usa', () => {
+    expect(sinComentarios(leer('comun'))).not.toMatch(/\.tabla-ancha/)
+  })
+})
+
 describe('clases sin prefijo de sección', () => {
   it('importacion.css no deja .sube ni .baja sueltas: llegaban a la tabla de movimientos de inventario', () => {
     const propios = selectores(leer('importacion'))

@@ -7,6 +7,7 @@
  * salió y no salió.
  */
 import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -182,6 +183,18 @@ describe('armazón', () => {
       const migas = screen.getByRole('navigation', { name: /ruta/i })
       expect(within(migas).getByText('Espacio de trabajo')).toBeInTheDocument()
       expect(within(migas).getByText(seccion)).toHaveAttribute('aria-current', 'page')
+    })
+
+    // El separador «/» es decoración: dentro del texto, el lector leía «barra Catálogo».
+    it('el separador de las migas no se lee: va en un span con aria-hidden, no en un ::before', () => {
+      montar('/catalogo')
+      const migas = screen.getByRole('navigation', { name: /ruta/i })
+      const separadores = migas.querySelectorAll('[aria-hidden="true"]')
+      expect(separadores).toHaveLength(1)
+      expect(separadores[0]).toHaveTextContent('/')
+      expect(within(migas).getByText('Catálogo')).toHaveAttribute('aria-current', 'page')
+      const css = readFileSync('src/estilos/armazon.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+      expect(css).not.toMatch(/\.migas li \+ li::before/)
     })
 
     it('en una ruta sin sección solo muestra el espacio de trabajo', () => {
