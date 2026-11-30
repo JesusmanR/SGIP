@@ -244,6 +244,10 @@ a.boton.enlace-boton.secundario { color: var(--tinta); }
   .tarjeta-seccion-acciones { flex: 1 1 100%; }
 }
 
+/* ── Nombre con avatar (primera columna de una lista) ────────────────── */
+.nombre-con-avatar { display: inline-flex; align-items: center; gap: var(--espacio-3); min-width: 0; }
+.nombre-con-avatar a { overflow-wrap: anywhere; }
+
 /* ── Ficha: avatar grande al lado de los datos con su rótulo ──────────
    En el celular el avatar se esconde (el nombre ya está en el título) y cada rótulo va sobre su dato. */
 .ficha { display: flex; align-items: flex-start; gap: var(--espacio-4); }

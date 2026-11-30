@@ -22,10 +22,8 @@
 .seccion-precios .precios-formulario .acciones { margin-top: 0; }
 .seccion-precios .campo select { width: 100%; }
 
-.seccion-precios .precios-datos-fijos { margin: 0 0 var(--espacio-3); display: grid; gap: var(--espacio-2); }
-.seccion-precios .precios-datos-fijos > div { display: grid; grid-template-columns: 8rem 1fr; gap: var(--espacio-3); }
-.seccion-precios .precios-datos-fijos dt { color: var(--tinta-2); font-size: var(--t-etiqueta); font-weight: 600; }
-.seccion-precios .precios-datos-fijos dd { margin: 0; font-size: var(--t-cuerpo); overflow-wrap: anywhere; }
+/* Los datos que no cambian son la lista común (.ficha-datos); aquí solo el aire de debajo. */
+.seccion-precios .precios-datos-fijos { margin: 0 0 var(--espacio-3); }
 
 .seccion-precios .precios-alcance {
   margin: var(--espacio-3) 0 0; color: var(--tinta-2); font-size: var(--t-cuerpo); max-width: 65ch;
@@ -50,7 +48,6 @@
 .seccion-precios .precios-resultado { margin-top: var(--espacio-2); }
 
 @media (max-width: 48rem) {
-  .seccion-precios .precios-datos-fijos > div { grid-template-columns: 1fr; gap: var(--espacio-1); }
   .seccion-precios .acciones .boton { flex: 1 1 100%; }
   .seccion-precios .precios-simulacion .boton { width: 100%; }
 }

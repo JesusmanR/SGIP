@@ -2,8 +2,6 @@
    El color sale solo de tokens.css. Las tarjetas, cifras, insignias y el avatar son de comun.css. */
 
 /* ── Lista y accesos: avatar junto al nombre ───────────────────────── */
-.empresas-nombre { display: inline-flex; align-items: center; gap: var(--espacio-3); min-width: 0; }
-.empresas-estados { display: inline-flex; flex-wrap: wrap; gap: var(--espacio-1) var(--espacio-2); }
 .plataforma-empresas td .boton.menudo { width: auto; }
 
 /* La ficha (avatar grande y datos con rótulo) es la común: .ficha y .ficha-datos de comun.css. */

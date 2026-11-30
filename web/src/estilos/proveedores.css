@@ -7,20 +7,11 @@
 /* Un enlace con aspecto de botón no lleva el subrayado del enlace de texto. */
 .seccion-proveedores a.boton { display: inline-block; text-decoration: none; text-align: center; }
 
-/* Razón social con su avatar, en la primera columna de la lista. */
-.proveedor-nombre { display: inline-flex; align-items: center; gap: var(--espacio-3); min-width: 0; }
-.proveedor-nombre a { overflow-wrap: anywhere; }
-
-/* Ficha: avatar a la izquierda y los datos en rejilla. */
-.proveedor-ficha { display: flex; align-items: flex-start; gap: var(--espacio-4); }
-.proveedor-ficha .avatar { width: 48px; height: 48px; font-size: var(--t-cuerpo); }
+/* La ficha (avatar grande) y el nombre con avatar son los comunes (comun.css). Los datos del
+   proveedor van en una rejilla propia: cada rótulo sobre su dato, varias columnas si caben. */
 .proveedor-datos {
   flex: 1 1 auto; min-width: 0; display: grid; gap: var(--espacio-3) var(--espacio-4); margin: 0;
   grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
 }
 .proveedor-datos dt { color: var(--tinta-2); font-size: var(--t-etiqueta); font-weight: 600; }
 .proveedor-datos dd { margin: var(--espacio-1) 0 0; overflow-wrap: anywhere; }
-/* En el celular el avatar grande se esconde, como en la ficha común de usuarios y empresas. */
-@media (max-width: 48rem) {
-  .proveedor-ficha .avatar { display: none; }
-}

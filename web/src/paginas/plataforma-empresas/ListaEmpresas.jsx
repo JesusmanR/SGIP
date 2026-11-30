@@ -17,7 +17,7 @@ const COLUMNAS = [
   {
     clave: 'razonSocial', titulo: 'Empresa', principal: true,
     render: (e) => (
-      <span className="empresas-nombre">
+      <span className="nombre-con-avatar">
         <Avatar nombre={e.razonSocial} />
         <Link to={`/plataforma/empresas/${e.empresaId}`}>{e.razonSocial}</Link>
       </span>

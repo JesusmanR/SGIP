@@ -50,7 +50,7 @@ export default function ListaProveedores() {
             {
               clave: 'razonSocial', titulo: 'Razón social', principal: true,
               render: (p) => (
-                <span className="proveedor-nombre">
+                <span className="nombre-con-avatar">
                   <Avatar nombre={p.razonSocial} />
                   <Link to={`/proveedores/${p.id}`}>{p.razonSocial}</Link>
                 </span>
