@@ -5,8 +5,6 @@
    Panel de indicadores (P-02)
    ===================================================================== */
 
-/* La tabla de críticas lleva su propia caja (TablaOTarjetas): su
-   sección no es otra tarjeta, que sería una tarjeta dentro de otra. */
 .panel-criticas { min-width: 0; }
 .panel-criticas .tabla-tarjetas td, .panel-criticas .tabla-tarjetas th { vertical-align: top; }
 
@@ -34,12 +32,6 @@
    contenido que no cargó. */
 .panel-rejilla { align-items: start; }
 
-.panel-criticas-cabecera {
-  display: flex; align-items: baseline; justify-content: space-between;
-  gap: var(--espacio-3); margin-bottom: var(--espacio-3);
-}
-.panel-criticas-cabecera h2 { font-size: var(--t-titulo-tarjeta); font-weight: 600; margin: 0; }
-
 .vacio-tarjeta { color: var(--tinta-2); font-size: .9rem; margin: 0; }
 
 /* El código de la referencia bajo su nombre: segunda línea, más
@@ -55,13 +47,6 @@
   font-size: .78rem; color: var(--tinta-2); font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-
-/* La tabla del panel es corta y cabe sin ancho mínimo de 860px, que es
-   el que `.tabla-ancha` impone para la del catálogo. Sin esto, la
-   tarjeta de la rejilla arrastra una barra de desplazamiento desde el
-   primer momento aunque haya sitio de sobra. */
-.tabla-estrecha > table { min-width: 0; }
-.tabla-estrecha td, .tabla-estrecha th { font-size: .82rem; }
 
 .carga-proveedor { font-weight: 600; margin: 0 0 .15rem; }
 .carga-detalle { font-size: .8rem; color: var(--tinta-3); margin: 0 0 .6rem; }

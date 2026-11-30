@@ -137,19 +137,17 @@ function PanelAdministrador() {
       )}
 
       <div className="panel-rejilla">
-        <section className="panel-criticas" aria-labelledby="t-criticas">
-          <header className="panel-criticas-cabecera">
-            <h2 id="t-criticas">Existencia crítica</h2>
-            {/* Sin nada por debajo del mínimo no hay «todas» que ver:
-                el enlace llevaría a un catálogo filtrado y vacío, que
-                es ofrecer una puerta a un cuarto que no existe. */}
-            {criticas.length > 0 && (
-              <Link to="/catalogo?estado=CRITICO">Ver todas</Link>
-            )}
-          </header>
-
+        <TarjetaSeccion
+          className="panel-criticas"
+          titulo="Existencia crítica"
+          acciones={criticas.length > 0 && (
+            // Sin nada por debajo del mínimo no hay «todas» que ver: el enlace llevaría a un catálogo
+            // filtrado y vacío. El nombre accesible empieza por el texto visible (WCAG 2.5.3).
+            <Link to="/catalogo?estado=CRITICO" aria-label="Ver todas las existencias críticas">Ver todas</Link>
+          )}
+        >
           {criticas.length === 0 ? (
-            <p className="tarjeta vacio-tarjeta">
+            <p className="vacio-tarjeta">
               Ninguna referencia por debajo de su mínimo.{' '}
               {vacio ? 'Aún no hay catálogo que vigilar.' : 'Nada que reponer hoy.'}
             </p>
@@ -161,7 +159,7 @@ function PanelAdministrador() {
               columnas={COLUMNAS_CRITICAS}
             />
           )}
-        </section>
+        </TarjetaSeccion>
 
         <TarjetaSeccion titulo="Última carga de precios">
 
