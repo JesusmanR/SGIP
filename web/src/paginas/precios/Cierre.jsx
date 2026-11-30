@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Confirmacion from '../../componentes/comun/Confirmacion.jsx'
 import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
+import '../../estilos/precios.css'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiPrecios } from '../../servicios/api/precios.js'
 import { textoDeAlcance } from './reglas.js'
