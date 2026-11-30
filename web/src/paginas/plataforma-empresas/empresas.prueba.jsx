@@ -76,10 +76,13 @@ describe('lista de empresas', () => {
     expect(within(filas[2]).getByText('En prueba')).toBeInTheDocument()
     expect(within(filas[3]).getByText('Desactivada')).toBeInTheDocument()
     expect(within(filas[1]).getByRole('link', { name: 'Ferretería Norte' })).toHaveAttribute('href', '/plataforma/empresas/4')
-    const resumen = screen.getByRole('list', { name: /resumen/i })
-    expect(within(resumen).getByText('Activas: 1')).toBeInTheDocument()
-    expect(within(resumen).getByText('En prueba: 1')).toBeInTheDocument()
-    expect(within(resumen).getByText('Desactivadas: 1')).toBeInTheDocument()
+    // El resumen son tarjetas de cifra (ResumenCifras): rótulo y valor, contados desde la lista completa.
+    const resumen = screen.getByRole('region', { name: /resumen/i })
+    const cifra = (rotulo) => within(resumen).getByText(rotulo).closest('article')
+    expect(cifra('Empresas')).toHaveTextContent('3')
+    expect(cifra('Activas')).toHaveTextContent('1')
+    expect(cifra('En prueba')).toHaveTextContent('1')
+    expect(cifra('Desactivadas')).toHaveTextContent('1')
     expect(apiPlataformaEmpresas.listar).toHaveBeenCalledTimes(1)
   })
 
@@ -746,5 +749,72 @@ describe('identidad de la empresa (SUPER_ADMIN)', () => {
     await userEvent.type(screen.getByLabelText('Repite la contraseña'), 'abcdefgh')
     await userEvent.click(screen.getByRole('button', { name: 'Dar de alta' }))
     await waitFor(() => expect(screen.getByLabelText('Número')).toHaveAttribute('aria-invalid', 'true'))
+  })
+})
+
+describe('diseño nuevo: lista de empresas', () => {
+  it('usa la cabecera común, un avatar con la razón social y el estado como insignia', async () => {
+    apiPlataformaEmpresas.listar.mockResolvedValue([BASE, PRUEBA])
+    const { container } = montar()
+    const tabla = await screen.findByRole('table', { name: /empresas/i })
+    expect(container.querySelector('.encabezado-pagina')).toContainElement(screen.getByRole('heading', { level: 1, name: 'Empresas' }))
+    const fila = within(tabla).getAllByRole('row')[1]
+    expect(fila.querySelector('.avatar')).toHaveTextContent('FE')
+    expect(fila.querySelector('.avatar')).toHaveAttribute('aria-hidden', 'true')
+    expect(within(fila).getByText('Activa')).toHaveClass('insignia', 'insignia--exito')
+    expect(within(within(tabla).getAllByRole('row')[2]).getByText('En prueba')).toHaveClass('insignia--aviso')
+  })
+
+  it('el resumen son tarjetas de cifra y no una lista de texto', async () => {
+    apiPlataformaEmpresas.listar.mockResolvedValue([BASE, PRUEBA, APAGADA])
+    const { container } = montar()
+    await screen.findByRole('table')
+    expect(container.querySelectorAll('.tarjetas-cifra .tarjeta.cifra')).toHaveLength(4)
+    expect(screen.queryByRole('list', { name: /resumen/i })).not.toBeInTheDocument()
+  })
+})
+
+describe('diseño nuevo: ficha de la empresa', () => {
+  it('datos, identidad y accesos van en tarjetas de sección; los datos llevan el avatar y las acciones', async () => {
+    apiPlataformaEmpresas.ver.mockResolvedValue(BASE)
+    apiPlataformaEmpresas.listarUsuarios.mockResolvedValue(USUARIOS)
+    const { container } = montar('/plataforma/empresas/4')
+    const datos = await screen.findByRole('region', { name: /datos de la empresa/i })
+    expect(datos).toHaveClass('tarjeta-seccion')
+    expect(datos.querySelector('.avatar')).toHaveTextContent('FE')
+    expect(within(datos).getByRole('button', { name: 'Desactivar' })).toBeInTheDocument()
+    expect(within(datos).getByText('Activa')).toHaveClass('insignia')
+    expect(screen.getByRole('heading', { level: 2, name: 'Identidad' }).closest('section')).toHaveClass('tarjeta-seccion')
+    expect(screen.getByRole('region', { name: /usuarios de la empresa/i })).toHaveClass('tarjeta-seccion')
+    expect(container.querySelector('.encabezado-pagina')).toBeInTheDocument()
+  })
+})
+
+describe('diseño nuevo: accesos', () => {
+  it('cada persona lleva avatar y su estado en insignias, y nunca aparece una contraseña ni un restablecer', async () => {
+    apiPlataformaEmpresas.ver.mockResolvedValue(BASE)
+    apiPlataformaEmpresas.listarUsuarios.mockResolvedValue(USUARIOS)
+    montar('/plataforma/empresas/4')
+    const tabla = await screen.findByRole('table', { name: /usuarios de la empresa/i })
+    const filas = within(tabla).getAllByRole('row')
+    expect(filas[1].querySelector('.avatar')).toHaveTextContent('AP')
+    expect(within(filas[1]).getByText('Bloqueado')).toHaveClass('insignia--peligro')
+    expect(within(filas[1]).getByText('Vendedor')).toHaveClass('insignia')
+    expect(within(filas[3]).getByText('Desactivado')).toHaveClass('insignia--apagado')
+    expect(screen.queryByText(/restablecer/i)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/contraseña/i)).not.toBeInTheDocument()
+  })
+})
+
+describe('diseño nuevo: alta', () => {
+  it('la empresa y su administrador van en dos tarjetas de sección numeradas', async () => {
+    const { container } = montar('/plataforma/empresas/nueva')
+    const tarjetas = container.querySelectorAll('form .tarjeta-seccion')
+    expect(tarjetas).toHaveLength(2)
+    expect(within(tarjetas[0]).getByRole('heading', { level: 2, name: 'La empresa' })).toBeInTheDocument()
+    expect(tarjetas[0].querySelector('.tarjeta-seccion-numero')).toHaveTextContent('01')
+    expect(within(tarjetas[1]).getByRole('heading', { level: 2, name: 'Su primer administrador' })).toBeInTheDocument()
+    expect(tarjetas[1].querySelector('.tarjeta-seccion-numero')).toHaveTextContent('02')
+    expect(container.querySelector('.encabezado-pagina')).toBeInTheDocument()
   })
 })
