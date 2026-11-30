@@ -12,16 +12,15 @@ función la asume este front. Ver
 
 | Área | Rol | Pantallas diseñadas |
 |---|---|---|
-| Plataforma | Super administrador (BSP) | Por diseñar |
+| Plataforma | Super administrador (BSP) | Empresas, accesos y datos tributarios |
 | Configuración y usuarios | Administrador | P-02, P-12, P-13 |
 | Catálogo y precios | Administrador | P-03 a P-07 |
 | Cotización y venta | Vendedor | P-08 a P-11 |
 | Consulta | Cliente | P-03 (restringida) |
 
-Las pantallas están en `../docs/mockups/` en SVG y PNG, con los tokens
-de color ya aplicados. Faltan por diseñar las de plataforma —alta de
-empresa, listado con estado de suscripción—, las de caja —cobro con
-medio de pago, cierre de turno— y la de estado de sincronización.
+Las maquetas originales están en `../docs/mockups/`. La lista completa de
+pantallas construidas (incluidas las de caja y plataforma) está en
+`src/secciones.js`.
 
 ## Estructura
 
@@ -117,8 +116,9 @@ impide que una hoja de pantalla repita la regla.
   `comun.css`. Una hoja de pantalla no vuelve a declararla.
 - Los contenedores de página que reciben el foco (`.contenido`) no llevan anillo: rodear toda la
   página no ayuda.
-- El contorno es del acento. `--acento-sutil` (1,1:1 sobre blanco) solo se usa donde además cambia
-  el borde del control.
+- El contorno (`outline`) es del acento. `--acento-sutil` (1,1:1 sobre blanco) solo va como
+  contorno donde además cambia el borde del control, y como halo (`box-shadow`) del foco global
+  de `tokens.css`.
 - Lo vigila `estilos/foco.prueba.js`.
 
 ## Cifras
