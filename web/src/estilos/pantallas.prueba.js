@@ -57,6 +57,21 @@ describe('orden de las hojas', () => {
     expect(imports[i + 1]).toBe('./estilos/comun.css')
     expect(imports.indexOf('./estilos/comun.css')).toBeLessThan(imports.indexOf('./App.jsx'))
   })
+
+  // Con el import de main.jsx no basta: Rolldown deja comun.css en el trozo compartido de las piezas
+  // comunes, que el HTML enlaza antes que index.css (donde queda base.css). El grupo «estilos» junta
+  // base.css y comun.css en un trozo propio, en ese orden y antes que el resto.
+  it('el build junta base.css y comun.css en un mismo trozo, y nada más', () => {
+    const config = readFileSync('vite.config.js', 'utf8')
+    const grupo = /codeSplitting:\s*\{\s*groups:\s*\[\s*\{\s*name:\s*'estilos',\s*test:\s*\/(.+?)\/\s*\}/.exec(config)
+    expect(grupo, 'falta el grupo de trozos «estilos» en vite.config.js').not.toBeNull()
+    const prueba = new RegExp(grupo[1])
+    expect(prueba.test('C:/web/src/estilos/base.css')).toBe(true)
+    expect(prueba.test('/web/src/estilos/comun.css')).toBe(true)
+    for (const otra of ['tokens', 'armazon', 'caja', 'catalogo', 'comun-extra']) {
+      expect(prueba.test(`/web/src/estilos/${otra}.css`), otra).toBe(false)
+    }
+  })
 })
 
 describe('mensaje de ayuda de campo', () => {
