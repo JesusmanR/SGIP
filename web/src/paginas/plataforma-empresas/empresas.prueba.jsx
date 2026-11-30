@@ -66,23 +66,24 @@ describe('lista de empresas: documento', () => {
 
 describe('lista de empresas', () => {
   it('muestra carga, una fila por empresa con el estado en texto y un resumen con lo que da la lista', async () => {
-    apiPlataformaEmpresas.listar.mockResolvedValue([BASE, PRUEBA, APAGADA])
+    // Una activa más, para que cada cifra tenga un valor distinto: 4 / 2 / 1 / 1.
+    apiPlataformaEmpresas.listar.mockResolvedValue([BASE, PRUEBA, APAGADA, { ...BASE, empresaId: 7, razonSocial: 'Comercial Andina' }])
     montar()
     expect(screen.getByRole('status')).toHaveTextContent(/cargando/i)
     const tabla = await screen.findByRole('table', { name: /empresas/i })
     const filas = within(tabla).getAllByRole('row')
-    expect(filas).toHaveLength(4)
+    expect(filas).toHaveLength(5)
     expect(within(filas[1]).getByText('Activa')).toBeInTheDocument()
     expect(within(filas[2]).getByText('En prueba')).toBeInTheDocument()
     expect(within(filas[3]).getByText('Desactivada')).toBeInTheDocument()
     expect(within(filas[1]).getByRole('link', { name: 'Ferretería Norte' })).toHaveAttribute('href', '/plataforma/empresas/4')
     // El resumen son tarjetas de cifra (ResumenCifras): rótulo y valor, contados desde la lista completa.
     const resumen = screen.getByRole('region', { name: /resumen/i })
-    const cifra = (rotulo) => within(resumen).getByText(rotulo).closest('article')
-    expect(cifra('Empresas')).toHaveTextContent('3')
-    expect(cifra('Activas')).toHaveTextContent('1')
-    expect(cifra('En prueba')).toHaveTextContent('1')
-    expect(cifra('Desactivadas')).toHaveTextContent('1')
+    const valor = (rotulo) => within(resumen).getByText(rotulo).closest('article').querySelector('.cifra-valor')
+    expect(valor('Empresas')).toHaveTextContent(/^4$/)
+    expect(valor('Activas')).toHaveTextContent(/^2$/)
+    expect(valor('En prueba')).toHaveTextContent(/^1$/)
+    expect(valor('Desactivadas')).toHaveTextContent(/^1$/)
     expect(apiPlataformaEmpresas.listar).toHaveBeenCalledTimes(1)
   })
 

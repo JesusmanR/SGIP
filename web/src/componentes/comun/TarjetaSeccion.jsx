@@ -7,10 +7,10 @@ import '../../estilos/comun.css'
  * El número es solo decoración (aria-hidden); la región se nombra por su título. `ref` y el resto de
  * atributos (p. ej. `tabIndex={-1}` para devolverle el foco por código) van a la sección.
  */
-const TarjetaSeccion = forwardRef(function TarjetaSeccion({ numero, titulo, descripcion, acciones, children, ...resto }, ref) {
+const TarjetaSeccion = forwardRef(function TarjetaSeccion({ numero, titulo, descripcion, acciones, children, className, ...resto }, ref) {
   const id = useId()
   return (
-    <section className="tarjeta-seccion" aria-labelledby={id} ref={ref} {...resto}>
+    <section className={['tarjeta-seccion', className].filter(Boolean).join(' ')} ref={ref} {...resto} aria-labelledby={id}>
       <header className="tarjeta-seccion-cabeza">
         {numero && <span className="tarjeta-seccion-numero" aria-hidden="true">{numero}</span>}
         <div className="tarjeta-seccion-texto">
