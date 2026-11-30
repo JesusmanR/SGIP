@@ -647,6 +647,27 @@ describe('diseño nuevo de las reglas de ganancia', () => {
     expect(apiPrecios.listar).toHaveBeenCalledTimes(1)
   })
 
+  it('una cifra en 0 se muestra con su pie y sin tono de color', async () => {
+    apiPrecios.listar.mockResolvedValue([VIGENTE])
+    montar()
+    await screen.findByRole('table')
+    const cifras = screen.getByRole('region', { name: 'Resumen de las reglas' })
+    const cerradas = within(cifras).getByText('Cerradas').closest('article')
+    expect(within(cerradas).getByText('0')).toBeInTheDocument()
+    expect(within(cerradas).getByText(/se conservan en el historial/i)).toBeInTheDocument()
+    expect(within(cerradas).getByText('0')).not.toHaveClass('exito')
+    const rigen = within(cifras).getByText('Rigen hoy').closest('article')
+    expect(within(rigen).getByText('1')).toHaveClass('exito')
+  })
+
+  it('con todas las reglas por empezar o cerradas, «Rigen hoy» vale 0 sin tono', async () => {
+    apiPrecios.listar.mockResolvedValue([PROXIMA])
+    montar()
+    await screen.findByRole('table')
+    const rigen = within(screen.getByRole('region', { name: 'Resumen de las reglas' })).getByText('Rigen hoy').closest('article')
+    expect(within(rigen).getByText('0')).not.toHaveClass('exito')
+  })
+
   it('sin reglas, con error o sin permiso no hay cifras', async () => {
     apiPrecios.listar.mockResolvedValue([])
     montar()

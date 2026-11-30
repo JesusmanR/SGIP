@@ -46,9 +46,6 @@
 .seccion-precios .precios-opcion-texto { display: grid; gap: 2px; font-size: var(--t-cuerpo); }
 .seccion-precios .precios-opcion-texto small { color: var(--tinta-2); font-size: var(--t-etiqueta); }
 
-.seccion-precios .precios-simulacion {
-  margin-top: 0;
-}
 .seccion-precios .precios-simulacion .boton { min-height: var(--toque-minimo); margin-bottom: var(--espacio-3); }
 .seccion-precios .precios-resultado { margin-top: var(--espacio-2); }
 
@@ -58,5 +55,5 @@
   .seccion-precios .precios-simulacion .boton { width: 100%; }
 }
 
-/* La confirmación de cierre es una tarjeta suelta sobre las cifras. */
-.seccion-precios > .tarjeta-seccion { margin-bottom: var(--espacio-4); }
+/* La confirmación de cierre es una tarjeta suelta sobre las cifras: solo ella lleva margen. */
+.seccion-precios .precios-cierre { margin-bottom: var(--espacio-4); }
