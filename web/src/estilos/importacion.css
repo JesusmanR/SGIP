@@ -49,8 +49,6 @@
    sobra ahí, y en celular cada fila ya es una tarjeta. */
 .importacion .tarjeta .tabla-tarjetas-caja { border: 0; border-radius: 0; }
 
-.importacion .tarjetas-cifra .cifra-valor { margin: var(--espacio-1) 0; }
-
 /* La variación lleva color además del signo, pero el signo va primero:
    quien no distinga los dos tonos sigue leyendo «+3,8 %». */
 .importacion .variacion-sube, .importacion .variacion-baja { font-weight: 600; }

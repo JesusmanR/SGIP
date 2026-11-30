@@ -2,9 +2,9 @@ import { useState } from 'react'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import FormularioCliente, { TIPOS_DOCUMENTO } from '../../componentes/clientes/FormularioCliente.jsx'
 import Campo from '../../componentes/comun/Campo.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import { actualizarCliente, clientePorIdentificacion, crearCliente } from '../../servicios/api/caja.js'
 import '../../estilos/caja.css'
-import SeccionCaja from './SeccionCaja.jsx'
 import { domicilioVacio } from './venta.js'
 
 function DatosDeDomicilio({ domicilio, cliente, alCambiar }) {
@@ -90,7 +90,7 @@ export default function DatosCliente({
   }
 
   return (
-    <SeccionCaja numero="01" titulo="Cliente" descripcion={descripcion ?? 'Elige quién compra y, si va a domicilio, a dónde se lleva.'}>
+    <TarjetaSeccion numero="01" titulo="Cliente" descripcion={descripcion ?? 'Elige quién compra y, si va a domicilio, a dónde se lleva.'}>
       <div className="caja-acciones" role="group" aria-label="Quién compra">
         <button type="button" className="boton secundario caja-opcion" aria-pressed={!cliente} onClick={irAConsumidorFinal} disabled={Boolean(bloqueadoPor)}>
           Consumidor final
@@ -171,6 +171,6 @@ export default function DatosCliente({
           {domicilio && <DatosDeDomicilio domicilio={domicilio} cliente={cliente} alCambiar={alCambiarDomicilio} />}
         </>
       )}
-    </SeccionCaja>
+    </TarjetaSeccion>
   )
 }

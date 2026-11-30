@@ -4,6 +4,7 @@ import Aviso from '../../componentes/comun/Aviso.jsx'
 import Campo from '../../componentes/comun/Campo.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import { api } from '../../servicios/api.js'
 import { PESOS } from '../../servicios/formato.js'
 import '../../estilos/caja.css'
@@ -11,7 +12,6 @@ import '../../estilos/cotizaciones.css'
 import BuscadorProducto from '../caja/BuscadorProducto.jsx'
 import { calcularVistaPrevia } from '../caja/calculo.js'
 import DatosCliente from '../caja/DatosCliente.jsx'
-import SeccionCaja from '../caja/SeccionCaja.jsx'
 import {
   agregarProducto, CANTIDAD_MAXIMA, cantidadDe, lineasParaVista, nombreDe, precioDe,
 } from '../caja/venta.js'
@@ -125,12 +125,12 @@ export default function NuevaCotizacion() {
               cliente={cliente} alCambiarCliente={setCliente} conDomicilio={false}
               descripcion="Quién recibe la cotización. Sin cliente identificado queda a nombre de Consumidor final."
             />
-            <SeccionCaja numero="02" titulo="Productos" descripcion="Busca por nombre o código y agrega lo que se cotiza.">
+            <TarjetaSeccion numero="02" titulo="Productos" descripcion="Busca por nombre o código y agrega lo que se cotiza.">
               <BuscadorProducto entradaRef={buscador} alAgregar={agregar} />
               {lineas.length === 0
                 ? <p className="caja-vacio">Busca un producto para empezar la cotización.</p>
                 : <TablaOTarjetas etiqueta="Productos de la cotización" columnas={columnas} filas={lineas} claveFila={(l) => l.clave} />}
-            </SeccionCaja>
+            </TarjetaSeccion>
           </fieldset>
         </div>
 

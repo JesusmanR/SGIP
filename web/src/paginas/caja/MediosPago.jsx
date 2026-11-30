@@ -45,7 +45,7 @@ export default function MediosPago() {
   else if (medios.error) cuerpo = <EstadoError error={medios.error} alReintentar={medios.recargar} />
   else {
     cuerpo = (
-      <section className="caja-seccion" aria-label="Medios de pago de la empresa">
+      <section className="tarjeta-seccion" aria-label="Medios de pago de la empresa">
         <ul className="caja-medios">
           {filas.map((m) => (
             <li key={m.id}>

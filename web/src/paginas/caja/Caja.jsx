@@ -7,6 +7,7 @@ import Confirmacion from '../../componentes/comun/Confirmacion.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { ErrorApi, api } from '../../servicios/api.js'
 import {
@@ -23,7 +24,6 @@ import Cobro from './Cobro.jsx'
 import DatosCliente from './DatosCliente.jsx'
 import DialogoPin from './DialogoPin.jsx'
 import ReciboImprimible from './ReciboImprimible.jsx'
-import SeccionCaja from './SeccionCaja.jsx'
 import useEnLinea from './useEnLinea.js'
 import { imprimirRecibo } from './imprimir.js'
 import useVentaEnCurso, { MENSAJE_AMBIGUO } from './useVentaEnCurso.js'
@@ -405,7 +405,7 @@ function Venta({ turno }) {
               domicilio={domicilio} alCambiarDomicilio={cambiarDomicilio}
               bloqueadoPor={cotizacion && `El cliente es el de la cotización ${cotizacion.numero}. Para cambiarlo, quita la cotización.`}
             />
-            <SeccionCaja numero="02" titulo="Productos" descripcion="Escanea o busca y agrega los artículos de esta venta.">
+            <TarjetaSeccion numero="02" titulo="Productos" descripcion="Escanea o busca y agrega los artículos de esta venta.">
               <CargarCotizacion
                 cotizacion={cotizacion} hayLineas={lineas.length > 0} alCargar={cargarCotizacion} alCancelar={() => { cargaN.current += 1 }}
                 alQuitar={quitarCotizacion} quitando={quitandoCotizacion}
@@ -421,7 +421,7 @@ function Venta({ turno }) {
                 alCambiarDescuentoTotal={(d) => { if (congeladoAhora.current) return; setDescuentoTotal(d); setPagos([]) }}
                 motivoEncargo={motivoEncargo} alCambiarMotivo={cambiarMotivo}
               />
-            </SeccionCaja>
+            </TarjetaSeccion>
           </fieldset>
         </div>
 

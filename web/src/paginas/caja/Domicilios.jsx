@@ -5,6 +5,7 @@ import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
+import Pestanas from '../../componentes/comun/Pestanas.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import {
@@ -13,7 +14,6 @@ import {
 import { PESOS } from '../../servicios/formato.js'
 import '../../estilos/caja.css'
 import Cobro from './Cobro.jsx'
-import Pestanas from './Pestanas.jsx'
 import useEnLinea from './useEnLinea.js'
 import { pagoParaApi } from './venta.js'
 
@@ -109,7 +109,7 @@ export default function Domicilios() {
       render: (d) => (
         <span className="caja-producto">
           <span>{d.direccion}, {d.ciudad}</span>
-          <span className="caja-seccion-descripcion">Recibe {d.recibe} · {d.telefono}</span>
+          <span className="tarjeta-seccion-descripcion">Recibe {d.recibe} · {d.telefono}</span>
         </span>
       ),
     },

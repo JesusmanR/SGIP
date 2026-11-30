@@ -5,6 +5,7 @@ import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
+import ResumenCifras from '../../componentes/comun/ResumenCifras.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { api, ErrorApi } from '../../servicios/api.js'
@@ -116,17 +117,7 @@ export function Resultado({ consulta, children }) {
 }
 
 export function Cifras({ etiqueta, items }) {
-  return (
-    <section className="tarjetas-cifra informes-cifras" aria-label={etiqueta}>
-      {items.map((c) => (
-        <article key={c.rotulo} className="tarjeta cifra">
-          <span className="cifra-rotulo">{c.rotulo}</span>
-          <span className="cifra-valor">{c.valor}</span>
-          {c.pie && <span className="cifra-pie">{c.pie}</span>}
-        </article>
-      ))}
-    </section>
-  )
+  return <ResumenCifras etiqueta={etiqueta} cifras={items} className="informes-cifras" />
 }
 
 /** Una frase de apoyo bajo las cifras: no es un aviso ni cambia mientras se mira. */

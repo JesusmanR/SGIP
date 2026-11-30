@@ -145,20 +145,6 @@ td.acciones .boton { margin-left: .4rem; }
 /* Un botón de enlace deshabilitado no debe parecer pulsable. */
 .enlace:disabled { color: var(--bruma); text-decoration: none; cursor: not-allowed; }
 
-/* Las cuatro cifras de la carga, en fila y sin encogerse por debajo de
-   lo legible. */
-.tarjetas-cifra {
-  display: grid; gap: .75rem; margin-bottom: 1.25rem;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-}
-.tarjeta.cifra { padding: .9rem 1rem; display: flex; flex-direction: column; gap: .15rem; }
-.cifra-rotulo { font-size: .78rem; color: var(--tinta-2); }
-.cifra-valor  { font-size: 1.75rem; font-weight: 700; line-height: 1.1;
-                font-variant-numeric: tabular-nums; }
-.cifra-pie    { font-size: .75rem; color: var(--tinta-3); }
-.cifra-valor.exito       { color: var(--exito); }
-.cifra-valor.aviso-texto { color: var(--aviso); }
-
 /* El `nowrap` no es cosmético: «+900,0 %» partido en dos renglones deja
    el número y su unidad en líneas distintas, y es justo la cifra que la
    columna existe para hacer saltar. */

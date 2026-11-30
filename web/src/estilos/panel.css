@@ -5,12 +5,6 @@
    Panel de indicadores (P-02)
    ===================================================================== */
 
-/* Las cifras del panel son lectura de un vistazo: el número manda y
-   el rótulo lo sitúa. Se sobrescribe con un selector propio porque
-   `.cifra-*` es de base.css y lo comparte la importación. */
-.panel-pagina .tarjetas-cifra .cifra-valor { font-size: var(--t-cifra); line-height: 32px; margin: var(--espacio-1) 0; }
-.panel-pagina .tarjetas-cifra .cifra-rotulo { font-weight: 500; }
-
 /* La tabla de críticas lleva su propia caja (TablaOTarjetas): su
    sección no es otra tarjeta, que sería una tarjeta dentro de otra. */
 .panel-criticas { min-width: 0; }
@@ -40,13 +34,6 @@
    contenido que no cargó. */
 .panel-rejilla { align-items: start; }
 
-.tarjeta-cabecera {
-  display: flex; align-items: baseline; justify-content: space-between;
-  gap: .75rem; margin-bottom: .75rem;
-}
-.tarjeta-cabecera h2 { font-size: .95rem; font-weight: 600; margin: 0; }
-.tarjeta-nota { font-size: .75rem; color: var(--tinta-3); }
-
 .vacio-tarjeta { color: var(--tinta-2); font-size: .9rem; margin: 0; }
 
 /* El código de la referencia bajo su nombre: segunda línea, más
@@ -75,7 +62,6 @@
    siempre al lado: los dos colores son casi el mismo gris —ver la nota
    de tokens.css— y una cifra que solo se distinga por el tono no dice
    nada a quien no lo distinga. */
-.cifra-valor.peligro-cifra { color: var(--peligro); }
 
 .carga-proveedor { font-weight: 600; margin: 0 0 .15rem; }
 .carga-detalle { font-size: .8rem; color: var(--tinta-3); margin: 0 0 .6rem; }

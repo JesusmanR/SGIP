@@ -3,6 +3,7 @@ import EncabezadoPagina from '../componentes/comun/EncabezadoPagina.jsx'
 import EstadoError from '../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../componentes/comun/EstadoSinPermiso.jsx'
 import InsigniaEstado from '../componentes/comun/InsigniaEstado.jsx'
+import ResumenCifras from '../componentes/comun/ResumenCifras.jsx'
 import TablaOTarjetas from '../componentes/comun/TablaOTarjetas.jsx'
 import GraficoMovimiento from '../componentes/GraficoMovimiento.jsx'
 import { useDatos } from '../hooks/useDatos.js'
@@ -100,27 +101,29 @@ function PanelAdministrador() {
         </p>
       )}
 
-      <section className="tarjetas-cifra" aria-label="Indicadores">
-        <Cifra rotulo="Referencias activas"
-               valor={NUMERO.format(cifras.referenciasActivas)}
-               pie={cifras.altasDeLaSemana > 0
-                 ? `${NUMERO.format(cifras.altasDeLaSemana)} esta semana`
-                 : 'sin altas esta semana'} />
-
-        <Cifra rotulo="Existencia crítica"
-               valor={NUMERO.format(cifras.enExistenciaCritica)}
-               clase={cifras.enExistenciaCritica > 0 ? 'aviso-texto' : undefined}
-               pie="Requieren reposición" />
-
-        <Cifra rotulo="Agotadas"
-               valor={NUMERO.format(cifras.agotadas)}
-               clase={cifras.agotadas > 0 ? 'peligro-cifra' : undefined}
-               pie="Sin unidades disponibles" />
-
-        <Cifra rotulo="Capital en inventario"
-               valor={pesosAbreviados(cifras.capitalAlCosto)}
-               pie={`Al costo · ${PESOS.format(cifras.capitalAlCosto)}`} />
-      </section>
+      <ResumenCifras
+        etiqueta="Indicadores"
+        cifras={[
+          {
+            rotulo: 'Referencias activas', valor: NUMERO.format(cifras.referenciasActivas),
+            pie: cifras.altasDeLaSemana > 0
+              ? `${NUMERO.format(cifras.altasDeLaSemana)} esta semana`
+              : 'sin altas esta semana',
+          },
+          {
+            rotulo: 'Existencia crítica', valor: NUMERO.format(cifras.enExistenciaCritica),
+            tono: cifras.enExistenciaCritica > 0 ? 'aviso' : undefined, pie: 'Requieren reposición',
+          },
+          {
+            rotulo: 'Agotadas', valor: NUMERO.format(cifras.agotadas),
+            tono: cifras.agotadas > 0 ? 'peligro' : undefined, pie: 'Sin unidades disponibles',
+          },
+          {
+            rotulo: 'Capital en inventario', valor: pesosAbreviados(cifras.capitalAlCosto),
+            pie: `Al costo · ${PESOS.format(cifras.capitalAlCosto)}`,
+          },
+        ]}
+      />
 
       {cifras.unidadesPendientes >= PENDIENTES_VISIBLES && (
         <p className="aviso" role="status">
@@ -273,16 +276,6 @@ const TEXTO_CARGA = {
   RECHAZADA: 'Rechazada',
 }
 
-function Cifra({ rotulo, valor, pie, clase }) {
-  return (
-    <article className="tarjeta cifra">
-      <span className="cifra-rotulo">{rotulo}</span>
-      <span className={`cifra-valor${clase ? ` ${clase}` : ''}`}>{valor}</span>
-      <span className="cifra-pie">{pie}</span>
-    </article>
-  )
-}
-
 /**
  * El aviso de las referencias que cambiaron de tratamiento tributario
  * (RF-35).
@@ -333,15 +326,14 @@ function Esqueleto() {
       <EncabezadoPagina titulo="Panel" subtitulo={DESCRIPCION} />
       <p className="oculto-visualmente" role="status">Cargando los indicadores…</p>
 
-      <div className="tarjetas-cifra">
-        {[0, 1, 2, 3].map((i) => (
-          <article className="tarjeta cifra" key={i} aria-hidden="true">
-            <span className="hueso hueso-rotulo" />
-            <span className="hueso hueso-cifra" />
-            <span className="hueso hueso-pie" />
-          </article>
-        ))}
-      </div>
+      <ResumenCifras
+        aria-hidden="true"
+        cifras={[0, 1, 2, 3].map(() => ({
+          rotulo: <span className="hueso hueso-rotulo" />,
+          valor: <span className="hueso hueso-cifra" />,
+          pie: <span className="hueso hueso-pie" />,
+        }))}
+      />
 
       <div className="panel-rejilla" aria-hidden="true">
         <section className="tarjeta">

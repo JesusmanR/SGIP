@@ -5,13 +5,13 @@ import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
 import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
+import Pestanas from '../../componentes/comun/Pestanas.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { entregarEncargo, listarEncargos } from '../../servicios/api/caja.js'
 import { esAdministrador } from '../../servicios/sesion.js'
 import '../../estilos/caja.css'
 import { fechaDocumento } from './formatoCaja.js'
-import Pestanas from './Pestanas.jsx'
 
 const PESTANAS = [
   { id: 'PENDIENTE', titulo: 'Pendientes' },

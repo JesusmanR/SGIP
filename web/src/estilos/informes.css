@@ -2,8 +2,8 @@
 
 /* Cuatro pestañas con títulos largos no caben en una fila a 390 px: pasan a dos por dos. */
 @media (max-width: 40rem) {
-  .seccion-informes .caja-pestanas-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .seccion-informes .caja-pestana { padding: var(--espacio-2) var(--espacio-3); text-align: left; line-height: 1.25; }
+  .seccion-informes .pestanas-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .seccion-informes .pestana { padding: var(--espacio-2) var(--espacio-3); text-align: left; line-height: 1.25; }
 }
 
 .informes-barra { margin-bottom: var(--espacio-4); }
@@ -31,7 +31,6 @@
 .informes-periodo { margin: 0 0 var(--espacio-3); color: var(--tinta-2); font-size: var(--t-cuerpo); }
 .informes-nota { margin: var(--espacio-3) 0 var(--espacio-4); }
 .informes-cifras + .informes-nota { margin-top: calc(var(--espacio-2) * -1); }
-.informes-cifras .cifra-valor { font-size: var(--t-cifra); line-height: 32px; margin: var(--espacio-1) 0; overflow-wrap: anywhere; }
 
 .informes-inactivo {
   display: inline-block; margin-left: var(--espacio-2); padding: 1px var(--espacio-2); border-radius: var(--radio-insignia);
@@ -53,8 +52,6 @@
 /* A 390 px las cifras van de a dos: cinco tarjetas a todo lo ancho empujan la tabla fuera de la vista. */
 @media (max-width: 40rem) {
   .informes-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espacio-2); }
-  .informes-cifras .tarjeta.cifra { padding: var(--espacio-3); }
-  .informes-cifras .cifra-valor { font-size: var(--t-titulo-pantalla); line-height: 28px; }
 }
 
 /* Mientras llega la página nueva se ve la anterior, atenuada: la tabla no desaparece ni mueve el foco. */

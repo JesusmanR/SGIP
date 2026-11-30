@@ -191,3 +191,71 @@ a.boton.enlace-boton.secundario { color: var(--tinta); }
 .paginacion-paginas span { color: var(--tinta-2); font-size: var(--t-cuerpo); font-variant-numeric: tabular-nums; }
 .paginacion-paginas .boton { min-height: var(--toque-minimo); }
 .paginacion-paginas .boton:disabled { background: var(--tarjeta); color: var(--tinta-3); border-color: var(--borde); }
+
+/* ── Tarjeta de sección (numerada o no) ─────────────────────────────── */
+.tarjeta-seccion {
+  background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio-panel);
+  box-shadow: var(--sombra-panel); padding: var(--espacio-5);
+}
+.tarjeta-seccion-cabeza { display: flex; align-items: center; gap: var(--espacio-3); margin-bottom: var(--espacio-4); }
+.tarjeta-seccion-numero {
+  flex: none; display: grid; place-items: center; width: 32px; height: 32px;
+  border-radius: 9px; background: var(--acento-sutil); color: var(--acento);
+  font-size: var(--t-etiqueta); font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.tarjeta-seccion-texto { min-width: 0; flex: 1 1 auto; }
+.tarjeta-seccion-titulo { margin: 0; font-size: var(--t-titulo-tarjeta); line-height: 20px; }
+.tarjeta-seccion-descripcion { margin: 2px 0 0; color: var(--tinta-3); font-size: var(--t-etiqueta); }
+.tarjeta-seccion-acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+@media (max-width: 48rem) {
+  .tarjeta-seccion { padding: var(--espacio-4); }
+}
+
+/* Cabecera de una tarjeta simple: título a la izquierda, nota a la derecha. */
+.tarjeta-cabecera {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: var(--espacio-3); margin-bottom: var(--espacio-3);
+}
+.tarjeta-cabecera h2 { font-size: var(--t-titulo-tarjeta); font-weight: 600; margin: 0; }
+.tarjeta-nota { font-size: var(--t-etiqueta); color: var(--tinta-3); }
+
+/* ── Pestañas ─────────────────────────────────────────────────────────── */
+.pestanas { min-width: 0; }
+.pestanas-lista { display: flex; gap: var(--espacio-1); border-bottom: 1px solid var(--borde); margin-bottom: var(--espacio-4); }
+.pestana {
+  min-height: var(--toque-minimo); padding: 0 var(--espacio-4); border: 0; background: none; cursor: pointer;
+  color: var(--tinta-2); font: inherit; font-size: var(--t-cuerpo); font-weight: 600;
+  border-bottom: 3px solid transparent; margin-bottom: -1px;
+}
+.pestana[aria-selected="true"] { color: var(--tinta); border-bottom-color: var(--acento); }
+/* El acento (más de 3:1 sobre blanco), no el halo claro: el foco tiene que verse. */
+.pestana:focus-visible { outline: 3px solid var(--acento); outline-offset: -3px; }
+
+/* ── Tarjetas de cifra ────────────────────────────────────────────────
+   Un solo tamaño de cifra para todas las pantallas. El tono (exito, aviso,
+   peligro) acompaña al rótulo escrito, nunca lo reemplaza. */
+.tarjetas-cifra {
+  display: grid; gap: var(--espacio-3); margin-bottom: var(--espacio-5);
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+.tarjeta.cifra { padding: var(--espacio-3) var(--espacio-4); display: flex; flex-direction: column; gap: 2px; }
+.cifra-rotulo { font-size: var(--t-etiqueta); font-weight: 500; color: var(--tinta-2); }
+.cifra-valor {
+  font-size: var(--t-cifra); font-weight: 700; line-height: 32px; margin: var(--espacio-1) 0;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.cifra-pie { font-size: var(--t-etiqueta); color: var(--tinta-3); }
+.cifra-valor.exito       { color: var(--exito); }
+.cifra-valor.aviso-texto { color: var(--aviso); }
+.cifra-valor.peligro-cifra { color: var(--peligro); }
+@media (max-width: 40rem) {
+  .tarjeta.cifra { padding: var(--espacio-3); }
+  .cifra-valor { font-size: var(--t-titulo-pantalla); line-height: 28px; }
+}
+
+/* ── Avatar ───────────────────────────────────────────────────────────── */
+.avatar {
+  flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px;
+  border-radius: 50%; background: var(--acento-sutil); color: var(--acento);
+  font-size: var(--t-etiqueta); font-weight: 700; letter-spacing: .02em;
+}

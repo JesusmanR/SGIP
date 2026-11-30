@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import '../../estilos/caja.css'
+import '../../estilos/comun.css'
 
 /**
  * Pestañas con el teclado de siempre: las flechas cambian de pestaña y solo la activa entra con Tab.
@@ -20,11 +20,11 @@ export default function Pestanas({ etiqueta, pestanas, activa, alCambiar, childr
   }
 
   return (
-    <div className="caja-pestanas">
-      <div role="tablist" aria-label={etiqueta} className="caja-pestanas-lista" onKeyDown={alTeclear}>
+    <div className="pestanas">
+      <div role="tablist" aria-label={etiqueta} className="pestanas-lista" onKeyDown={alTeclear}>
         {pestanas.map((p) => (
           <button
-            key={p.id} id={`${base}-${p.id}`} type="button" role="tab" className="caja-pestana"
+            key={p.id} id={`${base}-${p.id}`} type="button" role="tab" className="pestana"
             aria-selected={p.id === activa} aria-controls={`${base}-panel`} tabIndex={p.id === activa ? 0 : -1}
             onClick={() => alCambiar(p.id)}
           >
