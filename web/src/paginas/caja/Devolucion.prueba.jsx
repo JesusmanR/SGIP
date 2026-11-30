@@ -126,6 +126,7 @@ describe('devolución', () => {
       autorizacion: { administradorId: 3, pin: '4821' },
     })
     expect(await screen.findByRole('heading', { name: /devolución registrada/i })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: /devolución registrada/i }).querySelector('header.tarjeta-seccion-cabeza')).not.toBeNull()
     expect(screen.getByText(/D-00000001/)).toBeInTheDocument()
   })
 
