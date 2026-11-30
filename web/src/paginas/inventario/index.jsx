@@ -12,7 +12,7 @@ function Historial() {
   const { productoId } = useParams()
   if (!idValido(productoId)) {
     return (
-      <div className="contenido inventario">
+      <div className="contenido seccion-inventario">
         <p className="volver"><Link to="/inventario">Volver a movimientos</Link></p>
         <EncabezadoPagina titulo="Historial del producto" />
         <ProductoNoEncontrado />

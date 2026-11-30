@@ -1,5 +1,7 @@
 import { useId } from 'react'
 import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
+import ResumenCifras from '../../componentes/comun/ResumenCifras.jsx'
+import '../../estilos/inventario.css'
 import { conSigno, unidades } from './movimientos.js'
 import { NUMERO } from '../../servicios/formato.js'
 
@@ -42,18 +44,14 @@ export default function CuadreProducto({ cuadre }) {
           </p>
         </>
       )}
-      <dl className="cuadre-cifras">
-        <dt>Existencia registrada</dt>
-        <dd>{NUMERO.format(existencia)}</dd>
-        <dt>Suma de los movimientos</dt>
-        <dd>{NUMERO.format(suma)}</dd>
-        {!cuadra && (
-          <>
-            <dt>Sin explicar</dt>
-            <dd>{conSigno(diferencia)}</dd>
-          </>
-        )}
-      </dl>
+      <ResumenCifras
+        etiqueta="Existencia frente a movimientos"
+        cifras={[
+          { rotulo: 'Existencia registrada', valor: NUMERO.format(existencia) },
+          { rotulo: 'Suma de los movimientos', valor: NUMERO.format(suma) },
+          ...(cuadra ? [] : [{ rotulo: 'Sin explicar', valor: conSigno(diferencia), tono: 'peligro' }]),
+        ]}
+      />
     </section>
   )
 }
