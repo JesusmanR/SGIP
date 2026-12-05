@@ -2,6 +2,7 @@ package co.com.bspstore.sgip.logica;
 
 import co.com.bspstore.sgip.api.dto.CruceDeUmbral;
 import co.com.bspstore.sgip.api.dto.ReglaDeMargen;
+import co.com.bspstore.sgip.api.dto.SolicitudPrecio;
 import co.com.bspstore.sgip.api.dto.SolicitudReglaMargen;
 import co.com.bspstore.sgip.config.SinEmpresaException;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -546,5 +548,47 @@ class ServicioPreciosTest {
 
         assertThrows(IllegalStateException.class,
                 () -> servicio.reemplazar(50, reemplazo(LocalDate.of(2026, 10, 20))));
+    }
+
+    // ------------------------------------------------------- alta y edición, la misma regla
+
+    /**
+     * «Crédito vacío = contado» vive en un solo sitio: para un producto sin reglas propias, el
+     * alta (que inserta sin leer con bloqueo, H-4) y la edición escriben las mismas reglas con
+     * las mismas entradas.
+     */
+    @Test
+    void elAltaYLaEdicionEscribenLasMismasReglasConLasMismasEntradas() {
+        BigDecimal costo = new BigDecimal("1000.00");
+        SolicitudPrecio veinte = new SolicitudPrecio(new BigDecimal("20"), null);
+        SolicitudPrecio milQuinientos = new SolicitudPrecio(null, new BigDecimal("1500"));
+        SolicitudPrecio treintaYCinco = new SolicitudPrecio(new BigDecimal("35"), null);
+        SolicitudPrecio milOchocientos = new SolicitudPrecio(null, new BigDecimal("1800"));
+        List<List<SolicitudPrecio>> casos = List.of(
+                java.util.Arrays.asList(veinte, null),
+                java.util.Arrays.asList(milQuinientos, null),
+                java.util.Arrays.asList(veinte, milOchocientos),
+                java.util.Arrays.asList(milQuinientos, treintaYCinco));
+
+        for (List<SolicitudPrecio> caso : casos) {
+            Mockito.clearInvocations(precios);
+            servicio.escribirPreciosDeAlta(EMPRESA, 11, costo, caso.get(0), caso.get(1));
+            List<String> delAlta = reglasAbiertas();
+
+            Mockito.clearInvocations(precios);
+            servicio.escribirPrecios(EMPRESA, 11, costo, caso.get(0), caso.get(1), null);
+            List<String> deLaEdicion = reglasAbiertas();
+
+            assertEquals(2, delAlta.size(), "el alta escribe contado y crédito: " + caso);
+            assertEquals(delAlta, deLaEdicion, "mismas entradas, mismas reglas: " + caso);
+        }
+    }
+
+    /** Las reglas abiertas, en orden, como «FORMA=regla@día». */
+    private List<String> reglasAbiertas() {
+        return Mockito.mockingDetails(precios).getInvocations().stream()
+                .filter(i -> i.getMethod().getName().equals("abrirReglaPropia"))
+                .map(i -> i.getArgument(2) + "=" + i.getArgument(3) + "@" + i.getArgument(4))
+                .toList();
     }
 }
