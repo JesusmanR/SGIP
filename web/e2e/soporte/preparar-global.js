@@ -1,5 +1,33 @@
+import { readFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { CUENTAS } from './cuentas.js'
+
+/** El estado de la muestra de ESTE repositorio (el que contiene la suite), o null si no está arrancada. */
+const ESTADO_MUESTRA = new URL('../../../.muestra-datos/estado', import.meta.url)
+
+function puertoDeLaMuestraPropia() {
+  try {
+    return readFileSync(ESTADO_MUESTRA, 'utf8').match(/^WEB_PUERTO=(d+)/m)?.[1] ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * La suite crea usuarios, empresas y ventas que no se pueden borrar: solo corre contra la muestra de
+ * este mismo worktree, salvo que quien la lanza lo confirme con SGIP_E2E_CONFIRMO=si.
+ */
+function exigirLaMuestraPropia(base) {
+  if (process.env.SGIP_E2E_CONFIRMO === 'si') return
+  const url = new URL(base)
+  const local = ['127.0.0.1', 'localhost'].includes(url.hostname)
+  const puerto = puertoDeLaMuestraPropia()
+  if (!local || !puerto || url.port !== puerto) {
+    throw new Error(`${base} no es la muestra de este worktree (${puerto ? `su web está en el puerto ${puerto}` : 'no está arrancada'}). `
+      + 'La suite deja datos que no se pueden borrar: arranca la muestra de esta carpeta (muestra/lib/muestra.sh arrancar) '
+      + 'o, si de verdad quieres usar otra, repite con SGIP_E2E_CONFIRMO=si.')
+  }
+}
 
 /**
  * Antes de la primera prueba: comprueba que la dirección es la de una web de
@@ -13,6 +41,7 @@ export default async function prepararGlobal(config) {
     throw new Error('Falta SGIP_E2E_URL (la web de la muestra, p. ej. http://127.0.0.1:5173). '
       + 'Esta suite no tiene dirección por omisión para no escribir datos donde no debe.')
   }
+  exigirLaMuestraPropia(base)
   const sinSesion = await fetch(new URL('/api/v1/productos', base)).catch(() => null)
   if (sinSesion?.status !== 401) {
     throw new Error(`${base} no responde como SGIP (se esperaba 401 en /api/v1/productos y llegó `

@@ -9,6 +9,11 @@ import { defineConfig, devices } from '@playwright/test'
  *
  *   SGIP_E2E_URL=http://127.0.0.1:5173 npm run e2e
  *
+ * NUNCA debe apuntar a C:/dev/SGIP-muestra (la muestra de la presentación) ni a una base con datos
+ * reales: cada corrida deja usuarios, empresas y ventas que no se pueden borrar. preparar-global.js
+ * se niega a correr si la dirección no es la web de la muestra de ESTE worktree (el puerto de
+ * .muestra-datos/estado en la raíz del repositorio), salvo SGIP_E2E_CONFIRMO=si.
+ *
  * Solo Chromium (Chrome): es el navegador en que se usa SGIP, por decisión del usuario.
  */
 const URL_BASE = process.env.SGIP_E2E_URL
