@@ -361,7 +361,14 @@ una base de desarrollo. Los argumentos se pasan tal cual al cliente
 cd database
 bash verificar_aislamiento.sh -u root -p
 bash verificar_tributacion.sh -u root -p
+bash verificar_codificacion.sh -u root -p
 ```
+
+`verificar_codificacion.sh` comprueba por bytes que los textos con tilde
+llegaron como UTF-8 y no como «M├│viles». El cliente `mysql` toma la
+codificación de la consola si no se le indica otra; por eso `aplicar.sh`
+fija `--default-character-set=utf8mb4`, y los archivos con tilde llevan
+`SET NAMES utf8mb4`.
 
 `verificar_caja.sh` es distinto de los demás: no mira el esquema sino que
 arranca el backend desde su JAR y recorre un turno de caja completo por la
