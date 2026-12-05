@@ -110,6 +110,22 @@ W=$(curl -s -m 20 "http://127.0.0.1:$WEB_PUERTO/api/v1/productos" -o /dev/null -
 [[ "$W" == "401" ]] && ok "la web reenvía /api al backend" || fallo "la web no reenvía /api (HTTP $W)"
 verificar_caja "$T_VEND"
 
+paso "4b. Los textos con tilde llegaron bien a la base"
+# Los guiones hijos ven mysql_muestra (la base propia de la muestra) por las
+# funciones exportadas; el puerto viaja en el entorno.
+export MYSQL_PUERTO
+export -f mysql mysql_muestra
+CODIF=$(bash "$AQUI/../database/verificar_codificacion.sh" 2>&1) \
+  && ok "database/verificar_codificacion.sh: los textos de la cadena V1-V31 están en UTF-8" \
+  || { fallo "database/verificar_codificacion.sh"; echo "$CODIF" | sed 's/^/        /'; }
+# Control del otro camino: lo que escribe Flyway por JDBC (V32 en adelante).
+# La categoría «Sin categoría» la siembra la V45; sus bytes deben ser UTF-8.
+GEN_OK=$(contar "SELECT COUNT(*) FROM categorias WHERE generica = TRUE AND HEX(nombre) = '53696E2063617465676F72C3AD61'")
+GEN_MAL=$(contar "SELECT COUNT(*) FROM categorias WHERE generica = TRUE AND HEX(nombre) <> '53696E2063617465676F72C3AD61'")
+[[ "${GEN_OK:-0}" -ge 1 && "${GEN_MAL:-1}" == "0" ]] \
+  && ok "lo que escribe Flyway también quedó en UTF-8 ($GEN_OK categorías genéricas)" \
+  || fallo "la categoría genérica de la V45 no está en UTF-8 (bien=$GEN_OK, mal=$GEN_MAL)"
+
 paso "5. Detener: no queda nada escuchando"
 PRODUCTOS_1=$(contar "SELECT COUNT(*) FROM productos")
 USUARIOS_1=$(contar "SELECT COUNT(*) FROM usuarios")
