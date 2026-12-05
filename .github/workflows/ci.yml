@@ -83,7 +83,7 @@ jobs:
             # la API de comprobaciones expone las anotaciones y no el
             # registro, de modo que el diagnóstico queda fuera del alcance
             # de cualquier herramienta que consulte el resultado.
-            if ! salida=$(mysql -h 127.0.0.1 -u root -psgip_ci sgip \
+            if ! salida=$(mysql --default-character-set=utf8mb4 -h 127.0.0.1 -u root -psgip_ci sgip \
                             < "database/migrations/$f.sql" 2>&1); then
               echo "$salida"
               echo "::error file=database/migrations/$f.sql::$f falló · $(printf '%s' "$salida" | grep -m1 -i '^ERROR' || printf '%s' "$salida" | head -1)"
@@ -119,7 +119,7 @@ jobs:
           for ruta in "${nuevas[@]}"; do
             f=$(basename "$ruta")
             echo "→ $f"
-            if ! salida=$(mysql -h 127.0.0.1 -u root -psgip_ci sgip                             < "$ruta" 2>&1); then
+            if ! salida=$(mysql --default-character-set=utf8mb4 -h 127.0.0.1 -u root -psgip_ci sgip                             < "$ruta" 2>&1); then
               echo "$salida"
               echo "::error file=$ruta::$f falló · $(printf '%s' "$salida" | grep -m1 -i '^ERROR' || printf '%s' "$salida" | head -1)"
               exit 1
@@ -259,6 +259,9 @@ jobs:
              WHERE table_schema='sgip' AND table_name='movimientos_inventario'
                AND column_name='observacion';")
           test "$n" -eq 0
+
+      - name: Verificar que los textos con tilde están en UTF-8 (H-2)
+        run: bash database/verificar_codificacion.sh -h 127.0.0.1 -u root -psgip_ci
 
       - name: Verificar el aislamiento entre empresas
         run: bash database/verificar_aislamiento.sh -h 127.0.0.1 -u root -psgip_ci
@@ -427,7 +430,7 @@ jobs:
           for ruta in "${nuevas[@]}"; do
             f=$(basename "$ruta")
             echo "→ $f"
-            if ! salida=$(mysql -h 127.0.0.1 sgip < "$ruta" 2>&1); then
+            if ! salida=$(mysql --default-character-set=utf8mb4 -h 127.0.0.1 sgip < "$ruta" 2>&1); then
               echo "$salida"
               echo "::error file=$ruta::$f falló · $(printf '%s' "$salida" | grep -m1 -i '^ERROR' || printf '%s' "$salida" | head -1)"
               exit 1
@@ -452,6 +455,9 @@ jobs:
           echo "filas de demostración: $n"
           test "$n" -eq 0 || {
             echo "::error::la base tiene datos de demostración"; exit 1; }
+
+      - name: Verificar que los textos con tilde están en UTF-8 (H-2)
+        run: bash database/verificar_codificacion.sh -h 127.0.0.1 -u root
 
       - name: Analizar el SQL escrito a mano del backend
         run: python3 database/verificar_sql_del_backend.py -h 127.0.0.1 -u root
@@ -522,7 +528,7 @@ jobs:
             # la API de comprobaciones expone las anotaciones y no el
             # registro, de modo que el diagnóstico queda fuera del alcance
             # de cualquier herramienta que consulte el resultado.
-            if ! salida=$(mysql -h 127.0.0.1 -u root -psgip_ci sgip \
+            if ! salida=$(mysql --default-character-set=utf8mb4 -h 127.0.0.1 -u root -psgip_ci sgip \
                             < "database/migrations/$f.sql" 2>&1); then
               echo "$salida"
               echo "::error file=database/migrations/$f.sql::$f falló · $(printf '%s' "$salida" | grep -m1 -i '^ERROR' || printf '%s' "$salida" | head -1)"
