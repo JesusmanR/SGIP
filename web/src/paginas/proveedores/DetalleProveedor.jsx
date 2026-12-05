@@ -1,4 +1,4 @@
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import Avatar from '../../componentes/comun/Avatar.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
