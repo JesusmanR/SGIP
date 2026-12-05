@@ -134,3 +134,18 @@ test('la caja se usa solo con teclado (Tab y Enter)', async ({ page, api, prefij
   await expect(page.getByRole('heading', { name: 'Venta registrada' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Venta registrada' })).toBeFocused()
 })
+
+test('cuatro altas de productos distintos a la vez se guardan todas', async ({ api, prefijo }, info) => {
+  // H-4: altas simultáneas de productos distintos chocan en la base y la mayoría responde 409
+  // «Otra persona estaba guardando al mismo tiempo» (CannotAcquireLockException en el backend).
+  test.fail(true, 'H-4: altas simultáneas de productos responden 409 por bloqueo en la base')
+  test.skip(esMovil(info), 'Prueba de la API: basta con un proyecto')
+  const proveedor = await api.proveedorDeLaMuestra()
+  const categorias = await Promise.all([0, 1, 2, 3].map((i) => api.crearCategoria(`${prefijo}${i}`)))
+  const respuestas = await Promise.all(categorias.map((c, i) => api.request.post('/api/v1/productos', {
+    headers: { Authorization: `Bearer ${api.token}` },
+    data: { categoriaId: c.id, proveedorId: proveedor.id, codigo: `${prefijo}-S${i}`, nombre: `Simultaneo ${prefijo} ${i}`,
+      costo: 1000, existencia: 5, existenciaMinima: 1, contado: { porcentaje: 20 } },
+  })))
+  expect(respuestas.map((x) => x.status())).toEqual([201, 201, 201, 201])
+})

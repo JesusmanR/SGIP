@@ -27,6 +27,8 @@ test('crea un producto en el catálogo y lo ve en el catálogo y en el inventari
   await page.getByLabel('Existencia mínima').fill('2')
   await page.getByLabel('% de ganancia de contado').fill('30')
   await page.getByRole('button', { name: 'Crear producto' }).click()
+  // Se espera a que termine de guardar («Guardando…») antes de buscarlo.
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 
   // Precio de contado: 50.000 + 30 % = 65.000 (sin IVA).
   const creado = (await api.get(`/productos?busqueda=${prefijo}-N`))[0]
