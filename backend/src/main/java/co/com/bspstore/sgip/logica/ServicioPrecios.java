@@ -8,6 +8,7 @@ import co.com.bspstore.sgip.config.ContextoEmpresa;
 import co.com.bspstore.sgip.datos.RepositorioPrecios;
 import co.com.bspstore.sgip.util.Hoy;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -327,6 +328,12 @@ public class ServicioPrecios {
     /**
      * Los precios de un producto que se acaba de dar de alta en esta misma transacción.
      *
+     * Precondición: {@code productoId} lo insertó la transacción en curso y aún no está
+     * confirmado. Por eso exige una transacción abierta ({@code MANDATORY}) y solo es visible
+     * en el paquete: lo llama {@code ServicioProducto.crear} y nadie más debe hacerlo. Para un
+     * producto que ya existe, insertar sin leer duplicaría o pisaría sus reglas: ese es el
+     * trabajo de {@link #escribirPrecios}.
+     *
      * No busca la regla vigente ni intenta corregirla o cerrarla, como hace
      * {@link #escribirPrecios}: el producto aún no existe para nadie más, así que no tiene
      * reglas propias ni nadie puede escribírselas. Esas lecturas con bloqueo no encuentran
@@ -335,17 +342,46 @@ public class ServicioPrecios {
      * mismo para todas las altas. Dos altas a la vez se quedaban con ese hueco, cada una
      * esperaba a la otra para insertar su regla, y el motor deshacía una (H-4).
      *
-     * El crédito sin escribir es igual al contado, como en {@link #escribirPrecios}.
+     * Qué reglas se escriben lo decide {@link #reglasEscritas}, igual que en la edición.
      */
-    @Transactional
-    public void escribirPreciosDeAlta(Integer empresa, Integer productoId, BigDecimal costo,
-                                      SolicitudPrecio contado, SolicitudPrecio credito) {
+    @Transactional(propagation = Propagation.MANDATORY)
+    void escribirPreciosDeAlta(Integer empresa, Integer productoId, BigDecimal costo,
+                               SolicitudPrecio contado, SolicitudPrecio credito) {
         exigirPrecioDeAlta(costo, contado, credito);
+        // Con el contado obligatorio y sin casilla en el alta, las dos reglas salen siempre.
+        ReglasEscritas reglas = reglasEscritas(costo, contado, credito, null);
         LocalDate hoy = hoy();
+        precios.abrirReglaPropia(empresa, productoId, CONTADO, reglas.contado(), hoy);
+        precios.abrirReglaPropia(empresa, productoId, CREDITO, reglas.credito(), hoy);
+    }
+
+    /**
+     * Las reglas que pide lo escrito, la misma decisión para el alta y para la edición.
+     *
+     * El crédito sin escribir se guarda igual que el contado (ADR-0025): cuando la casilla
+     * «crédito igual al contado» viene marcada como tal ({@code true}), o cuando no viene
+     * ({@code null}, el alta y los clientes viejos) y se escribió contado pero no crédito.
+     *
+     * @param contado regla de contado escrita, o nula si no se escribió.
+     * @param credito regla de crédito a escribir: la escrita, o la de contado cuando el crédito
+     *                la sigue; nula si no hay que escribir crédito o si hay que copiar un contado
+     *                que no se escribió ahora.
+     * @param creditoSigueAlContado el crédito no se escribió y debe igualar al contado. Si
+     *                además {@code contado} es nulo, hay que copiar el contado vigente, cosa
+     *                que solo puede pasar en la edición.
+     */
+    private record ReglasEscritas(ReglaDePrecio contado, ReglaDePrecio credito,
+                                  boolean creditoSigueAlContado) {}
+
+    private static ReglasEscritas reglasEscritas(BigDecimal costo, SolicitudPrecio contado,
+                                                 SolicitudPrecio credito, Boolean creditoIgualAlContado) {
+        boolean igualar = Boolean.TRUE.equals(creditoIgualAlContado)
+                || (creditoIgualAlContado == null && contado != null && credito == null);
         ReglaDePrecio reglaContado = reglaEscrita(costo, contado, "de contado");
-        ReglaDePrecio reglaCredito = credito != null ? reglaEscrita(costo, credito, "a crédito") : reglaContado;
-        precios.abrirReglaPropia(empresa, productoId, CONTADO, reglaContado, hoy);
-        precios.abrirReglaPropia(empresa, productoId, CREDITO, reglaCredito, hoy);
+        ReglaDePrecio reglaCredito = credito != null
+                ? reglaEscrita(costo, credito, "a crédito")
+                : (igualar ? reglaContado : null);
+        return new ReglasEscritas(reglaContado, reglaCredito, credito == null && igualar);
     }
 
     /**
@@ -367,23 +403,19 @@ public class ServicioPrecios {
                                 SolicitudPrecio contado, SolicitudPrecio credito,
                                 Boolean creditoIgualAlContado, LocalDate hoy) {
         comprobarPrecios(costo, contado, credito, creditoIgualAlContado);
-        boolean igualar = Boolean.TRUE.equals(creditoIgualAlContado)
-                || (creditoIgualAlContado == null && contado != null && credito == null);
-        if (contado == null && credito == null && !igualar) {
+        ReglasEscritas reglas = reglasEscritas(costo, contado, credito, creditoIgualAlContado);
+        if (reglas.contado() == null && reglas.credito() == null && !reglas.creditoSigueAlContado()) {
             return;
         }
 
         precios.bloquearProducto(empresa, productoId);
-        ReglaDePrecio reglaContado = reglaEscrita(costo, contado, "de contado");
-        if (reglaContado != null) {
-            fijarReglaPropia(empresa, productoId, CONTADO, reglaContado, hoy);
+        if (reglas.contado() != null) {
+            fijarReglaPropia(empresa, productoId, CONTADO, reglas.contado(), hoy);
         }
-        if (credito != null) {
-            fijarReglaPropia(empresa, productoId, CREDITO, reglaEscrita(costo, credito, "a crédito"), hoy);
-        } else if (igualar) {
-            fijarReglaPropia(empresa, productoId, CREDITO,
-                    reglaContado != null ? reglaContado : reglaVigenteDeContado(empresa, productoId, hoy),
-                    hoy);
+        if (reglas.credito() != null) {
+            fijarReglaPropia(empresa, productoId, CREDITO, reglas.credito(), hoy);
+        } else if (reglas.creditoSigueAlContado()) {
+            fijarReglaPropia(empresa, productoId, CREDITO, reglaVigenteDeContado(empresa, productoId, hoy), hoy);
         }
     }
 
