@@ -1,4 +1,4 @@
-import { Route, Routes, useParams } from 'react-router-dom'
+import { Route, Routes, useParams } from 'react-router'
 import '../../estilos/usuarios.css'
 import ConUsuario from './ConUsuario.jsx'
 import DetalleUsuario from './DetalleUsuario.jsx'
