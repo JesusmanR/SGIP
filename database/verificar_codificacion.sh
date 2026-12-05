@@ -47,10 +47,11 @@ igual "tipos_impuesto: «Móviles» (V12)" "4DC3B376696C6573" \
 igual "parametros: «Único rol…» (V9)" "C39A6E69636F" \
   "$(consulta "SELECT HEX(LEFT(descripcion, 5)) FROM parametros
                 WHERE clave = 'sgip.venta.sin.existencia.rol' ORDER BY empresa_id LIMIT 1")"
-# «Configuración» = 43 6F 6E 66 69 67 75 72 61 63 69 C3B3 6E
-igual "roles: «Configuración de la aplicación…» (V9)" "1" \
+# «Operación del negocio» = 4F 70 65 72 61 63 69 C3B3 6E 20 64 65 6C 20 6E 65 67 6F 63 69 6F
+igual "roles: «Operación del negocio…» (V9)" "1" \
   "$(consulta "SELECT COUNT(*) > 0 FROM roles
-                WHERE HEX(descripcion) LIKE '436F6E6669677572616369C3B36E%'")"
+                WHERE nombre = 'ADMINISTRADOR'
+                  AND HEX(LEFT(descripcion, 21)) = '4F706572616369C3B36E2064656C206E65676F63696F'")"
 
 echo "2. Sin restos de una lectura con otro alfabeto"
 # ├ E2949C · ┬ E294AC (UTF-8 leído como cp850: C3 y C2)
