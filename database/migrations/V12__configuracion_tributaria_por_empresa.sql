@@ -49,8 +49,6 @@
 -- Cada comercio numera sus documentos desde uno. Un único global obliga
 -- a que los consecutivos de todos los comercios no se repitan entre sí,
 -- que no es ninguna regla de negocio: es un descuido.
-SET NAMES utf8mb4;
-
 ALTER TABLE ventas
   DROP INDEX uq_ventas_consecutivo;
 ALTER TABLE ventas

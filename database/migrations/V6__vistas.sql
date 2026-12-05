@@ -13,8 +13,6 @@
 -- categoría, luego proveedor, luego general. A igual especificidad,
 -- la de vigencia más reciente.
 -- ---------------------------------------------------------------------
-SET NAMES utf8mb4;
-
 CREATE OR REPLACE VIEW v_regla_margen AS
 SELECT producto_id, forma_pago, factor, regla_id
 FROM (

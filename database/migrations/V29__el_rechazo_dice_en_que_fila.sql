@@ -18,8 +18,6 @@
 -- Requiere: V28.
 -- ---------------------------------------------------------------------
 
-SET NAMES utf8mb4;
-
 ALTER TABLE detalle_carga_precios
   ADD COLUMN numero_fila INT NULL AFTER empresa_id;
 

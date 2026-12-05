@@ -22,8 +22,6 @@
 -- Requiere: V29.
 -- ---------------------------------------------------------------------
 
-SET NAMES utf8mb4;
-
 ALTER TABLE detalle_carga_precios
   ADD COLUMN motivo_codigo ENUM('REFERENCIA_VACIA','REFERENCIA_REPETIDA',
                                 'REFERENCIA_INEXISTENTE','COSTO_NO_NUMERICO',

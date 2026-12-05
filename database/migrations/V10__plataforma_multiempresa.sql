@@ -20,8 +20,6 @@
 -- 1. LA EMPRESA
 -- =====================================================================
 
-SET NAMES utf8mb4;
-
 CREATE TABLE empresas (
   empresa_id      INT           NOT NULL AUTO_INCREMENT,
   nit             VARCHAR(20)   NOT NULL,

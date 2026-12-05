@@ -29,8 +29,6 @@
 -- —«o no es de este tipo, o lo respeta»— porque MySQL exige que la
 -- expresión del CHECK sea booleana y un CASE con comparaciones dentro
 -- lo rechaza con el error 3812. La V23 ya tropezó con eso.
-SET NAMES utf8mb4;
-
 ALTER TABLE parametros
   ADD CONSTRAINT ck_parametros_valor_segun_tipo CHECK (
     (tipo_dato <> 'ENTERO'   OR valor REGEXP '^-?[0-9]+$') AND

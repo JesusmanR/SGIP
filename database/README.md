@@ -367,8 +367,10 @@ bash verificar_codificacion.sh -u root -p
 `verificar_codificacion.sh` comprueba por bytes que los textos con tilde
 llegaron como UTF-8 y no como «M├│viles». El cliente `mysql` toma la
 codificación de la consola si no se le indica otra; por eso `aplicar.sh`
-fija `--default-character-set=utf8mb4`, y los archivos con tilde llevan
-`SET NAMES utf8mb4`.
+fija `--default-character-set=utf8mb4` (y así cada llamada a `mysql` que cargue
+SQL: guiones de `database/`, la muestra y el CI). Las V1 a V31 siguen congeladas
+(ADR-0023): la defensa va en el cliente, no en los archivos. `database/extras/`
+sí lleva `SET NAMES utf8mb4`.
 
 `verificar_caja.sh` es distinto de los demás: no mira el esquema sino que
 arranca el backend desde su JAR y recorre un turno de caja completo por la

@@ -374,7 +374,7 @@ jobs:
       - name: Intentar la restricción opcional de ámbito de regla de IVA
         continue-on-error: true
         run: |
-          mysql -h 127.0.0.1 -u root -psgip_ci sgip \
+          mysql --default-character-set=utf8mb4 -h 127.0.0.1 -u root -psgip_ci sgip \
             < database/extras/restriccion_ambito_regla_iva.sql \
             && echo "MySQL la aceptó" \
             || echo "MySQL la rechazó: la invariante queda a cargo de la aplicación"

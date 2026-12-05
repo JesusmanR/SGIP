@@ -15,8 +15,6 @@
 -- ---------------------------------------------------------------------
 
 -- ------------------------------------------------- 1. el cuarto rol ---
-SET NAMES utf8mb4;
-
 INSERT INTO roles (nombre, descripcion)
 SELECT 'SUPER_ADMIN',
        'Configuración de la aplicación, parámetros tributarios y comerciales, usuarios, roles y accesos'

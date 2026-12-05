@@ -39,8 +39,6 @@
 -- foránea sean el prefijo de algún índice. Sin esto, cada ALTER del
 -- bloque 2 falla con error 1822.
 
-SET NAMES utf8mb4;
-
 ALTER TABLE categorias
   ADD UNIQUE INDEX uq_categorias_empresa (empresa_id, categoria_id);
 
