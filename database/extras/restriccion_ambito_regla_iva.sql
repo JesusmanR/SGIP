@@ -40,6 +40,8 @@
 -- porque una restricción es la red de seguridad y no el único control.
 -- =====================================================================
 
+SET NAMES utf8mb4;
+
 ALTER TABLE reglas_iva
   ADD CONSTRAINT ck_reglas_iva_ambito CHECK (
     producto_id IS NULL OR categoria_id IS NULL);

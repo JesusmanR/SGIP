@@ -93,6 +93,8 @@
 -- ---------------------------------------------------------------------
 -- 1. venta_items · la que muerde
 -- ---------------------------------------------------------------------
+SET NAMES utf8mb4;
+
 ALTER TABLE venta_items
   ADD COLUMN empresa_id INT NULL AFTER venta_id;
 

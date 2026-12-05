@@ -9,6 +9,8 @@
 -- variable en cero.
 -- =====================================================================
 
+SET NAMES utf8mb4;
+
 DROP FUNCTION IF EXISTS fn_valor_uvt;
 DROP FUNCTION IF EXISTS fn_es_habil;
 DROP FUNCTION IF EXISTS fn_sumar_dias_habiles;

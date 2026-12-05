@@ -71,6 +71,8 @@
 -- ---------------------------------------------------------------------
 -- 1. cargas_precios · el encabezado de cada importación
 -- ---------------------------------------------------------------------
+SET NAMES utf8mb4;
+
 ALTER TABLE cargas_precios
   ADD COLUMN empresa_id INT NULL AFTER carga_id;
 

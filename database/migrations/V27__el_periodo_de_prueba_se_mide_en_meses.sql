@@ -30,6 +30,8 @@
 -- ---------------------------------------------------------------------
 
 -- 1. Se cierra el de días, con fecha de ayer: así deja de regir hoy.
+SET NAMES utf8mb4;
+
 UPDATE parametros_plataforma
    SET vigente_hasta = CURDATE() - INTERVAL 1 DAY
  WHERE clave = 'sgip.plataforma.prueba.dias'
