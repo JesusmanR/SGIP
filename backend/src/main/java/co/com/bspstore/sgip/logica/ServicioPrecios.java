@@ -325,6 +325,30 @@ public class ServicioPrecios {
     }
 
     /**
+     * Los precios de un producto que se acaba de dar de alta en esta misma transacción.
+     *
+     * No busca la regla vigente ni intenta corregirla o cerrarla, como hace
+     * {@link #escribirPrecios}: el producto aún no existe para nadie más, así que no tiene
+     * reglas propias ni nadie puede escribírselas. Esas lecturas con bloqueo no encuentran
+     * nada, y en REPEATABLE READ una búsqueda vacía bloquea el hueco de
+     * {@code uq_reglas_margen_producto} que sigue al último producto de la empresa, que es el
+     * mismo para todas las altas. Dos altas a la vez se quedaban con ese hueco, cada una
+     * esperaba a la otra para insertar su regla, y el motor deshacía una (H-4).
+     *
+     * El crédito sin escribir es igual al contado, como en {@link #escribirPrecios}.
+     */
+    @Transactional
+    public void escribirPreciosDeAlta(Integer empresa, Integer productoId, BigDecimal costo,
+                                      SolicitudPrecio contado, SolicitudPrecio credito) {
+        exigirPrecioDeAlta(costo, contado, credito);
+        LocalDate hoy = hoy();
+        ReglaDePrecio reglaContado = reglaEscrita(costo, contado, "de contado");
+        ReglaDePrecio reglaCredito = credito != null ? reglaEscrita(costo, credito, "a crédito") : reglaContado;
+        precios.abrirReglaPropia(empresa, productoId, CONTADO, reglaContado, hoy);
+        precios.abrirReglaPropia(empresa, productoId, CREDITO, reglaCredito, hoy);
+    }
+
+    /**
      * Bloquea la fila del producto hasta el final de la transacción.
      *
      * Quien además escribe {@code historico_costos} lo llama antes (ver

@@ -172,7 +172,7 @@ public class ServicioProducto {
         p.describir(s.presentacion(), s.descripcion(), barras);
         p.fijarExistenciaMinima(s.existenciaMinima() == null ? 5 : s.existenciaMinima());
         Producto guardado = traduciendoElChoqueDelCodigoDeBarras(() -> productos.save(p));
-        precios.escribirPrecios(empresa, guardado.getId(), s.costo(), s.contado(), s.credito(), null);
+        precios.escribirPreciosDeAlta(empresa, guardado.getId(), s.costo(), s.contado(), s.credito());
 
         // El producto nace en cero y el kárdex lo sube, dentro de esta misma
         // transacción: si el movimiento falla, el alta se deshace entera
