@@ -9,9 +9,7 @@ import { defineConfig, devices } from '@playwright/test'
  *
  *   SGIP_E2E_URL=http://127.0.0.1:5173 npm run e2e
  *
- * Solo Chromium viene instalado. Firefox y WebKit quedan listos pero apagados:
- * SGIP_E2E_NAVEGADORES=chromium,firefox,webkit los suma (antes hay que
- * instalarlos con `npx playwright install firefox webkit`).
+ * Solo Chromium (Chrome): es el navegador en que se usa SGIP, por decisión del usuario.
  */
 const URL_BASE = process.env.SGIP_E2E_URL
 
@@ -20,15 +18,6 @@ const MOVIL = {
   viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
 }
 
-const pedidos = (process.env.SGIP_E2E_NAVEGADORES ?? 'chromium').split(',').map((n) => n.trim())
-const navegadores = [
-  { nombre: 'chromium', uso: devices['Desktop Chrome'] },
-  { nombre: 'firefox', uso: devices['Desktop Firefox'] },
-  { nombre: 'webkit', uso: devices['Desktop Safari'] },
-].filter((n) => pedidos.includes(n.nombre))
-
-// Firefox no admite isMobile: en él el móvil es solo el tamaño de la pantalla.
-const movilPara = (nombre) => (nombre === 'firefox' ? { viewport: MOVIL.viewport, hasTouch: true } : MOVIL)
 
 export default defineConfig({
   testDir: '.',
@@ -52,8 +41,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: navegadores.flatMap(({ nombre, uso }) => [
-    { name: `${nombre}-escritorio`, use: { ...uso, ...ESCRITORIO } },
-    { name: `${nombre}-movil`, use: { ...uso, ...movilPara(nombre) } },
-  ]),
+  projects: [
+    { name: 'chromium-escritorio', use: { ...devices['Desktop Chrome'], ...ESCRITORIO } },
+    { name: 'chromium-movil', use: { ...devices['Desktop Chrome'], ...MOVIL } },
+  ],
 })
