@@ -169,6 +169,49 @@ class ServicioProductoTest {
         verify(inventario).registrarSaldoInicial(ID_GUARDADO, 120);
     }
 
+    /**
+     * Un producto que acaba de nacer en esta transacción no tiene reglas propias, y nadie más
+     * lo ve hasta que se confirme: sus precios se insertan sin buscarlos antes con bloqueo.
+     * Esa búsqueda vacía bloqueaba el hueco del índice de reglas que comparten todas las altas
+     * de la empresa, y dos altas a la vez se interbloqueaban (H-4).
+     */
+    @Test
+    void elAltaInsertaSusPreciosSinBuscarlosConBloqueo() {
+        prepararAlta();
+
+        servicio.crear(solicitud("ARZ-500", "ARZ-500"));
+
+        ArgumentCaptor<ReglaDePrecio> contado = ArgumentCaptor.forClass(ReglaDePrecio.class);
+        ArgumentCaptor<ReglaDePrecio> credito = ArgumentCaptor.forClass(ReglaDePrecio.class);
+        verify(precios).abrirReglaPropia(eq(3), eq(ID_GUARDADO), eq("CONTADO"), contado.capture(), eq(HOY));
+        verify(precios).abrirReglaPropia(eq(3), eq(ID_GUARDADO), eq("CREDITO"), credito.capture(), eq(HOY));
+        assertEquals(0, new BigDecimal("1.2").compareTo(contado.getValue().factor()), "20 % sobre el costo");
+        assertNull(contado.getValue().precioFijo());
+        assertEquals(contado.getValue(), credito.getValue(), "sin crédito escrito, el crédito es el contado");
+        verify(precios, never()).reglaPropiaVigente(any(), any(), any(), any());
+        verify(precios, never()).reglaVigente(any(), any(), any());
+        verify(precios, never()).corregirReglaPropiaDeHoy(any(), any(), any(), any(), any());
+        verify(precios, never()).cerrarReglaPropiaAyer(any(), any(), any(), any());
+    }
+
+    @Test
+    void elAltaConCreditoPropioLoInsertaAparte() {
+        prepararAlta();
+        var conCredito = new SolicitudProducto(4, 9, "ARZ-500", "ARZ-500", null, "Arroz Diana",
+                "500 g", null, new BigDecimal("3100.00"), null, 20, VEINTE,
+                new SolicitudPrecio(null, new BigDecimal("4500")));
+
+        servicio.crear(conCredito);
+
+        ArgumentCaptor<ReglaDePrecio> contado = ArgumentCaptor.forClass(ReglaDePrecio.class);
+        ArgumentCaptor<ReglaDePrecio> credito = ArgumentCaptor.forClass(ReglaDePrecio.class);
+        verify(precios).abrirReglaPropia(eq(3), eq(ID_GUARDADO), eq("CONTADO"), contado.capture(), eq(HOY));
+        verify(precios).abrirReglaPropia(eq(3), eq(ID_GUARDADO), eq("CREDITO"), credito.capture(), eq(HOY));
+        assertNull(contado.getValue().precioFijo());
+        assertEquals(0, new BigDecimal("4500").compareTo(credito.getValue().precioFijo()));
+        verify(precios, never()).reglaPropiaVigente(any(), any(), any(), any());
+    }
+
     @Test
     void unAltaConExistenciaCeroNoEscribeMovimientos() {
         comoEmpresa(3);
