@@ -110,8 +110,9 @@ test('venta a domicilio contra entrega: se despacha, se entrega y se cobra', asy
   await page.getByRole('checkbox', { name: '¿Paga contra entrega?' }).check()
   await escanear(page, productos[0])
   await page.getByRole('button', { name: 'Registrar para cobrar en la entrega' }).click()
-  await autorizarSiLaPide(page)
-  await expect(page.getByRole('heading', { name: 'Venta registrada' })).toBeVisible()
+  const registrada = page.getByRole('heading', { name: 'Venta registrada' })
+  await autorizarSiLaPide(page, registrada)
+  await expect(registrada).toBeVisible()
   const recibo = page.getByRole('article', { name: 'Recibo de venta' })
   await expect(recibo.getByText('Por cobrar en la entrega')).toBeVisible()
   await expect(recibo.getByText(/Domicilio: Carrera 7 # 12-34, Bogotá/)).toBeVisible()
@@ -119,7 +120,6 @@ test('venta a domicilio contra entrega: se despacha, se entrega y se cobra', asy
 
   await page.goto('/caja/domicilios')
   await page.getByRole('button', { name: `Marcar entregado ${consecutivo}` }).click()
-  await autorizarSiLaPide(page)
   await expect(page.getByRole('button', { name: `Marcar entregado ${consecutivo}` })).toHaveCount(0)
   await page.getByRole('tab', { name: 'Por cobrar' }).click()
   await page.getByRole('button', { name: `Registrar cobro ${consecutivo}` }).click()
@@ -172,12 +172,12 @@ test('cotización: se crea con su cliente y la caja la carga y la cobra', async 
 
 test('cotización cargada: el cajero ve las líneas en el carrito', async ({ page, api, prefijo, entrar }, info) => {
   // H-1: al cargar la cotización, la tarjeta «Productos» queda en blanco (el carrito existe pero no se pinta).
+  // Solo afirma ese síntoma; que las líneas lleguen y se cobren lo protege la prueba anterior.
   test.fail(true, 'H-1: la tarjeta «Productos» de la caja queda en blanco tras cargar una cotización')
   const { productos } = await cargarCotizacionNueva({ page, api, prefijo, entrar })
-  await expect(page.locator('table[aria-label="Productos de la venta"] tbody tr')).toHaveCount(productos.length)
+  await page.locator('table[aria-label="Productos de la venta"] tbody tr').first().waitFor({ state: 'attached' })
   if (!(await filaDe(page, productos[0]).isVisible())) await capturarHallazgo(page, info, 'H-1-caja-cotizacion-cargada-en-blanco')
-  for (const producto of productos) await expect(filaDe(page, producto), 'H-1').toBeVisible()
-  await expect(page.getByRole('button', { name: 'Quitar cotización' })).toBeVisible()
+  await expect(filaDe(page, productos[0]), 'H-1').toBeVisible()
 })
 
 test('encargo: se vende lo que no hay y queda pendiente para el administrador', async ({ page, api, prefijo, entrar }) => {
@@ -223,8 +223,9 @@ test('devolución en efectivo del vendedor con turno, autorizada con PIN', async
   await page.getByLabel('Motivo de la devolución').fill('Producto con falla')
   await page.getByLabel('Efectivo', { exact: true }).fill(String(total))
   await page.getByRole('button', { name: 'Confirmar devolución' }).click()
-  await autorizarSiLaPide(page)
-  await expect(page.getByRole('heading', { name: 'Devolución registrada' })).toBeVisible()
+  const devuelta = page.getByRole('heading', { name: 'Devolución registrada' })
+  await autorizarSiLaPide(page, devuelta)
+  await expect(devuelta).toBeVisible()
   await expect(page.locator('main')).toContainText(`Se devolvieron`)
   // La unidad devuelta vuelve a la existencia.
   expect((await api.get(`/productos/${productos[0].productoId}`)).existencia).toBe(productos[0].existencia)
@@ -252,6 +253,7 @@ test('el administrador sin turno devuelve, pero nunca en efectivo', async ({ pag
   const referencia = page.getByRole('textbox', { name: /referencia|comprobante/i })
   if (await referencia.count()) await referencia.first().fill(`D${prefijo}`)
   await page.getByRole('button', { name: 'Confirmar devolución' }).click()
-  await autorizarSiLaPide(page)
-  await expect(page.getByRole('heading', { name: 'Devolución registrada' })).toBeVisible()
+  const devuelta = page.getByRole('heading', { name: 'Devolución registrada' })
+  await autorizarSiLaPide(page, devuelta)
+  await expect(devuelta).toBeVisible()
 })

@@ -76,26 +76,34 @@ test('backend caído al cobrar: avisa, no pierde la venta y al volver se cobra u
   expect(await ventasDe(api, vendedor)).toBe(1)
 })
 
-test('sin conexión: un solo aviso, «Cobrar» se apaga y vuelve al recuperarla', async ({ page, api, prefijo, entrar, context }, info) => {
-  // H-3: en la caja el aviso de conexión sale dos veces (lo pinta el armazón y también la caja).
-  test.fail(true, 'H-3: el aviso «Sin conexión» aparece duplicado en la caja')
+const SIN_CONEXION = 'Sin conexión. No podrás guardar cambios hasta que vuelva.'
+
+test('sin conexión: «Cobrar» se apaga, avisa y vuelve al recuperarla', async ({ page, api, prefijo, entrar, context }) => {
   await cajaConUnProducto({ page, api, prefijo, entrar })
   const cobrarBoton = page.getByRole('button', { name: 'Cobrar', exact: true })
   await expect(cobrarBoton).toBeEnabled()
   await context.setOffline(true)
-  const aviso = page.getByText('Sin conexión. No podrás guardar cambios hasta que vuelva.')
-  await expect(aviso.first()).toBeVisible()
+  await expect(page.getByText(SIN_CONEXION).first()).toBeVisible()
   await expect(cobrarBoton).toBeDisabled()
   await context.setOffline(false)
   await expect(page.getByText('Conexión restablecida. Ya puedes continuar.').first()).toBeVisible()
   await expect(cobrarBoton).toBeEnabled()
   await cobrar(page)
+})
 
+test('sin conexión: la caja muestra un solo aviso', async ({ page, api, prefijo, entrar, context }, info) => {
+  // H-3: en la caja el aviso de conexión sale dos veces (lo pinta el armazón y también la caja).
+  test.fail(true, 'H-3: el aviso «Sin conexión» aparece duplicado en la caja')
+  await cajaConUnProducto({ page, api, prefijo, entrar })
   await context.setOffline(true)
-  await expect(aviso.first()).toBeVisible()
+  const aviso = page.getByText(SIN_CONEXION)
+  await aviso.first().waitFor()
   if ((await aviso.count()) > 1) await capturarHallazgo(page, info, 'H-3-aviso-sin-conexion-duplicado')
-  await expect(aviso).toHaveCount(1)
-  await context.setOffline(false)
+  try {
+    await expect(aviso).toHaveCount(1)
+  } finally {
+    await context.setOffline(false)
+  }
 })
 
 test('la caja se usa solo con teclado (Tab y Enter)', async ({ page, api, prefijo, entrar }, info) => {

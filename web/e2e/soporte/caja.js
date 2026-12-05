@@ -39,10 +39,15 @@ export async function agregarPago(page, { medio = 'Efectivo', monto, recibido, r
   await page.getByRole('button', { name: 'Agregar pago' }).click()
 }
 
-/** Si la caja pide la autorización del administrador, la da con el PIN de la muestra. */
-export async function autorizarSiLaPide(page, textoBoton = /Autorizar/) {
+/**
+ * Si la caja pide la autorización del administrador, la da con el PIN de la muestra.
+ * Primero espera lo que llegue antes: el diálogo del PIN o `exito` (lo que se ve cuando no hacía
+ * falta autorizar). Sin esa espera, mirar el diálogo justo después del clic es una carrera.
+ */
+export async function autorizarSiLaPide(page, exito, textoBoton = /Autorizar/) {
   const dialogo = page.getByRole('dialog')
-  if (await dialogo.isVisible().catch(() => false)) {
+  await dialogo.or(exito).first().waitFor()
+  if (await dialogo.isVisible()) {
     await dialogo.getByLabel('Administrador').selectOption({ label: AUTORIZA })
     await dialogo.getByLabel('PIN').fill(PIN_ADMINISTRADOR)
     await dialogo.getByRole('button', { name: textoBoton }).click()
@@ -76,8 +81,8 @@ export async function consecutivoDelRecibo(page) {
 /** Pulsa «Cobrar», autoriza si hace falta y espera el recibo. Devuelve el consecutivo de la venta. */
 export async function cobrar(page) {
   await page.getByRole('button', { name: 'Cobrar', exact: true }).click()
-  await page.getByRole('dialog').or(page.getByRole('heading', { name: 'Venta registrada' })).first().waitFor()
-  await autorizarSiLaPide(page)
-  await expect(page.getByRole('heading', { name: 'Venta registrada' })).toBeVisible()
+  const registrada = page.getByRole('heading', { name: 'Venta registrada' })
+  await autorizarSiLaPide(page, registrada)
+  await expect(registrada).toBeVisible()
   return consecutivoDelRecibo(page)
 }

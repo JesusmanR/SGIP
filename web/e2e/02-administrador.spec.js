@@ -172,18 +172,29 @@ test('Mi empresa: edita el teléfono del recibo y lo deja como estaba', async ({
 // Bytes UTF-8 leídos como CP437/CP850 («ó» → «├│») o como Latin-1 («ó» → «Ã³»).
 const MOJIBAKE = /[├┬┼│┤]|Ã[\u0080-\u00BF]|Â[\u0080-\u00BF]/
 
+test('Impuestos lista los impuestos disponibles de la empresa', async ({ page, entrar, request, api }) => {
+  const impuestos = await api.get('/empresa/tributacion/impuestos')
+  expect(impuestos.length).toBeGreaterThan(0)
+  await comoAdministrador(page, entrar, request, '/impuestos')
+  const tabla = page.getByRole('table', { name: 'Impuestos disponibles' })
+  await expect(tabla).toBeVisible()
+  // Uno con el nombre sano: los rotos son H-2 y tienen su propia prueba.
+  const sano = impuestos.find((i) => !MOJIBAKE.test(i.nombre))
+  await expect(tabla.getByRole('row').filter({ hasText: sano.nombre }).first()).toBeVisible()
+})
+
 test('los textos de impuestos se leen bien (sin caracteres rotos)', async ({ page, entrar, request, api }, info) => {
   // H-2: los nombres de impuestos cargados por la muestra llegan con la codificación rota («M├│viles»).
+  // Quitar este test.fail cuando se arregle database/aplicar.sh (--default-character-set=utf8mb4) y se
+  // recree la muestra: la base ya cargada conserva el texto roto.
   test.fail(true, 'H-2: nombres y fundamentos de impuestos con caracteres rotos en la base de la muestra')
   const impuestos = await api.get('/empresa/tributacion/impuestos')
   const rotos = impuestos.filter((i) => MOJIBAKE.test(`${i.nombre} ${i.fundamento ?? ''}`)).map((i) => i.nombre)
-  await comoAdministrador(page, entrar, request, '/impuestos')
-  await expect(page.getByRole('table', { name: 'Impuestos disponibles' })).toBeVisible()
   if (rotos.length) {
-    await page.getByRole('table', { name: 'Impuestos disponibles' }).scrollIntoViewIfNeeded()
+    await comoAdministrador(page, entrar, request, '/impuestos')
+    await page.getByRole('table', { name: 'Impuestos disponibles' }).waitFor()
     const { capturarHallazgo } = await import('./soporte/pantalla.js')
     await capturarHallazgo(page, info, 'H-2-impuestos-texto-roto')
   }
   expect(rotos, 'impuestos con texto roto').toEqual([])
-  expect(await page.locator('main').innerText()).not.toMatch(MOJIBAKE)
 })
