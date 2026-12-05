@@ -80,6 +80,12 @@ AYUDA
 fi
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/migrations"
+# El cliente mysql escoge su codificación según la consola. En Windows es
+# la página de códigos (cp850), y con ella «Móviles» llegaba a la base
+# como «M├│viles»: el servidor convertía cada byte del UTF-8 del archivo
+# como si fuera cp850. Se fija utf8mb4 aquí, igual que hacen los archivos
+# con `SET NAMES`, y no se deja a la consola (H-2; verificar_codificacion.sh).
+CODIFICACION=(--default-character-set=utf8mb4)
 # Se pide la contraseña una sola vez y se guarda en un archivo temporal
 # de configuración, en lugar de repetir el -p en cada llamada. Pasarla
 # como argumento (-pClave) la dejaría en el historial de la terminal y
@@ -95,9 +101,9 @@ if [[ $PEDIR_CLAVE -eq 1 ]]; then
   CNF_ARG="$CNF"
   command -v cygpath >/dev/null 2>&1 && CNF_ARG="$(cygpath -w "$CNF")"
   # --defaults-extra-file debe ir como primera opción.
-  MYSQL=(mysql "--defaults-extra-file=$CNF_ARG")
+  MYSQL=(mysql "--defaults-extra-file=$CNF_ARG" "${CODIFICACION[@]}")
 else
-  MYSQL=(mysql -u "$USUARIO")
+  MYSQL=(mysql "${CODIFICACION[@]}" -u "$USUARIO")
 fi
 [[ -n "$HOST" ]] && MYSQL+=(-h "$HOST")
 
