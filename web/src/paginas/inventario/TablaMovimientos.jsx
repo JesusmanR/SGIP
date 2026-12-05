@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import '../../estilos/inventario.css'

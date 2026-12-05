@@ -1,4 +1,4 @@
-import { Link, Route, Routes } from 'react-router-dom'
+import { Link, Route, Routes } from 'react-router'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
 import '../../estilos/proveedores.css'
 import DetalleProveedor from './DetalleProveedor.jsx'
