@@ -1,7 +1,6 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Link, Routes, Route, useLocation, useSearchParams } from 'react-router-dom'
+import { MemoryRouter, Link, Routes, Route, useLocation, useSearchParams } from 'react-router'
 
 function Ubicacion() {
   const ubicacion = useLocation()
@@ -10,19 +9,17 @@ function Ubicacion() {
 }
 
 describe('router: enlaces con barra invertida y parámetros de búsqueda', () => {
-  it('un enlace con barra invertida no se trata como URL externa y navega dentro de la app', async () => {
-    render(
-      <MemoryRouter initialEntries={['/inicio']}>
-        <Link to={'/\evil.example'}>salir</Link>
-        <Routes>
-          <Route path="*" element={<Ubicacion />} />
-        </Routes>
-      </MemoryRouter>,
-    )
-    const enlace = screen.getByRole('link', { name: 'salir' })
-    expect(enlace.getAttribute('href')).not.toMatch(/^(https?:)?\/\//)
-    await userEvent.click(enlace)
-    expect((await screen.findByTestId('donde')).textContent).toMatch(/^\//)
+  it('un destino con barra invertida se rechaza como navegación externa en vez de redirigir fuera', () => {
+    const silencio = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const destino = '/' + String.fromCharCode(92) + 'evil.example'
+    expect(() =>
+      render(
+        <MemoryRouter initialEntries={['/inicio']}>
+          <Link to={destino}>salir</Link>
+        </MemoryRouter>,
+      ),
+    ).toThrow(/External navigation is not allowed/)
+    silencio.mockRestore()
   })
 
   it('useSearchParams lee la consulta de la URL', async () => {
