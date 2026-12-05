@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ErrorApi } from '../../servicios/api.js'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
 import Aviso from './Aviso.jsx'
 import AvisoConexion from './AvisoConexion.jsx'
 import EncabezadoPagina from './EncabezadoPagina.jsx'

@@ -7,7 +7,7 @@
  * que mover `Date` no cambia nada.
  */
 import { act, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ContadorPrueba, { textoDePrueba } from './ContadorPrueba.jsx'

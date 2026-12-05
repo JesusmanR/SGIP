@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import Confirmacion from '../../componentes/comun/Confirmacion.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'

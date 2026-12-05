@@ -9,7 +9,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Armazon from './Armazon.jsx'
@@ -18,7 +18,7 @@ import { guardarSesion, haySesion } from '../servicios/sesion.js'
 import { secciones } from '../secciones.js'
 
 const navegar = vi.fn()
-vi.mock('react-router-dom', async (original) => ({
+vi.mock('react-router', async (original) => ({
   ...(await original()),
   useNavigate: () => navegar,
 }))

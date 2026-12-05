@@ -1,4 +1,4 @@
-import { useInRouterContext, useLocation } from 'react-router-dom'
+import { useInRouterContext, useLocation } from 'react-router'
 import { seccionDe } from '../../secciones.js'
 import '../../estilos/comun.css'
 

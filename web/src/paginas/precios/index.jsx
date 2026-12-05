@@ -1,4 +1,4 @@
-import { Route, Routes, useParams } from 'react-router-dom'
+import { Route, Routes, useParams } from 'react-router'
 import '../../estilos/precios.css'
 import ConRegla from './ConRegla.jsx'
 import FormularioRegla from './FormularioRegla.jsx'

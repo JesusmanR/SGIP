@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import BarraFiltros from '../../componentes/comun/BarraFiltros.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'

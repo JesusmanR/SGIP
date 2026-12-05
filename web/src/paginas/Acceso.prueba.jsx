@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Acceso from './Acceso.jsx'
@@ -18,7 +18,7 @@ import { api, ErrorApi } from '../servicios/api.js'
 import { leerSesion } from '../servicios/sesion.js'
 
 const navegar = vi.fn()
-vi.mock('react-router-dom', async (original) => ({
+vi.mock('react-router', async (original) => ({
   ...(await original()),
   useNavigate: () => navegar,
 }))

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import EncabezadoPagina from '../componentes/comun/EncabezadoPagina.jsx'
 import EstadoError from '../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../componentes/comun/EstadoSinPermiso.jsx'
