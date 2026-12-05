@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes } from 'react-router'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import Caja from './Caja.jsx'
 import CierreTurno from './CierreTurno.jsx'

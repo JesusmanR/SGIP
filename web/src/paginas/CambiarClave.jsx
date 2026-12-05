@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import Aviso from '../componentes/comun/Aviso.jsx'
 import { iniciales } from '../componentes/comun/Avatar.jsx'
 import Campo from '../componentes/comun/Campo.jsx'

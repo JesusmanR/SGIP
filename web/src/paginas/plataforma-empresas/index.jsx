@@ -1,4 +1,4 @@
-import { Route, Routes, useParams } from 'react-router-dom'
+import { Route, Routes, useParams } from 'react-router'
 import '../../estilos/plataforma-empresas.css'
 import FichaEmpresa from './FichaEmpresa.jsx'
 import FormularioEmpresa from './FormularioEmpresa.jsx'

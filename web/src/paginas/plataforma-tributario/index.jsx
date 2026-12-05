@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes } from 'react-router'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import ResumenCifras from '../../componentes/comun/ResumenCifras.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
