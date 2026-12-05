@@ -7,7 +7,7 @@ const ESTADO_MUESTRA = new URL('../../../.muestra-datos/estado', import.meta.url
 
 function puertoDeLaMuestraPropia() {
   try {
-    return readFileSync(ESTADO_MUESTRA, 'utf8').match(/^WEB_PUERTO=(d+)/m)?.[1] ?? null
+    return readFileSync(ESTADO_MUESTRA, 'utf8').match(/^WEB_PUERTO=(\d+)/m)?.[1] ?? null
   } catch {
     return null
   }
