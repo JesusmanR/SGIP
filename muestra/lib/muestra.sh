@@ -229,7 +229,7 @@ comprobar_herramientas() {
 # Cliente mysql contra LA BASE DE LA MUESTRA: sin leer archivos de
 # configuración del usuario, siempre por TCP a 127.0.0.1 y a su puerto.
 mysql_muestra() {
-  "${MUESTRA_MYSQL_BIN:-mysql}" --no-defaults --protocol=tcp -h127.0.0.1 -P"${MYSQL_PUERTO:?}" -uroot "$@"
+  "${MUESTRA_MYSQL_BIN:-mysql}" --no-defaults --default-character-set=utf8mb4 --protocol=tcp -h127.0.0.1 -P"${MYSQL_PUERTO:?}" -uroot "$@"
 }
 # Con este nombre lo encuentra database/aplicar.sh (los guiones hijos ven
 # las funciones exportadas), de modo que no puede usar otro mysql ni otra base.

@@ -215,8 +215,9 @@ def analizar(sql, conexion):
     guion = ("PREPARE p FROM '"
              + final.replace("\\", "\\\\").replace("'", "''")
              + "';\nDEALLOCATE PREPARE p;\n")
-    r = subprocess.run(['mysql', *conexion, 'sgip'],
-                       input=guion, capture_output=True, text=True)
+    r = subprocess.run(['mysql', *conexion, '--default-character-set=utf8mb4', 'sgip'],
+                       input=guion, capture_output=True, text=True,
+                       encoding='utf-8')
     for linea in r.stderr.splitlines():
         if linea.startswith('ERROR'):
             return linea, final

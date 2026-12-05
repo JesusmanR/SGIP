@@ -23,8 +23,8 @@ CONEXION=("$@")
 # solo se manifiesta contra MySQL.
 sin_aviso () { grep -v "Using a password on the command line interface" || true; }
 
-ejecutar () { mysql "${CONEXION[@]}" sgip -e "$1" 2>&1 | sin_aviso; }
-consulta () { mysql "${CONEXION[@]}" -N -B sgip -e "$1" 2>/dev/null; }
+ejecutar () { mysql "${CONEXION[@]}" --default-character-set=utf8mb4 sgip -e "$1" 2>&1 | sin_aviso; }
+consulta () { mysql "${CONEXION[@]}" --default-character-set=utf8mb4 -N -B sgip -e "$1" 2>/dev/null; }
 
 fallos=0
 ok ()    { echo "  ok    · $1"; }
