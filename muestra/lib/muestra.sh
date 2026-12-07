@@ -344,9 +344,15 @@ cargar_usuarios() {
     || { fallar "no se pudieron preparar los usuarios. Mira $DATOS/registros/usuarios.log"; return 1; }
 }
 
+# Al actualizar la copia con git cambia package-lock.json y node_modules queda viejo: npm deja en
+# node_modules/.package-lock.json el registro de su última instalación, que entonces es más antiguo.
+dependencias_web_al_dia() { # dependencias_web_al_dia carpeta_web
+  [[ -f "$1/node_modules/.package-lock.json" && ! "$1/package-lock.json" -nt "$1/node_modules/.package-lock.json" ]]
+}
+
 iniciar_web() {
-  if [[ ! -d "$RAIZ/web/node_modules" ]]; then
-    decir "Preparando la pantalla (solo la primera vez; espera)…"
+  if ! dependencias_web_al_dia "$RAIZ/web"; then
+    decir "Preparando la pantalla (la primera vez o tras una actualización; espera)…"
     (cd "$RAIZ/web" && npm ci --no-audit --no-fund) >"$DATOS/registros/npm.log" 2>&1 \
       || { fallar "no se pudo preparar la pantalla. Mira $DATOS/registros/npm.log"; return 1; }
   fi
