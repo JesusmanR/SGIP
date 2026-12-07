@@ -14,8 +14,13 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * escribiría sobre ella (una regla duplicada, o «no cambió nada» cuando sí cambió).
  *
  * Un {@code @Transactional} interior que se une a una transacción ya abierta no puede
- * cambiarle el aislamiento; por eso se comprueba en vez de suponerlo. Sin transacción
- * (las pruebas unitarias) no hay nada que comprobar.
+ * cambiarle el aislamiento; por eso se comprueba en vez de suponerlo.
+ *
+ * {@link #exigir} deja pasar a quien no está en ninguna transacción: un servicio
+ * {@code @Transactional} que se llama sin proxy, como en las pruebas unitarias, no tiene
+ * nada que comprobar. {@link #exigirEnTransaccion} es para el repositorio, que no abre la
+ * suya: sin transacción cada sentencia iría por su lado y el bloqueo del producto no
+ * duraría ni hasta la siguiente.
  */
 public final class LecturaConfirmada {
 
@@ -24,9 +29,20 @@ public final class LecturaConfirmada {
     }
 
     public static void exigir(String operacion) {
-        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
-            return;
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            exigirAislamiento(operacion);
         }
+    }
+
+    public static void exigirEnTransaccion(String operacion) {
+        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException(operacion + " debe ir dentro de una transacción READ COMMITTED"
+                    + " (la abre ServicioProducto.actualizar), y no hay ninguna abierta.");
+        }
+        exigirAislamiento(operacion);
+    }
+
+    private static void exigirAislamiento(String operacion) {
         Integer aislamiento = TransactionSynchronizationManager.getCurrentTransactionIsolationLevel();
         if (aislamiento == null || aislamiento != TransactionDefinition.ISOLATION_READ_COMMITTED) {
             throw new IllegalStateException(operacion + " debe ir en una transacción READ COMMITTED"

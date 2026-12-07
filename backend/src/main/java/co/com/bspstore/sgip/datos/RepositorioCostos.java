@@ -56,7 +56,7 @@ public class RepositorioCostos {
      */
     public void registrarCambio(Integer empresaId, Integer productoId, BigDecimal costo,
                                 LocalDate hoy) {
-        LecturaConfirmada.exigir("El cambio de costo");
+        LecturaConfirmada.exigirEnTransaccion("El cambio de costo");
         List<LocalDate> abiertos = jdbc.sql("""
                         SELECT vigente_desde FROM historico_costos
                          WHERE empresa_id = :empresa AND producto_id = :producto

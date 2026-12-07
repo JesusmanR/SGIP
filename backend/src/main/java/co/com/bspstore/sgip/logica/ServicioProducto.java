@@ -277,11 +277,13 @@ public class ServicioProducto {
             // rastro en el kárdex, y sin el histórico no habría forma de saber con
             // qué costo se vendió algo el mes pasado (M15). Va antes de guardar el
             // producto, como en la importación (historico_costos y luego productos).
-            // Antes de escribir el histórico se bloquea la fila del producto: escribirlo
-            // toma bloqueos (por ejemplo, el compartido de la clave foránea sobre el
-            // producto y los de hueco de sus DELETE y UPDATE) y el UPDATE de productos
-            // pide después el exclusivo; dos ediciones a la vez se esperarían entre sí
-            // (N1). La importación bloquea sus productos primero por la misma razón.
+            // Antes de escribir el histórico se bloquea la fila del producto. Pone en fila a
+            // dos ediciones del mismo producto antes de que lean el periodo vigente, que se
+            // lee sin bloqueo y por eso debe ser lo último confirmado. Y escribir el
+            // histórico toma el bloqueo compartido de la clave foránea sobre el producto,
+            // que el UPDATE de productos pediría después en exclusivo: con dos ediciones a
+            // la vez, cada una esperaría a la otra (N1). La importación bloquea sus
+            // productos primero por la misma razón.
             precios.bloquearProducto(empresa, productoId);
             costos.registrarCambio(empresa, productoId, costo, hoy);
         }
