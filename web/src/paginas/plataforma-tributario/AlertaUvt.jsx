@@ -1,3 +1,5 @@
+import '../../estilos/plataforma-tributario.css'
+
 /**
  * El aviso de que falta la UVT de un año. Solo informa: ninguna tienda deja
  * de vender porque falte, así que no usa el tono de error ni de alarma.
@@ -12,7 +14,7 @@ export default function AlertaUvt({ alerta }) {
   else if (dias > 1) cuando = `faltan ${dias} días para que empiece`
   return (
     <div
-      className="aviso-estado aviso-estado--info alerta-uvt"
+      className="aviso-estado aviso-estado--info tributario-alerta"
       role="status"
       aria-label={`Falta la UVT del ${alerta.anio}`}
     >

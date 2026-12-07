@@ -15,6 +15,12 @@ public record RespuestaLogin(
         String rol,
         boolean debeCambiarClave
 ) {
+    /** Un registro imprime todos sus campos; el token no debe llegar a un log por accidente. */
+    @Override
+    public String toString() {
+        return "RespuestaLogin[usuarioId=" + usuarioId + ", rol=" + rol + ", token=***]";
+    }
+
     public static RespuestaLogin de(Usuario u, String token) {
         return new RespuestaLogin(token, u.getId(), u.getNombre(), u.getCorreo(),
                 u.getRol().getNombre(), u.isCambioClaveRequerido());

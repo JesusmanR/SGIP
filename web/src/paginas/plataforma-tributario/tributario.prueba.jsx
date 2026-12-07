@@ -4,12 +4,13 @@
  */
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ErrorApi } from '../../servicios/api.js'
 import { apiPlataformaTributario } from '../../servicios/api/plataforma-tributario.js'
 import { NUMERO } from '../../servicios/formato.js'
+import { UVT_PESOS } from './formato.js'
 import Tributario from './index.jsx'
 
 vi.mock('../../servicios/api/plataforma-tributario.js', () => ({
@@ -515,5 +516,104 @@ describe('catálogo nacional de impuestos', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('El tope es obligatorio.')
     await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
     expect(screen.queryByRole('form', { name: /editar iva general/i })).not.toBeInTheDocument()
+  })
+})
+
+describe('diseño nuevo: cabecera, tarjetas de sección, cifras e insignias', () => {
+  it('la cabecera lleva el único h1 y su subtítulo', async () => {
+    datosNormales()
+    montar()
+    await screen.findByRole('table', { name: /uvt por año/i })
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1, name: 'Datos tributarios' })).toBeInTheDocument()
+    expect(screen.getByText(/los valores nacionales que usan todas las tiendas/i)).toHaveClass('subtitulo-pagina')
+  })
+
+  it('la UVT y los impuestos van cada uno en su tarjeta de sección numerada', async () => {
+    datosNormales()
+    montar()
+    await screen.findByRole('table', { name: /uvt por año/i })
+    const uvt = screen.getByRole('region', { name: 'Unidad de valor tributario (UVT)' })
+    const impuestos = screen.getByRole('region', { name: 'Impuestos nacionales' })
+    expect(uvt).toHaveClass('tarjeta-seccion')
+    expect(impuestos).toHaveClass('tarjeta-seccion')
+    expect(uvt).toHaveTextContent(/la uvt es opcional para las tiendas/i)
+    expect(impuestos).toHaveTextContent(/cada tienda decide por su lado/i)
+    expect(within(uvt).getByRole('table', { name: /uvt por año/i })).toBeInTheDocument()
+    expect(within(impuestos).getByRole('table', { name: /impuestos nacionales/i })).toBeInTheDocument()
+    expect(within(uvt).getByRole('form', { name: /fijar la uvt de un año/i })).toBeInTheDocument()
+  })
+
+  it('el tratamiento de cada impuesto es una insignia con texto', async () => {
+    datosNormales()
+    montar()
+    const tabla = await screen.findByRole('table', { name: /impuestos nacionales/i })
+    const filas = within(tabla).getAllByRole('row')
+    expect(within(filas[1]).getByText('Gravado')).toHaveClass('insignia')
+    expect(within(filas[2]).getByText('Excluido hasta el tope')).toHaveClass('insignia')
+  })
+
+  it('la única cifra es la UVT más reciente: no repite el número de filas de las tablas', async () => {
+    datosNormales()
+    montar()
+    const cifras = await screen.findByRole('region', { name: /resumen de datos tributarios/i })
+    expect(cifras).toHaveTextContent('UVT más reciente')
+    expect(cifras).toHaveTextContent(/2026/)
+    expect(cifras).toHaveTextContent(NUMERO.format(52374))
+    expect(cifras).not.toHaveTextContent('Años con UVT')
+    expect(cifras).not.toHaveTextContent('Tipos de impuesto')
+    expect(within(cifras).getAllByRole('article')).toHaveLength(1)
+  })
+
+  it('la UVT más reciente es la del año mayor aunque la lista llegue desordenada, con sus decimales', async () => {
+    datosNormales()
+    apiPlataformaTributario.listarUvt.mockResolvedValue([
+      { anio: 2024, valor: 47065.5, resolucion: null },
+      { anio: 2026, valor: 52374.25, resolucion: null },
+      { anio: 2025, valor: 49799, resolucion: null },
+    ])
+    montar()
+    const cifras = await screen.findByRole('region', { name: /resumen de datos tributarios/i })
+    const tarjeta = within(cifras).getByText('UVT más reciente').closest('article')
+    expect(tarjeta).toHaveTextContent('Año 2026')
+    expect(tarjeta.querySelector('.cifra-valor').textContent).toBe(UVT_PESOS.format(52374.25))
+    expect(tarjeta.querySelector('.cifra-valor').textContent).toMatch(/52\.374,25/)
+  })
+
+  it('sin datos o con error no inventa cifras', async () => {
+    datosNormales()
+    apiPlataformaTributario.listarUvt.mockRejectedValue(new ErrorApi(500, 'Falló UVT'))
+    apiPlataformaTributario.listarImpuestos.mockResolvedValue([])
+    montar()
+    await screen.findByText(/todavía no hay impuestos/i)
+    expect(screen.queryByRole('region', { name: /resumen de datos tributarios/i })).not.toBeInTheDocument()
+  })
+
+  it('con 403 en ambas secciones no hay cifras ni formulario', async () => {
+    datosNormales()
+    apiPlataformaTributario.listarUvt.mockRejectedValue(new ErrorApi(403, 'No'))
+    apiPlataformaTributario.listarImpuestos.mockRejectedValue(new ErrorApi(403, 'No'))
+    montar()
+    await waitFor(() => expect(screen.getAllByText(/no tienes permiso/i).length).toBeGreaterThan(0))
+    expect(screen.queryByRole('region', { name: /resumen de datos tributarios/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('form')).not.toBeInTheDocument()
+  })
+
+  it('la alerta de la UVT sigue siendo un status informativo, fuera de las tarjetas de sección', async () => {
+    datosNormales()
+    apiPlataformaTributario.alertaUvt.mockResolvedValue({ activa: true, anio: 2027, diasRestantes: 55 })
+    montar()
+    const aviso = await screen.findByRole('status', { name: /uvt del 2027/i })
+    expect(aviso).toHaveClass('aviso-estado--info')
+    expect(aviso.closest('.tarjeta-seccion')).toBeNull()
+  })
+
+  it('al cancelar la edición de un impuesto, el foco vuelve a su botón «Editar»', async () => {
+    datosNormales()
+    montar()
+    const tabla = await screen.findByRole('table', { name: /impuestos nacionales/i })
+    await userEvent.click(within(tabla).getByRole('button', { name: /editar iva general/i }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(within(tabla).getByRole('button', { name: /editar iva general/i })).toHaveFocus()
   })
 })

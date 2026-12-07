@@ -37,6 +37,17 @@ describe('carrito', () => {
     expect(within(fila).getByText(pesos(23800))).toBeInTheDocument()
   })
 
+  // En la vista compacta (tarjeta angosta) la fila se reacomoda solo con CSS por estas clases: el DOM, y
+  // con él el orden de tabulación, no cambia.
+  it('cada celda de la línea lleva su clase y el tabulador va cantidad → descuento → quitar', () => {
+    montar([lineaDeProducto(TORNILLO)])
+    const fila = screen.getByRole('row', { name: /tornillo m6/i })
+    const clases = [...fila.children].map((c) => [...c.classList].find((x) => x.startsWith('caja-linea-')))
+    expect(clases).toEqual(['caja-linea-producto', 'caja-linea-cantidad', 'caja-linea-precio', 'caja-linea-descuento', 'caja-linea-total', 'caja-linea-quitar'])
+    const orden = [...fila.querySelectorAll('input, select, button')].map((x) => x.getAttribute('aria-label'))
+    expect(orden).toEqual(['Cantidad de Tornillo M6', 'Tipo de descuento de Tornillo M6', 'Descuento de Tornillo M6', 'Quitar Tornillo M6'])
+  })
+
   it('cambiar la cantidad y quitar avisan a la pantalla', async () => {
     const [linea] = [lineaDeProducto(TORNILLO)]
     montar([linea])
@@ -75,6 +86,17 @@ describe('carrito', () => {
     montar([lineaDeProducto(TORNILLO)])
     await userEvent.type(screen.getByLabelText('Descuento de toda la compra'), '1')
     expect(alCambiarDescuentoTotal).toHaveBeenCalledWith({ tipo: 'PORCENTAJE', valor: '1' })
+  })
+
+  // Decisión del usuario (2026-12-05): el descuento de toda la compra se resta de la base, antes del IVA.
+  it('el descuento de toda la compra dice, junto al campo, que se resta antes del IVA', () => {
+    montar([lineaDeProducto(TORNILLO)])
+    const nota = screen.getByText('Se descuenta antes del IVA.')
+    expect(nota.closest('.caja-descuento-total')).not.toBeNull()
+    expect(screen.getByLabelText('Descuento de toda la compra')).toHaveAccessibleDescription('Se descuenta antes del IVA.')
+    expect(screen.getByLabelText('Tipo de descuento de toda la compra')).toHaveAccessibleDescription('Se descuenta antes del IVA.')
+    // Las líneas no llevan la nota.
+    expect(screen.getByLabelText('Descuento de Tornillo M6')).not.toHaveAccessibleDescription()
   })
 
   it('el tipo y el valor del descuento de una línea van en la misma fila, igual que el de la compra', () => {

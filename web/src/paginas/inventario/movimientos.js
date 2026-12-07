@@ -5,14 +5,14 @@ export const LIMITE_INICIAL = 100
 export const LIMITE_MAXIMO = 500
 
 const TIPOS = {
-  INGRESO: { texto: 'Ingreso', clase: 'ingreso' },
-  EGRESO: { texto: 'Salida', clase: 'salida' },
-  DEVOLUCION: { texto: 'Devolución', clase: 'devolucion' },
-  AJUSTE: { texto: 'Ajuste', clase: 'ajuste' },
+  INGRESO: { texto: 'Ingreso', tono: 'exito' },
+  EGRESO: { texto: 'Salida', tono: 'aviso' },
+  DEVOLUCION: { texto: 'Devolución', tono: 'info' },
+  AJUSTE: { texto: 'Ajuste', tono: 'neutro' },
 }
 
 export function tipoDe(tipo) {
-  return TIPOS[tipo] ?? { texto: tipo, clase: 'ajuste' }
+  return TIPOS[tipo] ?? { texto: tipo, tono: 'neutro' }
 }
 
 /**

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import Aviso from '../../componentes/comun/Aviso.jsx'
-import { apiImpuestos } from '../../servicios/api/impuestos.js'
 import Campo from '../../componentes/comun/Campo.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
+import { apiImpuestos } from '../../servicios/api/impuestos.js'
+import '../../estilos/impuestos.css'
 import { fraccionAPorcentajeTexto, porcentajeTextoAFraccion } from './tributos.js'
 
 const DIAS_MAXIMOS = 365
@@ -108,83 +110,85 @@ export default function Configuracion({ guardada, alGuardar }) {
   const motivoIva = ver('iva')
 
   return (
-    <form className="tarjeta configuracion" onSubmit={enviar} noValidate ref={formulario}>
-      {error && (
-        <div tabIndex={-1} ref={aviso} className="aviso-foco">
-          <Aviso tipo="peligro">{error}</Aviso>
-        </div>
-      )}
-      {exito && <Aviso tipo="exito">{exito}</Aviso>}
-
-      <fieldset className="opciones">
-        <legend>¿Tu empresa es responsable de IVA?</legend>
-        <label className="opcion">
-          <input
-            type="radio" name="responsable" value="si" checked={datos.responsable === 'si'}
-            aria-invalid={motivoIva ? 'true' : undefined} aria-describedby="mensaje-iva"
-            onChange={() => poner('responsable', 'si')}
-          />
-          <span className="opcion-texto">
-            <strong>Sí, cobro IVA</strong>
-            <small>Después elige qué impuesto lleva cada producto, en las reglas de más abajo.</small>
-          </span>
-        </label>
-        <label className="opcion">
-          <input
-            type="radio" name="responsable" value="no" checked={datos.responsable === 'no'}
-            onChange={() => poner('responsable', 'no')}
-          />
-          <span className="opcion-texto">
-            <strong>No, no cobro IVA</strong>
-            <small>Muchos comercios pequeños no están obligados a cobrarlo.</small>
-          </span>
-        </label>
-        <small id="mensaje-iva" role={motivoIva ? 'alert' : undefined} className={`campo-mensaje ${motivoIva ? 'error' : ''}`}>
-          {motivoIva || (datos.responsable === null ? 'Responde Sí o No para poder guardar.' : '')}
-        </small>
-      </fieldset>
-
-      {datos.responsable === null && (
-        <p className="nota">Mientras no respondas, tus productos se venden al precio, sin IVA.</p>
-      )}
-      {datos.responsable === 'no' && (
-        <p className="nota">
-          Puedes vender sin configurar nada más: tus productos se venden al precio, sin IVA.
-          Si algún día empiezas a cobrarlo, vuelve aquí y cambia la respuesta.
-        </p>
-      )}
-      {datos.responsable === 'si' && (
-        <label className="casilla">
-          <input type="checkbox" checked={datos.exclusion} onChange={marca('exclusion')} />
-          Aplico la exclusión de IVA por tope (computadores y celulares baratos)
-        </label>
-      )}
-
-      <fieldset className="otros-datos">
-        <legend>Otros datos de tu negocio</legend>
-        <label className="casilla">
-          <input type="checkbox" checked={datos.retenciones} onChange={marca('retenciones')} />
-          Practico retenciones
-        </label>
-        {datos.retenciones && (
-          <Campo rol="alert" etiqueta="Tarifa de ICA (%)" motivo={ver('ica')} ayuda="Déjala vacía si no pagas ICA. La fija tu municipio.">
-            <input type="text" inputMode="decimal" autoComplete="off" value={datos.ica} onChange={texto('ica')} />
-          </Campo>
+    <TarjetaSeccion titulo="Configuración de impuestos">
+      <form className="impuestos-configuracion" onSubmit={enviar} noValidate ref={formulario}>
+        {error && (
+          <div tabIndex={-1} ref={aviso} className="aviso-foco">
+            <Aviso tipo="peligro">{error}</Aviso>
+          </div>
         )}
-        <label className="casilla">
-          <input type="checkbox" checked={datos.envios} onChange={marca('envios')} />
-          Manejo envíos
-        </label>
-        <Campo rol="alert" etiqueta="Días que vale una cotización" motivo={ver('dias')} ayuda="De 1 a 365 días.">
-          <input type="text" inputMode="numeric" autoComplete="off" value={datos.dias} onChange={texto('dias')} />
-        </Campo>
-      </fieldset>
+        {exito && <Aviso tipo="exito">{exito}</Aviso>}
 
-      <div className="acciones">
-        <button type="submit" className="boton" disabled={enviando}>
-          {enviando ? 'Guardando…' : 'Guardar configuración'}
-        </button>
-      </div>
-    </form>
+        <fieldset className="impuestos-opciones">
+          <legend>¿Tu empresa es responsable de IVA?</legend>
+          <label className="impuestos-opcion">
+            <input
+              type="radio" name="responsable" value="si" checked={datos.responsable === 'si'}
+              aria-invalid={motivoIva ? 'true' : undefined} aria-describedby="mensaje-iva"
+              onChange={() => poner('responsable', 'si')}
+            />
+            <span className="impuestos-opcion-texto">
+              <strong>Sí, cobro IVA</strong>
+              <small>Después elige qué impuesto lleva cada producto, en las reglas de más abajo.</small>
+            </span>
+          </label>
+          <label className="impuestos-opcion">
+            <input
+              type="radio" name="responsable" value="no" checked={datos.responsable === 'no'}
+              onChange={() => poner('responsable', 'no')}
+            />
+            <span className="impuestos-opcion-texto">
+              <strong>No, no cobro IVA</strong>
+              <small>Muchos comercios pequeños no están obligados a cobrarlo.</small>
+            </span>
+          </label>
+          <small id="mensaje-iva" role={motivoIva ? 'alert' : undefined} className={`campo-mensaje ${motivoIva ? 'error' : ''}`}>
+            {motivoIva || (datos.responsable === null ? 'Responde Sí o No para poder guardar.' : '')}
+          </small>
+        </fieldset>
+
+        {datos.responsable === null && (
+          <p className="nota">Mientras no respondas, tus productos se venden al precio, sin IVA.</p>
+        )}
+        {datos.responsable === 'no' && (
+          <p className="nota">
+            Puedes vender sin configurar nada más: tus productos se venden al precio, sin IVA.
+            Si algún día empiezas a cobrarlo, vuelve aquí y cambia la respuesta.
+          </p>
+        )}
+        {datos.responsable === 'si' && (
+          <label className="casilla">
+            <input type="checkbox" checked={datos.exclusion} onChange={marca('exclusion')} />
+            Aplico la exclusión de IVA por tope (computadores y celulares baratos)
+          </label>
+        )}
+
+        <fieldset className="otros-datos">
+          <legend>Otros datos de tu negocio</legend>
+          <label className="casilla">
+            <input type="checkbox" checked={datos.retenciones} onChange={marca('retenciones')} />
+            Practico retenciones
+          </label>
+          {datos.retenciones && (
+            <Campo rol="alert" etiqueta="Tarifa de ICA (%)" motivo={ver('ica')} ayuda="Déjala vacía si no pagas ICA. La fija tu municipio.">
+              <input type="text" inputMode="decimal" autoComplete="off" value={datos.ica} onChange={texto('ica')} />
+            </Campo>
+          )}
+          <label className="casilla">
+            <input type="checkbox" checked={datos.envios} onChange={marca('envios')} />
+            Manejo envíos
+          </label>
+          <Campo rol="alert" etiqueta="Días que vale una cotización" motivo={ver('dias')} ayuda="De 1 a 365 días.">
+            <input type="text" inputMode="numeric" autoComplete="off" value={datos.dias} onChange={texto('dias')} />
+          </Campo>
+        </fieldset>
+
+        <div className="acciones">
+          <button type="submit" className="boton" disabled={enviando}>
+            {enviando ? 'Guardando…' : 'Guardar configuración'}
+          </button>
+        </div>
+      </form>
+    </TarjetaSeccion>
   )
 }

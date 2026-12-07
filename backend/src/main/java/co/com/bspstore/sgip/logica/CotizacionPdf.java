@@ -1,0 +1,470 @@
+package co.com.bspstore.sgip.logica;
+
+import co.com.bspstore.sgip.api.dto.CotizacionDetalle;
+import co.com.bspstore.sgip.api.dto.EmpresaResumen;
+import co.com.bspstore.sgip.api.dto.LineaDeCotizacion;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.graphics.state.RenderingMode;
+import org.springframework.stereotype.Component;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+
+import static co.com.bspstore.sgip.logica.TextoDePdf.ancho;
+import static co.com.bspstore.sgip.logica.TextoDePdf.cargarFuente;
+import static co.com.bspstore.sgip.logica.TextoDePdf.limpiar;
+import static co.com.bspstore.sgip.logica.TextoDePdf.pesos;
+import static co.com.bspstore.sgip.logica.TextoDePdf.renglones;
+
+/**
+ * La cotización en PDF, tamaño carta (RF-39, ADR-0035). El recibo es una tirilla de 80 mm; esto es un documento
+ * para entregar al cliente: la empresa arriba a la izquierda, el número y el estado a la derecha, los datos del
+ * cliente y de la vigencia, la tabla de líneas, los totales con el IVA discriminado por tarifa y las observaciones.
+ *
+ * Comparte con {@link ReciboPdf} la fuente y la limpieza del texto ({@link TextoDePdf}): todo lo que viene del
+ * usuario (nombres, observaciones, el motivo de una anulación) pasa por {@code limpiar}, y lo que la fuente no tiene
+ * sale como «?». Los importes usan el mismo formato de pesos del recibo.
+ *
+ * Una cotización larga sigue en otra página carta: la tabla repite su encabezado, cada página lleva «Página i de n»
+ * y los totales van juntos, en la última tabla, una sola vez. Se compone en una pasada sobre una lista de piezas por
+ * página y se dibuja al final, cuando ya se sabe cuántas páginas son.
+ *
+ * Una cotización vencida, convertida o anulada lo dice en el encabezado de cada página. El nombre comercial ocupa el
+ * lugar del logo mientras la empresa no pueda subirlo (spec de cotizaciones, §3); si no lo tiene, sale la razón
+ * social. Las fechas van en español de Colombia sea cual sea el idioma de la máquina.
+ */
+@Component
+public class CotizacionPdf {
+
+    private static final float ANCHO_PAGINA = PDRectangle.LETTER.getWidth();
+    private static final float ALTO_PAGINA = PDRectangle.LETTER.getHeight();
+    private static final float MARGEN = 48f;
+    private static final float UTIL = ANCHO_PAGINA - 2 * MARGEN;
+    /** Hasta dónde llega el contenido: debajo va el pie con «Página i de n». */
+    private static final float LIMITE = ALTO_PAGINA - 64f;
+
+    private static final float TAMANO = 9.5f;
+    private static final float TAMANO_PEQUENO = 8.5f;
+    private static final float TAMANO_NOMBRE = 20f;
+    private static final float TAMANO_TITULO = 16f;
+    private static final float INTERLINEADO = 1.3f;
+    private static final float TRAZO_DE_NEGRITA = 0.035f;
+    private static final float GRIS_DEL_ENCABEZADO = 0.92f;
+    private static final float GRIS_DE_LA_RAYA = 0.6f;
+    private static final float ALTO_DEL_ENCABEZADO_DE_TABLA = 18f;
+    private static final float RELLENO_DE_FILA = 3.5f;
+
+    // la tabla: código | producto | cantidad | precio | IVA | valor
+    private static final float X_CODIGO = MARGEN;
+    private static final float ANCHO_CODIGO = 60f;
+    private static final float X_PRODUCTO = X_CODIGO + ANCHO_CODIGO;
+    private static final float ANCHO_PRODUCTO = 179f;
+    private static final float X_CANTIDAD = X_PRODUCTO + ANCHO_PRODUCTO + 40f;
+    private static final float X_PRECIO = X_CANTIDAD + 85f;
+    private static final float X_IVA = X_PRECIO + 62f;
+    private static final float X_VALOR = X_IVA + 90f;
+    private static final float SANGRIA = 3f;
+
+    private static final float X_TOTALES = 330f;
+    private static final float X_DERECHA = ANCHO_PAGINA - MARGEN;
+    private static final float X_FECHAS = 330f;
+
+    private static final DateTimeFormatter FECHA_LARGA =
+            DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("es-CO"));
+
+    public byte[] generar(CotizacionDetalle cotizacion, EmpresaResumen empresa) {
+        try (PDDocument documento = new PDDocument()) {
+            PDFont fuente = cargarFuente(documento);
+            Composicion composicion = new Composicion(fuente, cotizacion, empresa);
+            composicion.componer();
+            documento.getDocumentInformation().setTitle(limpiar("Cotización " + cotizacion.numero(), fuente));
+            composicion.dibujar(documento);
+            ByteArrayOutputStream salida = new ByteArrayOutputStream();
+            documento.save(salida);
+            return salida.toByteArray();
+        } catch (IOException e) {
+            throw new UncheckedIOException("No se pudo generar el PDF de la cotización.", e);
+        }
+    }
+
+    // ------------------------------------------------------------ lo que se dibuja
+
+    private record Texto(String texto, boolean negrita, float tamano, float x, float arriba) {}
+
+    private record Raya(float x1, float x2, float arriba, float grosor) {}
+
+    private record Relleno(float x, float arriba, float ancho, float alto, float gris) {}
+
+    /** Una cotización compuesta en páginas de piezas, antes de dibujarla. De un solo uso, por el estado que lleva. */
+    private static final class Composicion {
+
+        private final PDFont fuente;
+        private final CotizacionDetalle c;
+        private final EmpresaResumen empresa;
+        private final List<List<Object>> paginas = new ArrayList<>();
+        private float arriba = MARGEN;
+
+        Composicion(PDFont fuente, CotizacionDetalle c, EmpresaResumen empresa) {
+            this.fuente = fuente;
+            this.c = c;
+            this.empresa = empresa;
+            paginas.add(new ArrayList<>());
+        }
+
+        // ------------------------------------------------------------ la plantilla
+
+        void componer() {
+            encabezado();
+            datosDelDocumento();
+            motivoDeAnulacion();
+            tabla();
+            totales();
+            observaciones();
+        }
+
+        private void encabezado() {
+            float izquierda = MARGEN;
+            for (String renglon : renglones(l(nombreDeLaEmpresa()), fuente, TAMANO_NOMBRE, 320f)) {
+                texto(renglon, true, TAMANO_NOMBRE, MARGEN, izquierda);
+                izquierda += TAMANO_NOMBRE * INTERLINEADO;
+            }
+            izquierda = lineaSuelta(identificacionDeLaEmpresa(), izquierda);
+            izquierda = lineaSuelta(direccionDeLaEmpresa(), izquierda);
+            if (hayTexto(empresa.telefono())) {
+                izquierda = lineaSuelta("Tel. " + empresa.telefono(), izquierda);
+            }
+
+            float derecha = MARGEN;
+            derecha = alaDerecha("COTIZACIÓN", true, TAMANO_TITULO, derecha);
+            derecha = alaDerecha(c.numero(), true, 11f, derecha);
+            if (marcaDelEstado() != null) {
+                derecha = alaDerecha(marcaDelEstado(), true, TAMANO_TITULO, derecha + 4f);
+            }
+            arriba = Math.max(izquierda, derecha) + 6f;
+            raya(MARGEN, X_DERECHA, 0.8f);
+            arriba += 10f;
+        }
+
+        private void datosDelDocumento() {
+            float izquierda = arriba;
+            texto("Cliente", false, TAMANO_PEQUENO, MARGEN, izquierda);
+            izquierda += TAMANO_PEQUENO * INTERLINEADO;
+            for (String renglon : renglones(l(c.clienteNombre()), fuente, TAMANO + 1.5f, X_FECHAS - MARGEN - 12f)) {
+                texto(renglon, true, TAMANO + 1.5f, MARGEN, izquierda);
+                izquierda += (TAMANO + 1.5f) * INTERLINEADO;
+            }
+            if (hayTexto(c.clienteIdentificacion())) {
+                izquierda = lineaSuelta("Identificación: " + c.clienteIdentificacion(), izquierda);
+            }
+
+            float derecha = arriba;
+            derecha = fecha("Fecha: " + FECHA_LARGA.format(c.fechaEmision()), false, derecha);
+            derecha = fecha("Válida hasta el " + largo(c.fechaVencimiento()), true, derecha);
+            if (hayTexto(c.creadaPor())) {
+                derecha = fecha("Elaborada por: " + c.creadaPor(), false, derecha);
+            }
+            arriba = Math.max(izquierda, derecha) + 8f;
+        }
+
+        private void motivoDeAnulacion() {
+            if (hayTexto(c.motivoAnulacion())) {
+                parrafo("Motivo de anulación: " + c.motivoAnulacion(), false, TAMANO, MARGEN, UTIL);
+                arriba += 4f;
+            }
+        }
+
+        // ------------------------------------------------------------ la tabla
+
+        private void tabla() {
+            // el encabezado nunca queda solo al pie de una página: si no caben él y la primera fila, va a la siguiente
+            float primera = c.lineas().isEmpty() ? 0f : altoDeFila(c.lineas().get(0)) + 2f;
+            asegurar(ALTO_DEL_ENCABEZADO_DE_TABLA + primera, false);
+            encabezadoDeTabla();
+            for (LineaDeCotizacion linea : c.lineas()) {
+                List<String> codigo = renglonesDelCodigo(linea);
+                List<String> producto = renglonesDelProducto(linea);
+                float alto = altoDeFila(linea);
+                asegurar(alto + 2f, true);
+
+                float y = arriba + RELLENO_DE_FILA;
+                for (int i = 0; i < codigo.size(); i++) {
+                    texto(codigo.get(i), false, TAMANO, X_CODIGO + SANGRIA, y + i * TAMANO * INTERLINEADO);
+                }
+                for (int i = 0; i < producto.size(); i++) {
+                    texto(producto.get(i), false, TAMANO, X_PRODUCTO + SANGRIA, y + i * TAMANO * INTERLINEADO);
+                }
+                alineadoALaDerecha(String.valueOf(linea.cantidad()), false, TAMANO, X_CANTIDAD - SANGRIA, y);
+                alineadoALaDerecha(pesos(linea.precioUnitario()), false, TAMANO, X_PRECIO - SANGRIA, y);
+                alineadoALaDerecha(textoDelIva(linea), false, TAMANO_PEQUENO, X_IVA - SANGRIA, y);
+                alineadoALaDerecha(pesos(linea.subtotal()), false, TAMANO, X_VALOR - SANGRIA, y);
+                arriba += alto;
+                actual().add(new Raya(MARGEN, X_DERECHA, arriba, 0.3f));
+            }
+            arriba += 10f;
+        }
+
+        private List<String> renglonesDelCodigo(LineaDeCotizacion linea) {
+            return renglones(l(linea.codigo()), fuente, TAMANO, ANCHO_CODIGO - 2 * SANGRIA);
+        }
+
+        private List<String> renglonesDelProducto(LineaDeCotizacion linea) {
+            return renglones(l(linea.nombre()), fuente, TAMANO, ANCHO_PRODUCTO - 2 * SANGRIA);
+        }
+
+        private float altoDeFila(LineaDeCotizacion linea) {
+            int renglones = Math.max(renglonesDelCodigo(linea).size(), renglonesDelProducto(linea).size());
+            return renglones * TAMANO * INTERLINEADO + 2 * RELLENO_DE_FILA;
+        }
+
+        private void encabezadoDeTabla() {
+            actual().add(new Relleno(MARGEN, arriba, UTIL, ALTO_DEL_ENCABEZADO_DE_TABLA, GRIS_DEL_ENCABEZADO));
+            float y = arriba + 4.5f;
+            texto("Código", true, TAMANO_PEQUENO, X_CODIGO + SANGRIA, y);
+            texto("Producto", true, TAMANO_PEQUENO, X_PRODUCTO + SANGRIA, y);
+            alineadoALaDerecha("Cant.", true, TAMANO_PEQUENO, X_CANTIDAD - SANGRIA, y);
+            alineadoALaDerecha("Precio unit.", true, TAMANO_PEQUENO, X_PRECIO - SANGRIA, y);
+            alineadoALaDerecha("IVA", true, TAMANO_PEQUENO, X_IVA - SANGRIA, y);
+            alineadoALaDerecha("Valor", true, TAMANO_PEQUENO, X_VALOR - SANGRIA, y);
+            arriba += ALTO_DEL_ENCABEZADO_DE_TABLA;
+        }
+
+        // ------------------------------------------------------------ los totales
+
+        /** Subtotal, el IVA de cada tarifa y el total, juntos en una misma página. */
+        private void totales() {
+            Map<BigDecimal, BigDecimal> ivaPorTarifa = new TreeMap<>();
+            for (LineaDeCotizacion linea : c.lineas()) {
+                if (linea.valorIva() != null && linea.valorIva().signum() > 0) {
+                    BigDecimal tarifa = linea.tarifaIva() == null ? BigDecimal.ZERO : linea.tarifaIva();
+                    ivaPorTarifa.merge(tarifa, linea.valorIva(), BigDecimal::add);
+                }
+            }
+            float fila = TAMANO * INTERLINEADO + 2f;
+            asegurar(fila * (1 + ivaPorTarifa.size()) + 16f * INTERLINEADO + 14f, false);
+
+            raya(X_TOTALES, X_DERECHA, 0.5f);
+            arriba += 6f;
+            filaDeTotal("Subtotal", pesos(c.subtotal()), false, TAMANO, fila);
+            for (Map.Entry<BigDecimal, BigDecimal> e : ivaPorTarifa.entrySet()) {
+                filaDeTotal("IVA " + porcentaje(e.getKey()) + " %", pesos(e.getValue()), false, TAMANO, fila);
+            }
+            raya(X_TOTALES, X_DERECHA, 0.5f);
+            arriba += 5f;
+            filaDeTotal("Total", pesos(c.total()), true, 13f, 13f * INTERLINEADO + 2f);
+            arriba += 12f;
+        }
+
+        private void filaDeTotal(String rotulo, String importe, boolean negrita, float tamano, float alto) {
+            texto(rotulo, negrita, tamano, X_TOTALES, arriba);
+            alineadoALaDerecha(importe, negrita, tamano, X_DERECHA - SANGRIA, arriba);
+            arriba += alto;
+        }
+
+        private void observaciones() {
+            if (!hayTexto(c.observaciones())) {
+                return;
+            }
+            asegurar(TAMANO * INTERLINEADO * 3, false);
+            texto("Observaciones", true, TAMANO, MARGEN, arriba);
+            arriba += TAMANO * INTERLINEADO + 2f;
+            parrafo(c.observaciones(), false, TAMANO, MARGEN, UTIL);
+        }
+
+        // ------------------------------------------------------------ los datos
+
+        private String nombreDeLaEmpresa() {
+            return hayTexto(empresa.nombreComercial()) ? empresa.nombreComercial() : empresa.razonSocial();
+        }
+
+        private String identificacionDeLaEmpresa() {
+            String tipo = empresa.tipoDocumento() == null ? "NIT" : empresa.tipoDocumento().name();
+            return tipo + " " + empresa.nit();
+        }
+
+        private String direccionDeLaEmpresa() {
+            String direccion = hayTexto(empresa.direccion()) ? empresa.direccion().strip() : "";
+            String ciudad = hayTexto(empresa.ciudad()) ? empresa.ciudad().strip() : "";
+            if (direccion.isEmpty() || ciudad.isEmpty()) {
+                return direccion + ciudad;
+            }
+            return direccion + ", " + ciudad;
+        }
+
+        /** Vigente no lleva marca; vencida, convertida o anulada la dicen en el encabezado. */
+        private String marcaDelEstado() {
+            return c.estado() == null || "VIGENTE".equals(c.estado()) ? null : c.estado();
+        }
+
+        private static String largo(LocalDate fecha) {
+            return FECHA_LARGA.format(fecha);
+        }
+
+        private static String textoDelIva(LineaDeCotizacion linea) {
+            if ("GRAVADO".equals(linea.tratamientoIva())) {
+                return porcentaje(linea.tarifaIva() == null ? BigDecimal.ZERO : linea.tarifaIva()) + " %";
+            }
+            if (linea.tratamientoIva() == null) {
+                return "";
+            }
+            String texto = linea.tratamientoIva().replace('_', ' ').toLowerCase(Locale.ROOT);
+            return texto.substring(0, 1).toUpperCase(Locale.ROOT) + texto.substring(1);
+        }
+
+        /** 0,19 es «19»; 0,025 es «2,5». */
+        private static String porcentaje(BigDecimal tarifa) {
+            return tarifa.movePointRight(2).stripTrailingZeros().toPlainString().replace('.', ',');
+        }
+
+        private static boolean hayTexto(String texto) {
+            return texto != null && !texto.isBlank();
+        }
+
+        // ------------------------------------------------------------ las piezas
+
+        private List<Object> actual() {
+            return paginas.get(paginas.size() - 1);
+        }
+
+        private String l(String texto) {
+            return limpiar(texto, fuente);
+        }
+
+        private void texto(String texto, boolean negrita, float tamano, float x, float desdeArriba) {
+            String limpio = l(texto);
+            if (!limpio.isEmpty()) {
+                actual().add(new Texto(limpio, negrita, tamano, x, desdeArriba));
+            }
+        }
+
+        private void alineadoALaDerecha(String texto, boolean negrita, float tamano, float xDerecha, float desdeArriba) {
+            String limpio = l(texto);
+            texto(limpio, negrita, tamano, xDerecha - ancho(limpio, fuente, tamano), desdeArriba);
+        }
+
+        /** Un renglón del encabezado a la derecha; devuelve dónde sigue. */
+        private float alaDerecha(String texto, boolean negrita, float tamano, float desdeArriba) {
+            alineadoALaDerecha(texto, negrita, tamano, X_DERECHA, desdeArriba);
+            return desdeArriba + tamano * INTERLINEADO;
+        }
+
+        /** Un renglón de {@link #TAMANO} que empieza en el margen; devuelve dónde sigue. Un texto vacío no ocupa. */
+        private float lineaSuelta(String texto, float desdeArriba) {
+            if (!hayTexto(texto)) {
+                return desdeArriba;
+            }
+            texto(texto, false, TAMANO, MARGEN, desdeArriba);
+            return desdeArriba + TAMANO * INTERLINEADO;
+        }
+
+        /**
+         * Una fecha o dato de la columna derecha de los datos. Si cabe, va entero en una sola pieza; si no (el
+         * nombre de quien la elaboró puede ser largo), se parte en renglones que no pasan del margen derecho.
+         */
+        private float fecha(String texto, boolean negrita, float desdeArriba) {
+            float y = desdeArriba;
+            for (String renglon : renglones(l(texto), fuente, TAMANO, X_DERECHA - X_FECHAS)) {
+                texto(renglon, negrita, TAMANO, X_FECHAS, y);
+                y += TAMANO * INTERLINEADO;
+            }
+            return y;
+        }
+
+        private void raya(float x1, float x2, float grosor) {
+            actual().add(new Raya(x1, x2, arriba, grosor));
+        }
+
+        /** Un texto largo partido en renglones, que sigue en otra página si hace falta. */
+        private void parrafo(String texto, boolean negrita, float tamano, float x, float anchoMaximo) {
+            for (String renglon : renglones(l(texto), fuente, tamano, anchoMaximo)) {
+                asegurar(tamano * INTERLINEADO, false);
+                texto(renglon, negrita, tamano, x, arriba);
+                arriba += tamano * INTERLINEADO;
+            }
+        }
+
+        /** Si lo que sigue no cabe, abre otra página; si va dentro de la tabla, repite su encabezado. */
+        private void asegurar(float altura, boolean enLaTabla) {
+            if (arriba + altura <= LIMITE) {
+                return;
+            }
+            paginas.add(new ArrayList<>());
+            arriba = MARGEN;
+            texto("Cotización " + c.numero(), true, TAMANO, MARGEN, arriba);
+            if (marcaDelEstado() != null) {
+                alineadoALaDerecha(marcaDelEstado(), true, TAMANO, X_DERECHA, arriba);
+            }
+            arriba += TAMANO * INTERLINEADO + 4f;
+            raya(MARGEN, X_DERECHA, 0.5f);
+            arriba += 10f;
+            if (enLaTabla) {
+                encabezadoDeTabla();
+            }
+        }
+
+        // ------------------------------------------------------------ el dibujo
+
+        void dibujar(PDDocument documento) throws IOException {
+            int total = paginas.size();
+            for (int i = 0; i < total; i++) {
+                String pie = l("Página " + (i + 1) + " de " + total);
+                float x = (ANCHO_PAGINA - ancho(pie, fuente, TAMANO_PEQUENO)) / 2;
+                paginas.get(i).add(new Texto(pie, false, TAMANO_PEQUENO, x, ALTO_PAGINA - 36f));
+            }
+            for (List<Object> piezas : paginas) {
+                PDPage pagina = new PDPage(PDRectangle.LETTER);
+                documento.addPage(pagina);
+                try (PDPageContentStream contenido = new PDPageContentStream(documento, pagina)) {
+                    for (Object pieza : piezas) {
+                        switch (pieza) {
+                            case Relleno r -> {
+                                contenido.setNonStrokingColor(r.gris());
+                                contenido.addRect(r.x(), ALTO_PAGINA - r.arriba() - r.alto(), r.ancho(), r.alto());
+                                contenido.fill();
+                                contenido.setNonStrokingColor(0f);
+                            }
+                            case Raya r -> {
+                                contenido.setStrokingColor(GRIS_DE_LA_RAYA);
+                                contenido.setLineWidth(r.grosor());
+                                contenido.moveTo(r.x1(), ALTO_PAGINA - r.arriba());
+                                contenido.lineTo(r.x2(), ALTO_PAGINA - r.arriba());
+                                contenido.stroke();
+                                contenido.setStrokingColor(0f);
+                            }
+                            case Texto t -> dibujarTexto(contenido, t);
+                            default -> throw new IllegalStateException("Pieza desconocida: " + pieza);
+                        }
+                    }
+                }
+            }
+        }
+
+        /** La negrita es la misma fuente con trazo, como en el recibo: conserva el ancho de las letras. */
+        private void dibujarTexto(PDPageContentStream contenido, Texto t) throws IOException {
+            if (t.negrita()) {
+                contenido.setRenderingMode(RenderingMode.FILL_STROKE);
+                contenido.setLineWidth(t.tamano() * TRAZO_DE_NEGRITA);
+            }
+            contenido.beginText();
+            contenido.setFont(fuente, t.tamano());
+            contenido.newLineAtOffset(t.x(), ALTO_PAGINA - t.arriba() - t.tamano());
+            contenido.showText(t.texto());
+            contenido.endText();
+            if (t.negrita()) {
+                contenido.setRenderingMode(RenderingMode.FILL);
+            }
+        }
+    }
+}

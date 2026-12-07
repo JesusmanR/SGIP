@@ -6,7 +6,7 @@
  */
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ErrorApi } from '../../servicios/api.js'
@@ -85,7 +85,7 @@ beforeEach(() => {
   apiImpuestos.reglas.mockResolvedValue([])
   apiImpuestos.categorias.mockResolvedValue([{ id: 3, nombre: 'Libros' }, { id: 4, nombre: 'Papelería' }])
   vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date(2026, 10, 6, 21, 0, 0))
+  vi.setSystemTime(new Date('2026-11-06T21:00:00-05:00'))
 })
 
 afterEach(() => {
@@ -662,5 +662,84 @@ describe('regla de IVA nueva', () => {
     montar('/impuestos/otra/cosa')
     expect(await screen.findByText(/responsable de iva/i)).toBeInTheDocument()
     await waitFor(() => expect(apiImpuestos.configuracion).toHaveBeenCalled())
+  })
+})
+
+describe('diseño nuevo: tarjetas de sección', () => {
+  it('configuración, reglas y catálogo son tarjetas de sección con su título', async () => {
+    apiImpuestos.configuracion.mockResolvedValue(RESPONSABLE)
+    apiImpuestos.reglas.mockResolvedValue([REGLA])
+    montar()
+    for (const nombre of ['Configuración de impuestos', 'Reglas de IVA', 'Impuestos disponibles']) {
+      expect(await screen.findByRole('region', { name: nombre })).toHaveClass('tarjeta-seccion')
+    }
+  })
+
+  it('el formulario de configuración vive dentro de su tarjeta y conserva el botón de guardar', async () => {
+    montar()
+    const tarjeta = await screen.findByRole('region', { name: 'Configuración de impuestos' })
+    expect(within(tarjeta).getByRole('button', { name: 'Guardar configuración' })).toBeInTheDocument()
+    expect(within(tarjeta).getByRole('radio', { name: /^sí/i })).toBeInTheDocument()
+  })
+
+  it('«Nueva regla» queda en la cabecera de la tarjeta de reglas, una sola vez', async () => {
+    apiImpuestos.configuracion.mockResolvedValue(RESPONSABLE)
+    montar()
+    const tarjeta = await screen.findByRole('region', { name: 'Reglas de IVA' })
+    expect(within(tarjeta).getAllByRole('link', { name: 'Nueva regla' })).toHaveLength(1)
+    expect(screen.getAllByRole('link', { name: 'Nueva regla' })).toHaveLength(1)
+  })
+
+  it('el estado de cada regla es una insignia con tono', async () => {
+    apiImpuestos.configuracion.mockResolvedValue(RESPONSABLE)
+    apiImpuestos.reglas.mockResolvedValue([REGLA, FUTURA])
+    montar()
+    await screen.findByRole('table', { name: /reglas de iva/i })
+    expect(screen.getByText('Rige hoy')).toHaveClass('insignia', 'insignia--exito')
+    expect(screen.getByText(/empieza el 1 dic 2026/i)).toHaveClass('insignia')
+  })
+
+  it('al cancelar la confirmación el foco vuelve a un punto estable de la tarjeta de reglas', async () => {
+    apiImpuestos.configuracion.mockResolvedValue(RESPONSABLE)
+    apiImpuestos.reglas.mockResolvedValue([REGLA])
+    montar()
+    await screen.findByRole('table', { name: /reglas de iva/i })
+    await userEvent.click(screen.getByRole('button', { name: /cerrar la regla/i }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.getByRole('button', { name: /cerrar la regla/i })).toHaveFocus()
+  })
+
+  it('tras confirmar «Sí, cerrar» el botón desaparece y el foco cae en el título de la tarjeta de reglas', async () => {
+    apiImpuestos.configuracion.mockResolvedValue(RESPONSABLE)
+    apiImpuestos.reglas
+      .mockResolvedValueOnce([REGLA])
+      .mockResolvedValue([{ ...REGLA, vigente: false, vigenteHasta: '2026-11-05' }])
+    apiImpuestos.cerrarRegla.mockResolvedValue({})
+    montar()
+    await screen.findByRole('table', { name: /reglas de iva/i })
+    await userEvent.click(screen.getByRole('button', { name: /cerrar la regla/i }))
+    await userEvent.click(screen.getByRole('button', { name: /sí, cerrar/i }))
+    await screen.findByText(/regla cerrada/i)
+    await waitFor(() => expect(screen.queryByRole('button', { name: /cerrar la regla/i })).not.toBeInTheDocument())
+    const titulo = within(screen.getByRole('region', { name: 'Reglas de IVA' })).getByText('Reglas de IVA', { selector: 'span' })
+    expect(titulo).toHaveAttribute('tabindex', '-1')
+    expect(titulo).toHaveFocus()
+  })
+
+  it('la nueva regla es una tarjeta de sección con el formulario y sus acciones', async () => {
+    apiImpuestos.configuracion.mockResolvedValue(RESPONSABLE)
+    montar('/impuestos/reglas/nueva')
+    await screen.findByRole('heading', { level: 1, name: /nueva regla de iva/i })
+    const tarjeta = screen.getByRole('region', { name: 'Datos de la regla' })
+    expect(tarjeta).toHaveClass('tarjeta-seccion')
+    expect(within(tarjeta).getByRole('button', { name: 'Guardar regla' })).toBeInTheDocument()
+    expect(within(tarjeta).getByRole('link', { name: 'Cancelar' })).toBeInTheDocument()
+  })
+
+  it('sin permiso, con error y en carga la pantalla no pinta tarjetas vacías', async () => {
+    apiImpuestos.configuracion.mockRejectedValue(new ErrorApi(403, 'no'))
+    montar()
+    await screen.findByText(/no tienes permiso/i)
+    expect(screen.queryByRole('region', { name: 'Configuración de impuestos' })).not.toBeInTheDocument()
   })
 })

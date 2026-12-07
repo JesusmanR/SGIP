@@ -14,4 +14,10 @@ public record SolicitudLogin(
         @NotBlank(message = "La contraseña es obligatoria")
         @Size(max = 200)
         String clave
-) {}
+) {
+    /** Un registro imprime todos sus campos; la contraseña no debe llegar a un log por accidente. */
+    @Override
+    public String toString() {
+        return "SolicitudLogin[***]";
+    }
+}

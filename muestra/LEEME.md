@@ -32,3 +32,29 @@ en estado ACTIVA, así que la prueba gratuita no la afecta.
 - Prueba de punta a punta: `bash muestra/verificar_muestra.sh`.
 - Esas mismas claves están como valores por defecto en `lib/muestra.sh`
   (la prueba las necesita para entrar).
+
+### Si los textos salen con letras raras («M├│viles»)
+
+Hasta la corrección H-2, `database/aplicar.sh` cargaba los archivos SQL con
+el cliente `mysql` sin indicarle la codificación. En Windows el cliente usa
+la de la consola (cp850), así que algunas tildes se guardaron mal: «Móviles»
+quedó como «M├│viles» en Impuestos, reglas de IVA, retenciones, medios de
+pago, roles y parámetros. La corrección ya está en el código, pero **la
+muestra que ya existe conserva los textos viejos**: la tienda de ejemplo se
+carga una sola vez (marca `.muestra-datos/esquema.cargado`) y nunca se
+reescribe sola.
+
+Para corregirla hay que recrear los datos de la muestra:
+
+1. Apagar la muestra: `detener-muestra.cmd`.
+2. Borrar la carpeta `.muestra-datos` de esa copia de la muestra.
+3. Arrancar de nuevo con `arrancar-muestra.cmd`: vuelve a cargar todo,
+   ahora en UTF-8, y repone los usuarios de siempre.
+
+Ojo: se pierde cualquier dato que se haya escrito en la muestra (ventas,
+productos nuevos, cambios de configuración). Si esa copia no tiene nada que
+guardar, no hay problema.
+
+Para comprobar una base, con la muestra en marcha o con cualquier base de
+desarrollo: `bash database/verificar_codificacion.sh -u root -p`. La prueba
+de punta a punta de la muestra (`verificar_muestra.sh`) también lo hace.

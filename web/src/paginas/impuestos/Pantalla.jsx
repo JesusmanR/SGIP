@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiImpuestos } from '../../servicios/api/impuestos.js'
+import '../../estilos/impuestos.css'
 import CatalogoImpuestos from './CatalogoImpuestos.jsx'
 import Configuracion from './Configuracion.jsx'
 import ReglasIva from './ReglasIva.jsx'
@@ -44,7 +45,7 @@ export default function Pantalla() {
     <div className="contenido seccion-impuestos">
       <EncabezadoPagina
         titulo="Impuestos"
-        descripcion="Si tu negocio cobra IVA o no, y qué impuesto lleva cada producto."
+        subtitulo="Si tu negocio cobra IVA o no, y qué impuesto lleva cada producto."
       />
       {cuerpo}
     </div>

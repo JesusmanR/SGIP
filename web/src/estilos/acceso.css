@@ -5,6 +5,11 @@
 .acceso h1 { margin: 0 0 var(--espacio-2); font-size: 1.5rem; font-weight: 600; line-height: 1.25; text-wrap: balance; }
 .acceso p.sub { margin: 0 0 var(--espacio-5); color: var(--tinta-3); font-size: .9rem; line-height: 1.5; }
 
+.acceso .acceso-rotulo {
+  margin: 0 0 var(--espacio-2); color: var(--acento); font-size: var(--t-etiqueta); font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase;
+}
+
 .acceso .acceso-logo { margin: 0 0 var(--espacio-5); font-size: 1.25rem; font-weight: 700; letter-spacing: .02em; color: var(--tinta); }
 
 /* El texto que solo lee el lector de pantalla. Va con selector largo porque
@@ -21,6 +26,15 @@
 .acceso .acciones-formulario { display: flex; flex-wrap: wrap; gap: var(--espacio-3); margin-top: var(--espacio-5); }
 .acceso .acciones-formulario .boton { flex: 1 1 auto; }
 .acceso--ingreso form > .boton { width: 100%; margin-top: var(--espacio-2); }
+
+/* «¿Olvidaste tu contraseña?» en la fila de la etiqueta, a la derecha. Sigue al campo en el HTML (y en el
+   orden de tabulación) y aquí se sube a esa fila. */
+.acceso .acceso-campo-clave { position: relative; }
+.acceso .acceso-olvido {
+  position: absolute; top: -.75rem; right: 0; display: inline-flex; align-items: center;
+  min-height: var(--toque-minimo);
+  font-size: .8rem; font-weight: 600; color: var(--acento);
+}
 
 /* Contraseña con su botón de mostrar dentro del campo. */
 .acceso .entrada-clave { position: relative; }
@@ -51,6 +65,15 @@
 }
 .acceso .acceso-nombre { font-size: .9rem; font-weight: 600; }
 
+/* Pie de la tarjeta: enlaces de salida, bajo el botón. */
+.acceso .acceso-pie { margin: var(--espacio-4) 0 0; font-size: .9rem; color: var(--tinta-3); }
+.acceso .acceso-pie .enlace { min-height: var(--toque-minimo); display: inline-flex; align-items: center; }
+.acceso .acceso-pie .enlace:disabled { color: var(--tinta-3); text-decoration: none; cursor: default; }
+/* El correo al que se envió el código, con la salida para corregirlo. */
+.acceso .acceso-cuenta--correo { justify-content: space-between; flex-wrap: wrap; }
+.acceso .acceso-cuenta--correo .acceso-nombre { overflow-wrap: anywhere; min-width: 0; }
+.acceso .acceso-cambiar { font-size: .85rem; min-height: var(--toque-minimo); }
+
 /* Requisitos de la clave nueva, pegados a su campo. */
 .acceso .requisitos { list-style: none; margin: calc(-1 * var(--espacio-2)) 0 var(--espacio-4); padding: 0; display: flex; flex-wrap: wrap; gap: var(--espacio-1) var(--espacio-4); }
 .acceso .requisito { display: inline-flex; align-items: center; gap: var(--espacio-1); font-size: .78rem; color: var(--tinta-3); }
@@ -65,7 +88,9 @@
     padding: 3rem; background: var(--chrome); color: var(--sobre-acento);
   }
   .acceso--ingreso .acceso-marca .acceso-logo { color: var(--sobre-acento); margin: 0 0 auto; }
-  .acceso--ingreso .acceso-lema { margin: 0; font-size: clamp(2rem, 4vw, 3.25rem); font-weight: 500; line-height: 1.1; }
+  .acceso--ingreso .acceso-marca .acceso-rotulo { margin: 0 0 calc(-1 * var(--espacio-2)); color: var(--acento-claro); }
+  /* Tres líneas: «Control total. / Decisiones más / claras.» */
+  .acceso--ingreso .acceso-lema { margin: 0; max-width: 15ch; font-size: clamp(1.75rem, 3vw, 2.5rem); font-weight: 500; line-height: 1.15; }
   .acceso--ingreso .acceso-lema em { font-style: normal; color: var(--acento-claro); }
   .acceso--ingreso .acceso-descripcion { margin: 0 0 auto; max-width: 28rem; color: var(--sobre-acento); line-height: 1.5; }
 }

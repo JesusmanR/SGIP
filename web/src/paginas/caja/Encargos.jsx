@@ -1,16 +1,18 @@
 import { useState } from 'react'
+import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
+import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
+import Pestanas from '../../componentes/comun/Pestanas.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { entregarEncargo, listarEncargos } from '../../servicios/api/caja.js'
 import { esAdministrador } from '../../servicios/sesion.js'
 import '../../estilos/caja.css'
 import { fechaDocumento } from './formatoCaja.js'
-import Pestanas from './Pestanas.jsx'
 
 const PESTANAS = [
   { id: 'PENDIENTE', titulo: 'Pendientes' },
@@ -55,9 +57,9 @@ export default function Encargos() {
     {
       clave: 'estado', titulo: 'Estado',
       render: (e) => (
-        <span className={`insignia ${e.estado === 'LLEGO' ? 'activo' : 'critico'}`}>
+        <InsigniaEstado tono={e.estado === 'LLEGO' ? 'exito' : 'aviso'}>
           {e.estado === 'LLEGO' ? 'Ya llegó' : 'Pendiente'}
-        </span>
+        </InsigniaEstado>
       ),
     },
     {
@@ -89,11 +91,11 @@ export default function Encargos() {
 
   return (
     <div className="contenido seccion-caja">
-      <header className="caja-cabecera">
-        <p className="caja-eyebrow">Caja</p>
-        <h1>Encargos</h1>
-        <p className="caja-subtitulo">Productos que se vendieron sin existencia y que el cliente espera.</p>
-      </header>
+      <EncabezadoPagina
+        etiqueta="Caja"
+        titulo="Encargos"
+        subtitulo="Productos que se vendieron sin existencia y que el cliente espera."
+      />
       {fallo && <Aviso tipo="peligro">{fallo}</Aviso>}
       {admin ? (
         <Pestanas etiqueta="Estado del encargo" pestanas={PESTANAS} activa={estado} alCambiar={(id) => { setFallo(null); setEstado(id) }}>

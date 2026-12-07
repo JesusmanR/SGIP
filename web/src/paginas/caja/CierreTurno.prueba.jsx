@@ -1,10 +1,10 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { cerrarTurno, resumenDelTurno } from '../../servicios/api/caja.js'
-import { entrar, errorApi, pesos } from './ayuda.js'
+import { entrar, errorApi, pesos, esperarCabeceraComun } from './ayuda.js'
 import CierreTurno from './CierreTurno.jsx'
 
 vi.mock('../../servicios/api/caja.js')
@@ -69,6 +69,14 @@ describe('cierre del turno', () => {
     expect(cerrarTurno).toHaveBeenCalledWith({ efectivoContado: 152000, observacion: 'Se dio de menos en una venta' })
     expect(await screen.findByRole('heading', { name: /turno cerrado/i })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /volver a la caja/i })).toHaveAttribute('href', '/caja')
+  })
+
+  it('el turno cerrado es una TarjetaSeccion (región con su encabezado)', async () => {
+    await abrir()
+    await userEvent.type(contado(), '150000')
+    await userEvent.click(cerrar())
+    const tarjeta = await screen.findByRole('region', { name: /turno cerrado/i })
+    expect(tarjeta.querySelector('header.tarjeta-seccion-cabeza')).not.toBeNull()
   })
 
   it('con el efectivo cuadrado cierra sin observación', async () => {
@@ -138,5 +146,13 @@ describe('cierre del turno', () => {
     render(<MemoryRouter><CierreTurno /></MemoryRouter>)
     expect(await screen.findByText(/no hay un turno abierto/i)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /volver a la caja/i })).toBeInTheDocument()
+  })
+})
+
+describe('cabecera común de cierre de turno', () => {
+  it('usa EncabezadoPagina: h1 «Cerrar turno» con la etiqueta «Caja»', async () => {
+    await abrir()
+    esperarCabeceraComun('Cerrar turno', 'Caja')
+    expect(document.querySelector('.encabezado-pagina .subtitulo-pagina')).toHaveTextContent(/turno/i)
   })
 })

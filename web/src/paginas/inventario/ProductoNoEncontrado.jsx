@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
 
 export default function ProductoNoEncontrado() {

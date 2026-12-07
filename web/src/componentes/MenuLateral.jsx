@@ -1,6 +1,7 @@
-import { useRef } from 'react'
-import { NavLink } from 'react-router-dom'
-import { etiquetaDeRol, seccionesDe } from '../secciones.js'
+import { useEffect, useRef } from 'react'
+import { Link, useLocation } from 'react-router'
+import { iniciales } from './comun/Avatar.jsx'
+import { etiquetaDeRol, seccionDe, seccionesDe } from '../secciones.js'
 
 /** Agrupa conservando el orden de la tabla: el grupo aparece donde aparece su primera sección. */
 function agrupar(lista) {
@@ -13,12 +14,6 @@ function agrupar(lista) {
   return grupos
 }
 
-/** «Jesús Manuel» → «JM»; un solo nombre, una inicial. */
-export function iniciales(nombre) {
-  return (nombre ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 2)
-    .map((p) => p[0].toUpperCase()).join('')
-}
-
 /**
  * Menú lateral: marca, enlaces del rol agrupados y perfil con «Salir». Los
  * mismos elementos sirven a escritorio y al cajón del celular: cambia solo
@@ -26,6 +21,14 @@ export function iniciales(nombre) {
  */
 export default function MenuLateral({ id, rol, abierto, nombre, alSalir, alCerrar }) {
   const raiz = useRef(null)
+  const { pathname } = useLocation()
+  // Solo se resalta la sección más específica de la ruta: «Caja» no se enciende en Devoluciones.
+  const rutaActiva = seccionDe(pathname)?.ruta
+
+  // Con el menú más alto que la ventana, el enlace activo no se queda fuera de la vista.
+  useEffect(() => {
+    raiz.current?.querySelector('a[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest' })
+  }, [rutaActiva])
 
   // Abierto como cajón, Tab da la vuelta dentro de él: lo de atrás está inerte,
   // pero así el foco no se escapa a la barra del navegador a mitad del menú.
@@ -53,7 +56,7 @@ export default function MenuLateral({ id, rol, abierto, nombre, alSalir, alCerra
             <ul>
               {g.items.map((s) => (
                 <li key={s.ruta}>
-                  <NavLink to={s.ruta}>{s.etiqueta}</NavLink>
+                  <Link to={s.ruta} aria-current={s.ruta === rutaActiva ? 'page' : undefined}>{s.etiqueta}</Link>
                 </li>
               ))}
             </ul>

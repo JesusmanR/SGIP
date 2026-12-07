@@ -1,16 +1,17 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
+import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import Campo from '../../componentes/comun/Campo.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { cerrarTurno, resumenDelTurno } from '../../servicios/api/caja.js'
 import { PESOS } from '../../servicios/formato.js'
 import '../../estilos/caja.css'
 import { nombreDeMedio, textoDeDiferencia } from './formatoCaja.js'
-import SeccionCaja from './SeccionCaja.jsx'
 
 const ENTERO = /^\d{1,12}$/
 
@@ -22,7 +23,7 @@ function Fila({ rotulo, valor }) {
 function ResumenDelTurno({ turno }) {
   const medios = Object.entries(turno.porMedio ?? {})
   return (
-    <SeccionCaja numero="01" titulo="Resumen del turno" descripcion="Lo que el sistema espera encontrar al cerrar.">
+    <TarjetaSeccion numero="01" titulo="Resumen del turno" descripcion="Lo que el sistema espera encontrar al cerrar.">
       <dl className="caja-desglose">
         <Fila rotulo="Base de efectivo" valor={turno.baseEfectivo} />
         <Fila rotulo="Efectivo esperado" valor={turno.efectivoEsperado} />
@@ -35,14 +36,13 @@ function ResumenDelTurno({ turno }) {
             {medios.map(([tipo, monto]) => <Fila key={tipo} rotulo={nombreDeMedio(tipo)} valor={monto} />)}
           </dl>
         )}
-    </SeccionCaja>
+    </TarjetaSeccion>
   )
 }
 
 function Cerrado({ turno }) {
   return (
-    <section className="caja-seccion caja-cerrado" aria-labelledby="turno-cerrado">
-      <h2 id="turno-cerrado" className="caja-seccion-titulo">Turno cerrado</h2>
+    <TarjetaSeccion titulo="Turno cerrado" className="caja-cerrado">
       <dl className="caja-desglose">
         <Fila rotulo="Efectivo esperado" valor={turno.efectivoEsperado} />
         <Fila rotulo="Efectivo contado" valor={turno.efectivoContado} />
@@ -50,7 +50,7 @@ function Cerrado({ turno }) {
       <p className="caja-diferencia" role="status">{textoDeDiferencia(turno.diferencia, { cuadra: 'El efectivo cuadra' })}</p>
       {turno.observacion && <p className="nota">Observación: {turno.observacion}</p>}
       <Link to="/caja" className="boton enlace-boton">Volver a la caja</Link>
-    </section>
+    </TarjetaSeccion>
   )
 }
 
@@ -109,7 +109,7 @@ export default function CierreTurno() {
     cuerpo = (
       <div className="caja-secciones">
         <ResumenDelTurno turno={resumen} />
-        <SeccionCaja numero="02" titulo="Cuenta el efectivo" descripcion="Cuenta lo que hay en el cajón, con la base incluida.">
+        <TarjetaSeccion numero="02" titulo="Cuenta el efectivo" descripcion="Cuenta lo que hay en el cajón, con la base incluida.">
           {fallo && <Aviso tipo="peligro">{fallo}</Aviso>}
           <form onSubmit={enviar} noValidate>
             <Campo etiqueta="Efectivo contado" motivo={motivoContado ?? undefined}>
@@ -129,20 +129,18 @@ export default function CierreTurno() {
               <Link to="/caja" className="boton secundario enlace-boton">Cancelar</Link>
             </div>
           </form>
-        </SeccionCaja>
+        </TarjetaSeccion>
       </div>
     )
   }
 
   return (
     <div className="contenido seccion-caja caja-angosta" aria-busy={turno.cargando || undefined}>
-      <header className="caja-cabecera">
-        <p className="caja-eyebrow">Caja</p>
-        <h1>Cerrar turno</h1>
-        <p className="caja-subtitulo">
-          {resumen?.cajero ? `Turno de ${resumen.cajero}` : 'Cuenta el efectivo y cierra el turno.'}
-        </p>
-      </header>
+      <EncabezadoPagina
+        etiqueta="Caja"
+        titulo="Cerrar turno"
+        subtitulo={resumen?.cajero ? `Turno de ${resumen.cajero}` : 'Cuenta el efectivo y cierra el turno.'}
+      />
       {cuerpo}
     </div>
   )

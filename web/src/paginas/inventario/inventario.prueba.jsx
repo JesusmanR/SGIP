@@ -5,7 +5,7 @@
  */
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ErrorApi } from '../../servicios/api.js'
@@ -613,7 +613,7 @@ describe('foco, ids raros y búsqueda (ronda 1)', () => {
   it('al entrar en la revisión el foco va al título del paso', async () => {
     await hastaRevision()
     const titulo = await screen.findByRole('heading', { name: /revisa antes de confirmar/i })
-    await waitFor(() => expect(titulo).toHaveFocus())
+    await waitFor(() => expect(titulo.contains(document.activeElement)).toBe(true))
   })
 
   it('al terminar, el foco va al título de «listo»', async () => {
@@ -621,7 +621,7 @@ describe('foco, ids raros y búsqueda (ronda 1)', () => {
     await hastaRevision()
     await userEvent.click(await screen.findByRole('button', { name: /confirmar ajuste/i }))
     const titulo = await screen.findByRole('heading', { name: /ajuste registrado/i })
-    await waitFor(() => expect(titulo).toHaveFocus())
+    await waitFor(() => expect(titulo.contains(document.activeElement)).toBe(true))
   })
 
   it('un error al confirmar lleva el foco al aviso', async () => {

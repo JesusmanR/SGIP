@@ -1,6 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router-dom'
-import { MUESTRA } from '../../muestra.js'
+import { Route, Routes } from 'react-router'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import Caja from './Caja.jsx'
 import CierreTurno from './CierreTurno.jsx'
@@ -15,11 +14,8 @@ const Turnos = lazy(() => import('./Turnos.jsx'))
 export default function Rutas() {
   return (
     <Routes>
-      {/* Muestra: sin las rutas de cierre (resumen y cierre son de la tarea 10), caen en la caja. */}
-      {MUESTRA.cierreDeTurno && <Route path="cierre" element={<CierreTurno />} />}
-      {MUESTRA.cierreDeTurno && (
-        <Route path="mis-cierres" element={<Suspense fallback={<EstadoCarga />}><Turnos /></Suspense>} />
-      )}
+      <Route path="cierre" element={<CierreTurno />} />
+      <Route path="mis-cierres" element={<Suspense fallback={<EstadoCarga />}><Turnos /></Suspense>} />
       <Route path="*" element={<Caja />} />
     </Routes>
   )

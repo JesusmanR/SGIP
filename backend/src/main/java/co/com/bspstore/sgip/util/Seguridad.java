@@ -20,6 +20,15 @@ public final class Seguridad {
     private static final String PREFIJO = "pbkdf2";
     private static final SecureRandom ALEATORIO = new SecureRandom();
 
+    /**
+     * Hash de una clave que nadie conoce, con el mismo costo que uno real. Sirve para que las
+     * ramas que no tienen nada que comprobar (un usuario que no existe, un código que ya no vale)
+     * gasten igual tiempo que la rama que sí compara: si no, lo que tarda la respuesta dice qué
+     * correos existen y cuáles tienen un código vigente. Va después de {@code ALEATORIO}: derivar
+     * lo necesita para la sal.
+     */
+    public static final String HASH_FICTICIO = derivar("clave-que-nadie-conoce");
+
     private Seguridad() {
         // Clase de utilidad: no se instancia
     }

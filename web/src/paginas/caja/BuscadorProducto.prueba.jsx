@@ -6,9 +6,6 @@ import { BusquedaAgotada, productoPorCodigo, productosPorTexto } from '../../ser
 import { PINTURA, PRODUCTOS as PRODUCTOS_DE_PRUEBA, SIN_PRECIO, TORNILLO, prepararApi } from './ayuda.js'
 import BuscadorProducto from './BuscadorProducto.jsx'
 
-// La muestra esconde estas funciones; aquí se prueban encendidas (las banderas reales, en muestra.prueba.jsx).
-vi.mock('../../muestra.js', () => ({ MUESTRA: { productoNuevo: true, cierreDeTurno: true, saldoDelCliente: true } }))
-
 vi.mock('../../servicios/api/caja.js')
 
 const alAgregar = vi.fn()

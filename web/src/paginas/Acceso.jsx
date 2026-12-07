@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
 import Aviso from '../componentes/comun/Aviso.jsx'
 import Campo from '../componentes/comun/Campo.jsx'
 import { api, ErrorApi } from '../servicios/api.js'
@@ -10,11 +10,11 @@ import '../estilos/acceso.css'
 /**
  * Pantalla P-01 · Acceso.
  *
- * El diseño de referencia trae «¿Olvidaste tu contraseña?», «Crear cuenta»,
- * «Continuar con Google», «Mantener sesión iniciada» y perfiles de
- * demostración. Ninguno existe en el backend (no hay recuperación, registro
- * público ni otro proveedor, y la sesión muere con la pestaña), así que no
- * se muestran.
+ * El diseño de referencia trae «Crear cuenta», «Continuar con Google»,
+ * «Mantener sesión iniciada» y perfiles de demostración. Ninguno existe en
+ * el backend (no hay registro público ni otro proveedor, y la sesión muere
+ * con la pestaña), así que no se muestran. «¿Olvidaste tu contraseña?» sí:
+ * lleva a /recuperar-clave, que al terminar vuelve aquí con un aviso.
  */
 export default function Acceso() {
   useEffect(() => {
@@ -28,6 +28,15 @@ export default function Acceso() {
   const [enviando, setEnviando] = useState(false)
   const [envios, setEnvios] = useState(0)
   const navegar = useNavigate()
+  const location = useLocation()
+  // El aviso viaja en el estado de la navegación; se guarda y se limpia para que no reaparezca al recargar.
+  const [aviso] = useState(() => location.state?.aviso)
+  const limpiado = useRef(false)
+  useEffect(() => {
+    if (!aviso || limpiado.current) return
+    limpiado.current = true
+    navegar(location.pathname, { replace: true, state: null })
+  }, [aviso, navegar, location.pathname])
 
   async function enviar(evento) {
     evento.preventDefault()
@@ -57,9 +66,11 @@ export default function Acceso() {
       <section className="acceso-formulario">
         <p className="acceso-logo">SGIP</p>
         <form onSubmit={enviar}>
+          <p className="acceso-rotulo">Bienvenido de nuevo</p>
           <h1>Inicia sesión en tu cuenta</h1>
           <p className="sub">Ingresa tus datos para continuar a tu espacio de trabajo.</p>
 
+          {aviso && !error && <Aviso tipo="exito">{aviso}</Aviso>}
           {error && <Aviso tipo="peligro">{error}</Aviso>}
 
           <Campo etiqueta="Correo">
@@ -72,16 +83,21 @@ export default function Acceso() {
             />
           </Campo>
 
-          <Campo etiqueta="Contraseña">
-            <EntradaClave
-              nombre="contraseña"
-              reinicio={envios}
-              value={clave}
-              onChange={(e) => setClave(e.target.value)}
-              autoComplete="current-password"
-              required
-            />
-          </Campo>
+          {/* El enlace va tras el campo en el orden de tabulación (correo, contraseña, mostrar, olvidé,
+              entrar): quien escribe no se detiene en él. El CSS lo sube a la fila de la etiqueta. */}
+          <div className="acceso-campo-clave">
+            <Campo etiqueta="Contraseña">
+              <EntradaClave
+                nombre="contraseña"
+                reinicio={envios}
+                value={clave}
+                onChange={(e) => setClave(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
+            </Campo>
+            <Link className="enlace acceso-olvido" to="/recuperar-clave">¿Olvidaste tu contraseña?</Link>
+          </div>
 
           <button className="boton" type="submit" disabled={enviando}>
             {enviando ? 'Iniciando sesión…' : 'Iniciar sesión'}
@@ -91,6 +107,7 @@ export default function Acceso() {
 
       <aside className="acceso-marca">
         <p className="acceso-logo">SGIP</p>
+        <p className="acceso-rotulo">Inventario inteligente</p>
         <p className="acceso-lema">
           Control total.<br />Decisiones más <em>claras.</em>
         </p>

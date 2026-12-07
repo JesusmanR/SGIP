@@ -1,12 +1,12 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   cobrarDomicilio, entregarDomicilio, listarDomicilios, saldoDeCliente,
 } from '../../servicios/api/caja.js'
-import { entrar, errorApi, pesos, prepararApi } from './ayuda.js'
+import { entrar, errorApi, pesos, prepararApi, esperarCabeceraComun } from './ayuda.js'
 import Domicilios from './Domicilios.jsx'
 
 vi.mock('../../servicios/api/caja.js')
@@ -142,5 +142,13 @@ describe('domicilios', () => {
     expect(screen.queryByRole('button', { name: /marcar entregado.*V-0045/i })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /registrar cobro.*V-0045/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /marcar entregado.*V-0043/i })).toBeInTheDocument()
+  })
+})
+
+describe('cabecera común de domicilios', () => {
+  it('usa EncabezadoPagina: h1 «Domicilios» con la etiqueta «Caja»', async () => {
+    montar()
+    esperarCabeceraComun('Domicilios', 'Caja')
+    expect(screen.getByRole('link', { name: /volver a la caja/i }).closest('.encabezado-acciones')).not.toBeNull()
   })
 })

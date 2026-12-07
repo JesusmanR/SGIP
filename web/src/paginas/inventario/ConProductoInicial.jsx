@@ -1,8 +1,9 @@
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
+import '../../estilos/inventario.css'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiInventario } from '../../servicios/api/inventario.js'
 import { idValido } from './movimientos.js'
@@ -22,7 +23,7 @@ function Cargado({ tipo, productoId }) {
   else if (error) cuerpo = <EstadoError error={error} alReintentar={recargar} />
   else cuerpo = <EstadoCarga mensaje={cargando ? 'Cargando producto…' : undefined} />
   return (
-    <div className="contenido inventario">
+    <div className="contenido seccion-inventario">
       <p className="volver"><Link to="/inventario">Volver a movimientos</Link></p>
       <EncabezadoPagina titulo={tipo === 'ajuste' ? 'Ajustar existencia' : 'Registrar ingreso'} />
       {cuerpo}
@@ -40,7 +41,7 @@ export default function ConProductoInicial({ tipo }) {
   if (productoId === null) return <FlujoMovimiento tipo={tipo} />
   if (!idValido(productoId)) {
     return (
-      <div className="contenido inventario">
+      <div className="contenido seccion-inventario">
         <p className="volver"><Link to="/inventario">Volver a movimientos</Link></p>
         <EncabezadoPagina titulo={tipo === 'ajuste' ? 'Ajustar existencia' : 'Registrar ingreso'} />
         <ProductoNoEncontrado />

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import { apiPlataformaEmpresas } from '../../servicios/api/plataforma-empresas.js'
 import Campo from '../../componentes/comun/Campo.jsx'
+import '../../estilos/plataforma-empresas.css'
 
 const FORMA_DE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const VACIO = {
@@ -149,18 +151,17 @@ export default function FormularioEmpresa() {
       <p className="volver"><Link to="/plataforma/empresas">Volver a empresas</Link></p>
       <EncabezadoPagina
         titulo="Nueva empresa"
-        descripcion="Registra la tienda y a la persona que la va a administrar. Las dos cosas se crean juntas."
+        subtitulo="Registra la tienda y a la persona que la va a administrar. Las dos cosas se crean juntas."
       />
 
-      <form className="tarjeta formulario-empresa" onSubmit={enviar} noValidate ref={formulario}>
+      <form className="empresas-formulario" onSubmit={enviar} noValidate ref={formulario}>
         {error && (
           <div tabIndex={-1} ref={aviso} className="aviso-foco">
             <Aviso tipo="peligro">{error}</Aviso>
           </div>
         )}
 
-        <fieldset className="grupo">
-          <legend>La empresa</legend>
+        <TarjetaSeccion numero="01" titulo="La empresa">
           <Campo etiqueta="Tipo de documento">
             <select value={datos.tipoDocumento} onChange={cambiar('tipoDocumento')}>
               <option value="NIT">NIT</option>
@@ -174,10 +175,9 @@ export default function FormularioEmpresa() {
           {correo('correoContacto', 'Correo de contacto (opcional)')}
           {texto('telefono', 'Teléfono (opcional)')}
           {texto('ciudad', 'Ciudad (opcional)')}
-        </fieldset>
+        </TarjetaSeccion>
 
-        <fieldset className="grupo">
-          <legend>Su primer administrador</legend>
+        <TarjetaSeccion numero="02" titulo="Su primer administrador">
           {texto('administradorNombre', 'Nombre del administrador')}
           {correo('administradorCorreo', 'Correo del administrador')}
           <p className="nota">
@@ -186,9 +186,9 @@ export default function FormularioEmpresa() {
           </p>
           {clave('administradorClave', 'Contraseña inicial')}
           {clave('repite', 'Repite la contraseña')}
-        </fieldset>
+        </TarjetaSeccion>
 
-        <div className="acciones">
+        <div className="empresas-acciones">
           <button type="submit" className="boton" disabled={enviando}>
             {enviando ? 'Dando de alta…' : 'Dar de alta'}
           </button>

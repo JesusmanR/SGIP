@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
+import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
+import Pestanas from '../../componentes/comun/Pestanas.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import {
@@ -13,7 +15,6 @@ import {
 import { PESOS } from '../../servicios/formato.js'
 import '../../estilos/caja.css'
 import Cobro from './Cobro.jsx'
-import Pestanas from './Pestanas.jsx'
 import useEnLinea from './useEnLinea.js'
 import { pagoParaApi } from './venta.js'
 
@@ -109,7 +110,7 @@ export default function Domicilios() {
       render: (d) => (
         <span className="caja-producto">
           <span>{d.direccion}, {d.ciudad}</span>
-          <span className="caja-seccion-descripcion">Recibe {d.recibe} · {d.telefono}</span>
+          <span className="caja-producto-detalle">Recibe {d.recibe} · {d.telefono}</span>
         </span>
       ),
     },
@@ -161,16 +162,12 @@ export default function Domicilios() {
 
   return (
     <div className="contenido seccion-caja">
-      <header className="caja-cabecera caja-cabecera-fila">
-        <div>
-          <p className="caja-eyebrow">Caja</p>
-          <h1>Domicilios</h1>
-          <p className="caja-subtitulo">Pedidos que salen de la tienda y pagos que se cobran al entregar.</p>
-        </div>
-        <div className="caja-cabecera-acciones">
-          <Link to="/caja" className="boton secundario enlace-boton">Volver a la caja</Link>
-        </div>
-      </header>
+      <EncabezadoPagina
+        etiqueta="Caja"
+        titulo="Domicilios"
+        subtitulo="Pedidos que salen de la tienda y pagos que se cobran al entregar."
+        acciones={<Link to="/caja" className="boton secundario enlace-boton">Volver a la caja</Link>}
+      />
       {fallo && <Aviso tipo="peligro">{fallo}</Aviso>}
       <div className={abierto ? 'caja-rejilla' : undefined}>
         <div className="caja-columna-principal">

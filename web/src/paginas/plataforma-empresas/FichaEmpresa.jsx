@@ -1,11 +1,13 @@
 import { useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router'
+import Avatar from '../../componentes/comun/Avatar.jsx'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiPlataformaEmpresas } from '../../servicios/api/plataforma-empresas.js'
 import { fechaCorta, NUMERO } from '../../servicios/formato.js'
@@ -14,6 +16,7 @@ import Confirmacion from '../../componentes/comun/Confirmacion.jsx'
 import EstadoEmpresa from './EstadoEmpresa.jsx'
 import UsuariosEmpresa from './UsuariosEmpresa.jsx'
 import IdentidadEmpresa from './IdentidadEmpresa.jsx'
+import '../../estilos/plataforma-empresas.css'
 
 const VOLVER = <Link to="/plataforma/empresas">Volver a empresas</Link>
 
@@ -109,6 +112,20 @@ function Ficha({ empresa, usuarios, recargar, avisoInicial }) {
 
   const pedida = confirmando ? confirmacionDe(confirmando, empresa, activos) : null
 
+  // Mientras se confirma, la pregunta ocupa el lugar de los botones.
+  const acciones = pedida ? null : (
+    <>
+      {empresa.estado !== 'ACTIVA' && (
+        <button type="button" className="boton" ref={botonActivar} onClick={() => abrir('activar')}>Activar</button>
+      )}
+      {empresa.estado !== 'DESACTIVADA' && (
+        <button type="button" className="boton secundario" ref={botonDesactivar} onClick={() => abrir('desactivar')}>
+          Desactivar
+        </button>
+      )}
+    </>
+  )
+
   return (
     <div className="contenido plataforma-empresas">
       <p className="volver">{VOLVER}</p>
@@ -117,19 +134,22 @@ function Ficha({ empresa, usuarios, recargar, avisoInicial }) {
       {exito && <Aviso tipo="exito">{exito}</Aviso>}
       {error && <Aviso tipo="peligro">{error}</Aviso>}
 
-      <section className="tarjeta ficha" aria-label="Datos de la empresa" tabIndex={-1} ref={datos}>
-        <dl>
-          <div><dt>{empresa.tipoDocumento ?? 'NIT'}</dt><dd>{empresa.nit}</dd></div>
-          <div><dt>Estado</dt><dd><EstadoEmpresa estado={empresa.estado} /></dd></div>
-          <div><dt>Ciudad</dt><dd>{empresa.ciudad || '—'}</dd></div>
-          <div><dt>Correo</dt><dd>{empresa.correoContacto || '—'}</dd></div>
-          <div><dt>Teléfono</dt><dd>{empresa.telefono || '—'}</dd></div>
-          <div><dt>Usuarios</dt><dd>{NUMERO.format(empresa.usuarios)}</dd></div>
-          <div><dt>Creada</dt><dd>{fechaCorta(empresa.creadaEn)}</dd></div>
-        </dl>
-      </section>
+      <TarjetaSeccion titulo="Datos de la empresa" acciones={acciones} tabIndex={-1} ref={datos}>
+        <div className="ficha">
+          <Avatar nombre={empresa.razonSocial} />
+          <dl className="ficha-datos">
+            <div><dt>{empresa.tipoDocumento ?? 'NIT'}</dt><dd>{empresa.nit}</dd></div>
+            <div><dt>Estado</dt><dd><EstadoEmpresa estado={empresa.estado} /></dd></div>
+            <div><dt>Ciudad</dt><dd>{empresa.ciudad || '—'}</dd></div>
+            <div><dt>Correo</dt><dd>{empresa.correoContacto || '—'}</dd></div>
+            <div><dt>Teléfono</dt><dd>{empresa.telefono || '—'}</dd></div>
+            <div><dt>Usuarios</dt><dd>{NUMERO.format(empresa.usuarios)}</dd></div>
+            <div><dt>Creada</dt><dd>{fechaCorta(empresa.creadaEn)}</dd></div>
+          </dl>
+        </div>
+      </TarjetaSeccion>
 
-      {pedida ? (
+      {pedida && (
         <Confirmacion
           pregunta={pedida.pregunta}
           detalle={pedida.detalle}
@@ -143,17 +163,6 @@ function Ficha({ empresa, usuarios, recargar, avisoInicial }) {
             <input type="text" maxLength={200} autoComplete="off" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
           </Campo>
         </Confirmacion>
-      ) : (
-        <div className="acciones">
-          {empresa.estado !== 'ACTIVA' && (
-            <button type="button" className="boton" ref={botonActivar} onClick={() => abrir('activar')}>Activar</button>
-          )}
-          {empresa.estado !== 'DESACTIVADA' && (
-            <button type="button" className="boton secundario" ref={botonDesactivar} onClick={() => abrir('desactivar')}>
-              Desactivar
-            </button>
-          )}
-        </div>
       )}
 
       {/* Mientras se confirma activar o desactivar solo hay un «Motivo» en pantalla. */}

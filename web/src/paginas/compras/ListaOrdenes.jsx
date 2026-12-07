@@ -1,16 +1,18 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import Aviso from '../../componentes/comun/Aviso.jsx'
+import BarraFiltros from '../../componentes/comun/BarraFiltros.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
+import '../../estilos/compras.css'
 import { useDatos } from '../../hooks/useDatos.js'
 import { listarOrdenes } from '../../servicios/api/compras.js'
 import { costoEnPesos, fechaCorta } from '../../servicios/formato.js'
-import { InsigniaEstado } from './EstadoOrden.jsx'
+import EstadoOrden from './EstadoOrden.jsx'
 
 /** El servidor trae 50 por omisión y no pasa de 200: se pide más de a poco. */
 const ESCALONES = [50, 100, 200]
@@ -67,7 +69,7 @@ export default function ListaOrdenes() {
             },
             { clave: 'proveedor', titulo: 'Proveedor' },
             { clave: 'fecha', titulo: 'Fecha', render: (o) => fechaCorta(o.fecha) },
-            { clave: 'estado', titulo: 'Estado', render: (o) => <InsigniaEstado estado={o.estado} /> },
+            { clave: 'estado', titulo: 'Estado', render: (o) => <EstadoOrden estado={o.estado} /> },
             { clave: 'total', titulo: 'Total', numerica: true, render: (o) => costoEnPesos(o.total) },
           ]}
         />
@@ -91,18 +93,18 @@ export default function ListaOrdenes() {
     <div className="contenido seccion-compras">
       <EncabezadoPagina
         titulo="Órdenes de compra"
-        descripcion="Lo que le pides a tus proveedores y lo que ya te entregaron."
+        subtitulo="Lo que le pides a tus proveedores y lo que ya te entregaron."
         acciones={<Link className="boton" to="/compras/nueva">Nueva orden</Link>}
       />
       {!sinPermiso && !error && (
-        <div className="filtros">
+        <BarraFiltros>
           <div className="campo">
             <label htmlFor="filtro-estado"><span>Estado</span></label>
             <select id="filtro-estado" value={estado} onChange={(e) => cambiarEstado(e.target.value)}>
               {FILTROS.map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
             </select>
           </div>
-        </div>
+        </BarraFiltros>
       )}
       {cuerpo}
       {datos?.length > 0 && (

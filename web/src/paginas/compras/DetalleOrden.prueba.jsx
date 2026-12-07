@@ -88,6 +88,20 @@ describe('detalle de una orden', () => {
   })
 })
 
+describe('cabecera del detalle en cada estado', () => {
+  it.each([
+    ['cargando', () => verOrden.mockReturnValue(new Promise(() => {}))],
+    ['con error', () => verOrden.mockRejectedValue(new ErrorApi(500, 'x'))],
+    ['sin permiso', () => verOrden.mockRejectedValue(new ErrorApi(403, 'x'))],
+    ['inexistente', () => verOrden.mockRejectedValue(new ErrorApi(404, 'x'))],
+  ])('%s sigue teniendo su cabecera con un solo h1', async (_c, preparar) => {
+    preparar()
+    montar('/compras/12')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Orden de compra' })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  })
+})
+
 describe('registrar una recepción', () => {
   it('explica que se escribe solo lo que llegó y muestra lo pendiente de cada línea', async () => {
     await abrir()

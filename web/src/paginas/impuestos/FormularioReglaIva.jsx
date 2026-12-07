@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router'
 import Aviso from '../../componentes/comun/Aviso.jsx'
+import Campo from '../../componentes/comun/Campo.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
+import '../../estilos/impuestos.css'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiImpuestos } from '../../servicios/api/impuestos.js'
 import BuscadorProducto from './BuscadorProducto.jsx'
-import Campo from '../../componentes/comun/Campo.jsx'
 import { hoyISO } from '../../servicios/fechas.js'
 import { descripcionDeImpuesto } from './tributos.js'
 
@@ -92,90 +94,92 @@ function Formulario({ catalogo, categorias }) {
       <p className="volver"><Link to="/impuestos">Volver a impuestos</Link></p>
       <EncabezadoPagina
         titulo="Nueva regla de IVA"
-        descripcion="Elige a qué productos se aplica y qué impuesto llevan."
+        subtitulo="Elige a qué productos se aplica y qué impuesto llevan."
       />
 
-      <form className="tarjeta formulario-regla" onSubmit={enviar} noValidate ref={formulario}>
-        {error && (
-          <div tabIndex={-1} ref={aviso} className="aviso-foco">
-            <Aviso tipo="peligro">{error}</Aviso>
-          </div>
-        )}
+      <TarjetaSeccion titulo="Datos de la regla">
+        <form className="impuestos-formulario" onSubmit={enviar} noValidate ref={formulario}>
+          {error && (
+            <div tabIndex={-1} ref={aviso} className="aviso-foco">
+              <Aviso tipo="peligro">{error}</Aviso>
+            </div>
+          )}
 
-        <fieldset className="opciones">
-          <legend>A qué productos se aplica</legend>
-          {ALCANCES.map((a) => (
-            <label key={a.valor} className="opcion">
-              <input
-                type="radio" name="alcance" value={a.valor}
-                checked={datos.alcance === a.valor} onChange={() => poner('alcance', a.valor)}
-              />
-              <span className="opcion-texto">
-                <strong>{a.etiqueta}</strong>
-                <small>{a.ayuda}</small>
-              </span>
-            </label>
-          ))}
-        </fieldset>
+          <fieldset className="impuestos-opciones">
+            <legend>A qué productos se aplica</legend>
+            {ALCANCES.map((a) => (
+              <label key={a.valor} className="impuestos-opcion">
+                <input
+                  type="radio" name="alcance" value={a.valor}
+                  checked={datos.alcance === a.valor} onChange={() => poner('alcance', a.valor)}
+                />
+                <span className="impuestos-opcion-texto">
+                  <strong>{a.etiqueta}</strong>
+                  <small>{a.ayuda}</small>
+                </span>
+              </label>
+            ))}
+          </fieldset>
 
-        {datos.alcance === 'categoria' && (
-          <Campo rol="alert" etiqueta="Categoría" motivo={ver('categoria')}>
-            <select value={datos.categoria} onChange={texto('categoria')}>
-              <option value="">Elige una categoría</option>
-              {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+          {datos.alcance === 'categoria' && (
+            <Campo rol="alert" etiqueta="Categoría" motivo={ver('categoria')}>
+              <select value={datos.categoria} onChange={texto('categoria')}>
+                <option value="">Elige una categoría</option>
+                {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+              </select>
+            </Campo>
+          )}
+          {datos.alcance === 'producto' && (
+            <BuscadorProducto
+              elegido={datos.producto}
+              alElegir={(p) => poner('producto', p)}
+              alCambiar={() => poner('producto', null)}
+              motivo={ver('producto')}
+            />
+          )}
+
+          <Campo rol="alert"
+            etiqueta="Impuesto" motivo={ver('impuesto')}
+            ayuda={elegido ? descripcionDeImpuesto(elegido.tratamiento, elegido.tarifa) : 'Los publica la plataforma.'}
+          >
+            <select value={datos.impuesto} onChange={texto('impuesto')}>
+              <option value="">Elige un impuesto</option>
+              {catalogo.map((i) => <option key={i.codigo} value={i.codigo}>{i.nombre}</option>)}
             </select>
           </Campo>
-        )}
-        {datos.alcance === 'producto' && (
-          <BuscadorProducto
-            elegido={datos.producto}
-            alElegir={(p) => poner('producto', p)}
-            alCambiar={() => poner('producto', null)}
-            motivo={ver('producto')}
-          />
-        )}
 
-        <Campo rol="alert"
-          etiqueta="Impuesto" motivo={ver('impuesto')}
-          ayuda={elegido ? descripcionDeImpuesto(elegido.tratamiento, elegido.tarifa) : 'Los publica la plataforma.'}
-        >
-          <select value={datos.impuesto} onChange={texto('impuesto')}>
-            <option value="">Elige un impuesto</option>
-            {catalogo.map((i) => <option key={i.codigo} value={i.codigo}>{i.nombre}</option>)}
-          </select>
-        </Campo>
+          <div className="rejilla">
+            <Campo rol="alert" etiqueta="Empieza el" motivo={ver('desde')}>
+              <input type="date" value={datos.desde} onChange={texto('desde')} />
+            </Campo>
+            <Campo rol="alert"
+              etiqueta="Termina el (opcional)" motivo={ver('hasta')}
+              ayuda="Déjalo vacío si no tiene fecha final."
+            >
+              <input type="date" value={datos.hasta} onChange={texto('hasta')} />
+            </Campo>
+          </div>
 
-        <div className="rejilla">
-          <Campo rol="alert" etiqueta="Empieza el" motivo={ver('desde')}>
-            <input type="date" value={datos.desde} onChange={texto('desde')} />
-          </Campo>
           <Campo rol="alert"
-            etiqueta="Termina el (opcional)" motivo={ver('hasta')}
-            ayuda="Déjalo vacío si no tiene fecha final."
+            etiqueta="Fundamento (opcional)" motivo={ver('fundamento')}
+            ayuda="Una nota para ti: por qué aplica este impuesto."
           >
-            <input type="date" value={datos.hasta} onChange={texto('hasta')} />
+            <input type="text" autoComplete="off" value={datos.fundamento} onChange={texto('fundamento')} />
           </Campo>
-        </div>
 
-        <Campo rol="alert"
-          etiqueta="Fundamento (opcional)" motivo={ver('fundamento')}
-          ayuda="Una nota para ti: por qué aplica este impuesto."
-        >
-          <input type="text" autoComplete="off" value={datos.fundamento} onChange={texto('fundamento')} />
-        </Campo>
+          <p className="nota">
+            Esta regla solo se cobra si la empresa es responsable de IVA. Una vez creada no se edita: si hay que
+            cambiarla, se cierra y se crea otra.
+          </p>
 
-        <p className="nota">
-          Esta regla solo se cobra si la empresa es responsable de IVA. Una vez creada no se edita: si hay que
-          cambiarla, se cierra y se crea otra.
-        </p>
-
-        <div className="acciones">
-          <button type="submit" className="boton" disabled={enviando}>
-            {enviando ? 'Guardando…' : 'Guardar regla'}
-          </button>
-          <Link to="/impuestos" className="boton secundario enlace-boton">Cancelar</Link>
-        </div>
-      </form>
+          <div className="acciones">
+            <button type="submit" className="boton" disabled={enviando}>
+              {enviando ? 'Guardando…' : 'Guardar regla'}
+            </button>
+            <Link to="/impuestos" className="boton secundario enlace-boton">Cancelar</Link>
+          </div>
+        </form>
+      </TarjetaSeccion>
     </div>
   )
 }

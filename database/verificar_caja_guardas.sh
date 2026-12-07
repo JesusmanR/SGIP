@@ -33,7 +33,7 @@ fi
 command -v mysql >/dev/null 2>&1 || { echo "Falta 'mysql' en el PATH."; exit 1; }
 
 sin_aviso () { grep -v "Using a password on the command line interface" || true; }
-ejecutar () { mysql --no-defaults "${CONEXION[@]}" sgip -e "$1" 2>&1 | sin_aviso; }
+ejecutar () { mysql --no-defaults "${CONEXION[@]}" --default-character-set=utf8mb4 sgip -e "$1" 2>&1 | sin_aviso; }
 
 fallos=0
 ok ()    { echo "  ok    · $1"; }

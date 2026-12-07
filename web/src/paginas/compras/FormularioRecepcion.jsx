@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Aviso from '../../componentes/comun/Aviso.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
+import '../../estilos/compras.css'
 import { recibirOrden } from '../../servicios/api/compras.js'
 import Campo from '../../componentes/comun/Campo.jsx'
 
@@ -16,8 +18,9 @@ const ENTERO = /^\d+$/
 export default function FormularioRecepcion({ orden, alRecibir, alRechazar }) {
   const formulario = useRef(null)
   const aviso = useRef(null)
-  const tituloRevision = useRef(null)
-  const tituloFormulario = useRef(null)
+  // Las tarjetas de cada paso: el foco va a la región entera, que se anuncia por su título.
+  const tarjetaRevision = useRef(null)
+  const tarjetaFormulario = useRef(null)
   // Solo al volver de la revisión el foco va al formulario; al montar no.
   const volvio = useRef(false)
   const [paso, setPaso] = useState('editar')
@@ -40,10 +43,10 @@ export default function FormularioRecepcion({ orden, alRecibir, alRechazar }) {
     if (intentos > 0) formulario.current?.querySelector('[aria-invalid="true"]')?.focus()
   }, [intentos])
   useEffect(() => { if (errorServidor) aviso.current?.focus() }, [errorServidor])
-  // El botón que tenía el foco se desmonta al cambiar de paso: el foco se lleva al encabezado nuevo.
+  // El botón que tenía el foco se desmonta al cambiar de paso: el foco se lleva a la tarjeta nueva.
   useEffect(() => {
-    if (paso === 'revisar') tituloRevision.current?.focus()
-    else if (volvio.current) { volvio.current = false; tituloFormulario.current?.focus() }
+    if (paso === 'revisar') tarjetaRevision.current?.focus()
+    else if (volvio.current) { volvio.current = false; tarjetaFormulario.current?.focus() }
   }, [paso])
 
   function revisar(evento) {
@@ -99,65 +102,68 @@ export default function FormularioRecepcion({ orden, alRecibir, alRechazar }) {
 
   if (paso === 'revisar') {
     return (
-      <section className="recepcion tarjeta" aria-labelledby="titulo-confirmar">
-        <h2 id="titulo-confirmar" ref={tituloRevision} tabIndex={-1} className="subtitulo-seccion">Confirma la recepción</h2>
-        <ul className="lista-recepcion">
-          {entregadas.map((l) => {
-            const n = llegaAhora(l)
-            return <li key={l.productoId}>{l.producto}: {n === 1 ? 'entra 1 unidad' : `entran ${n} unidades`}</li>
-          })}
-        </ul>
-        {documento.trim() && <p>Documento: {documento.trim()}</p>}
-        <p>Al confirmar, la existencia de cada producto sube en la cantidad que ves arriba.</p>
-        <p>El costo de los productos no cambia con la recepción. Para cambiar costos usa «Importar precios».</p>
-        <p>Esto no se puede deshacer aquí. Si te equivocas, corrígelo con un ajuste de inventario.</p>
-        <div className="acciones-pie">
-          <button type="button" className="boton secundario" onClick={() => { volvio.current = true; setPaso('editar') }} disabled={enviando}>
-            Volver a editar
-          </button>
-          <button type="button" className="boton" onClick={confirmar} disabled={enviando}>
-            {enviando ? 'Registrando…' : 'Confirmar recepción'}
-          </button>
-        </div>
-      </section>
+      <div className="recepcion">
+        <TarjetaSeccion titulo="Confirma la recepción" ref={tarjetaRevision} tabIndex={-1}>
+          <ul className="lista-recepcion">
+            {entregadas.map((l) => {
+              const n = llegaAhora(l)
+              return <li key={l.productoId}>{l.producto}: {n === 1 ? 'entra 1 unidad' : `entran ${n} unidades`}</li>
+            })}
+          </ul>
+          {documento.trim() && <p>Documento: {documento.trim()}</p>}
+          <p>Al confirmar, la existencia de cada producto sube en la cantidad que ves arriba.</p>
+          <p>El costo de los productos no cambia con la recepción. Para cambiar costos usa «Importar precios».</p>
+          <p>Esto no se puede deshacer aquí. Si te equivocas, corrígelo con un ajuste de inventario.</p>
+          <div className="acciones-pie">
+            <button type="button" className="boton secundario" onClick={() => { volvio.current = true; setPaso('editar') }} disabled={enviando}>
+              Volver a editar
+            </button>
+            <button type="button" className="boton" onClick={confirmar} disabled={enviando}>
+              {enviando ? 'Registrando…' : 'Confirmar recepción'}
+            </button>
+          </div>
+        </TarjetaSeccion>
+      </div>
     )
   }
 
   return (
-    <form ref={formulario} className="recepcion tarjeta" onSubmit={revisar} noValidate>
-      <h2 ref={tituloFormulario} tabIndex={-1} className="subtitulo-seccion">Registrar una recepción</h2>
-      <p className="leyenda">
-        Escribe solo lo que llegó. Lo que falte seguirá pendiente para otra entrega.
-      </p>
-      {errorServidor && <div ref={aviso} tabIndex={-1}><Aviso tipo="peligro">{errorServidor}</Aviso></div>}
-      {pendientes.map((l) => (
-        <Campo
-          key={l.productoId} etiqueta={`Llegan ahora: ${l.producto}`}
-          motivo={errores.porLinea?.[l.productoId]} ayuda={`Pendiente: ${l.pendiente}`}
-        >
-          <input
-            type="text" inputMode="numeric" value={cantidades[l.productoId] ?? ''}
-            onChange={(e) => setCantidades((c) => ({ ...c, [l.productoId]: e.target.value }))}
-          />
-        </Campo>
-      ))}
-      <button
-        type="button" className="boton secundario"
-        onClick={() => setCantidades(Object.fromEntries(pendientes.map((l) => [l.productoId, String(l.pendiente)])))}
+    <form ref={formulario} className="recepcion" onSubmit={revisar} noValidate>
+      <TarjetaSeccion
+        titulo="Registrar una recepción"
+        descripcion="Escribe solo lo que llegó. Lo que falte seguirá pendiente para otra entrega."
+        ref={tarjetaFormulario} tabIndex={-1}
       >
-        Recibir todo lo pendiente
-      </button>
-      <div className="rejilla recepcion-datos">
-        <Campo etiqueta="Documento del proveedor (opcional)" motivo={errores.documento} ayuda="Remisión o factura.">
-          <input type="text" value={documento} onChange={(e) => setDocumento(e.target.value)} />
-        </Campo>
-        <Campo etiqueta="Observación (opcional)" motivo={errores.observacion}>
-          <input type="text" value={observacion} onChange={(e) => setObservacion(e.target.value)} />
-        </Campo>
-      </div>
-      <div className="acciones-pie">
-        <button type="submit" className="boton">Revisar recepción</button>
-      </div>
+        {errorServidor && <div ref={aviso} tabIndex={-1}><Aviso tipo="peligro">{errorServidor}</Aviso></div>}
+        {pendientes.map((l) => (
+          <Campo
+            key={l.productoId} etiqueta={`Llegan ahora: ${l.producto}`}
+            motivo={errores.porLinea?.[l.productoId]} ayuda={`Pendiente: ${l.pendiente}`}
+          >
+            <input
+              type="text" inputMode="numeric" value={cantidades[l.productoId] ?? ''}
+              onChange={(e) => setCantidades((c) => ({ ...c, [l.productoId]: e.target.value }))}
+            />
+          </Campo>
+        ))}
+        <button
+          type="button" className="boton secundario"
+          onClick={() => setCantidades(Object.fromEntries(pendientes.map((l) => [l.productoId, String(l.pendiente)])))}
+        >
+          Recibir todo lo pendiente
+        </button>
+        <div className="rejilla recepcion-datos">
+          <Campo etiqueta="Documento del proveedor (opcional)" motivo={errores.documento} ayuda="Remisión o factura.">
+            <input type="text" value={documento} onChange={(e) => setDocumento(e.target.value)} />
+          </Campo>
+          <Campo etiqueta="Observación (opcional)" motivo={errores.observacion}>
+            <input type="text" value={observacion} onChange={(e) => setObservacion(e.target.value)} />
+          </Campo>
+        </div>
+        <div className="acciones-pie">
+          <button type="submit" className="boton">Revisar recepción</button>
+        </div>
+      </TarjetaSeccion>
     </form>
   )
 }

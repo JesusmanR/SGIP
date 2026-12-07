@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes } from 'react-router'
 import '../../estilos/impuestos.css'
 import FormularioReglaIva from './FormularioReglaIva.jsx'
 import Pantalla from './Pantalla.jsx'

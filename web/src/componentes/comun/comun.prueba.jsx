@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ErrorApi } from '../../servicios/api.js'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
 import Aviso from './Aviso.jsx'
 import AvisoConexion from './AvisoConexion.jsx'
 import EncabezadoPagina from './EncabezadoPagina.jsx'
@@ -15,12 +15,17 @@ import EstadoVacio from './EstadoVacio.jsx'
 import TablaOTarjetas from './TablaOTarjetas.jsx'
 
 describe('EncabezadoPagina', () => {
-  it('lleva un solo h1, la descripción y las acciones', () => {
-    render(<EncabezadoPagina titulo="Usuarios" descripcion="Quién entra" acciones={<button>Nuevo</button>} />)
+  it('lleva un solo h1, el subtítulo y las acciones', () => {
+    render(<EncabezadoPagina titulo="Usuarios" subtitulo="Quién entra" acciones={<button>Nuevo</button>} />)
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(screen.getByRole('heading', { level: 1, name: 'Usuarios' })).toBeInTheDocument()
     expect(screen.getByText('Quién entra')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Nuevo' })).toBeInTheDocument()
+  })
+
+  it('encabezadoNoAceptaDescripcion: la prop antigua descripcion ya no se muestra', () => {
+    render(<EncabezadoPagina titulo="Usuarios" descripcion="texto-viejo" />)
+    expect(screen.queryByText('texto-viejo')).not.toBeInTheDocument()
   })
 
   it('lleva la etiqueta, el título en el h1 y el subtítulo', () => {
@@ -86,6 +91,23 @@ describe('TablaOTarjetas', () => {
     expect(screen.getByRole('columnheader', { name: 'Cantidad' })).toHaveClass('numerica')
     expect(screen.getByRole('cell', { name: '3' })).toHaveClass('numerica')
     expect(screen.getByRole('rowheader', { name: 'Mouse' })).not.toHaveClass('numerica')
+  })
+
+  it('una columna puede dar su clase a cada celda (cabecera de fila incluida), junto a numerica', () => {
+    render(
+      <TablaOTarjetas
+        columnas={[
+          { clave: 'n', titulo: 'Nombre', principal: true, clase: 'linea-nombre' },
+          { clave: 'c', titulo: 'Cantidad', numerica: true, clase: 'linea-cantidad' },
+        ]}
+        filas={[{ id: 1, n: 'Mouse', c: 3 }]}
+        claveFila={(f) => f.id}
+        etiqueta="Stock"
+      />,
+    )
+    expect(screen.getByRole('rowheader', { name: 'Mouse' })).toHaveClass('linea-nombre')
+    expect(screen.getByRole('cell', { name: '3' })).toHaveClass('linea-cantidad', 'numerica')
+    expect(screen.getByRole('columnheader', { name: 'Cantidad' })).not.toHaveClass('linea-cantidad')
   })
 
   it('cada dato lleva su etiqueta para la tarjeta de celular, solo por CSS', () => {

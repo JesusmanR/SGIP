@@ -1,19 +1,27 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
+import Avatar from '../../componentes/comun/Avatar.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
+import ResumenCifras from '../../componentes/comun/ResumenCifras.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiPlataformaEmpresas } from '../../servicios/api/plataforma-empresas.js'
 import { NUMERO } from '../../servicios/formato.js'
 import EstadoEmpresa from './EstadoEmpresa.jsx'
+import '../../estilos/plataforma-empresas.css'
 
 const COLUMNAS = [
   {
     clave: 'razonSocial', titulo: 'Empresa', principal: true,
-    render: (e) => <Link to={`/plataforma/empresas/${e.empresaId}`}>{e.razonSocial}</Link>,
+    render: (e) => (
+      <span className="nombre-con-avatar">
+        <Avatar nombre={e.razonSocial} />
+        <Link to={`/plataforma/empresas/${e.empresaId}`}>{e.razonSocial}</Link>
+      </span>
+    ),
   },
   { clave: 'nit', titulo: 'Documento', render: (e) => `${e.tipoDocumento ?? 'NIT'} ${e.nit}` },
   { clave: 'ciudad', titulo: 'Ciudad', render: (e) => e.ciudad || '—' },
@@ -24,18 +32,21 @@ const COLUMNAS = [
 const NUEVA = <Link to="/plataforma/empresas/nueva" className="boton enlace-boton">Nueva empresa</Link>
 
 /**
- * Cuenta las empresas por estado. Es lo único que el panel puede decir con
- * datos reales: no hay una ruta de resumen, así que sale de la propia lista.
+ * Cuenta las empresas por estado. Es lo único que el panel puede decir con datos reales: no hay una
+ * ruta de resumen, así que sale de la propia lista, que el servidor devuelve completa (sin tope ni páginas).
  */
 function Resumen({ empresas }) {
-  const de = (estado) => empresas.filter((e) => e.estado === estado).length
+  const de = (estado) => NUMERO.format(empresas.filter((e) => e.estado === estado).length)
   return (
-    <ul className="resumen-empresas" aria-label="Resumen de empresas">
-      <li>Empresas: {NUMERO.format(empresas.length)}</li>
-      <li>Activas: {NUMERO.format(de('ACTIVA'))}</li>
-      <li>En prueba: {NUMERO.format(de('PRUEBA'))}</li>
-      <li>Desactivadas: {NUMERO.format(de('DESACTIVADA'))}</li>
-    </ul>
+    <ResumenCifras
+      etiqueta="Resumen de empresas"
+      cifras={[
+        { rotulo: 'Empresas', valor: NUMERO.format(empresas.length) },
+        { rotulo: 'Activas', valor: de('ACTIVA'), tono: 'exito' },
+        { rotulo: 'En prueba', valor: de('PRUEBA'), tono: 'aviso' },
+        { rotulo: 'Desactivadas', valor: de('DESACTIVADA') },
+      ]}
+    />
   )
 }
 
@@ -67,7 +78,7 @@ export default function ListaEmpresas() {
     <div className="contenido plataforma-empresas">
       <EncabezadoPagina
         titulo="Empresas"
-        descripcion="Las tiendas que usan SGIP. Aquí se administran sus cuentas; sus productos, ventas e inventario no se ven."
+        subtitulo="Las tiendas que usan SGIP. Aquí se administran sus cuentas; sus productos, ventas e inventario no se ven."
         acciones={sinPermiso ? null : NUEVA}
       />
       {cuerpo}

@@ -1,9 +1,12 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
+import BarraFiltros from '../../componentes/comun/BarraFiltros.jsx'
+import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
+import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { listarTurnos } from '../../servicios/api/caja.js'
@@ -15,10 +18,10 @@ import { fechaHora, textoDeDiferencia } from './formatoCaja.js'
 
 /** La diferencia de un cierre como insignia con texto: el color nunca va solo (ADR-0009). */
 function Diferencia({ turno }) {
-  if (turno.cierre == null) return <span className="insignia">Abierto</span>
+  if (turno.cierre == null) return <InsigniaEstado>Abierto</InsigniaEstado>
   const n = Number(turno.diferencia)
-  const clase = n === 0 ? 'activo' : n > 0 ? 'critico' : 'agotado'
-  return <span className={`insignia ${clase}`}>{textoDeDiferencia(n)}</span>
+  const tono = n === 0 ? 'exito' : n > 0 ? 'aviso' : 'peligro'
+  return <InsigniaEstado tono={tono}>{textoDeDiferencia(n)}</InsigniaEstado>
 }
 
 /**
@@ -63,20 +66,14 @@ export default function Turnos() {
 
   return (
     <div className="contenido seccion-caja">
-      <header className="caja-cabecera caja-cabecera-fila">
-        <div>
-          <p className="caja-eyebrow">Caja</p>
-          <h1>{titulo}</h1>
-          <p className="caja-subtitulo">
-            {admin ? 'Los cierres de todos los cajeros, con lo que sobró o faltó.' : 'Tus turnos y cómo cerró cada uno.'}
-          </p>
-        </div>
-        <div className="caja-cabecera-acciones">
-          <Link to="/caja" className="boton secundario enlace-boton">Volver a la caja</Link>
-        </div>
-      </header>
+      <EncabezadoPagina
+        etiqueta="Caja"
+        titulo={titulo}
+        subtitulo={admin ? 'Los cierres de todos los cajeros, con lo que sobró o faltó.' : 'Tus turnos y cómo cerró cada uno.'}
+        acciones={<Link to="/caja" className="boton secundario enlace-boton">Volver a la caja</Link>}
+      />
 
-      <div className="caja-filtros">
+      <BarraFiltros>
         <label className="campo">
           <span>Desde</span>
           <input type="date" value={desde} max={hasta || undefined} onChange={(e) => setDesde(e.target.value)} />
@@ -85,7 +82,7 @@ export default function Turnos() {
           <span>Hasta</span>
           <input type="date" value={hasta} min={desde || undefined} onChange={(e) => setHasta(e.target.value)} />
         </label>
-      </div>
+      </BarraFiltros>
 
       {cuerpo}
     </div>

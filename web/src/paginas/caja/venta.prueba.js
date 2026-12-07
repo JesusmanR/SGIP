@@ -20,6 +20,16 @@ describe('lo que se manda a la vista previa', () => {
 })
 
 describe('recibo', () => {
+  it('la fecha del recibo es la hora de Bogotá, no la de la zona del navegador', () => {
+    const recibo = armarRecibo({
+      empresa: EMPRESA,
+      venta: { consecutivo: 'V-0', total: 0, cambio: 0, lineas: [] },
+      lineas: [], pagos: [], cliente: null, cajero: 'Marta', domicilio: null,
+      ahora: new Date(Date.UTC(2026, 10, 7, 4, 30)),
+    })
+    expect(recibo.fecha).toBe('2026-11-06T23:30')
+  })
+
   it('empareja los importes con cada línea por productoId y no por posición (el servidor las ordena por producto)', () => {
     // Se escaneó primero la pintura (31) y después el tornillo (30); el servidor devuelve 30, 31.
     const recibo = armarRecibo({

@@ -83,7 +83,7 @@ jobs:
             # la API de comprobaciones expone las anotaciones y no el
             # registro, de modo que el diagnóstico queda fuera del alcance
             # de cualquier herramienta que consulte el resultado.
-            if ! salida=$(mysql -h 127.0.0.1 -u root -psgip_ci sgip \
+            if ! salida=$(mysql --default-character-set=utf8mb4 -h 127.0.0.1 -u root -psgip_ci sgip \
                             < "database/migrations/$f.sql" 2>&1); then
               echo "$salida"
               echo "::error file=database/migrations/$f.sql::$f falló · $(printf '%s' "$salida" | grep -m1 -i '^ERROR' || printf '%s' "$salida" | head -1)"
@@ -119,7 +119,7 @@ jobs:
           for ruta in "${nuevas[@]}"; do
             f=$(basename "$ruta")
             echo "→ $f"
-            if ! salida=$(mysql -h 127.0.0.1 -u root -psgip_ci sgip                             < "$ruta" 2>&1); then
+            if ! salida=$(mysql --default-character-set=utf8mb4 -h 127.0.0.1 -u root -psgip_ci sgip                             < "$ruta" 2>&1); then
               echo "$salida"
               echo "::error file=$ruta::$f falló · $(printf '%s' "$salida" | grep -m1 -i '^ERROR' || printf '%s' "$salida" | head -1)"
               exit 1
@@ -141,7 +141,8 @@ jobs:
           funciones=$(consulta "SELECT COUNT(*) FROM information_schema.routines
                                 WHERE routine_schema='sgip' AND routine_type='FUNCTION';")
           echo "tablas=$tablas vistas=$vistas funciones=$funciones"
-          test "$tablas" -eq 49
+          # 49 hasta la V51; la V52 añade codigos_recuperacion (sin empresa_id: cuelga del usuario).
+          test "$tablas" -eq 50
           test "$vistas" -eq 6
           test "$funciones" -eq 4
 
@@ -184,16 +185,18 @@ jobs:
       # escribe. Es el que importa de los dos; el conteo se queda porque
       # cubre el caso que este no ve.
       #
-      # Las dos excepciones van nombradas una por una, no por tabla, para
+      # Las tres excepciones van nombradas una por una, no por tabla, para
       # que una clave nueva desde esas mismas tablas no herede la
-      # excepción. El porqué de cada una está en la V31.
+      # excepción. El porqué de las dos primeras está en la V31; la tercera
+      # (`codigos_recuperacion`, V52) es igual que la de `sesiones`: la tabla
+      # no tiene `empresa_id` y la empresa del código es la de su usuario.
       - name: Verificar las claves foráneas por empresa
         run: |
           n=$(mysql -h 127.0.0.1 -u root -psgip_ci -N -B -e \
             "SELECT COUNT(*) FROM information_schema.referential_constraints
              WHERE constraint_schema='sgip' AND constraint_name LIKE '%\\_emp';")
           echo "claves foráneas por empresa: $n"
-          test "$n" -eq 66
+          test "$n" -eq 67
 
           descuidadas=$(mysql -h 127.0.0.1 -u root -psgip_ci -N -B -e \
             "SELECT GROUP_CONCAT(x.table_name, '.', x.constraint_name SEPARATOR ', ')
@@ -204,7 +207,8 @@ jobs:
                         AND k.referenced_table_name IS NOT NULL
                         AND k.referenced_table_name <> 'empresas'
                         AND k.constraint_name NOT IN ('fk_sesiones_usuario',
-                                                      'fk_auditoria_plataforma_usuario')
+                                                      'fk_auditoria_plataforma_usuario',
+                                                      'fk_codigos_recuperacion_usuario')
                         AND EXISTS (SELECT 1 FROM information_schema.columns c
                                      WHERE c.table_schema='sgip'
                                        AND c.table_name = k.referenced_table_name
@@ -255,6 +259,9 @@ jobs:
              WHERE table_schema='sgip' AND table_name='movimientos_inventario'
                AND column_name='observacion';")
           test "$n" -eq 0
+
+      - name: Verificar que los textos con tilde están en UTF-8 (H-2)
+        run: bash database/verificar_codificacion.sh -h 127.0.0.1 -u root -psgip_ci
 
       - name: Verificar el aislamiento entre empresas
         run: bash database/verificar_aislamiento.sh -h 127.0.0.1 -u root -psgip_ci
@@ -367,7 +374,7 @@ jobs:
       - name: Intentar la restricción opcional de ámbito de regla de IVA
         continue-on-error: true
         run: |
-          mysql -h 127.0.0.1 -u root -psgip_ci sgip \
+          mysql --default-character-set=utf8mb4 -h 127.0.0.1 -u root -psgip_ci sgip \
             < database/extras/restriccion_ambito_regla_iva.sql \
             && echo "MySQL la aceptó" \
             || echo "MySQL la rechazó: la invariante queda a cargo de la aplicación"
@@ -423,7 +430,7 @@ jobs:
           for ruta in "${nuevas[@]}"; do
             f=$(basename "$ruta")
             echo "→ $f"
-            if ! salida=$(mysql -h 127.0.0.1 sgip < "$ruta" 2>&1); then
+            if ! salida=$(mysql --default-character-set=utf8mb4 -h 127.0.0.1 sgip < "$ruta" 2>&1); then
               echo "$salida"
               echo "::error file=$ruta::$f falló · $(printf '%s' "$salida" | grep -m1 -i '^ERROR' || printf '%s' "$salida" | head -1)"
               exit 1
@@ -448,6 +455,9 @@ jobs:
           echo "filas de demostración: $n"
           test "$n" -eq 0 || {
             echo "::error::la base tiene datos de demostración"; exit 1; }
+
+      - name: Verificar que los textos con tilde están en UTF-8 (H-2)
+        run: bash database/verificar_codificacion.sh -h 127.0.0.1 -u root
 
       - name: Analizar el SQL escrito a mano del backend
         run: python3 database/verificar_sql_del_backend.py -h 127.0.0.1 -u root
@@ -518,7 +528,7 @@ jobs:
             # la API de comprobaciones expone las anotaciones y no el
             # registro, de modo que el diagnóstico queda fuera del alcance
             # de cualquier herramienta que consulte el resultado.
-            if ! salida=$(mysql -h 127.0.0.1 -u root -psgip_ci sgip \
+            if ! salida=$(mysql --default-character-set=utf8mb4 -h 127.0.0.1 -u root -psgip_ci sgip \
                             < "database/migrations/$f.sql" 2>&1); then
               echo "$salida"
               echo "::error file=database/migrations/$f.sql::$f falló · $(printf '%s' "$salida" | grep -m1 -i '^ERROR' || printf '%s' "$salida" | head -1)"

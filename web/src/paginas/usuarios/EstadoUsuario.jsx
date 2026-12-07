@@ -1,3 +1,6 @@
+import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
+import '../../estilos/usuarios.css'
+
 /**
  * El estado de una cuenta, siempre en texto: los colores de estado se
  * confunden en escala de grises (ADR-0009).
@@ -9,12 +12,12 @@
 export default function EstadoUsuario({ usuario }) {
   return (
     <span className="estados-usuario">
-      <span className={`estado-usuario ${usuario.activo ? 'activo' : 'inactivo'}`}>
+      <InsigniaEstado tono={usuario.activo ? 'exito' : 'apagado'}>
         {usuario.activo ? 'Activo' : 'Inactivo'}
-      </span>
-      {usuario.bloqueado && <span className="estado-usuario bloqueado">Bloqueado</span>}
+      </InsigniaEstado>
+      {usuario.bloqueado && <InsigniaEstado tono="peligro">Bloqueado</InsigniaEstado>}
       {usuario.cambioClaveRequerido && (
-        <span className="estado-usuario pendiente">Debe cambiar la contraseña</span>
+        <InsigniaEstado tono="aviso">Debe cambiar la contraseña</InsigniaEstado>
       )}
     </span>
   )

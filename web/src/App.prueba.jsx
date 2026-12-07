@@ -4,21 +4,19 @@
  * es qué se monta y qué no, no lo que cada página hace por dentro.
  */
 import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App.jsx'
 import { secciones } from './secciones.js'
 import { guardarSesion } from './servicios/sesion.js'
 
-// La muestra esconde estas funciones; aquí se prueban encendidas (las banderas reales, en muestra.prueba.jsx).
-vi.mock('./muestra.js', () => ({ MUESTRA: { productoNuevo: true, cierreDeTurno: true, saldoDelCliente: true } }))
-
 vi.mock('./servicios/api.js', () => ({ api: { salir: vi.fn() }, ErrorApi: class extends Error {} }))
 
 vi.mock('./paginas/Acceso.jsx', () => ({ default: () => <p>pagina:/acceso</p> }))
 vi.mock('./paginas/CambiarClave.jsx', () => ({ default: () => <p>pagina:/cambiar-clave</p> }))
 vi.mock('./paginas/Panel.jsx', () => ({ default: () => <p>pagina:/panel</p> }))
+vi.mock('./paginas/informes/Informes.jsx', () => ({ default: () => <p>pagina:/informes</p> }))
 vi.mock('./paginas/Catalogo.jsx', () => ({ default: () => <p>pagina:/catalogo</p> }))
 vi.mock('./paginas/clientes/Clientes.jsx', () => ({ default: () => <p>pagina:/clientes</p> }))
 vi.mock('./paginas/Importacion.jsx', () => ({ default: () => <p>pagina:/importar</p> }))
@@ -27,6 +25,7 @@ vi.mock('./paginas/caja/Rutas.jsx', () => ({ default: () => <p>pagina:/caja</p> 
 vi.mock('./paginas/caja/Turnos.jsx', () => ({ default: () => <p>pagina:/caja/turnos</p> }))
 vi.mock('./paginas/caja/Domicilios.jsx', () => ({ default: () => <p>pagina:/caja/domicilios</p> }))
 vi.mock('./paginas/caja/Devolucion.jsx', () => ({ default: () => <p>pagina:/caja/devoluciones</p> }))
+vi.mock('./paginas/cotizaciones/Rutas.jsx', () => ({ default: () => <p>pagina:/cotizaciones</p> }))
 vi.mock('./paginas/caja/Encargos.jsx', () => ({ default: () => <p>pagina:/caja/encargos</p> }))
 vi.mock('./paginas/caja/MediosPago.jsx', () => ({ default: () => <p>pagina:/caja/medios-pago</p> }))
 vi.mock('./paginas/usuarios/index.jsx',() => ({ default: () => <p>pagina:/usuarios</p> }))

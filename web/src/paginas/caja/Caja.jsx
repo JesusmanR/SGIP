@@ -1,38 +1,46 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
+import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import Aviso from '../../componentes/comun/Aviso.jsx'
-import AvisoConexion from '../../componentes/comun/AvisoConexion.jsx'
 import Campo from '../../componentes/comun/Campo.jsx'
 import Confirmacion from '../../componentes/comun/Confirmacion.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
+import { ErrorApi, api } from '../../servicios/api.js'
 import {
   abrirTurno, datosDeLaEmpresa, mediosDePago, saldoDeCliente, turnoActual,
 } from '../../servicios/api/caja.js'
-import { MUESTRA } from '../../muestra.js'
 import { PESOS } from '../../servicios/formato.js'
 import { esAdministrador, leerSesion } from '../../servicios/sesion.js'
 import '../../estilos/caja.css'
 import BuscadorProducto from './BuscadorProducto.jsx'
 import { calcularVistaPrevia } from './calculo.js'
+import CargarCotizacion from './CargarCotizacion.jsx'
 import Carrito from './Carrito.jsx'
 import Cobro from './Cobro.jsx'
 import DatosCliente from './DatosCliente.jsx'
 import DialogoPin from './DialogoPin.jsx'
 import ReciboImprimible from './ReciboImprimible.jsx'
-import SeccionCaja from './SeccionCaja.jsx'
 import useEnLinea from './useEnLinea.js'
 import { imprimirRecibo } from './imprimir.js'
 import useVentaEnCurso, { MENSAJE_AMBIGUO } from './useVentaEnCurso.js'
 import {
-  agregarProducto, armarRecibo, armarSolicitud, bloqueoDeVenta, descuentoDe,
-  lineasParaVista, motivosDeAutorizacion, puedeCobrar,
+  agregarProducto, armarRecibo, armarSolicitud, bloqueoDeVenta, cargaDeCotizacion, descuentoDe,
+  errorDeEstado, limitarCambios, lineasConPreciosDeHoy, lineasParaVista, motivosDeAutorizacion, puedeCobrar,
 } from './venta.js'
 
 const SIN_DESCUENTO = { tipo: 'PORCENTAJE', valor: '' }
 const BASE = /^\d{1,12}$/
+const VENCIO_MIENTRAS_COBRABAS = /^La cotización venció mientras la cobrabas/
+
+/** Lo que se le dice al cajero de un fallo: el texto del servidor si respondió; si no, que revise la conexión. */
+function textoDeFallo(error, que) {
+  if (error instanceof ErrorApi) return error.message || `No se pudo ${que}.`
+  return `No se pudo ${que}. Revisa la conexión e inténtalo otra vez.`
+}
 
 /** Sin turno abierto no se vende: el cajero cuenta lo que hay en el cajón y lo abre. */
 function AbrirTurno({ alAbrir }) {
@@ -88,6 +96,9 @@ function Venta({ turno }) {
   const [lineas, setLineas] = useState([])
   const [cliente, setCliente] = useState(null)
   const [domicilio, setDomicilio] = useState(null)
+  // La cotización que se cobra: `{ id, numero, preciosCongelados, texto, avisos }`, o null.
+  const [cotizacion, setCotizacion] = useState(null)
+  const [quitandoCotizacion, setQuitandoCotizacion] = useState(false)
   const [descuentoTotal, setDescuentoTotal] = useState(SIN_DESCUENTO)
   const [motivoEncargo, setMotivoEncargo] = useState('')
   const [pagos, setPagos] = useState([])
@@ -105,6 +116,8 @@ function Venta({ turno }) {
   // Cuántos escaneos siguen buscándose: mientras haya, no se cobra (podrían entrar a la venta).
   const [escaneando, setEscaneando] = useState(false)
   const buscador = useRef(null)
+  // Cada carga de cotización lleva su número: cerrar el diálogo (o pedir otra) invalida la que sigue en vuelo.
+  const cargaN = useRef(0)
   const tituloRecibo = useRef(null)
 
   // El foco vuelve al buscador al cargar, al cerrar un diálogo y al empezar otra venta.
@@ -117,9 +130,14 @@ function Venta({ turno }) {
     if (recibo) tituloRecibo.current?.focus()
   }, [recibo])
 
+  // Al cargar o quitar una cotización el botón que tenía el foco desaparece: el foco vuelve al buscador.
+  const hayCotizacion = Boolean(cotizacion)
   useEffect(() => {
-    // Muestra: el saldo a favor llega con la tarea 9; sin la ruta, el saldo es siempre cero.
-    if (!cliente || !MUESTRA.saldoDelCliente) {
+    buscador.current?.focus()
+  }, [hayCotizacion])
+
+  useEffect(() => {
+    if (!cliente) {
       setSaldo(0)
       setMedioSaldoId(null)
       return undefined
@@ -150,13 +168,17 @@ function Venta({ turno }) {
   // Los manejadores que llegan de una cola (escaneos) leen esto al ejecutarse, no al crearse.
   const congeladoAhora = useRef(false)
   congeladoAhora.current = congelado
+  const lineasAhora = useRef([])
+  lineasAhora.current = lineas
+  const cotizacionAhora = useRef(null)
+  cotizacionAhora.current = cotizacion
   const enviandoAhora = useRef(false)
   enviandoAhora.current = envio.enviando
   const sinConexion = !enLinea
 
   function cambiarLinea(claveLinea, cambios) {
     if (congeladoAhora.current) return
-    setLineas((actuales) => actuales.map((l) => (l.clave === claveLinea ? { ...l, ...cambios } : l)))
+    setLineas((actuales) => actuales.map((l) => (l.clave === claveLinea ? { ...l, ...limitarCambios(l, cambios) } : l)))
     setPagos([])
   }
 
@@ -175,6 +197,7 @@ function Venta({ turno }) {
     setLineas([])
     setCliente(null)
     setDomicilio(null)
+    setCotizacion(null)
     setDescuentoTotal(SIN_DESCUENTO)
     setMotivoEncargo('')
     setPagos([])
@@ -204,8 +227,83 @@ function Venta({ turno }) {
 
   function agregarDelCatalogo(producto) {
     if (congeladoAhora.current) return
-    setLineas((actuales) => agregarProducto(actuales, producto))
+    setLineas((actuales) => agregarProducto(actuales, producto, cotizacion?.productos))
     setPagos([])
+  }
+
+  /**
+   * Pide la cotización y, si se puede cobrar, la pone en la caja: sus líneas, su cliente (que ya no se
+   * cambia) y su aviso. Devuelve el texto del error, o null si quedó cargada. No toca la clave de
+   * idempotencia: tras un 409 de vencida, volver a cargar es la misma venta con otros precios.
+   */
+  async function cargarCotizacion(numero, { reemplazar = false } = {}) {
+    if (congeladoAhora.current) return 'Termina o abandona la venta en curso antes de cargar una cotización.'
+    cargaN.current += 1
+    const mia = cargaN.current
+    const vigente = () => mia === cargaN.current && !congeladoAhora.current
+    let detalle
+    try {
+      detalle = await api.cotizacionPorNumero(numero)
+    } catch (error) {
+      return vigente() ? textoDeFallo(error, 'consultar la cotización') : null
+    }
+    if (!vigente()) return null
+    const previo = errorDeEstado(detalle)
+    if (previo) return previo
+    // Una respuesta tardía (el diálogo se cerró, otra carga empezó, la venta se congeló) no toca el carrito.
+    if (!vigente()) return null
+    if (!reemplazar && lineasAhora.current.length > 0) {
+      return 'El carrito cambió mientras se cargaba la cotización. Vacíalo e inténtalo otra vez.'
+    }
+    const carga = cargaDeCotizacion(detalle)
+    if (carga.error) return carga.error
+    setLineas(carga.lineas)
+    setCliente(carga.cliente)
+    setCotizacion(carga.cotizacion)
+    setDomicilio(null)
+    setDescuentoTotal(SIN_DESCUENTO)
+    setMotivoEncargo('')
+    setPagos([])
+    setMensaje(null)
+    setEpoca((n) => n + 1)
+    return null
+  }
+
+  /** Quita el vínculo con la cotización: las líneas se piden otra vez a los precios de hoy y sin tope. */
+  async function quitarCotizacion() {
+    if (congeladoAhora.current) return
+    const quitada = cotizacionAhora.current
+    setQuitandoCotizacion(true)
+    setMensaje(null)
+    try {
+      // Los precios de hoy salen de UNA relectura del detalle, no de una petición por línea.
+      let detalle
+      try {
+        detalle = await api.cotizacionPorNumero(quitada.numero)
+      } catch (error) {
+        // Sin red no se toca nada: ni el carrito ni la cotización.
+        setMensaje(error instanceof ErrorApi
+          ? textoDeFallo(error, 'consultar los precios de hoy')
+          : 'No se pudieron consultar los precios de hoy. Revisa la conexión; la cotización sigue cargada.')
+        return
+      }
+      // Si mientras tanto la venta cambió de cotización o se congeló, no se pisa nada.
+      if (cotizacionAhora.current?.id !== quitada.id || congeladoAhora.current) return
+      // Se parte de las líneas de AHORA: lo agregado mientras se consultaba queda como está.
+      const { lineas: nuevas, perdidas } = lineasConPreciosDeHoy(lineasAhora.current, detalle)
+      setLineas(nuevas)
+      setCotizacion(null)
+      setPagos([])
+      setMensaje(perdidas.length ? `${perdidas.join(', ')} ya no está disponible y se quitó del carrito.` : null)
+    } finally {
+      setQuitandoCotizacion(false)
+    }
+  }
+
+  async function volverACargar() {
+    setMensaje(null)
+    const fallo = await cargarCotizacion(cotizacion.numero, { reemplazar: true })
+    if (fallo) setMensaje(fallo)
   }
 
   /** Envía la venta. Devuelve el texto del error, o null si quedó registrada. */
@@ -213,7 +311,7 @@ function Venta({ turno }) {
     setMensaje(null)
     const eraRestaurada = restaurada
     const resultado = await envio.enviar((clave) => armarSolicitud({
-      claveIdempotencia: clave, cliente, lineas, descuentoTotal, pagos, motivoEncargo, domicilio,
+      claveIdempotencia: clave, cliente, lineas, descuentoTotal, pagos, motivoEncargo, domicilio, cotizacion,
     }), autorizacion, motivos)
     if (resultado.venta && eraRestaurada) {
       // No hay carrito del que armar el recibo: se confirma la venta y su recibo se consulta aparte.
@@ -231,6 +329,7 @@ function Venta({ turno }) {
       setLineas([])
       setCliente(null)
       setDomicilio(null)
+      setCotizacion(null)
       setDescuentoTotal(SIN_DESCUENTO)
       setMotivoEncargo('')
       setPagos([])
@@ -299,23 +398,34 @@ function Venta({ turno }) {
     <>
       <div className="caja-rejilla">
         <div className="caja-columna-principal">
-          {/* Un fieldset deshabilitado apaga todo lo de dentro mientras la venta está congelada. */}
-          <fieldset className="caja-congelable caja-secciones" disabled={congelado}>
-            <DatosCliente
-              key={epoca} cliente={cliente} alCambiarCliente={cambiarCliente}
-              domicilio={domicilio} alCambiarDomicilio={cambiarDomicilio}
-            />
-            <SeccionCaja numero="02" titulo="Productos" descripcion="Escanea o busca y agrega los artículos de esta venta.">
-              <BuscadorProducto
-                entradaRef={buscador} alAgregar={agregarDelCatalogo} alCambiarPendientes={(n) => setEscaneando(n > 0)}
+          {/* Un fieldset deshabilitado apaga todo lo de dentro mientras la venta está congelada. Las tarjetas
+              van en un div y no como hijas directas del fieldset: así Chromium dejaba en blanco «Productos»
+              (contenedor de consultas de tamaño) cuando «Cliente» se volvía a montar al cargar una cotización (H-1). */}
+          <fieldset className="caja-congelable" disabled={congelado}>
+            <div className="caja-secciones">
+              <DatosCliente
+                key={epoca} cliente={cliente} alCambiarCliente={cambiarCliente}
+                domicilio={domicilio} alCambiarDomicilio={cambiarDomicilio}
+                bloqueadoPor={cotizacion && `El cliente es el de la cotización ${cotizacion.numero}. Para cambiarlo, quita la cotización.`}
               />
-              <Carrito
-                lineas={lineas} vista={vista} alCambiar={cambiarLinea} alQuitar={quitarLinea}
-                descuentoTotal={descuentoTotal}
-                alCambiarDescuentoTotal={(d) => { if (congeladoAhora.current) return; setDescuentoTotal(d); setPagos([]) }}
-                motivoEncargo={motivoEncargo} alCambiarMotivo={cambiarMotivo}
-              />
-            </SeccionCaja>
+              <TarjetaSeccion numero="02" titulo="Productos" descripcion="Escanea o busca y agrega los artículos de esta venta.">
+                <CargarCotizacion
+                  cotizacion={cotizacion} hayLineas={lineas.length > 0} alCargar={cargarCotizacion} alCancelar={() => { cargaN.current += 1 }}
+                  alQuitar={quitarCotizacion} quitando={quitandoCotizacion}
+                />
+                <BuscadorProducto
+                  entradaRef={buscador} alAgregar={agregarDelCatalogo} alCambiarPendientes={(n) => setEscaneando(n > 0)}
+                  // Con una cotización vigente, un producto cotizado se vende al precio congelado aunque hoy no tenga precio.
+                  sePuedeVender={(p) => p.vendible || Boolean(cotizacion?.productos?.[p.id]?.congelado)}
+                />
+                <Carrito
+                  lineas={lineas} vista={vista} alCambiar={cambiarLinea} alQuitar={quitarLinea}
+                  descuentoTotal={descuentoTotal}
+                  alCambiarDescuentoTotal={(d) => { if (congeladoAhora.current) return; setDescuentoTotal(d); setPagos([]) }}
+                  motivoEncargo={motivoEncargo} alCambiarMotivo={cambiarMotivo}
+                />
+              </TarjetaSeccion>
+            </div>
           </fieldset>
         </div>
 
@@ -349,6 +459,9 @@ function Venta({ turno }) {
             </>
           )}
           {envio.estado === 'libre' && mensaje && !dialogo && <Aviso tipo="peligro">{mensaje}</Aviso>}
+          {envio.estado === 'libre' && cotizacion && VENCIO_MIENTRAS_COBRABAS.test(mensaje ?? '') && (
+            <button type="button" className="boton" onClick={volverACargar}>Volver a cargar</button>
+          )}
 
           <Cobro
             vista={vista} medios={medios.datos ?? []} saldo={saldo} medioSaldoId={medioSaldoId} pagos={pagos} alCambiarPagos={setPagos}
@@ -383,22 +496,18 @@ export default function Caja() {
 
   return (
     <div className="contenido seccion-caja">
-      <header className="caja-cabecera caja-cabecera-fila">
-        <div>
-          <p className="caja-eyebrow">Ventas</p>
-          <h1>Caja</h1>
-          <p className="caja-subtitulo">
-            {actual?.cajero ? `Turno de ${actual.cajero} · base ${PESOS.format(actual.baseEfectivo)}` : 'Vender y cobrar en el mostrador.'}
-          </p>
-        </div>
-        {actual && MUESTRA.cierreDeTurno && (
-          <div className="caja-cabecera-acciones">
+      <EncabezadoPagina
+        etiqueta="Ventas"
+        titulo="Caja"
+        subtitulo={actual?.cajero ? `Turno de ${actual.cajero} · base ${PESOS.format(actual.baseEfectivo)}` : 'Vender y cobrar en el mostrador.'}
+        acciones={actual && (
+          <>
             <Link to="/caja/mis-cierres" className="boton secundario enlace-boton">Mis cierres</Link>
             <Link to="/caja/cierre" className="boton secundario enlace-boton">Cerrar turno</Link>
-          </div>
+          </>
         )}
-      </header>
-      <AvisoConexion />
+      />
+      {/* El aviso «Sin conexión» general lo pinta el armazón; aquí solo se apaga «Cobrar» (ver Cobro). */}
       {cuerpo}
     </div>
   )

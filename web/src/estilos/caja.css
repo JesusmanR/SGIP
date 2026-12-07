@@ -9,8 +9,6 @@
    de 44 px y nada que dependa solo del color. En el celular las tarjetas se apilan y
    el resumen queda debajo. */
 
-.seccion-caja.contenido { max-width: 1280px; }
-
 /* ── Controles: el cajero toca, no apunta ──────────────────────────── */
 .seccion-caja .boton,
 .seccion-caja .campo input,
@@ -43,19 +41,16 @@
 .caja-abrir { max-width: 28rem; }
 .caja-abrir h2 { margin: 0 0 var(--espacio-2); font-size: var(--t-titulo-pantalla); }
 
-/* ── Encabezado propio de la caja ──────────────────────────────────── */
-.caja-cabecera { margin-bottom: var(--espacio-5); }
-.caja-eyebrow {
+/* ── Rótulo del resumen ────────────────────────────────────────────── */
+.caja-resumen-rotulo {
   margin: 0; color: var(--acento); font-size: var(--t-etiqueta); font-weight: 800;
   letter-spacing: .14em; text-transform: uppercase;
 }
-.caja-cabecera h1 { margin: var(--espacio-1) 0 0; font-size: 28px; line-height: 34px; font-weight: 750; letter-spacing: -.03em; }
-.caja-subtitulo { margin: var(--espacio-1) 0 0; color: var(--tinta-3); font-size: var(--t-cuerpo); }
 
 /* ── Rejilla de la venta ───────────────────────────────────────────── */
 .caja-rejilla {
   display: grid; gap: var(--espacio-4) var(--espacio-5); align-items: start;
-  grid-template-columns: minmax(0, 1fr) minmax(19rem, 22rem);
+  grid-template-columns: minmax(0, 1fr) minmax(19rem, 21rem);
 }
 .caja-columna-principal { min-width: 0; }
 .caja-columna-resumen {
@@ -65,22 +60,16 @@
   max-height: calc(100vh - 2 * var(--espacio-4)); overflow-y: auto;
   padding: var(--espacio-2); margin: calc(-1 * var(--espacio-2));
 }
-.caja-secciones { display: grid; gap: var(--espacio-4); }
+/* Una pista que encoge: con la pista implícita la tarjeta del carrito tomaba el ancho mínimo de su tabla,
+   se salía de la columna y el resumen fijo la tapaba. Así, si la tabla no cabe, se desplaza en su caja. */
+.caja-secciones { display: grid; gap: var(--espacio-4); grid-template-columns: minmax(0, 1fr); }
 
 /* ── Tarjetas numeradas ────────────────────────────────────────────── */
-.caja-seccion, .caja-resumen {
+.caja-resumen {
   background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio-panel);
   box-shadow: var(--sombra-panel); padding: var(--espacio-5);
 }
-.caja-seccion-cabeza { display: flex; align-items: center; gap: var(--espacio-3); margin-bottom: var(--espacio-4); }
-.caja-paso {
-  flex: none; display: grid; place-items: center; width: 32px; height: 32px;
-  border-radius: 9px; background: var(--acento-sutil); color: var(--acento);
-  font-size: var(--t-etiqueta); font-weight: 700; font-variant-numeric: tabular-nums;
-}
-.caja-seccion-titulo { margin: 0; font-size: var(--t-titulo-tarjeta); line-height: 20px; }
-.caja-seccion-descripcion { margin: 2px 0 0; color: var(--tinta-3); font-size: var(--t-etiqueta); }
-.caja-seccion > .caja-buscador { margin-bottom: var(--espacio-4); }
+.tarjeta-seccion > .caja-buscador { margin-bottom: var(--espacio-4); }
 
 /* ── Buscador ──────────────────────────────────────────────────────── */
 .caja-buscador-fila { display: flex; flex-wrap: wrap; gap: var(--espacio-3); align-items: flex-end; }
@@ -101,6 +90,7 @@
   border-radius: var(--radio-tarjeta);
 }
 .caja-producto { display: flex; flex-direction: column; align-items: flex-start; gap: var(--espacio-1); text-align: left; }
+.caja-producto-detalle { color: var(--tinta-3); font-size: var(--t-etiqueta); }
 .caja-falta { color: var(--aviso); font-weight: 600; font-size: var(--t-cuerpo); }
 .caja-fecha { display: grid; gap: var(--espacio-1); font-size: var(--t-etiqueta); color: var(--tinta-2); }
 /* Descuento: tipo (% / $) y valor en una sola fila compacta; mismo control en las líneas y en el total. */
@@ -109,19 +99,37 @@
 .caja-descuento .caja-descuento-valor { flex: 0 0 auto; width: 7rem; min-width: 0; min-height: var(--toque-minimo); text-align: right; }
 .caja-descuento-total { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-2) var(--espacio-4); }
 .caja-descuento-total label { font-size: var(--t-cuerpo); font-weight: 600; }
+/* La nota va bajo el rótulo, pegada a él: aclara la regla sin competir con el campo. */
+.caja-descuento-total-rotulo { display: grid; gap: 2px; }
+.caja-descuento-total-nota { margin: 0; color: var(--tinta-2); font-size: .78rem; line-height: 1.35; }
 /* Las líneas van dentro de su tarjeta, sin un segundo marco pesado. */
 .caja-carrito .tabla-tarjetas-caja { border-radius: 9px; }
 .caja-carrito .tabla-tarjetas thead th { background: var(--lienzo); }
+/* En la tabla del carrito los encabezados no se parten y el nombre del producto conserva un ancho mínimo;
+   el descuento, la cantidad y el relleno de las celdas ceden espacio para que la tabla quepa al lado del
+   resumen desde 1361 px sin partir «Precio (sin IVA)». */
+@media (min-width: 48.01rem) {
+  .caja-carrito .tabla-tarjetas th, .caja-carrito .tabla-tarjetas td { padding-inline: var(--espacio-2); }
+  .caja-carrito .tabla-tarjetas thead th { white-space: nowrap; }
+  .caja-carrito .tabla-tarjetas tbody th { min-width: 8rem; }
+  .caja-carrito .tabla-tarjetas .caja-cantidad { width: 4.5rem; }
+  .caja-carrito .tabla-tarjetas .caja-descuento-tipo { width: 4rem; }
+  .caja-carrito .tabla-tarjetas .caja-descuento-valor { width: 5rem; }
+}
 .caja-pie-carrito { display: grid; gap: var(--espacio-3); margin-top: var(--espacio-3); max-width: 28rem; }
 .caja-pie-carrito .campo { margin-bottom: 0; }
 
 /* ── Cliente y domicilio ───────────────────────────────────────────── */
-.caja-seccion .caja-acciones[role="group"] { margin-top: 0; }
+.tarjeta-seccion .caja-acciones[role="group"] { margin-top: 0; }
 .caja-opcion[aria-pressed="true"] {
   background: var(--acento-sutil); border-color: var(--acento); color: var(--tinta); font-weight: 700;
 }
 /* El estado activo no depende del color: lleva marca y peso. */
 .caja-opcion[aria-pressed="true"]::before { content: "✓ "; }
+/* Cotización cargada: el botón y sus avisos, antes del buscador. */
+.caja-cotizacion { display: grid; gap: var(--espacio-2); margin-bottom: var(--espacio-3); }
+.caja-cotizacion .caja-acciones { margin-top: 0; align-items: center; }
+.caja-cotizacion .aviso-estado { margin: 0; overflow-wrap: anywhere; }
 .caja-cliente-actual { margin: var(--espacio-3) 0 0; display: grid; gap: var(--espacio-1); }
 .caja-formulario-cliente { margin-top: var(--espacio-3); }
 .caja-casilla-domicilio { margin: var(--espacio-3) 0 0; }
@@ -132,12 +140,12 @@
 .caja-resumen-titulo { margin: 0; font-size: 17px; line-height: 24px; font-weight: 500; }
 .caja-cobro .nota, .caja-cobro .campo { margin-bottom: 0; }
 .caja-total {
-  display: flex; align-items: baseline; justify-content: space-between; gap: var(--espacio-3);
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--espacio-3);
   padding: var(--espacio-3) 0 var(--espacio-4); border-top: 1px solid var(--borde);
 }
 .caja-total-rotulo { margin: 0; color: var(--tinta); font-size: var(--t-cuerpo); font-weight: 700; }
 .caja-total-valor {
-  margin: 0; font-size: 1.75rem; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums;
+  margin: 0 0 0 auto; font-size: 1.75rem; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere; text-align: right;
 }
 .caja-cobrar-bloque { display: grid; gap: var(--espacio-2); }
@@ -195,14 +203,83 @@
 .recibo-pagos { margin-top: var(--espacio-3); }
 .recibo-pie { margin-top: var(--espacio-3); text-align: center; color: var(--tinta-2); font-size: var(--t-etiqueta); }
 
-/* ── Celular: una columna, las tarjetas se apilan y el resumen queda debajo ── */
-@media (max-width: 72rem) {
+/* ── Dos columnas desde 1024 px ───────────────────────────────────────
+   Muchas cajas son portátiles de 1280-1366 px: el resumen con «Cobrar» se queda al lado del carrito.
+   Por debajo de 1440 px el resumen se estrecha (cabe un total de 9 cifras) y, si la tarjeta queda más
+   angosta que la tabla (unos 650 px), sus filas se apilan como en el celular, con «Quitar» a la vista.
+   La consulta es de contenedor: depende del ancho de la tarjeta, no del de la ventana. */
+@media (max-width: 89.99rem) {
+  .caja-rejilla { grid-template-columns: minmax(0, 1fr) 18rem; }
+}
+.caja-rejilla .tarjeta-seccion { container: seccion-caja / inline-size; }
+/* Domicilios pone su tabla directo en la columna, sin tarjeta: la columna también es contenedor
+   (la consulta mira el contenedor más cercano con ese nombre). */
+.caja-rejilla .caja-columna-principal { container: seccion-caja / inline-size; }
+@container seccion-caja (max-width: 41rem) {
+  .tabla-tarjetas-caja { background: none; border: 0; border-radius: 0; overflow: visible; }
+  .tabla-tarjetas, .tabla-tarjetas tbody, .tabla-tarjetas tr { display: block; }
+  .tabla-tarjetas thead { display: none; }
+  .tabla-tarjetas tr {
+    background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio-tarjeta);
+    padding: var(--espacio-2) var(--espacio-3); margin-bottom: var(--espacio-3);
+  }
+  .tabla-tarjetas th, .tabla-tarjetas td,
+  .caja-carrito .tabla-tarjetas th, .caja-carrito .tabla-tarjetas td {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); justify-items: end; align-items: start;
+    gap: var(--espacio-3); border-bottom: 0; padding: var(--espacio-1) 0; text-align: right;
+    overflow-wrap: anywhere; min-width: 0;
+  }
+  .tabla-tarjetas td > *, .tabla-tarjetas th > * { grid-column: 2; text-align: right; }
+  .tabla-tarjetas [data-etiqueta]::before {
+    content: attr(data-etiqueta); color: var(--tinta-2); font-weight: 500;
+    font-size: var(--t-etiqueta); text-align: left;
+  }
+
+  /* El carrito (Caja y Nueva cotización) no se apila renglón por renglón (~280 px por producto): cada
+     línea va en dos filas, nombre | total | quitar y cantidad | precio | descuento, con el rótulo
+     pequeño encima del dato. Solo cambia la colocación: el DOM y el orden de tabulación son los mismos. */
+  .caja-carrito .tabla-tarjetas tr {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "producto producto total quitar" "cantidad precio descuento descuento";
+    gap: var(--espacio-1) var(--espacio-2); align-items: start; padding: 6px var(--espacio-3);
+  }
+  .caja-carrito .tabla-tarjetas tr > :is(th, td) {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    padding: 0; text-align: left; min-width: 0;
+  }
+  .caja-carrito .tabla-tarjetas tr > :is(th, td) > * { text-align: left; }
+  .caja-carrito .tabla-tarjetas :is(.caja-linea-producto, .caja-linea-quitar)::before { content: none; }
+  .caja-linea-producto { grid-area: producto; }
+  .caja-linea-total { grid-area: total; }
+  .caja-linea-quitar { grid-area: quitar; }
+  .caja-linea-cantidad { grid-area: cantidad; }
+  .caja-linea-precio { grid-area: precio; }
+  .caja-linea-descuento { grid-area: descuento; }
+  .caja-carrito .tabla-tarjetas tr > .caja-linea-total { align-items: flex-end; text-align: right; }
+  .caja-carrito .tabla-tarjetas tr > .caja-linea-quitar { align-self: center; }
+  /* El precio no es un campo: su cifra se centra a la altura de los campos de su fila. */
+  .caja-carrito .tabla-tarjetas tr > .caja-linea-precio {
+    display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(var(--toque-minimo), auto);
+    align-items: center; justify-items: stretch;
+  }
+  /* Una cifra se parte por el espacio tras «$», no a mitad de número. */
+  .caja-carrito .tabla-tarjetas tr > :is(.caja-linea-precio, .caja-linea-total) { overflow-wrap: break-word; }
+  .caja-carrito .tabla-tarjetas .caja-cantidad { width: 4rem; }
+  .caja-carrito .tabla-tarjetas .caja-descuento-tipo { width: 3.75rem; }
+  .caja-carrito .tabla-tarjetas .caja-descuento-valor { width: 4.5rem; }
+}
+/* En el celular la tarjeta mide ~21 rem: huecos y cantidad más justos para que el precio quepa entero. */
+@container seccion-caja (max-width: 24rem) {
+  .caja-carrito .tabla-tarjetas tr { column-gap: var(--espacio-1); }
+  .caja-carrito .tabla-tarjetas .caja-cantidad { width: 3.5rem; }
+}
+/* ── Por debajo de 1024 px, una columna: las tarjetas se apilan y el resumen queda debajo ── */
+@media (max-width: 63.99rem) {
   .caja-rejilla { grid-template-columns: minmax(0, 1fr); }
   .caja-columna-resumen { position: static; max-height: none; overflow-y: visible; }
 }
 @media (max-width: 48rem) {
-  .caja-seccion, .caja-resumen { padding: var(--espacio-4); }
-  .caja-cabecera h1 { font-size: 24px; line-height: 30px; }
+  .caja-resumen { padding: var(--espacio-4); }
   .caja-buscador-fila .boton { flex: 1 1 100%; }
   .caja-descuento-total { flex-direction: column; align-items: flex-start; }
   .caja-velo { padding: 0; place-items: stretch; }
@@ -229,29 +306,18 @@
 .caja-columna-resumen .aviso-estado .caja-acciones { display: flex; }
 
 /* ── Turnos y cierre del turno ─────────────────────────────────────── */
-.caja-cabecera-fila { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--espacio-3) var(--espacio-4); }
-.caja-cabecera-acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
 .seccion-caja .enlace-boton { min-height: var(--toque-minimo); padding: 0 var(--espacio-4); }
 .seccion-caja.caja-angosta { max-width: 44rem; }
 .caja-subtitulo-lista { margin: var(--espacio-4) 0 0; font-size: var(--t-cuerpo); font-weight: 700; color: var(--tinta-2); }
 .caja-diferencia { margin: 0 0 var(--espacio-3); min-height: 1.5rem; font-size: var(--t-titulo-tarjeta); font-weight: 700; font-variant-numeric: tabular-nums; }
 .caja-cerrado { display: grid; gap: var(--espacio-3); justify-items: start; }
-.caja-filtros { display: flex; flex-wrap: wrap; gap: var(--espacio-3); margin-bottom: var(--espacio-4); }
-.caja-filtros .campo { margin-bottom: 0; }
-.caja-filtros input { min-height: var(--toque-minimo); }
+/* La rejilla ya separa con su hueco: la cabecera (sin descripción) no suma su margen, ni el desglose
+   su relleno superior, que en el resumen lo separa de una línea que aquí no hay. Quedan 16 px. */
+.caja-cerrado > .tarjeta-seccion-cabeza { margin-bottom: var(--espacio-1); }
+.caja-cerrado .caja-desglose { padding-top: 0; }
 
 /* ── Pestañas, domicilios, medios de pago y devolución ─────────────── */
-.caja-pestanas-lista { display: flex; gap: var(--espacio-1); border-bottom: 1px solid var(--borde); margin-bottom: var(--espacio-4); }
-.caja-pestana {
-  min-height: var(--toque-minimo); padding: 0 var(--espacio-4); border: 0; background: none; cursor: pointer;
-  color: var(--tinta-2); font: inherit; font-size: var(--t-cuerpo); font-weight: 600;
-  border-bottom: 3px solid transparent; margin-bottom: -1px;
-}
-.caja-pestana[aria-selected="true"] { color: var(--tinta); border-bottom-color: var(--acento); }
-/* El acento (más de 3:1 sobre blanco), no el halo claro: el foco tiene que verse. */
-.caja-pestana:focus-visible { outline: 3px solid var(--acento); outline-offset: -3px; }
 .caja-acciones-fila { display: flex; flex-wrap: wrap; gap: var(--espacio-2); justify-content: flex-end; }
-.seccion-caja .caja-pestanas + .caja-columna-resumen { margin-top: var(--espacio-4); }
 
 .caja-medios { list-style: none; margin: 0; padding: 0; }
 .caja-medios li {

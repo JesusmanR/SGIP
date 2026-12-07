@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router'
 import Aviso from '../../componentes/comun/Aviso.jsx'
-import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
-import { crearProveedor } from '../../servicios/api/proveedores.js'
 import Campo from '../../componentes/comun/Campo.jsx'
+import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
+import '../../estilos/proveedores.css'
+import { crearProveedor } from '../../servicios/api/proveedores.js'
 
 const VACIO = { razonSocial: '', nit: '', contacto: '', correo: '', telefono: '', plazoDias: '0' }
 const CORREO = /^[^\s@]+@[^\s@]+$/
@@ -84,35 +86,37 @@ export default function NuevoProveedor() {
 
   return (
     <div className="contenido seccion-proveedores">
-      <EncabezadoPagina titulo="Nuevo proveedor" descripcion="Con él podrás crear productos y órdenes de compra." />
-      <form ref={formulario} className="tarjeta formulario-angosto" onSubmit={enviar} noValidate>
-        {errorServidor && (
-          <div ref={aviso} tabIndex={-1}><Aviso tipo="peligro">{errorServidor}</Aviso></div>
-        )}
-        <Campo etiqueta="Razón social" motivo={errores.razonSocial}>
-          <input type="text" value={valores.razonSocial} onChange={cambiar('razonSocial')} autoComplete="organization" />
-        </Campo>
-        <Campo etiqueta="NIT" motivo={errores.nit} ayuda="Con o sin dígito de verificación.">
-          <input type="text" value={valores.nit} onChange={cambiar('nit')} />
-        </Campo>
-        <Campo etiqueta="Persona de contacto (opcional)" motivo={errores.contacto}>
-          <input type="text" value={valores.contacto} onChange={cambiar('contacto')} />
-        </Campo>
-        <Campo etiqueta="Correo (opcional)" motivo={errores.correo}>
-          <input type="email" value={valores.correo} onChange={cambiar('correo')} autoComplete="off" />
-        </Campo>
-        <Campo etiqueta="Teléfono (opcional)" motivo={errores.telefono}>
-          <input type="tel" value={valores.telefono} onChange={cambiar('telefono')} />
-        </Campo>
-        <Campo etiqueta="Plazo de pago en días" motivo={errores.plazoDias} ayuda="Cero significa de contado.">
-          <input type="text" inputMode="numeric" value={valores.plazoDias} onChange={cambiar('plazoDias')} />
-        </Campo>
-        <div className="acciones-pie">
-          <Link className="boton secundario" to="/proveedores">Cancelar</Link>
-          <button type="submit" className="boton" disabled={enviando}>
-            {enviando ? 'Guardando…' : 'Guardar proveedor'}
-          </button>
-        </div>
+      <EncabezadoPagina titulo="Nuevo proveedor" subtitulo="Con él podrás crear productos y órdenes de compra." />
+      <form ref={formulario} className="proveedor-formulario" onSubmit={enviar} noValidate>
+        <TarjetaSeccion titulo="Datos del proveedor" descripcion="Solo la razón social y el NIT son obligatorios.">
+          {errorServidor && (
+            <div ref={aviso} tabIndex={-1}><Aviso tipo="peligro">{errorServidor}</Aviso></div>
+          )}
+          <Campo etiqueta="Razón social" motivo={errores.razonSocial}>
+            <input type="text" value={valores.razonSocial} onChange={cambiar('razonSocial')} autoComplete="organization" />
+          </Campo>
+          <Campo etiqueta="NIT" motivo={errores.nit} ayuda="Con o sin dígito de verificación.">
+            <input type="text" value={valores.nit} onChange={cambiar('nit')} />
+          </Campo>
+          <Campo etiqueta="Persona de contacto (opcional)" motivo={errores.contacto}>
+            <input type="text" value={valores.contacto} onChange={cambiar('contacto')} />
+          </Campo>
+          <Campo etiqueta="Correo (opcional)" motivo={errores.correo}>
+            <input type="email" value={valores.correo} onChange={cambiar('correo')} autoComplete="off" />
+          </Campo>
+          <Campo etiqueta="Teléfono (opcional)" motivo={errores.telefono}>
+            <input type="tel" value={valores.telefono} onChange={cambiar('telefono')} />
+          </Campo>
+          <Campo etiqueta="Plazo de pago en días" motivo={errores.plazoDias} ayuda="Cero significa de contado.">
+            <input type="text" inputMode="numeric" value={valores.plazoDias} onChange={cambiar('plazoDias')} />
+          </Campo>
+          <div className="acciones-pie">
+            <Link className="boton secundario" to="/proveedores">Cancelar</Link>
+            <button type="submit" className="boton" disabled={enviando}>
+              {enviando ? 'Guardando…' : 'Guardar proveedor'}
+            </button>
+          </div>
+        </TarjetaSeccion>
       </form>
     </div>
   )

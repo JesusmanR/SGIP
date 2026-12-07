@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
+import '../../estilos/precios.css'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiPrecios } from '../../servicios/api/precios.js'
 import { PESOS } from '../../servicios/formato.js'
@@ -72,7 +74,7 @@ function Resultado({ simulacion }) {
     { clave: 'trDespues', titulo: 'IVA después', render: (c) => etiquetaDeTratamiento(c.tratamientoDespues) },
   ]
   return (
-    <div className="resultado-simulacion">
+    <div className="precios-resultado">
       <p className="nota" role="status">
         {`${cruces.length} ${cruces.length === 1 ? 'producto cambiaría' : 'productos cambiarían'} de tratamiento de IVA si guardas esta regla.`}
       </p>
@@ -197,102 +199,110 @@ function Formulario({ modo, regla, categorias = [], proveedores = [] }) {
       <p className="volver"><Link to="/precios">Volver a las reglas</Link></p>
       <EncabezadoPagina
         titulo={TITULOS[modo]}
-        descripcion={modo === 'crear'
+        subtitulo={modo === 'crear'
           ? 'Esta regla no es obligatoria: sirve para darle un porcentaje a muchos productos a la vez.'
           : undefined}
       />
 
-      <form className="tarjeta formulario-regla" onSubmit={enviar} noValidate ref={formulario}>
+      <form className="precios-formulario" onSubmit={enviar} noValidate ref={formulario}>
         {error && (
           <div tabIndex={-1} ref={aviso} className="aviso-foco">
             <Aviso tipo="peligro">{error}</Aviso>
           </div>
         )}
 
-        {modo === 'crear' ? (
+        <TarjetaSeccion numero="01" titulo="Alcance de la regla">
+          {modo === 'crear' ? (
+            <div className="rejilla">
+              <Campo rol="alert" etiqueta="Categoría">
+                <select value={datos.categoria} onChange={cambiar('categoria')}>
+                  <option value="">Todas las categorías</option>
+                  {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                </select>
+              </Campo>
+              <Campo rol="alert" etiqueta="Proveedor">
+                <select value={datos.proveedor} onChange={cambiar('proveedor')}>
+                  <option value="">Todos los proveedores</option>
+                  {proveedores.map((p) => <option key={p.id} value={p.id}>{p.razonSocial}</option>)}
+                </select>
+              </Campo>
+              <Campo rol="alert" etiqueta="Se cobra">
+                <select value={datos.formaPago} onChange={cambiar('formaPago')}>
+                  {FORMAS_PAGO.map((f) => <option key={f.valor} value={f.valor}>{f.etiqueta}</option>)}
+                </select>
+              </Campo>
+            </div>
+          ) : (
+            <>
+              <dl className="ficha-datos precios-datos-fijos">
+                <div><dt>Se aplica a</dt><dd>{textoDeAlcance(regla)}</dd></div>
+                <div><dt>Se cobra</dt><dd>{etiquetaDePago(regla.formaPago)}</dd></div>
+              </dl>
+              <p className="nota">A qué productos se aplica y si es de contado o a crédito no se cambia: sería otra regla.</p>
+            </>
+          )}
+
+          <p className="precios-alcance" role="status">
+            {typeof productos === 'number'
+              ? `Esta regla alcanzaría ${productos} ${productos === 1 ? 'producto activo' : 'productos activos'}. `
+              : ''}
+            No cuenta los que ya tienen precio o porcentaje propio: una regla general no los alcanza.
+          </p>
+        </TarjetaSeccion>
+
+        <TarjetaSeccion numero="02" titulo="Ganancia">
+          <fieldset className="precios-opciones">
+            <legend>Cómo se calcula</legend>
+            {FORMAS_CALCULO.map((f) => (
+              <label key={f.valor} className="precios-opcion">
+                <input
+                  type="radio" name="formaCalculo" value={f.valor}
+                  checked={datos.formaCalculo === f.valor} onChange={cambiar('formaCalculo')}
+                />
+                <span className="precios-opcion-texto">
+                  <strong>{f.etiqueta}</strong>
+                  <small>{f.ayuda}</small>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+
+          <Campo rol="alert"
+            etiqueta="Porcentaje de ganancia" motivo={ver('porcentaje')}
+            ayuda="Escribe el porcentaje con coma, por ejemplo 12,5."
+          >
+            <input type="text" inputMode="decimal" autoComplete="off" value={datos.porcentaje} onChange={cambiar('porcentaje')} />
+          </Campo>
+        </TarjetaSeccion>
+
+        <TarjetaSeccion numero="03" titulo="Vigencia">
           <div className="rejilla">
-            <Campo rol="alert" etiqueta="Categoría">
-              <select value={datos.categoria} onChange={cambiar('categoria')}>
-                <option value="">Todas las categorías</option>
-                {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-              </select>
+            <Campo rol="alert" etiqueta="Empieza el" motivo={ver('desde')}>
+              <input type="date" value={datos.desde} onChange={cambiar('desde')} />
             </Campo>
-            <Campo rol="alert" etiqueta="Proveedor">
-              <select value={datos.proveedor} onChange={cambiar('proveedor')}>
-                <option value="">Todos los proveedores</option>
-                {proveedores.map((p) => <option key={p.id} value={p.id}>{p.razonSocial}</option>)}
-              </select>
-            </Campo>
-            <Campo rol="alert" etiqueta="Se cobra">
-              <select value={datos.formaPago} onChange={cambiar('formaPago')}>
-                {FORMAS_PAGO.map((f) => <option key={f.valor} value={f.valor}>{f.etiqueta}</option>)}
-              </select>
+            <Campo rol="alert"
+              etiqueta="Termina el (opcional)" motivo={ver('hasta')}
+              ayuda="Déjalo vacío si no tiene fecha final."
+            >
+              <input type="date" value={datos.hasta} onChange={cambiar('hasta')} />
             </Campo>
           </div>
-        ) : (
-          <>
-            <dl className="datos-fijos">
-              <div><dt>Se aplica a</dt><dd>{textoDeAlcance(regla)}</dd></div>
-              <div><dt>Se cobra</dt><dd>{etiquetaDePago(regla.formaPago)}</dd></div>
-            </dl>
-            <p className="nota">A qué productos se aplica y si es de contado o a crédito no se cambia: sería otra regla.</p>
-          </>
-        )}
 
-        <p className="alcance" role="status">
-          {typeof productos === 'number'
-            ? `Esta regla alcanzaría ${productos} ${productos === 1 ? 'producto activo' : 'productos activos'}. `
-            : ''}
-          No cuenta los que ya tienen precio o porcentaje propio: una regla general no los alcanza.
-        </p>
+          {modo === 'reemplazar' && datos.desde !== '' && (
+            <p className="nota">
+              {`Al guardar, la regla actual se cierra el ${fechaDia(sumarDias(datos.desde, -1))} y la nueva empieza el ${fechaDia(datos.desde)}. No se borra nada: la actual queda en el historial.`}
+            </p>
+          )}
+        </TarjetaSeccion>
 
-        <fieldset className="opciones">
-          <legend>Cómo se calcula</legend>
-          {FORMAS_CALCULO.map((f) => (
-            <label key={f.valor} className="opcion">
-              <input
-                type="radio" name="formaCalculo" value={f.valor}
-                checked={datos.formaCalculo === f.valor} onChange={cambiar('formaCalculo')}
-              />
-              <span className="opcion-texto">
-                <strong>{f.etiqueta}</strong>
-                <small>{f.ayuda}</small>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-
-        <Campo rol="alert"
-          etiqueta="Porcentaje de ganancia" motivo={ver('porcentaje')}
-          ayuda="Escribe el porcentaje con coma, por ejemplo 12,5."
-        >
-          <input type="text" inputMode="decimal" autoComplete="off" value={datos.porcentaje} onChange={cambiar('porcentaje')} />
-        </Campo>
-
-        <div className="rejilla">
-          <Campo rol="alert" etiqueta="Empieza el" motivo={ver('desde')}>
-            <input type="date" value={datos.desde} onChange={cambiar('desde')} />
-          </Campo>
-          <Campo rol="alert"
-            etiqueta="Termina el (opcional)" motivo={ver('hasta')}
-            ayuda="Déjalo vacío si no tiene fecha final."
-          >
-            <input type="date" value={datos.hasta} onChange={cambiar('hasta')} />
-          </Campo>
-        </div>
-
-        {modo === 'reemplazar' && datos.desde !== '' && (
-          <p className="nota">
-            {`Al guardar, la regla actual se cierra el ${fechaDia(sumarDias(datos.desde, -1))} y la nueva empieza el ${fechaDia(datos.desde)}. No se borra nada: la actual queda en el historial.`}
-          </p>
-        )}
-
-        <div className="simulacion">
-          <button type="button" className="boton secundario" disabled={Boolean(simulacion?.cargando)} onClick={simular}>
-            Ver qué productos cambiarían de impuesto
-          </button>
-          <Resultado simulacion={simulacion} />
-        </div>
+        <TarjetaSeccion numero="04" titulo="Efecto en los impuestos">
+          <div className="precios-simulacion">
+            <button type="button" className="boton secundario" disabled={Boolean(simulacion?.cargando)} onClick={simular}>
+              Ver qué productos cambiarían de impuesto
+            </button>
+            <Resultado simulacion={simulacion} />
+          </div>
+        </TarjetaSeccion>
 
         <div className="acciones">
           <button type="submit" className="boton" disabled={enviando}>{etiquetaBoton}</button>

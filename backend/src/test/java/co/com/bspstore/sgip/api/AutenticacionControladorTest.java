@@ -1,10 +1,16 @@
 package co.com.bspstore.sgip.api;
 
+import co.com.bspstore.sgip.api.dto.RespuestaLogin;
 import co.com.bspstore.sgip.api.dto.SolicitudCambioClave;
+import co.com.bspstore.sgip.api.dto.SolicitudLogin;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.logica.ClaveActualIncorrectaException;
+import co.com.bspstore.sgip.logica.CredencialesInvalidasException;
 import co.com.bspstore.sgip.logica.ServicioAutenticacion;
 import co.com.bspstore.sgip.logica.ServicioSesion;
+import co.com.bspstore.sgip.logica.recuperacion.ServicioRecuperacion;
+import co.com.bspstore.sgip.modelo.Rol;
+import co.com.bspstore.sgip.modelo.Usuario;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -30,13 +37,14 @@ class AutenticacionControladorTest {
 
     @Mock ServicioAutenticacion servicio;
     @Mock ServicioSesion sesiones;
+    @Mock ServicioRecuperacion recuperacion;
 
     AutenticacionControlador controlador;
     MockHttpServletRequest peticion = new MockHttpServletRequest();
 
     @BeforeEach
     void preparar() {
-        controlador = new AutenticacionControlador(servicio, sesiones);
+        controlador = new AutenticacionControlador(servicio, sesiones, recuperacion);
         peticion.setRemoteAddr("10.0.0.5");
         var u = new UsuarioAutenticado(7, "ana@tienda.co", "VENDEDOR", 4, true);
         SecurityContext c = SecurityContextHolder.createEmptyContext();
@@ -85,5 +93,34 @@ class AutenticacionControladorTest {
 
         assertFalse(texto.contains("Inicial2026"));
         assertFalse(texto.contains("Nueva2026xyz"));
+    }
+
+    // ------------------------------------------------------------ el ingreso
+
+    @Test
+    void elIngresoEsUnaSolaLlamadaAlServicioConElOrigenYElDispositivoYNoAbreLaSesionAparte() {
+        Usuario ana = new Usuario(new Rol("VENDEDOR", "Vendedor"), "Ana", "ana@tienda.co", "hash");
+        peticion.addHeader("User-Agent", "Firefox/130");
+        when(servicio.ingresar("ana@tienda.co", "Clave2026xyz", "10.0.0.5", "Firefox/130"))
+                .thenReturn(new ServicioAutenticacion.Ingreso(ana, "token-nuevo"));
+
+        RespuestaLogin respuesta = controlador.ingresar(new SolicitudLogin("ana@tienda.co", "Clave2026xyz"), peticion);
+
+        assertEquals("token-nuevo", respuesta.token());
+        assertEquals("ana@tienda.co", respuesta.correo());
+        assertEquals("VENDEDOR", respuesta.rol());
+        // Abrir la sesión en otra transacción es justo la carrera que esto cierra.
+        verifyNoInteractions(sesiones);
+    }
+
+    @Test
+    void siElIngresoFallaElErrorSubeSinTocarLasSesiones() {
+        when(servicio.ingresar("ana@tienda.co", "mala", "10.0.0.5", null))
+                .thenThrow(new CredencialesInvalidasException(15));
+
+        assertThrows(CredencialesInvalidasException.class, () ->
+                controlador.ingresar(new SolicitudLogin("ana@tienda.co", "mala"), peticion));
+
+        verifyNoInteractions(sesiones);
     }
 }

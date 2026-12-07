@@ -36,6 +36,10 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.lang.reflect.Method;
 
 @ExtendWith(MockitoExtension.class)
 class ServicioAutenticacionTest {
@@ -78,7 +82,7 @@ class ServicioAutenticacionTest {
 
     @Test
     void autenticaConCredencialesCorrectasYLoAudita() {
-        when(usuarios.findByCorreo(CORREO)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorCorreo(CORREO)).thenReturn(Optional.of(usuario));
 
         assertSame(usuario, servicio.autenticar(CORREO, CLAVE, "prueba"));
         verify(auditoria).save(argThat(a -> a.isExitoso()));
@@ -86,15 +90,15 @@ class ServicioAutenticacionTest {
 
     @Test
     void normalizaElCorreoAntesDeBuscar() {
-        when(usuarios.findByCorreo(CORREO)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorCorreo(CORREO)).thenReturn(Optional.of(usuario));
 
         servicio.autenticar("  ADMIN@BSPstore.com.co ", CLAVE, "prueba");
-        verify(usuarios).findByCorreo(CORREO);
+        verify(usuarios).bloquearPorCorreo(CORREO);
     }
 
     @Test
     void rechazaUnCorreoInexistenteYRegistraElMotivo() {
-        when(usuarios.findByCorreo(any())).thenReturn(Optional.empty());
+        when(usuarios.bloquearPorCorreo(any())).thenReturn(Optional.empty());
 
         assertThrows(CredencialesInvalidasException.class,
                 () -> servicio.autenticar("nadie@bspstore.com.co", CLAVE, "prueba"));
@@ -104,7 +108,7 @@ class ServicioAutenticacionTest {
 
     @Test
     void unaClaveIncorrectaIncrementaLosIntentos() {
-        when(usuarios.findByCorreo(CORREO)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorCorreo(CORREO)).thenReturn(Optional.of(usuario));
 
         assertThrows(CredencialesInvalidasException.class,
                 () -> servicio.autenticar(CORREO, "incorrecta", "prueba"));
@@ -114,7 +118,7 @@ class ServicioAutenticacionTest {
 
     @Test
     void elQuintoIntentoFallidoBloqueaLaCuenta() {
-        when(usuarios.findByCorreo(CORREO)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorCorreo(CORREO)).thenReturn(Optional.of(usuario));
 
         for (int i = 0; i < 5; i++) {
             assertThrows(CredencialesInvalidasException.class,
@@ -125,7 +129,7 @@ class ServicioAutenticacionTest {
 
     @Test
     void unaCuentaBloqueadaRechazaInclusoLaClaveCorrecta() {
-        when(usuarios.findByCorreo(CORREO)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorCorreo(CORREO)).thenReturn(Optional.of(usuario));
         for (int i = 0; i < 5; i++) {
             assertThrows(CredencialesInvalidasException.class,
                     () -> servicio.autenticar(CORREO, "incorrecta", "prueba"));
@@ -138,7 +142,7 @@ class ServicioAutenticacionTest {
 
     @Test
     void unIngresoExitosoReiniciaLosIntentos() {
-        when(usuarios.findByCorreo(CORREO)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorCorreo(CORREO)).thenReturn(Optional.of(usuario));
         for (int i = 0; i < 2; i++) {
             assertThrows(CredencialesInvalidasException.class,
                     () -> servicio.autenticar(CORREO, "incorrecta", "prueba"));
@@ -150,8 +154,8 @@ class ServicioAutenticacionTest {
 
     @Test
     void elMensajeNoRevelaLaCausaDelRechazo() {
-        when(usuarios.findByCorreo(CORREO)).thenReturn(Optional.of(usuario));
-        when(usuarios.findByCorreo("nadie@bspstore.com.co")).thenReturn(Optional.empty());
+        when(usuarios.bloquearPorCorreo(CORREO)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorCorreo("nadie@bspstore.com.co")).thenReturn(Optional.empty());
 
         var porCorreo = assertThrows(CredencialesInvalidasException.class,
                 () -> servicio.autenticar("nadie@bspstore.com.co", CLAVE, "prueba"));
@@ -179,7 +183,7 @@ class ServicioAutenticacionTest {
 
     @Test
     void conUnCorreoInexistenteTambienSeVerificaLaClave() {
-        when(usuarios.findByCorreo(any())).thenReturn(Optional.empty());
+        when(usuarios.bloquearPorCorreo(any())).thenReturn(Optional.empty());
         var espia = espiarServicio();
 
         assertThrows(CredencialesInvalidasException.class,
@@ -192,7 +196,7 @@ class ServicioAutenticacionTest {
     @Test
     void conUnaCuentaInactivaTambienSeVerificaLaClave() {
         usuario.desactivar();
-        when(usuarios.findByCorreo(CORREO)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorCorreo(CORREO)).thenReturn(Optional.of(usuario));
         var espia = espiarServicio();
 
         assertThrows(CredencialesInvalidasException.class,
@@ -206,7 +210,7 @@ class ServicioAutenticacionTest {
     @Test
     void conUnaCuentaBloqueadaTambienSeVerificaLaClave() {
         usuario.registrarIntentoFallido(1, AHORA);
-        when(usuarios.findByCorreo(CORREO)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorCorreo(CORREO)).thenReturn(Optional.of(usuario));
         var espia = espiarServicio();
 
         assertThrows(CredencialesInvalidasException.class,
@@ -219,7 +223,7 @@ class ServicioAutenticacionTest {
 
     @Test
     void conLaClaveErradaSeVerificaUnaSolaVez() {
-        when(usuarios.findByCorreo(CORREO)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorCorreo(CORREO)).thenReturn(Optional.of(usuario));
         var espia = espiarServicio();
 
         assertThrows(CredencialesInvalidasException.class,
@@ -230,7 +234,7 @@ class ServicioAutenticacionTest {
 
     @Test
     void conLasCredencialesCorrectasSeVerificaUnaSolaVez() {
-        when(usuarios.findByCorreo(CORREO)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorCorreo(CORREO)).thenReturn(Optional.of(usuario));
         var espia = espiarServicio();
 
         espia.autenticar(CORREO, CLAVE, "prueba");
@@ -241,7 +245,7 @@ class ServicioAutenticacionTest {
     // ------------------------------------------- el bloqueo caduca (I2)
 
     private void bloquearConCincoErrores() {
-        when(usuarios.findByCorreo(CORREO)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorCorreo(CORREO)).thenReturn(Optional.of(usuario));
         for (int i = 0; i < 5; i++) {
             assertThrows(CredencialesInvalidasException.class,
                     () -> servicio.autenticar(CORREO, "incorrecta", "prueba"));
@@ -313,7 +317,7 @@ class ServicioAutenticacionTest {
     void unBloqueoSinInstanteSeTomaPorVencido() {
         ReflectionTestUtils.setField(usuario, "bloqueado", true);
         ReflectionTestUtils.setField(usuario, "intentosFallidos", 5);
-        when(usuarios.findByCorreo(CORREO)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorCorreo(CORREO)).thenReturn(Optional.of(usuario));
 
         assertSame(usuario, servicio.autenticar(CORREO, CLAVE, "prueba"));
         assertFalse(usuario.isBloqueado());
@@ -326,10 +330,10 @@ class ServicioAutenticacionTest {
      */
     @Test
     void elRechazoEsIgualConClaveErradaCuentaBloqueadaOUsuarioInexistente() {
-        when(usuarios.findByCorreo("nadie@bspstore.com.co")).thenReturn(Optional.empty());
+        when(usuarios.bloquearPorCorreo("nadie@bspstore.com.co")).thenReturn(Optional.empty());
         var inexistente = assertThrows(CredencialesInvalidasException.class,
                 () -> servicio.autenticar("nadie@bspstore.com.co", CLAVE, "prueba"));
-        when(usuarios.findByCorreo(CORREO)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorCorreo(CORREO)).thenReturn(Optional.of(usuario));
         var claveErrada = assertThrows(CredencialesInvalidasException.class,
                 () -> servicio.autenticar(CORREO, "incorrecta", "prueba"));
         for (int i = 0; i < 4; i++) {
@@ -404,7 +408,7 @@ class ServicioAutenticacionTest {
 
     @Test
     void cambiarLaClaveGuardaLaNuevaYQuitaLaObligacion() {
-        when(usuarios.findById(20)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorId(20)).thenReturn(Optional.of(usuario));
         assertTrue(usuario.isCambioClaveRequerido(), "el usuario nace con el cambio pendiente");
 
         servicio.cambiarClave(20, CLAVE, "NuevaClave2026", "10.0.0.5", TOKEN);
@@ -419,7 +423,7 @@ class ServicioAutenticacionTest {
 
     @Test
     void laClaveActualIncorrectaSeRechazaYCuentaComoIntento() {
-        when(usuarios.findById(20)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorId(20)).thenReturn(Optional.of(usuario));
         String hashAntes = usuario.getClaveHash();
 
         assertThrows(ClaveActualIncorrectaException.class,
@@ -434,7 +438,7 @@ class ServicioAutenticacionTest {
     /** M22: el error al cambiar la clave deja el mismo rastro que el del ingreso. */
     @Test
     void laClaveActualIncorrectaQuedaEnLaAuditoriaDeAccesos() {
-        when(usuarios.findById(20)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorId(20)).thenReturn(Optional.of(usuario));
 
         assertThrows(ClaveActualIncorrectaException.class,
                 () -> servicio.cambiarClave(20, "incorrecta-secreta", "NuevaClave2026", "10.0.0.5", TOKEN));
@@ -448,7 +452,7 @@ class ServicioAutenticacionTest {
 
     @Test
     void unaClaveNuevaRechazadaNoCuentaComoAccesoFallido() {
-        when(usuarios.findById(20)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorId(20)).thenReturn(Optional.of(usuario));
 
         assertThrows(ClaveNuevaInvalidaException.class,
                 () -> servicio.cambiarClave(20, CLAVE, "corta", "10.0.0.5", TOKEN));
@@ -462,7 +466,7 @@ class ServicioAutenticacionTest {
      */
     @Test
     void unErrorAlCambiarLaClaveConLaCuentaBloqueadaNoAlargaElBloqueo() {
-        when(usuarios.findById(20)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorId(20)).thenReturn(Optional.of(usuario));
         for (int i = 0; i < 5; i++) {
             assertThrows(ClaveActualIncorrectaException.class,
                     () -> servicio.cambiarClave(20, "incorrecta", "NuevaClave2026", "10.0.0.5", TOKEN));
@@ -484,7 +488,7 @@ class ServicioAutenticacionTest {
      */
     @Test
     void cambiarLaClaveConLaCuentaBloqueadaSeRechazaAunqueLaActualSeaCorrecta() {
-        when(usuarios.findById(20)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorId(20)).thenReturn(Optional.of(usuario));
         usuario.registrarIntentoFallido(1, AHORA);
         String hashAntes = usuario.getClaveHash();
 
@@ -502,7 +506,7 @@ class ServicioAutenticacionTest {
 
     @Test
     void alVencerElBloqueoLaClaveCorrectaSePuedeCambiar() {
-        when(usuarios.findById(20)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorId(20)).thenReturn(Optional.of(usuario));
         usuario.registrarIntentoFallido(1, AHORA);
         reloj.adelantarMinutos(MINUTOS_DE_BLOQUEO);
 
@@ -515,7 +519,7 @@ class ServicioAutenticacionTest {
     /** Al vencer el plazo los intentos vuelven a cero también al cambiar la clave. */
     @Test
     void alVencerElBloqueoUnErrorAlCambiarLaClaveEmpiezaLaCuentaDeNuevo() {
-        when(usuarios.findById(20)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorId(20)).thenReturn(Optional.of(usuario));
         for (int i = 0; i < 5; i++) {
             assertThrows(ClaveActualIncorrectaException.class,
                     () -> servicio.cambiarClave(20, "incorrecta", "NuevaClave2026", "10.0.0.5", TOKEN));
@@ -532,7 +536,7 @@ class ServicioAutenticacionTest {
 
     @Test
     void elQuintoIntentoConLaActualIncorrectaBloqueaLaCuenta() {
-        when(usuarios.findById(20)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorId(20)).thenReturn(Optional.of(usuario));
 
         for (int i = 0; i < 5; i++) {
             assertThrows(ClaveActualIncorrectaException.class,
@@ -544,7 +548,7 @@ class ServicioAutenticacionTest {
 
     @Test
     void laClaveNuevaIgualALaActualSeRechaza() {
-        when(usuarios.findById(20)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorId(20)).thenReturn(Optional.of(usuario));
         String hashAntes = usuario.getClaveHash();
 
         assertThrows(ClaveNuevaInvalidaException.class,
@@ -557,7 +561,7 @@ class ServicioAutenticacionTest {
 
     @Test
     void unaClaveNuevaDemasiadoCortaSeRechazaAunqueElDtoNoLaHayaFiltrado() {
-        when(usuarios.findById(20)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorId(20)).thenReturn(Optional.of(usuario));
 
         assertThrows(ClaveNuevaInvalidaException.class,
                 () -> servicio.cambiarClave(20, CLAVE, "corta", "10.0.0.5", TOKEN));
@@ -570,7 +574,7 @@ class ServicioAutenticacionTest {
      */
     @Test
     void alCambiarLaClaveCierraLasDemasSesionesConservandoLaDelToken() {
-        when(usuarios.findById(20)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorId(20)).thenReturn(Optional.of(usuario));
 
         servicio.cambiarClave(20, CLAVE, "NuevaClave2026", "10.0.0.5", TOKEN);
 
@@ -579,7 +583,7 @@ class ServicioAutenticacionTest {
 
     @Test
     void siLaClaveNoCambiaNoSeCierraNingunaSesion() {
-        when(usuarios.findById(20)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorId(20)).thenReturn(Optional.of(usuario));
 
         assertThrows(ClaveActualIncorrectaException.class,
                 () -> servicio.cambiarClave(20, "incorrecta", "NuevaClave2026", "10.0.0.5", TOKEN));
@@ -591,9 +595,128 @@ class ServicioAutenticacionTest {
 
     @Test
     void cambiarLaClaveDeUnUsuarioInexistenteEsUnRecursoNoEncontrado() {
-        when(usuarios.findById(99)).thenReturn(Optional.empty());
+        when(usuarios.bloquearPorId(99)).thenReturn(Optional.empty());
 
         assertThrows(RecursoNoEncontradoException.class,
                 () -> servicio.cambiarClave(99, CLAVE, "NuevaClave2026", "10.0.0.5", TOKEN));
+    }
+
+    // ------------------------------------- el ingreso: fila tomada y sesión en la misma transacción
+
+    @Test
+    void ingresarAbreLaSesionDelUsuarioQueAutenticoYDevuelveElToken() {
+        when(usuarios.bloquearPorCorreo(CORREO)).thenReturn(Optional.of(usuario));
+        when(sesiones.abrir(usuario, "10.0.0.5", "Firefox")).thenReturn("token-nuevo");
+
+        ServicioAutenticacion.Ingreso ingreso = servicio.ingresar(CORREO, CLAVE, "10.0.0.5", "Firefox");
+
+        assertSame(usuario, ingreso.usuario());
+        assertEquals("token-nuevo", ingreso.token());
+        verify(auditoria).save(argThat(a -> a.isExitoso()));
+    }
+
+    @Test
+    void ingresarLeeAlUsuarioConSuFilaTomadaYNuncaSinBloqueo() {
+        when(usuarios.bloquearPorCorreo(CORREO)).thenReturn(Optional.of(usuario));
+
+        servicio.ingresar("  ADMIN@BSPstore.com.co ", CLAVE, "prueba", "Firefox");
+
+        verify(usuarios).bloquearPorCorreo(CORREO);
+        verify(usuarios, times(1)).bloquearPorCorreo(anyString());
+        verify(usuarios, never()).findById(any());
+    }
+
+    @Test
+    void ingresarNoAbreSesionSiLasCredencialesFallan() {
+        when(usuarios.bloquearPorCorreo(CORREO)).thenReturn(Optional.of(usuario));
+        when(usuarios.bloquearPorCorreo("nadie@bspstore.com.co")).thenReturn(Optional.empty());
+
+        assertThrows(CredencialesInvalidasException.class,
+                () -> servicio.ingresar(CORREO, "incorrecta", "prueba", "Firefox"));
+        assertThrows(CredencialesInvalidasException.class,
+                () -> servicio.ingresar("nadie@bspstore.com.co", CLAVE, "prueba", "Firefox"));
+        usuario.desactivar();
+        assertThrows(CredencialesInvalidasException.class,
+                () -> servicio.ingresar(CORREO, CLAVE, "prueba", "Firefox"));
+
+        verify(sesiones, never()).abrir(any(), any(), any());
+    }
+
+    @Test
+    void ingresarEsUnaSolaTransaccionConLecturaConfirmadaQueNoRevierteElFallo() throws Exception {
+        Method ingresar = ServicioAutenticacion.class.getMethod("ingresar", String.class, String.class,
+                String.class, String.class);
+
+        Transactional transaccional = ingresar.getAnnotation(Transactional.class);
+
+        assertNotNull(transaccional);
+        // Con el REPEATABLE READ de MySQL, el ingreso que espera la fila decidiría con datos de antes.
+        assertEquals(Isolation.READ_COMMITTED, transaccional.isolation());
+        // Sin esto, un ingreso fallido revertiría su contador y su bitácora y se podría adivinar sin límite.
+        assertTrue(java.util.Arrays.asList(transaccional.noRollbackFor())
+                .contains(CredencialesInvalidasException.class));
+    }
+
+    // ------------------------------------------------ un solo tope de contraseña
+
+    private static int maximoDeSize(Class<?> registro, String componente) throws Exception {
+        return registro.getDeclaredField(componente)
+                .getAnnotation(jakarta.validation.constraints.Size.class).max();
+    }
+
+    @Test
+    void elTopeDeLaContrasenaEsElMismoQueElDeLasAltasYDelCambio() throws Exception {
+        assertEquals(100, ServicioAutenticacion.CLAVE_MAXIMA);
+        assertEquals(ServicioAutenticacion.CLAVE_MAXIMA,
+                maximoDeSize(co.com.bspstore.sgip.api.dto.SolicitudCambioClave.class, "claveNueva"));
+        assertEquals(ServicioAutenticacion.CLAVE_MAXIMA,
+                maximoDeSize(co.com.bspstore.sgip.api.dto.SolicitudUsuario.class, "clave"));
+        assertEquals(ServicioAutenticacion.CLAVE_MAXIMA,
+                maximoDeSize(co.com.bspstore.sgip.api.dto.SolicitudAltaEmpresa.class, "administradorClave"));
+    }
+
+    @Test
+    void unaClaveNuevaDeMasDe100CaracteresSeRechazaPorLosDosCaminos() {
+        var larga = "a".repeat(101);
+        var porLaRecuperacion = assertThrows(ClaveNuevaInvalidaException.class,
+                () -> ServicioAutenticacion.exigirLargoDeClaveNueva(larga));
+        when(usuarios.bloquearPorId(20)).thenReturn(Optional.of(usuario));
+        var porElCambio = assertThrows(ClaveNuevaInvalidaException.class,
+                () -> servicio.cambiarClave(20, CLAVE, larga, "10.0.0.5", TOKEN));
+
+        assertEquals("La contraseña nueva no puede pasar de 100 caracteres.", porLaRecuperacion.getMessage());
+        assertEquals(porLaRecuperacion.getMessage(), porElCambio.getMessage());
+        ServicioAutenticacion.exigirLargoDeClaveNueva("a".repeat(100));
+    }
+
+    @Test
+    void cambiarLaClaveEsUnaTransaccionConLecturaConfirmadaQueNoRevierteLosFallos() throws Exception {
+        Method cambiar = ServicioAutenticacion.class.getMethod("cambiarClave", Integer.class, String.class,
+                String.class, String.class, String.class);
+
+        Transactional transaccional = cambiar.getAnnotation(Transactional.class);
+
+        assertNotNull(transaccional);
+        // Como las otras tres transacciones que esperan la fila del usuario: tras esperar se lee lo confirmado.
+        assertEquals(Isolation.READ_COMMITTED, transaccional.isolation());
+        assertTrue(java.util.Arrays.asList(transaccional.noRollbackFor())
+                .containsAll(java.util.List.of(ClaveActualIncorrectaException.class, CuentaBloqueadaException.class)));
+    }
+
+    @Test
+    void elIngresoNoImprimeElTokenEnSuTexto() {
+        String texto = new ServicioAutenticacion.Ingreso(usuario, "token-secreto-123").toString();
+
+        assertFalse(texto.contains("token-secreto-123"));
+    }
+
+    @Test
+    void cambiarLaClaveLeeAlUsuarioConSuFilaTomadaYNuncaSinBloqueo() {
+        when(usuarios.bloquearPorId(20)).thenReturn(Optional.of(usuario));
+
+        servicio.cambiarClave(20, CLAVE, "NuevaClave2026", "10.0.0.5", TOKEN);
+
+        verify(usuarios).bloquearPorId(20);
+        verify(usuarios, never()).findById(any());
     }
 }

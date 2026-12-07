@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Acceso from './Acceso.jsx'
@@ -18,7 +18,7 @@ import { api, ErrorApi } from '../servicios/api.js'
 import { leerSesion } from '../servicios/sesion.js'
 
 const navegar = vi.fn()
-vi.mock('react-router-dom', async (original) => ({
+vi.mock('react-router', async (original) => ({
   ...(await original()),
   useNavigate: () => navegar,
 }))
@@ -91,6 +91,11 @@ describe('pantalla de acceso', () => {
     await entrar()
     await waitFor(() => expect(navegar).toHaveBeenCalledWith('/cambiar-clave', { replace: true }))
     expect(leerSesion().debeCambiarClave).toBe(true)
+  })
+
+  it('el enlace «¿Olvidaste tu contraseña?» lleva a /recuperar-clave', () => {
+    expect(screen.getByRole('link', { name: '¿Olvidaste tu contraseña?' }))
+      .toHaveAttribute('href', '/recuperar-clave')
   })
 
   it('muestra el motivo que da el servidor', async () => {
@@ -176,13 +181,30 @@ describe('pantalla de acceso', () => {
       expect(campo).toHaveAttribute('type', 'password')
     })
 
-    it('no ofrece recuperar la contraseña, registrarse ni otros accesos que no existen', () => {
-      expect(screen.queryByText(/olvidaste|crear cuenta|google|mantener sesión|demostración/i))
+    it('no ofrece registrarse ni otros accesos que no existen; el único enlace es recuperar la contraseña', () => {
+      expect(screen.queryByText(/crear cuenta|google|mantener sesión|demostración/i))
         .not.toBeInTheDocument()
-      expect(screen.queryByRole('link')).not.toBeInTheDocument()
+      expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/recuperar-clave'])
     })
 
-    it('con el teclado se recorre correo, contraseña, mostrar y entrar, y Enter envía', async () => {
+    it('«¿Olvidaste tu contraseña?» va junto al campo de la contraseña, pero tras él para no estorbar al teclear', () => {
+      const olvido = screen.getByRole('link', { name: '¿Olvidaste tu contraseña?' })
+      const campo = olvido.closest('.acceso-campo-clave')
+      expect(campo).not.toBeNull()
+      expect(campo.contains(screen.getByLabelText(/contraseña/i))).toBe(true)
+      expect(olvido.compareDocumentPosition(screen.getByLabelText(/contraseña/i)) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+    })
+
+    it('lleva un rótulo sobre el título y otro sobre el titular de la marca', () => {
+      const titulo = screen.getByRole('heading', { level: 1 })
+      expect(titulo.previousElementSibling).toHaveTextContent('Bienvenido de nuevo')
+      expect(titulo.previousElementSibling).toHaveClass('acceso-rotulo')
+      const lema = document.querySelector('.acceso-lema')
+      expect(lema.previousElementSibling).toHaveTextContent('Inventario inteligente')
+      expect(lema.previousElementSibling).toHaveClass('acceso-rotulo')
+    })
+
+    it('con el teclado se recorre correo, contraseña, mostrar, olvidé y entrar, y Enter envía', async () => {
       api.entrar.mockResolvedValue({ token: 'abc', nombre: 'Ana', rol: 'VENDEDOR' })
       const teclado = userEvent.setup()
       await teclado.type(screen.getByLabelText(/correo/i), 'ana@bsp.com.co')
@@ -191,6 +213,8 @@ describe('pantalla de acceso', () => {
       await teclado.keyboard('secreta')
       await teclado.tab()
       expect(screen.getByRole('button', { name: /mostrar contraseña/i })).toHaveFocus()
+      await teclado.tab()
+      expect(screen.getByRole('link', { name: '¿Olvidaste tu contraseña?' })).toHaveFocus()
       await teclado.tab()
       expect(screen.getByRole('button', { name: /iniciar sesión/i })).toHaveFocus()
       await teclado.keyboard('{Enter}')
@@ -240,5 +264,28 @@ describe('pantalla de acceso', () => {
       expect(regla[1]).toBe('sobre-acento')
       expect(razon(color(regla[1]), color('chrome'))).toBeGreaterThanOrEqual(4.5)
     })
+  })
+
+  it('muestra el aviso de éxito que trae la navegación desde recuperar', () => {
+    cleanup()
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/acceso', state: { aviso: 'Listo. Ya puedes entrar con tu contraseña nueva.' } }]}>
+        <Acceso />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('Listo. Ya puedes entrar con tu contraseña nueva.').closest('[role="status"]'))
+      .not.toBeNull()
+  })
+
+  it('tras mostrar el aviso de éxito limpia el estado para que no reaparezca al recargar', () => {
+    cleanup()
+    navegar.mockClear()
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/acceso', state: { aviso: 'Listo. Ya puedes entrar con tu contraseña nueva.' } }]}>
+        <Acceso />
+      </MemoryRouter>,
+    )
+    expect(navegar).toHaveBeenCalledWith('/acceso', { replace: true, state: null })
+    expect(screen.getByText('Listo. Ya puedes entrar con tu contraseña nueva.')).toBeInTheDocument()
   })
 })

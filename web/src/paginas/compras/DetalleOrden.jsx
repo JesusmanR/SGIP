@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
@@ -7,10 +7,11 @@ import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
+import '../../estilos/compras.css'
 import { useDatos } from '../../hooks/useDatos.js'
 import { verOrden } from '../../servicios/api/compras.js'
 import { costoEnPesos, fechaCorta } from '../../servicios/formato.js'
-import { InsigniaEstado, nombreDeEstado } from './EstadoOrden.jsx'
+import EstadoOrden, { nombreDeEstado } from './EstadoOrden.jsx'
 import FormularioRecepcion from './FormularioRecepcion.jsx'
 
 const volver = <Link to="/compras">Volver a órdenes de compra</Link>
@@ -57,9 +58,9 @@ function Orden({ inicial, creada }) {
         <Aviso tipo="exito">Orden creada. Todavía no cambia el inventario: eso ocurre al registrar la recepción.</Aviso>
       )}
       {mensaje && <div ref={aviso} tabIndex={-1}><Aviso tipo="exito">{mensaje.texto}</Aviso></div>}
-      <dl className="ficha">
+      <dl className="orden-ficha">
         <div><dt>Proveedor</dt><dd>{orden.proveedor}</dd></div>
-        <div><dt>Estado</dt><dd><InsigniaEstado estado={orden.estado} /></dd></div>
+        <div><dt>Estado</dt><dd><EstadoOrden estado={orden.estado} /></dd></div>
         <div><dt>Fecha</dt><dd>{fechaCorta(orden.fecha)}</dd></div>
         <div><dt>Registrada por</dt><dd>{orden.usuario}</dd></div>
         {orden.observacion && <div><dt>Observación</dt><dd>{orden.observacion}</dd></div>}
@@ -87,16 +88,22 @@ export default function DetalleOrden() {
   const { state } = useLocation()
   const { datos, cargando, error, sinPermiso, recargar } = useDatos(() => verOrden(ordenId), [ordenId])
 
-  if (sinPermiso) return <div className="contenido seccion-compras"><EstadoSinPermiso /></div>
+  // Carga, error y sin permiso llevan la misma cabecera (el h1) que la orden ya cargada.
+  const enPagina = (contenido, conVolver = true) => (
+    <div className="contenido seccion-compras">
+      <EncabezadoPagina titulo="Orden de compra" acciones={conVolver ? volver : undefined} />
+      {contenido}
+    </div>
+  )
+  if (sinPermiso) return enPagina(<EstadoSinPermiso />)
   if (error?.estado === 404) {
-    return (
-      <div className="contenido seccion-compras">
-        <EstadoVacio titulo="Esa orden no existe" detalle="Quizá el enlace está mal escrito." accion={volver} />
-      </div>
+    return enPagina(
+      <EstadoVacio titulo="Esa orden no existe" detalle="Quizá el enlace está mal escrito." accion={volver} />,
+      false,
     )
   }
-  if (error) return <div className="contenido seccion-compras"><EstadoError error={error} alReintentar={recargar} /></div>
-  if (cargando && !datos) return <div className="contenido seccion-compras"><EstadoCarga mensaje="Cargando orden…" /></div>
+  if (error) return enPagina(<EstadoError error={error} alReintentar={recargar} />)
+  if (cargando && !datos) return enPagina(<EstadoCarga mensaje="Cargando orden…" />)
 
   return <Orden key={datos.ordenId} inicial={datos} creada={state?.creada} />
 }

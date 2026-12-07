@@ -9,7 +9,7 @@
  */
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Catalogo from './Catalogo.jsx'
@@ -122,8 +122,8 @@ describe('pantalla del catálogo', () => {
       expect(await screen.findByText(/ningún producto coincide/i)).toBeInTheDocument()
 
       api.catalogo.mockResolvedValue([PC, CEL, MON])
-      const vacio = screen.getByText(/ningún producto coincide/i).closest('.estado-comun')
-      await teclado().click(within(vacio).getByRole('button', { name: /limpiar filtros/i }))
+      // El único «Limpiar filtros» es el de la barra (el vacío ya no repite el botón).
+      await teclado().click(within(screen.getByRole('search')).getByRole('button', { name: /limpiar filtros/i }))
       await pasarLaEspera()
       await waitFor(() => expect(fila(screen, 'PC-001')).toBeInTheDocument())
       expect(screen.getByLabelText(/buscar/i)).toHaveValue('')
@@ -259,6 +259,7 @@ describe('lo que oye y lee quien vende', () => {
     await conFilas()
     const insignia = within(fila(screen, 'PC-001')).getByText('cruza el umbral')
     expect(insignia.title).toMatch(/precio a crédito/i)
+    expect(insignia).toHaveClass('insignia--aviso', 'insignia--bloque')
   })
 
   it('no se le ofrece añadir imágenes, que no puede; ver sí, si hay', async () => {

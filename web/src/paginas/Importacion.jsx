@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import EncabezadoPagina from '../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../componentes/comun/EstadoVacio.jsx'
+import InsigniaEstado from '../componentes/comun/InsigniaEstado.jsx'
+import ResumenCifras from '../componentes/comun/ResumenCifras.jsx'
+import TarjetaSeccion from '../componentes/comun/TarjetaSeccion.jsx'
 import TablaOTarjetas from '../componentes/comun/TablaOTarjetas.jsx'
 import { useDatos } from '../hooks/useDatos.js'
 import { api } from '../servicios/api.js'
+import { estadoDeCarga } from '../servicios/estadosCarga.js'
 import { esAdministrador } from '../servicios/sesion.js'
 
 import { NUMERO, costoEnPesos, porcentaje } from '../servicios/formato.js'
@@ -15,12 +19,12 @@ import '../estilos/importacion.css'
 
 /** Las categorías que la V30 guarda, con su texto y su color. */
 const PASTILLAS = {
-  REFERENCIA_VACIA: { texto: 'Sin referencia', clase: 'peligro' },
-  REFERENCIA_REPETIDA: { texto: 'Repetida', clase: 'peligro' },
-  REFERENCIA_INEXISTENTE: { texto: 'Sin referencia', clase: 'peligro' },
-  COSTO_NO_NUMERICO: { texto: 'Costo inválido', clase: 'peligro' },
-  COSTO_NO_POSITIVO: { texto: 'Costo inválido', clase: 'peligro' },
-  PRODUCTO_DE_OTRO_PROVEEDOR: { texto: 'De otro proveedor', clase: 'peligro' },
+  REFERENCIA_VACIA: { texto: 'Sin referencia', tono: 'peligro' },
+  REFERENCIA_REPETIDA: { texto: 'Repetida', tono: 'peligro' },
+  REFERENCIA_INEXISTENTE: { texto: 'Sin referencia', tono: 'peligro' },
+  COSTO_NO_NUMERICO: { texto: 'Costo inválido', tono: 'peligro' },
+  COSTO_NO_POSITIVO: { texto: 'Costo inválido', tono: 'peligro' },
+  PRODUCTO_DE_OTRO_PROVEEDOR: { texto: 'De otro proveedor', tono: 'peligro' },
 }
 
 /**
@@ -43,15 +47,8 @@ const QUE_HACER = {
 const NIT_SIN_PROVEEDOR = 'SIN-PROVEEDOR'
 const QUE_HACER_GENERAL = 'Corrige la fila en el archivo y vuelve a subirlo.'
 
-const PASOS = ['Cargar archivo', 'Revisar', 'Aplicar']
-
-/** El estado de la carga en palabras; el código del backend no se muestra. */
-const TEXTO_ESTADO = {
-  CARGADA: 'Cargada',
-  VALIDADA: 'Validada',
-  APLICADA: 'Aplicada',
-  RECHAZADA: 'Descartada',
-}
+// Mismos nombres que los títulos de las tarjetas 01, 02 y 03.
+const PASOS = ['Cargar la lista', 'Vista previa', 'Resultado']
 
 /**
  * Cuánto sube o baja el costo, en porcentaje.
@@ -157,10 +154,10 @@ const columnasVistaPrevia = (cruces) => [
       const cruza = cruces.some((c) => c.productoId === f.productoId)
       const pastilla = f.aceptado
         ? (cruza
-          ? { texto: 'Cruza el umbral', clase: 'critico' }
-          : { texto: 'Aceptado', clase: 'activo' })
-        : (PASTILLAS[f.motivoCodigo] ?? { texto: 'Rechazado', clase: 'peligro' })
-      return <span className={`insignia ${pastilla.clase}`}>{pastilla.texto}</span>
+          ? { texto: 'Cruza el umbral', tono: 'aviso' }
+          : { texto: 'Aceptado', tono: 'exito' })
+        : (PASTILLAS[f.motivoCodigo] ?? { texto: 'Rechazado', tono: 'peligro' })
+      return <InsigniaEstado tono={pastilla.tono}>{pastilla.texto}</InsigniaEstado>
     },
   },
 ]
@@ -199,6 +196,8 @@ function ImportacionAdministrador() {
   const descargaEnCurso = useRef(false)
   const volver = useRef(null)
   const botonAplicar = useRef(null)
+  const titulo = useRef(null)
+  const pasoAnterior = useRef(null)
   const cerradaPorUsuario = useRef(false)
   // Guarda síncrona contra el doble envío: `trabajando` es estado y solo
   // cambia en el siguiente render, de modo que dos eventos seguidos
@@ -285,12 +284,25 @@ function ImportacionAdministrador() {
 
   const estado = carga?.estado
   const paso = !carga ? 0 : estado === 'VALIDADA' ? 1 : 2
+  // Aplicada o descartada: el último paso ya se cumplió.
+  const terminada = estado === 'APLICADA' || estado === 'RECHAZADA'
   const cruces = carga?.cruces ?? []
   const aGravadas = cruces.filter((c) => c.tratamientoDespues === 'GRAVADO')
   const aExcluidas = cruces.length - aGravadas.length
   const decidible = estado === 'VALIDADA'
   const elegido = proveedores.find((p) => String(p.id) === String(proveedor))
   const hayPlantilla = Boolean(elegido) && elegido.nit !== NIT_SIN_PROVEEDOR
+
+  // Al cambiar de paso el botón pulsado desaparece: el foco va al título del paso nuevo.
+  // Al abrir la pantalla no se mueve nada.
+  useEffect(() => {
+    if (pasoAnterior.current !== null && pasoAnterior.current !== paso) titulo.current?.focus()
+    pasoAnterior.current = paso
+  }, [paso])
+
+  const tituloPaso = (n, texto) => (
+    <span tabIndex={-1} ref={paso === n ? titulo : undefined} className="importacion-titulo-paso">{texto}</span>
+  )
 
   function cuerpo() {
     if (lista.cargando && !lista.datos) return <EstadoCarga mensaje="Cargando los proveedores…" />
@@ -318,21 +330,30 @@ function ImportacionAdministrador() {
     <div className="contenido importacion">
       <EncabezadoPagina
         titulo="Importar precios"
-        descripcion="Sube la lista de costos de un proveedor, revisa el resultado y decide si aplicarla."
+        subtitulo="Sube la lista de costos de un proveedor, revisa el resultado y decide si aplicarla."
       />
 
       {/* El indicador de tres pasos. La P-07 lo pide y no es adorno:
           su trabajo es dejar claro en todo momento que leer no cambia
           el catálogo y que solo aplicar lo hace. */}
       <ol className="pasos" aria-label="Progreso de la importación">
-        {PASOS.map((nombre, i) => (
-          <li key={nombre} className={i === paso ? 'actual' : i < paso ? 'hecho' : undefined}
-              aria-current={i === paso ? 'step' : undefined}>
-            <span className="pasos-numero">{i < paso ? '✓' : i + 1}</span>
+        {PASOS.map((nombre, i) => {
+          const hecho = i < paso || (terminada && i === paso)
+          const clases = [hecho ? 'hecho' : i === paso ? 'actual' : null,
+            i === PASOS.length - 1 ? 'ultimo' : null].filter(Boolean).join(' ')
+          return (
+          <li key={nombre} className={clases || undefined}
+              aria-current={i === paso && !terminada ? 'step' : undefined}>
+            <span className="pasos-numero">{hecho ? '✓' : i + 1}</span>
             {nombre}
           </li>
-        ))}
-        {estado && <li className="pasos-estado">{TEXTO_ESTADO[estado] ?? estado}</li>}
+          )
+        })}
+        {estado && (
+          <li className="pasos-estado">
+            <InsigniaEstado tono={estadoDeCarga(estado).tono}>{estadoDeCarga(estado).rotulo}</InsigniaEstado>
+          </li>
+        )}
       </ol>
 
       {fallo && (
@@ -345,7 +366,11 @@ function ImportacionAdministrador() {
       {bloqueo}
 
       {!bloqueo && !carga && (
-        <div className="tarjeta">
+        <TarjetaSeccion
+          numero="01"
+          titulo={tituloPaso(0, 'Cargar la lista')}
+          descripcion="Escoge el proveedor y sube su lista de costos."
+        >
           <label className="campo">
             <span>Proveedor</span>
             <select value={proveedor} onChange={(e) => setProveedor(e.target.value)}>
@@ -405,178 +430,182 @@ function ImportacionAdministrador() {
             Se admiten .xlsx y .csv de hasta 10 MB y {NUMERO.format(20000)} filas. El archivo se lee
             y se revisa; el catálogo no cambia hasta que lo apliques.
           </p>
-        </div>
+        </TarjetaSeccion>
       )}
 
       {carga && (
         <>
-          <div className="tarjetas-cifra importacion-cifras">
-            <div className="tarjeta cifra">
-              <span className="cifra-rotulo">Registros leídos</span>
-              <strong className="cifra-valor">{NUMERO.format(carga.leidos)}</strong>
-              <span className="cifra-pie">{carga.nombreArchivo}</span>
-            </div>
-            <div className="tarjeta cifra">
-              <span className="cifra-rotulo">Aceptados</span>
-              <strong className="cifra-valor exito">{NUMERO.format(carga.aceptados)}</strong>
-              <span className="cifra-pie">
-                {carga.leidos > 0
-                  ? `${porcentaje((carga.aceptados / carga.leidos) * 100, { decimales: 1 })} del archivo`
-                  : '—'}
-              </span>
-            </div>
-            <div className="tarjeta cifra">
-              <span className="cifra-rotulo">Rechazados</span>
-              <strong className="cifra-valor">{NUMERO.format(carga.rechazados)}</strong>
-              <span className="cifra-pie">Con motivo registrado</span>
-            </div>
-            <div className="tarjeta cifra">
-              <span className="cifra-rotulo">Cruzan umbral</span>
-              <strong className="cifra-valor aviso-texto">{NUMERO.format(cruces.length)}</strong>
-              <span className="cifra-pie">Cambian de tratamiento de IVA</span>
-            </div>
-          </div>
-
-          {/* Qué pasa con las filas que no entran y qué opciones hay.
-              Va antes de la tabla: es lo que decide si se aplica ya o se
-              corrige primero. */}
-          {estado === 'VALIDADA' && carga.rechazados > 0 && (
-            <div className="aviso" role="status">
-              <strong>
-                {carga.rechazados === 1
-                  ? '1 fila no se aplicará.'
-                  : `${NUMERO.format(carga.rechazados)} filas no se aplicarán.`}
-              </strong>
-              <span className="sub-linea">
-                {carga.rechazados === 1 ? 'Dice' : 'Cada una dice'} abajo qué falló y qué hacer.
-                {' '}{carga.rechazados === 1 ? 'Corrígela' : 'Corrígelas'} en el archivo y
-                vuelve a subirlo, o aplica solo {carga.aceptados === 1
-                  ? 'la aceptada'
-                  : `las ${NUMERO.format(carga.aceptados)} aceptadas`}.
-              </span>
-            </div>
-          )}
-
-          <div className="tarjeta">
-            <div className="panel-cabecera">
-              <h2>Vista previa</h2>
-              {estado === 'VALIDADA' && (
-                <span className="peligro-texto">El catálogo aún no cambia</span>
-              )}
-            </div>
-
-            <TablaOTarjetas
-              etiqueta="Filas leídas de la lista"
-              filas={carga.muestra}
-              claveFila={(f) => `${f.numeroFila}-${f.referencia}`}
-              columnas={columnasVistaPrevia(cruces)}
+          <TarjetaSeccion
+            numero="02"
+            titulo={tituloPaso(1, 'Vista previa')}
+            descripcion="Revisa fila por fila qué cambia antes de decidir."
+            acciones={estado === 'VALIDADA' && (
+              <span className="peligro-texto">El catálogo aún no cambia</span>
+            )}
+          >
+            <ResumenCifras
+              etiqueta="Resumen de la carga"
+              cifras={[
+                { rotulo: 'Registros leídos', valor: NUMERO.format(carga.leidos), pie: carga.nombreArchivo },
+                {
+                  rotulo: 'Aceptados', valor: NUMERO.format(carga.aceptados), tono: 'exito',
+                  pie: carga.leidos > 0
+                    ? `${porcentaje((carga.aceptados / carga.leidos) * 100, { decimales: 1 })} del archivo`
+                    : '—',
+                },
+                { rotulo: 'Rechazados', valor: NUMERO.format(carga.rechazados), pie: 'Con motivo registrado' },
+                { rotulo: 'Cruzan umbral', valor: NUMERO.format(cruces.length), tono: 'aviso', pie: 'Cambian de tratamiento de IVA' },
+              ]}
             />
 
-            {carga.leidos > carga.muestra.length && (
-              <p className="leyenda">
-                Se muestran {NUMERO.format(carga.muestra.length)} de {NUMERO.format(carga.leidos)} registros, los
-                rechazados primero. Al aplicar {carga.aceptados === 1
-                  ? 'entra el 1 aceptado'
-                  : `entran los ${NUMERO.format(carga.aceptados)} aceptados`}.
-              </p>
+            {/* Qué pasa con las filas que no entran y qué opciones hay.
+                Va antes de la tabla: es lo que decide si se aplica ya o se
+                corrige primero. */}
+            {estado === 'VALIDADA' && carga.rechazados > 0 && (
+              <div className="aviso" role="status">
+                <strong>
+                  {carga.rechazados === 1
+                    ? '1 fila no se aplicará.'
+                    : `${NUMERO.format(carga.rechazados)} filas no se aplicarán.`}
+                </strong>
+                <span className="sub-linea">
+                  {carga.rechazados === 1 ? 'Dice' : 'Cada una dice'} abajo qué falló y qué hacer.
+                  {' '}{carga.rechazados === 1 ? 'Corrígela' : 'Corrígelas'} en el archivo y
+                  vuelve a subirlo, o aplica solo {carga.aceptados === 1
+                    ? 'la aceptada'
+                    : `las ${NUMERO.format(carga.aceptados)} aceptadas`}.
+                </span>
+              </div>
             )}
-          </div>
 
-          {/* El aviso del umbral. Va aparte y en ámbar porque no es un
-              error del archivo: es una consecuencia de los costos
-              nuevos que quien decide tiene que ver antes de decidir. */}
-          {cruces.length > 0 && estado === 'VALIDADA' && (
-            <div className="aviso" role="status">
-              <strong>
-                {aGravadas.length > 0 && (aGravadas.length === 1
-                  ? 'Una referencia pasaría a causar IVA'
-                  : `${aGravadas.length} referencias pasarían a causar IVA`)}
-                {aGravadas.length > 0 && aExcluidas > 0 && '; '}
-                {aExcluidas > 0 && (aExcluidas === 1
-                  ? 'una dejaría de causarlo'
-                  : `${aExcluidas} dejarían de causarlo`)}
-              </strong>
-              <span className="sub-linea">
-                {cruces.map((c) => c.nombre || c.codigo).join(', ')}{' '}
-                {cruces.length === 1 ? 'cruza' : 'cruzan'} el umbral
-                del artículo 424 con el costo nuevo.
-              </span>
-            </div>
-          )}
+              <TablaOTarjetas
+                etiqueta="Filas leídas de la lista"
+                filas={carga.muestra}
+                claveFila={(f) => `${f.numeroFila}-${f.referencia}`}
+                columnas={columnasVistaPrevia(cruces)}
+              />
 
-          {estado === 'APLICADA' && (
-            <div className="aviso exito" role="status">
-              <strong>
-                {carga.aceptados === 1
-                  ? '1 referencia actualizada'
-                  : `${NUMERO.format(carga.aceptados)} referencias actualizadas`}
-              </strong>
-              <span className="sub-linea">
-                Los precios por porcentaje ya salen del costo nuevo. Los precios
-                escritos se conservan y cambia su ganancia.
-              </span>
-            </div>
-          )}
+              {carga.leidos > carga.muestra.length && (
+                <p className="leyenda">
+                  Se muestran {NUMERO.format(carga.muestra.length)} de {NUMERO.format(carga.leidos)} registros, los
+                  rechazados primero. Al aplicar {carga.aceptados === 1
+                    ? 'entra el 1 aceptado'
+                    : `entran los ${NUMERO.format(carga.aceptados)} aceptados`}.
+                </p>
+              )}
 
-          {estado === 'RECHAZADA' && (
-            <div className="aviso" role="status">
-              <strong>Carga descartada</strong>
-              <span className="sub-linea">
-                Ningún costo cambió. El detalle queda registrado para poder
-                reclamarle al proveedor.
-              </span>
-            </div>
-          )}
+            {/* El aviso del umbral. Va aparte y en ámbar porque no es un
+                error del archivo: es una consecuencia de los costos
+                nuevos que quien decide tiene que ver antes de decidir. */}
+            {cruces.length > 0 && estado === 'VALIDADA' && (
+              <div className="aviso" role="status">
+                <strong>
+                  {aGravadas.length > 0 && (aGravadas.length === 1
+                    ? 'Una referencia pasaría a causar IVA'
+                    : `${aGravadas.length} referencias pasarían a causar IVA`)}
+                  {aGravadas.length > 0 && aExcluidas > 0 && '; '}
+                  {aExcluidas > 0 && (aExcluidas === 1
+                    ? 'una dejaría de causarlo'
+                    : `${aExcluidas} dejarían de causarlo`)}
+                </strong>
+                <span className="sub-linea">
+                  {cruces.map((c) => c.nombre || c.codigo).join(', ')}{' '}
+                  {cruces.length === 1 ? 'cruza' : 'cruzan'} el umbral
+                  del artículo 424 con el costo nuevo.
+                </span>
+              </div>
+            )}
 
-          {decidible && !confirmando && (
-            <div className="acciones-pie">
-              <button className="boton secundario" disabled={trabajando}
-                      onClick={() => decidir(api.rechazarCarga,
-                        'La carga sigue pendiente. Vuelve a intentarlo.')}>
-                Rechazar carga
-              </button>
-              <button ref={botonAplicar} className="boton peligro"
-                      disabled={trabajando || carga.aceptados === 0}
-                      onClick={() => setConfirmando(true)}>
-                Aplicar al catálogo
-              </button>
-            </div>
-          )}
-
-          {/* «El botón de aplicar exige confirmación explícita», dice la
-              especificación de la P-07. Lo que se confirma no es la
-              acción sino su alcance: cuántas referencias y cuántas
-              cambian de tratamiento tributario. Escape la cierra. */}
-          {decidible && confirmando && (
-            <div className="aviso error" role="alertdialog"
-                 aria-label="Confirmar aplicación al catálogo"
-                 onKeyDown={(e) => { if (e.key === 'Escape') cerrarConfirmacion() }}>
-              <strong>
-                {carga.aceptados === 1
-                  ? 'Se va a actualizar 1 costo del catálogo'
-                  : `Se van a actualizar ${NUMERO.format(carga.aceptados)} costos del catálogo`}
-                {cruces.length > 0 && `, y ${textoCruces(aGravadas.length, aExcluidas)}`}.
-              </strong>
-              <span className="sub-linea">
-                Es una operación de todo o nada y no se deshace sola: para volver
-                atrás hay que cargar la lista anterior.
-              </span>
+            {decidible && !confirmando && (
               <div className="acciones-pie">
-                <button ref={volver} className="boton secundario" disabled={trabajando}
-                        onClick={cerrarConfirmacion}>
-                  Volver a revisar
+                <button className="boton secundario" disabled={trabajando}
+                        onClick={() => decidir(api.rechazarCarga,
+                          'La carga sigue pendiente. Vuelve a intentarlo.')}>
+                  Rechazar carga
                 </button>
-                <button className="boton peligro" disabled={trabajando}
-                        onClick={() => decidir(api.aplicarCarga,
-                          'No se cambió ningún precio. Vuelve a intentarlo; si sigue fallando, '
-                          + 'descarta la carga y súbela de nuevo.')}>
-                  {trabajando ? 'Aplicando…' : 'Sí, aplicar al catálogo'}
+                <button ref={botonAplicar} className="boton peligro"
+                        disabled={trabajando || carga.aceptados === 0}
+                        onClick={() => setConfirmando(true)}>
+                  Aplicar al catálogo
                 </button>
               </div>
-            </div>
+            )}
+
+            {/* «El botón de aplicar exige confirmación explícita», dice la
+                especificación de la P-07. Lo que se confirma no es la
+                acción sino su alcance: cuántas referencias y cuántas
+                cambian de tratamiento tributario. Escape la cierra. */}
+            {decidible && confirmando && (
+              <div className="aviso error" role="alertdialog"
+                   aria-label="Confirmar aplicación al catálogo"
+                   onKeyDown={(e) => { if (e.key === 'Escape') cerrarConfirmacion() }}>
+                <strong>
+                  {carga.aceptados === 1
+                    ? 'Se va a actualizar 1 costo del catálogo'
+                    : `Se van a actualizar ${NUMERO.format(carga.aceptados)} costos del catálogo`}
+                  {cruces.length > 0 && `, y ${textoCruces(aGravadas.length, aExcluidas)}`}.
+                </strong>
+                <span className="sub-linea">
+                  Es una operación de todo o nada y no se deshace sola: para volver
+                  atrás hay que cargar la lista anterior.
+                </span>
+                <div className="acciones-pie">
+                  <button ref={volver} className="boton secundario" disabled={trabajando}
+                          onClick={cerrarConfirmacion}>
+                    Volver a revisar
+                  </button>
+                  <button className="boton peligro" disabled={trabajando}
+                          onClick={() => decidir(api.aplicarCarga,
+                            'No se cambió ningún precio. Vuelve a intentarlo; si sigue fallando, '
+                            + 'descarta la carga y súbela de nuevo.')}>
+                    {trabajando ? 'Aplicando…' : 'Sí, aplicar al catálogo'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+          </TarjetaSeccion>
+
+          {terminada && (
+            <TarjetaSeccion
+              numero="03"
+              titulo={tituloPaso(2, 'Resultado')}
+              descripcion="Cómo quedó la carga."
+            >
+            {estado === 'APLICADA' && (
+              <div className="aviso exito" role="status">
+                <strong>
+                  {carga.aceptados === 1
+                    ? '1 referencia actualizada'
+                    : `${NUMERO.format(carga.aceptados)} referencias actualizadas`}
+                </strong>
+                <span className="sub-linea">
+                  Los precios por porcentaje ya salen del costo nuevo. Los precios
+                  escritos se conservan y cambia su ganancia.
+                </span>
+              </div>
+            )}
+
+            {estado === 'RECHAZADA' && (
+              <div className="aviso" role="status">
+                <strong>Carga descartada</strong>
+                <span className="sub-linea">
+                  Ningún costo cambió. El detalle queda registrado para poder
+                  reclamarle al proveedor.
+                </span>
+              </div>
+            )}
+
+                <div className="acciones-pie">
+                  <button className="boton" onClick={() => { setCarga(null); setFallo(null) }}>
+                    Importar otra lista
+                  </button>
+                </div>
+            </TarjetaSeccion>
           )}
 
-          {estado !== 'VALIDADA' && (
+          {/* Un estado que no es final ni espera decisión: sin tarjeta, pero con salida. */}
+          {!terminada && estado !== 'VALIDADA' && (
             <div className="acciones-pie">
               <button className="boton" onClick={() => { setCarga(null); setFallo(null) }}>
                 Importar otra lista

@@ -6,9 +6,6 @@
 import { describe, expect, it } from 'vitest'
 import { puedeVer, seccionDe, secciones, seccionesDe } from './secciones.js'
 
-// La muestra esconde estas funciones; aquí se prueban encendidas (las banderas reales, en muestra.prueba.jsx).
-vi.mock('./muestra.js', () => ({ MUESTRA: { productoNuevo: true, cierreDeTurno: true, saldoDelCliente: true } }))
-
 const ADMIN = ['ADMINISTRADOR']
 const VENDEN = ['ADMINISTRADOR', 'VENDEDOR']
 const TODOS = ['ADMINISTRADOR', 'VENDEDOR', 'CLIENTE']
@@ -16,9 +13,11 @@ const ESPERADO = [
   ['/caja', 'Caja', VENDEN, 'Operación'],
   ['/caja/domicilios', 'Domicilios', VENDEN, 'Operación'],
   ['/caja/devoluciones', 'Devoluciones', VENDEN, 'Operación'],
+  ['/cotizaciones', 'Cotizaciones', VENDEN, 'Operación'],
   ['/caja/encargos', 'Encargos', ADMIN, 'Operación'],
   ['/caja/turnos', 'Turnos de caja', ADMIN, 'Operación'],
   ['/panel', 'Panel', ADMIN, 'Operación'],
+  ['/informes', 'Informes', ADMIN, 'Operación'],
   ['/catalogo', 'Catálogo', TODOS, 'Operación'],
   ['/clientes', 'Clientes', VENDEN, 'Operación'],
   ['/importar', 'Importar precios', ADMIN, 'Operación'],

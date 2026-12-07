@@ -1,21 +1,22 @@
 import { useRef, useState } from 'react'
+import Avatar from '../../componentes/comun/Avatar.jsx'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import Confirmacion from '../../componentes/comun/Confirmacion.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
+import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
+import EstadoUsuario from '../usuarios/EstadoUsuario.jsx'
 import { apiPlataformaEmpresas } from '../../servicios/api/plataforma-empresas.js'
+import '../../estilos/plataforma-empresas.css'
 
 const ROLES = { ADMINISTRADOR: 'Administrador', VENDEDOR: 'Vendedor', CLIENTE: 'Cliente' }
 
 /** Un rol que esta pantalla no conoce se muestra tal cual, en lugar de esconderlo. */
 const rolEnTexto = (rol) => ROLES[rol] ?? rol
-
-/** El estado va siempre en texto: el color no alcanza para quien no lo distingue. */
-const estadoEnTexto = (u) => [u.activo ? 'Activo' : 'Desactivado', u.bloqueado ? 'Bloqueado' : null]
-  .filter(Boolean).join(', ')
 
 /**
  * Pantallas 74 y 75, «Accesos»: las personas de la empresa y, en quien hoy no
@@ -62,10 +63,13 @@ export default function UsuariosEmpresa({ empresaId, usuarios, alExito }) {
   }
 
   const columnas = [
-    { clave: 'nombre', titulo: 'Nombre', principal: true },
+    {
+      clave: 'nombre', titulo: 'Nombre', principal: true,
+      render: (u) => <span className="nombre-con-avatar"><Avatar nombre={u.nombre} />{u.nombre}</span>,
+    },
     { clave: 'correo', titulo: 'Correo' },
-    { clave: 'rol', titulo: 'Rol', render: (u) => rolEnTexto(u.rol) },
-    { clave: 'estado', titulo: 'Estado', render: estadoEnTexto },
+    { clave: 'rol', titulo: 'Rol', render: (u) => <InsigniaEstado tono="neutro">{rolEnTexto(u.rol)}</InsigniaEstado> },
+    { clave: 'estado', titulo: 'Estado', render: (u) => <EstadoUsuario usuario={u} /> },
     {
       clave: 'acciones', titulo: 'Acciones',
       render: (u) => (u.bloqueado ? (
@@ -93,12 +97,12 @@ export default function UsuariosEmpresa({ empresaId, usuarios, alExito }) {
   }
 
   return (
-    <section className="tarjeta usuarios-empresa" aria-labelledby="usuarios-titulo" tabIndex={-1} ref={seccion}>
-      <h2 id="usuarios-titulo">Usuarios de la empresa</h2>
-      <p className="nota">
-        Una cuenta se bloquea tras varios intentos fallidos de entrada. Desbloquearla no cambia la contraseña:
-        la persona sigue entrando con la suya. El bloqueo también se quita solo, pasado un tiempo.
-      </p>
+    <TarjetaSeccion
+      titulo="Usuarios de la empresa"
+      descripcion="Una cuenta se bloquea tras varios intentos fallidos de entrada. Desbloquearla no cambia la contraseña: la persona sigue entrando con la suya. El bloqueo también se quita solo, pasado un tiempo."
+      tabIndex={-1}
+      ref={seccion}
+    >
       {errorAccion && <Aviso tipo="peligro">{errorAccion}</Aviso>}
       {lista}
       {confirmando && (
@@ -113,6 +117,6 @@ export default function UsuariosEmpresa({ empresaId, usuarios, alExito }) {
           alCancelar={() => setConfirmando(null)}
         />
       )}
-    </section>
+    </TarjetaSeccion>
   )
 }

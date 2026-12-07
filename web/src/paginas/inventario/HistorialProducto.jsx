@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
+import BarraFiltros from '../../componentes/comun/BarraFiltros.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
+import '../../estilos/inventario.css'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiInventario } from '../../servicios/api/inventario.js'
 import CuadreProducto from './CuadreProducto.jsx'
@@ -33,7 +35,7 @@ export default function HistorialProducto({ productoId }) {
     else if (ficha.error) cuerpo = <EstadoError error={ficha.error} alReintentar={ficha.recargar} />
     else cuerpo = <EstadoCarga mensaje="Cargando producto…" />
     return (
-      <div className="contenido inventario">
+      <div className="contenido seccion-inventario">
         {VOLVER}
         <EncabezadoPagina titulo="Historial del producto" />
         {cuerpo}
@@ -65,11 +67,11 @@ export default function HistorialProducto({ productoId }) {
   }
 
   return (
-    <div className="contenido inventario">
+    <div className="contenido seccion-inventario">
       {VOLVER}
       <EncabezadoPagina
         titulo={producto.nombre}
-        descripcion={`${producto.codigo} · Historial de movimientos`}
+        subtitulo={`${producto.codigo} · Historial de movimientos`}
         acciones={(
           <>
             <Link to={`/inventario/ingresos/nuevo${aQuery}`} className="boton secundario enlace-boton">Registrar ingreso</Link>
@@ -84,9 +86,9 @@ export default function HistorialProducto({ productoId }) {
         </p>
       )}
       <CuadreProducto cuadre={cuadre} />
-      <div className="barra-inventario">
+      <BarraFiltros className="barra-inventario">
         <SelectorLimite limite={limite} alCambiar={setLimite} />
-      </div>
+      </BarraFiltros>
       {movimientos}
       <p className="nota">{NOTA_SIN_BORRAR}</p>
     </div>

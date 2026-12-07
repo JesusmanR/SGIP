@@ -7,8 +7,9 @@
  * salió y no salió.
  */
 import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Armazon from './Armazon.jsx'
@@ -17,7 +18,7 @@ import { guardarSesion, haySesion } from '../servicios/sesion.js'
 import { secciones } from '../secciones.js'
 
 const navegar = vi.fn()
-vi.mock('react-router-dom', async (original) => ({
+vi.mock('react-router', async (original) => ({
   ...(await original()),
   useNavigate: () => navegar,
 }))
@@ -71,6 +72,14 @@ describe('armazón', () => {
     vi.restoreAllMocks()
   })
 
+  // Es el único aviso de conexión de las pantallas con sesión: la caja no pinta otro (H-3).
+  it('sin red avisa una sola vez, dentro del main', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    montar('/caja')
+    expect(within(screen.getByRole('main')).getAllByText(/sin conexión\. no podrás guardar cambios/i)).toHaveLength(1)
+    vi.restoreAllMocks()
+  })
+
   it('pone el contenido de la ruta dentro de un único main', () => {
     montar()
     const main = screen.getByRole('main')
@@ -118,7 +127,7 @@ describe('armazón', () => {
   it('el vendedor no ve enlaces de administrador', () => {
     guardarSesion({ token: 'abc', nombre: 'Luis', rol: 'VENDEDOR' })
     montar()
-    for (const nombre of [/^panel$/i, /importar precios/i, /usuarios/i, /proveedores/i, /impuestos/i]) {
+    for (const nombre of [/^panel$/i, /^informes$/i, /importar precios/i, /usuarios/i, /proveedores/i, /impuestos/i]) {
       expect(screen.queryByRole('link', { name: nombre })).not.toBeInTheDocument()
     }
     expect(screen.getByRole('link', { name: /catálogo/i })).toBeInTheDocument()
@@ -184,11 +193,48 @@ describe('armazón', () => {
       expect(within(migas).getByText(seccion)).toHaveAttribute('aria-current', 'page')
     })
 
+    // El separador «/» es decoración: dentro del texto, el lector leía «barra Catálogo».
+    it('el separador de las migas no se lee: va en un span con aria-hidden, no en un ::before', () => {
+      montar('/catalogo')
+      const migas = screen.getByRole('navigation', { name: /ruta/i })
+      const separadores = migas.querySelectorAll('[aria-hidden="true"]')
+      expect(separadores).toHaveLength(1)
+      expect(separadores[0]).toHaveTextContent('/')
+      expect(within(migas).getByText('Catálogo')).toHaveAttribute('aria-current', 'page')
+      const css = readFileSync('src/estilos/armazon.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+      expect(css).not.toMatch(/\.migas li \+ li::before/)
+    })
+
     it('en una ruta sin sección solo muestra el espacio de trabajo', () => {
       montar('/sin-seccion')
       const migas = screen.getByRole('navigation', { name: /ruta/i })
       expect(within(migas).getByText('Espacio de trabajo')).toBeInTheDocument()
       expect(migas.querySelector('[aria-current]')).toBeNull()
+    })
+
+    it('en una subpantalla solo se resalta su enlace, no el de la sección que la contiene', () => {
+      montar('/caja/devoluciones')
+      expect(screen.getByRole('link', { name: 'Devoluciones' })).toHaveAttribute('aria-current', 'page')
+      expect(screen.getByRole('link', { name: 'Caja' })).not.toHaveAttribute('aria-current')
+    })
+
+    it('una ruta sin entrada propia resalta la sección de la que cuelga', () => {
+      montar('/caja/cierre')
+      expect(screen.getByRole('link', { name: 'Caja' })).toHaveAttribute('aria-current', 'page')
+      expect(screen.getAllByRole('link').filter((a) => a.getAttribute('aria-current') === 'page')).toHaveLength(1)
+    })
+
+    it('el menú acerca el enlace activo a la vista', () => {
+      const original = Element.prototype.scrollIntoView
+      const acercar = vi.fn()
+      Element.prototype.scrollIntoView = acercar
+      try {
+        montar('/compras')
+        expect(acercar).toHaveBeenCalled()
+        expect(acercar.mock.contexts[0]).toBe(screen.getByRole('link', { name: 'Órdenes de compra' }))
+      } finally {
+        Element.prototype.scrollIntoView = original
+      }
     })
 
     it('el perfil muestra las iniciales, el nombre y el rol en palabras', () => {
@@ -200,10 +246,10 @@ describe('armazón', () => {
       expect(within(perfil).getByText('Super administrador')).toBeInTheDocument()
     })
 
-    it('con un solo nombre, una inicial', () => {
+    it('con un solo nombre, sus dos primeras letras', () => {
       guardarSesion({ token: 'abc', nombre: 'Ana', rol: 'VENDEDOR' })
       montar()
-      expect(within(screen.getByRole('region', { name: /tu perfil/i })).getByText('A')).toBeInTheDocument()
+      expect(within(screen.getByRole('region', { name: /tu perfil/i })).getByText('AN')).toBeInTheDocument()
     })
 
     it('el menú del celular trae su botón de cerrar, que devuelve el foco al botón del menú', async () => {

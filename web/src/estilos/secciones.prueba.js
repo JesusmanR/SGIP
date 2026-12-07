@@ -39,7 +39,7 @@ const homonimos = new Set(['si', 'no', 'cambio', 'alcance'])
 const SECCIONES = [
   ['compras', 'seccion-compras', 'compras'],
   ['impuestos', 'seccion-impuestos', 'impuestos'],
-  ['inventario', 'inventario', 'inventario'],
+  ['inventario', 'seccion-inventario', 'inventario'],
   ['plataforma-empresas', 'plataforma-empresas', 'plataforma-empresas'],
   ['plataforma-tributario', 'plataforma-tributario', 'plataforma-tributario'],
   ['precios', 'seccion-precios', 'precios'],

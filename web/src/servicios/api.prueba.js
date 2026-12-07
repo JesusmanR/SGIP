@@ -66,6 +66,52 @@ describe('cliente del API', () => {
     expect(haySesion()).toBe(true)
   })
 
+  it('pedir el código de recuperación no manda el token de una sesión guardada', async () => {
+    guardarSesion({ token: 'viejo', nombre: 'Ana', debeCambiarClave: true })
+    responder(200, { mensaje: 'x' })
+    await api.pedirCodigoRecuperacion('a@b.co')
+    const [ruta, opciones] = global.fetch.mock.calls[0]
+    expect(ruta).toBe('/api/v1/auth/recuperacion')
+    expect(opciones.headers.Authorization).toBeUndefined()
+    expect(JSON.parse(opciones.body)).toEqual({ correo: 'a@b.co' })
+  })
+
+  it('confirmar la recuperación manda correo, código y clave nueva, sin token', async () => {
+    guardarSesion({ token: 'viejo', nombre: 'Ana' })
+    responder(200, { mensaje: 'Listo.' })
+    await api.confirmarRecuperacion({ correo: 'a@b.co', codigo: '123456', nueva: 'clave-nueva-1' })
+    const [ruta, opciones] = global.fetch.mock.calls[0]
+    expect(ruta).toBe('/api/v1/auth/recuperacion/confirmar')
+    expect(opciones.headers.Authorization).toBeUndefined()
+    expect(JSON.parse(opciones.body)).toEqual({ correo: 'a@b.co', codigo: '123456', nueva: 'clave-nueva-1' })
+  })
+
+  it('un 401 al confirmar la recuperación no borra la sesión', async () => {
+    guardarSesion({ token: 'vigente', nombre: 'Ana' })
+    responder(401, { detail: 'x' })
+    await expect(api.confirmarRecuperacion({ correo: 'a@b.co', codigo: '1', nueva: 'x' }))
+      .rejects.toBeInstanceOf(ErrorApi)
+    expect(haySesion()).toBe(true)
+  })
+
+  it('un 400 al confirmar trae el detail del servidor y no toca la sesión', async () => {
+    guardarSesion({ token: 'vigente', nombre: 'Ana' })
+    responder(400, { detail: 'El código no es válido o ya venció. Pide uno nuevo.' })
+    await expect(api.confirmarRecuperacion({ correo: 'a@b.co', codigo: '1', nueva: 'x' }))
+      .rejects.toThrow('El código no es válido o ya venció. Pide uno nuevo.')
+    expect(haySesion()).toBe(true)
+  })
+
+  it('una ruta parecida a las públicas, pero que no lo es, sí lleva el token', async () => {
+    guardarSesion({ token: 'vigente', nombre: 'Ana' })
+    responder(200, {})
+    await api.pedirCodigoRecuperacion('a@b.co')
+    const { pedir } = await import('./api.js')
+    await pedir('/auth/recuperacion/otra', { method: 'POST', body: {} })
+    const [, opciones] = global.fetch.mock.calls[1]
+    expect(opciones.headers.Authorization).toBe('Bearer vigente')
+  })
+
   it('cambiar la clave manda las dos contraseñas y acepta el 204', async () => {
     guardarSesion({ token: 'abc', nombre: 'Ana' })
     global.fetch.mockResolvedValue({ ok: true, status: 204, json: async () => { throw new Error('sin cuerpo') } })
@@ -362,5 +408,136 @@ describe('descarga de la plantilla de precios', () => {
     await expect(api.descargarPlantilla(7)).rejects.toMatchObject({ message: 'No se pudo descargar la plantilla.' })
     expect(haySesion()).toBe(true)
     expect(global.URL.createObjectURL).not.toHaveBeenCalled()
+  })
+})
+
+describe('cotizaciones', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+    global.fetch = vi.fn()
+    global.URL.createObjectURL = vi.fn(() => 'blob:cotizacion')
+    global.URL.revokeObjectURL = vi.fn()
+  })
+  afterEach(() => { vi.restoreAllMocks() })
+
+  const responder = (cuerpo, estado = 200) => global.fetch.mockResolvedValue({ ok: true, status: estado, json: async () => cuerpo })
+
+  it('cotizacionesPideLaListaSoloConLoQueSeEligio', async () => {
+    responder({ elementos: [], pagina: 0, tamano: 20, total: 0 })
+    await api.cotizaciones({ estado: 'VIGENTE', q: 'ruiz', pagina: 2 })
+    expect(global.fetch.mock.calls[0][0]).toBe('/api/v1/cotizaciones?estado=VIGENTE&q=ruiz&pagina=2')
+    await api.cotizaciones({ estado: '', q: '' })
+    expect(global.fetch.mock.calls[1][0]).toBe('/api/v1/cotizaciones')
+  })
+
+  it('cotizacionYPorNumeroPidenElDetalle', async () => {
+    responder({ id: 5 })
+    await api.cotizacion(5)
+    await api.cotizacionPorNumero('COT-00000012')
+    expect(global.fetch.mock.calls[0][0]).toBe('/api/v1/cotizaciones/5')
+    expect(global.fetch.mock.calls[1][0]).toBe('/api/v1/cotizaciones/numero/COT-00000012')
+  })
+
+  it('crearCotizacionManda201SinPrecios', async () => {
+    responder({ id: 5 }, 201)
+    await api.crearCotizacion({ clienteId: null, lineas: [{ productoId: 3, cantidad: 2 }], observaciones: null })
+    const [ruta, opciones] = global.fetch.mock.calls[0]
+    expect(ruta).toBe('/api/v1/cotizaciones')
+    expect(opciones.method).toBe('POST')
+    expect(JSON.parse(opciones.body)).toEqual({ clienteId: null, lineas: [{ productoId: 3, cantidad: 2 }], observaciones: null })
+  })
+
+  it('anularCotizacionMandaElMotivo', async () => {
+    responder({ id: 5 })
+    await api.anularCotizacion(5, 'Se equivocó el cliente')
+    const [ruta, opciones] = global.fetch.mock.calls[0]
+    expect(ruta).toBe('/api/v1/cotizaciones/5/anulacion')
+    expect(opciones.method).toBe('POST')
+    expect(JSON.parse(opciones.body)).toEqual({ motivo: 'Se equivocó el cliente' })
+  })
+
+  it('descargarCotizacionPdfUsaElNombreDelServidorYElRespaldo', async () => {
+    guardarSesion({ token: 'abc123', nombre: 'Ana' })
+    const enlaces = []
+    const crear = document.createElement.bind(document)
+    vi.spyOn(document, 'createElement').mockImplementation((etiqueta) => {
+      const el = crear(etiqueta)
+      if (etiqueta === 'a') { el.click = vi.fn(); enlaces.push(el) }
+      return el
+    })
+    const conCabecera = (valor) => global.fetch.mockResolvedValue({
+      ok: true, status: 200,
+      headers: { get: (n) => (n.toLowerCase() === 'content-disposition' ? valor : null) },
+      blob: async () => new Blob(['x']),
+    })
+    conCabecera('attachment; filename="cotizacion-COT-00000012.pdf"')
+    await api.descargarCotizacionPdf(5)
+    expect(global.fetch.mock.calls[0][0]).toBe('/api/v1/cotizaciones/5/pdf')
+    expect(global.fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer abc123')
+    expect(enlaces[0].download).toBe('cotizacion-COT-00000012.pdf')
+    conCabecera(null)
+    await api.descargarCotizacionPdf(5)
+    expect(enlaces[1].download).toBe('cotizacion.pdf')
+  })
+
+  it('descargarCotizacionPdfFallaConUnMensajeSiElServidorNoDiceNada', async () => {
+    global.fetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) })
+    await expect(api.descargarCotizacionPdf(5)).rejects.toMatchObject({
+      estado: 500, message: 'No se pudo descargar la cotización.' })
+  })
+})
+
+describe('informes', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+    global.fetch = vi.fn()
+    global.URL.createObjectURL = vi.fn(() => 'blob:informe')
+    global.URL.revokeObjectURL = vi.fn()
+  })
+  afterEach(() => { vi.restoreAllMocks() })
+
+  it('informe pide la ruta con los filtros y descarta los vacíos', async () => {
+    guardarSesion({ token: 'abc123', nombre: 'Ana' })
+    global.fetch.mockResolvedValue({ ok: true, status: 200, json: async () => ({ filas: [] }) })
+    await api.informe('ventas-netas', { desde: '2026-11-01', hasta: '', agrupar: undefined, pagina: 0 })
+    const [ruta, opciones] = global.fetch.mock.calls[0]
+    expect(ruta).toBe('/api/v1/informes/ventas-netas?desde=2026-11-01&pagina=0')
+    expect(opciones.headers.Authorization).toBe('Bearer abc123')
+  })
+
+  it('un 400 de un informe trae el detalle tal cual', async () => {
+    global.fetch.mockResolvedValue({
+      ok: false, status: 400, json: async () => ({ detail: 'Elige un período de máximo un año.' }),
+    })
+    await expect(api.informe('sin-movimiento', {})).rejects.toMatchObject({
+      estado: 400, message: 'Elige un período de máximo un año.' })
+  })
+
+  it('descargarInforme usa la ruta /excel, el nombre del servidor y el respaldo informe.xlsx', async () => {
+    const enlaces = []
+    const crear = document.createElement.bind(document)
+    vi.spyOn(document, 'createElement').mockImplementation((etiqueta) => {
+      const el = crear(etiqueta)
+      if (etiqueta === 'a') { el.click = vi.fn(); enlaces.push(el) }
+      return el
+    })
+    const respuesta = (cabecera) => ({
+      ok: true, status: 200, headers: { get: () => cabecera }, blob: async () => new Blob(['x']),
+    })
+    global.fetch.mockResolvedValueOnce(respuesta('attachment; filename="informe-ventas-netas.xlsx"'))
+    await api.descargarInforme('ventas-netas', { desde: '2026-11-01', agrupar: 'vendedor' })
+    expect(global.fetch.mock.calls[0][0])
+      .toBe('/api/v1/informes/ventas-netas/excel?desde=2026-11-01&agrupar=vendedor')
+    expect(enlaces[0].download).toBe('informe-ventas-netas.xlsx')
+
+    global.fetch.mockResolvedValueOnce(respuesta(null))
+    await api.descargarInforme('pendientes-reposicion')
+    expect(enlaces[1].download).toBe('informe.xlsx')
+  })
+
+  it('descargarInforme que falla sin cuerpo dice «No se pudo descargar el informe.»', async () => {
+    global.fetch.mockResolvedValue({ ok: false, status: 500, json: async () => { throw new Error('sin cuerpo') } })
+    await expect(api.descargarInforme('sin-movimiento')).rejects.toMatchObject({
+      estado: 500, message: 'No se pudo descargar el informe.' })
   })
 })

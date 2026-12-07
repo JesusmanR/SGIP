@@ -6,7 +6,7 @@
  */
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ErrorApi } from '../../servicios/api.js'
@@ -62,7 +62,7 @@ beforeEach(() => {
   apiPrecios.proveedores.mockResolvedValue(PROVEEDORES)
   apiPrecios.alcance.mockResolvedValue({ categoriaId: null, proveedorId: null, productos: 12 })
   vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date(2026, 10, 6, 21, 0, 0))
+  vi.setSystemTime(new Date('2026-11-06T21:00:00-05:00'))
 })
 
 afterEach(() => {
@@ -612,5 +612,115 @@ describe('rutas con un identificador que no existe', () => {
     apiPrecios.listar.mockResolvedValue([VIGENTE])
     montar('/precios/otra/cosa/mas')
     expect(await screen.findByRole('table')).toBeInTheDocument()
+  })
+})
+
+describe('diseño nuevo de las reglas de ganancia', () => {
+  it('la lista tiene un solo h1 dentro del encabezado común, con la acción de crear', async () => {
+    apiPrecios.listar.mockResolvedValue([VIGENTE])
+    const { container } = montar()
+    const h1 = await screen.findByRole('heading', { level: 1, name: 'Reglas de ganancia' })
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(h1.closest('.encabezado-pagina')).not.toBeNull()
+    expect(within(container.querySelector('.encabezado-pagina')).getByRole('link', { name: 'Nueva regla' })).toBeInTheDocument()
+  })
+
+  it('el estado de cada regla es una insignia con texto', async () => {
+    apiPrecios.listar.mockResolvedValue([VIGENTE, PROXIMA, CERRADA])
+    montar()
+    await screen.findByRole('table')
+    await userEvent.click(screen.getByRole('checkbox', { name: /reglas cerradas/i }))
+    expect(screen.getByText('Rige hoy')).toHaveClass('insignia')
+    expect(screen.getByText(/empieza el 1 dic/i)).toHaveClass('insignia')
+    expect(screen.getByText('Cerrada')).toHaveClass('insignia')
+  })
+
+  it('las cifras salen de las reglas cargadas, incluidas las cerradas que no se ven', async () => {
+    apiPrecios.listar.mockResolvedValue([VIGENTE, GENERAL, PROXIMA, CERRADA])
+    montar()
+    await screen.findByRole('table')
+    const cifras = screen.getByRole('region', { name: 'Resumen de las reglas' })
+    const valor = (rotulo) => within(within(cifras).getByText(rotulo).closest('article')).getByText(/^\d+$/)
+    expect(valor('Rigen hoy')).toHaveTextContent('2')
+    expect(valor('Empiezan después')).toHaveTextContent('1')
+    expect(valor('Cerradas')).toHaveTextContent('1')
+    expect(apiPrecios.listar).toHaveBeenCalledTimes(1)
+  })
+
+  it('una cifra en 0 se muestra con su pie y sin tono de color', async () => {
+    apiPrecios.listar.mockResolvedValue([VIGENTE])
+    montar()
+    await screen.findByRole('table')
+    const cifras = screen.getByRole('region', { name: 'Resumen de las reglas' })
+    const cerradas = within(cifras).getByText('Cerradas').closest('article')
+    expect(within(cerradas).getByText('0')).toBeInTheDocument()
+    expect(within(cerradas).getByText(/se conservan en el historial/i)).toBeInTheDocument()
+    expect(within(cerradas).getByText('0')).not.toHaveClass('exito')
+    const rigen = within(cifras).getByText('Rigen hoy').closest('article')
+    expect(within(rigen).getByText('1')).toHaveClass('exito')
+  })
+
+  it('con todas las reglas por empezar o cerradas, «Rigen hoy» vale 0 sin tono', async () => {
+    apiPrecios.listar.mockResolvedValue([PROXIMA])
+    montar()
+    await screen.findByRole('table')
+    const rigen = within(screen.getByRole('region', { name: 'Resumen de las reglas' })).getByText('Rigen hoy').closest('article')
+    expect(within(rigen).getByText('0')).not.toHaveClass('exito')
+  })
+
+  it('sin reglas, con error o sin permiso no hay cifras', async () => {
+    apiPrecios.listar.mockResolvedValue([])
+    montar()
+    await screen.findByText(/no hay reglas generales/i)
+    expect(screen.queryByRole('region', { name: 'Resumen de las reglas' })).not.toBeInTheDocument()
+  })
+
+  it('la lista va en una tarjeta de sección y la nota de ayuda sigue completa', async () => {
+    apiPrecios.listar.mockResolvedValue([VIGENTE])
+    montar()
+    const tarjeta = await screen.findByRole('region', { name: 'Reglas' })
+    expect(tarjeta).toHaveClass('tarjeta-seccion')
+    expect(within(tarjeta).getByRole('table')).toBeInTheDocument()
+    expect(screen.getByText(/las reglas generales son opcionales/i)).toBeInTheDocument()
+  })
+
+  it('el formulario va en tarjetas de sección numeradas y conserva todos sus campos', async () => {
+    montar('/precios/nueva')
+    await screen.findByRole('heading', { level: 1, name: /nueva regla/i })
+    for (const nombre of ['Alcance de la regla', 'Ganancia', 'Vigencia', 'Efecto en los impuestos']) {
+      expect(screen.getByRole('region', { name: nombre })).toHaveClass('tarjeta-seccion')
+    }
+    const alcance = screen.getByRole('region', { name: 'Alcance de la regla' })
+    expect(within(alcance).getByLabelText('Categoría')).toBeInTheDocument()
+    expect(within(alcance).getByLabelText('Proveedor')).toBeInTheDocument()
+    expect(within(alcance).getByLabelText('Se cobra')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Ganancia' })).getByLabelText('Porcentaje de ganancia')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Vigencia' })).getByLabelText('Empieza el')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Efecto en los impuestos' }))
+      .getByRole('button', { name: /ver qué productos cambiarían/i })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /guardar regla/i })).toHaveLength(1)
+    expect(screen.getAllByRole('link', { name: 'Cancelar' })).toHaveLength(1)
+  })
+
+  it('al corregir, los datos fijos van en la tarjeta de alcance', async () => {
+    apiPrecios.ver.mockResolvedValue(PROXIMA)
+    montar('/precios/3/corregir')
+    const alcance = await screen.findByRole('region', { name: 'Alcance de la regla' })
+    expect(within(alcance).getByText('Proveedor Mayorista Tech')).toBeInTheDocument()
+    expect(within(alcance).getByText(/no se cambia: sería otra regla/i)).toBeInTheDocument()
+  })
+
+  it('la confirmación de cierre va en una tarjeta de sección y conserva el foco', async () => {
+    apiPrecios.listar.mockResolvedValue([VIGENTE])
+    montar()
+    await screen.findByRole('table')
+    await userEvent.click(screen.getByRole('button', { name: /cerrar la regla/i }))
+    const tarjeta = await screen.findByRole('region', { name: 'Cerrar la regla' })
+    expect(tarjeta).toHaveClass('tarjeta-seccion')
+    const caja = within(tarjeta).getByRole('group', { name: /cerrar la regla/i })
+    expect(caja).toHaveFocus()
+    await userEvent.click(within(caja).getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('region', { name: 'Cerrar la regla' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /cerrar la regla/i })).toHaveFocus()
   })
 })

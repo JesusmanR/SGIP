@@ -11,7 +11,7 @@
  */
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Panel from './Panel.jsx'
@@ -203,6 +203,17 @@ describe('la tarjeta de la última carga', () => {
     expect(within(seccion).getByText('Validada, sin aplicar')).toBeInTheDocument()
     expect(within(seccion).getByText(/no ha cambiado ningún costo/)).toBeInTheDocument()
   })
+
+  it.each([
+    ['CARGADA', 'Cargada, sin revisar', 'insignia--aviso'],
+    ['APLICADA', 'Aplicada', 'insignia--exito'],
+    ['RECHAZADA', 'Descartada', 'insignia--apagado'],
+  ])('el estado %s de la última carga se llama «%s» (mismo mapa que Importación)', async (estado, texto, clase) => {
+    api.panel.mockResolvedValue(panelCon({ ultimaCarga: { ...PANEL.ultimaCarga, estado }, cruces: [] }))
+    montar()
+    const seccion = await screen.findByRole('region', { name: /última carga/i })
+    expect(within(seccion).getByText(texto)).toHaveClass('insignia', clase)
+  })
 })
 
 
@@ -381,6 +392,17 @@ describe('rediseño: lectura del movimiento y de las críticas', () => {
     const seccion = await screen.findByRole('region', { name: /existencia crítica/i })
     expect(within(seccion).getByText('Agotado')).toBeInTheDocument()
     expect(within(seccion).getByText('Crítico')).toBeInTheDocument()
+  })
+
+  it('Existencia crítica es una TarjetaSeccion con «Ver todas» a la derecha y nombre específico', async () => {
+    montar()
+    const seccion = await screen.findByRole('region', { name: /existencia crítica/i })
+    expect(seccion).toHaveClass('tarjeta-seccion')
+    const acciones = seccion.querySelector('.tarjeta-seccion-cabeza .tarjeta-seccion-acciones')
+    const enlace = within(acciones).getByRole('link', { name: 'Ver todas las existencias críticas' })
+    // El nombre accesible empieza por lo que se ve («Ver todas»): WCAG 2.5.3.
+    expect(enlace).toHaveTextContent('Ver todas')
+    expect(enlace).toHaveAttribute('href', '/catalogo?estado=CRITICO')
   })
 
   it('el enlace Ver todas se alcanza con el teclado', async () => {

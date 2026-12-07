@@ -10,7 +10,7 @@ const leer = (nombre) => readFileSync(`src/estilos/${nombre}.css`, 'utf8')
 const sinComentarios = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '')
 const base = sinComentarios(leer('base'))
 
-const hojas = ['acceso', 'catalogo', 'producto', 'importacion', 'panel', 'empresa', 'contador-prueba', 'caja']
+const hojas = ['acceso', 'catalogo', 'producto', 'importacion', 'panel', 'empresa', 'contador-prueba', 'caja', 'clientes', 'informes', 'inventario', 'usuarios', 'plataforma-empresas', 'proveedores', 'compras', 'precios', 'impuestos', 'plataforma-tributario', 'cotizaciones']
 
 /** Los selectores de nivel superior y los de dentro de @media, sin duplicados. */
 function selectores(css) {
@@ -46,6 +46,31 @@ describe('orden de las hojas', () => {
     const main = readFileSync('src/main.jsx', 'utf8')
     expect(main.indexOf("./estilos/base.css")).toBeGreaterThan(-1)
     expect(main.indexOf("./estilos/base.css")).toBeLessThan(main.indexOf("./App.jsx"))
+  })
+
+  // En el build las hojas se ordenan por el primer módulo que las importa; si comun.css llega con la
+  // primera pieza común que cargue una página, puede quedar detrás de una hoja de pantalla y pisarla.
+  it('main.jsx carga comun.css justo después de base.css y antes de la aplicación', () => {
+    const main = readFileSync('src/main.jsx', 'utf8')
+    const imports = [...main.matchAll(/^import\s+(?:[^'"]+from\s+)?['"]([^'"]+)['"]/gm)].map((m) => m[1])
+    const i = imports.indexOf('./estilos/base.css')
+    expect(imports[i + 1]).toBe('./estilos/comun.css')
+    expect(imports.indexOf('./estilos/comun.css')).toBeLessThan(imports.indexOf('./App.jsx'))
+  })
+
+  // Con el import de main.jsx no basta: Rolldown deja comun.css en el trozo compartido de las piezas
+  // comunes, que el HTML enlaza antes que index.css (donde queda base.css). El grupo «estilos» junta
+  // base.css y comun.css en un trozo propio, en ese orden y antes que el resto.
+  it('el build junta base.css y comun.css en un mismo trozo, y nada más', () => {
+    const config = readFileSync('vite.config.js', 'utf8')
+    const grupo = /codeSplitting:\s*\{\s*groups:\s*\[\s*\{\s*name:\s*'estilos',\s*test:\s*\/(.+?)\/\s*\}/.exec(config)
+    expect(grupo, 'falta el grupo de trozos «estilos» en vite.config.js').not.toBeNull()
+    const prueba = new RegExp(grupo[1])
+    expect(prueba.test('C:/web/src/estilos/base.css')).toBe(true)
+    expect(prueba.test('/web/src/estilos/comun.css')).toBe(true)
+    for (const otra of ['tokens', 'armazon', 'caja', 'catalogo', 'comun-extra']) {
+      expect(prueba.test(`/web/src/estilos/${otra}.css`), otra).toBe(false)
+    }
   })
 })
 
@@ -99,6 +124,12 @@ describe('una hoja de pantalla solo se usa donde se importa', () => {
   })
 })
 
+describe('restos', () => {
+  it('comun.css no nombra .tabla-ancha, que ninguna pantalla usa', () => {
+    expect(sinComentarios(leer('comun'))).not.toMatch(/\.tabla-ancha/)
+  })
+})
+
 describe('clases sin prefijo de sección', () => {
   it('importacion.css no deja .sube ni .baja sueltas: llegaban a la tabla de movimientos de inventario', () => {
     const propios = selectores(leer('importacion'))
@@ -107,8 +138,12 @@ describe('clases sin prefijo de sección', () => {
   })
 
   it('inventario.css tiene sus propias clases de cambio', () => {
-    expect(selectores(leer('inventario')).some((s) => /\.cambio-baja/.test(s))).toBe(true)
-    expect(selectores(leer('inventario')).some((s) => /\.cambio\.baja/.test(s))).toBe(false)
+    expect(selectores(leer('inventario')).some((s) => /\.movimiento-cambio-baja/.test(s))).toBe(true)
+    expect(selectores(leer('inventario')).some((s) => /\.cambio(-baja|\.baja)?(?![\w-])/.test(s))).toBe(false)
+  })
+
+  it('cotizaciones.css no repite el fieldset congelable: ya lo define caja.css, que sus pantallas importan', () => {
+    expect(selectores(leer('cotizaciones')).filter((s) => /\.caja-congelable/.test(s))).toEqual([])
   })
 
   it('producto.css no define .panel a secas: el panel de diálogo lleva su prefijo', () => {

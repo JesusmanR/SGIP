@@ -1,4 +1,4 @@
-import { Link, Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useParams } from 'react-router'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import '../../estilos/inventario.css'
 import ConProductoInicial from './ConProductoInicial.jsx'
@@ -12,7 +12,7 @@ function Historial() {
   const { productoId } = useParams()
   if (!idValido(productoId)) {
     return (
-      <div className="contenido inventario">
+      <div className="contenido seccion-inventario">
         <p className="volver"><Link to="/inventario">Volver a movimientos</Link></p>
         <EncabezadoPagina titulo="Historial del producto" />
         <ProductoNoEncontrado />

@@ -1,5 +1,6 @@
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import Campo from '../../componentes/comun/Campo.jsx'
+import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import { hoyISO, sumarDias } from '../../servicios/fechas.js'
 import { PESOS } from '../../servicios/formato.js'
 import '../../estilos/caja.css'
@@ -7,14 +8,17 @@ import { esEncargo, faltante, nombreDe, precioDe, tieneEncargo } from './venta.j
 
 const TIPOS = [['PORCENTAJE', '%'], ['PESOS', '$']]
 
-function SelectorDeDescuento({ id, etiqueta, etiquetaTipo, tipo, valor, alCambiarTipo, alCambiarValor }) {
+function SelectorDeDescuento({ id, etiqueta, etiquetaTipo, tipo, valor, alCambiarTipo, alCambiarValor, descritoPor }) {
   return (
     <span className="caja-descuento">
-      <select aria-label={etiquetaTipo} value={tipo} onChange={(e) => alCambiarTipo(e.target.value)} className="caja-entrada caja-descuento-tipo">
+      <select
+        aria-label={etiquetaTipo} aria-describedby={descritoPor} value={tipo}
+        onChange={(e) => alCambiarTipo(e.target.value)} className="caja-entrada caja-descuento-tipo"
+      >
         {TIPOS.map(([v, texto]) => <option key={v} value={v}>{texto}</option>)}
       </select>
       <input
-        type="text" inputMode="decimal" autoComplete="off" aria-label={etiqueta} id={id} value={valor}
+        type="text" inputMode="decimal" autoComplete="off" aria-label={etiqueta} aria-describedby={descritoPor} id={id} value={valor}
         onChange={(e) => alCambiarValor(e.target.value)} className="caja-entrada caja-descuento-valor"
       />
     </span>
@@ -31,7 +35,8 @@ function Producto({ linea, alCambiar }) {
       <span className="sub-linea">
         {`${linea.producto.codigo}${linea.producto.presentacion ? ` · ${linea.producto.presentacion}` : ''}`}
       </span>
-      {linea.encargo && <span className="insignia umbral">Encargo</span>}
+      {linea.tope != null && <span className="sub-linea">Cotizadas: {linea.tope}. No se pueden agregar más.</span>}
+      {linea.encargo && <InsigniaEstado tono="aviso" bloque>Encargo</InsigniaEstado>}
       {falta > 0 && !linea.encargo && (
         <>
           <span className="caja-falta">Hay {Math.max(0, linea.producto.existencia)} en existencia; faltan {falta}.</span>
@@ -77,9 +82,9 @@ export default function Carrito({
 
   const filas = lineas.map((l) => ({ ...l, calculo: vista.lineas.find((x) => x.clave === l.clave) }))
   const columnas = [
-    { clave: 'producto', titulo: 'Producto', principal: true, render: (l) => <Producto linea={l} alCambiar={alCambiar} /> },
+    { clave: 'producto', titulo: 'Producto', principal: true, clase: 'caja-linea-producto', render: (l) => <Producto linea={l} alCambiar={alCambiar} /> },
     {
-      clave: 'cantidad', titulo: 'Cantidad',
+      clave: 'cantidad', titulo: 'Cantidad', clase: 'caja-linea-cantidad',
       render: (l) => (
         <input
           type="text" inputMode="numeric" autoComplete="off" aria-label={`Cantidad de ${nombreDe(l)}`}
@@ -88,9 +93,9 @@ export default function Carrito({
         />
       ),
     },
-    { clave: 'precio', titulo: 'Precio (sin IVA)', numerica: true, render: (l) => PESOS.format(precioDe(l)) },
+    { clave: 'precio', titulo: 'Precio (sin IVA)', numerica: true, clase: 'caja-linea-precio', render: (l) => PESOS.format(precioDe(l)) },
     {
-      clave: 'descuento', titulo: 'Descuento',
+      clave: 'descuento', titulo: 'Descuento', clase: 'caja-linea-descuento',
       render: (l) => (
         <SelectorDeDescuento
           etiqueta={`Descuento de ${nombreDe(l)}`} etiquetaTipo={`Tipo de descuento de ${nombreDe(l)}`} tipo={l.descuentoTipo} valor={l.descuentoValor}
@@ -99,9 +104,9 @@ export default function Carrito({
         />
       ),
     },
-    { clave: 'total', titulo: 'Total con IVA', numerica: true, render: (l) => (l.calculo ? PESOS.format(l.calculo.total) : '—') },
+    { clave: 'total', titulo: 'Total con IVA', numerica: true, clase: 'caja-linea-total', render: (l) => (l.calculo ? PESOS.format(l.calculo.total) : '—') },
     {
-      clave: 'quitar', titulo: 'Quitar',
+      clave: 'quitar', titulo: 'Quitar', clase: 'caja-linea-quitar',
       render: (l) => (
         <button type="button" className="boton secundario menudo" aria-label={`Quitar ${nombreDe(l)}`} onClick={() => alQuitar(l.clave)}>
           Quitar
@@ -123,9 +128,14 @@ export default function Carrito({
           </Campo>
         )}
         <div className="caja-descuento-total">
-          <label htmlFor="caja-descuento-total">Descuento de toda la compra</label>
+          {/* Se resta de la base antes del IVA (decisión del usuario, 2026-12-05): el total baja más que el descuento. */}
+          <div className="caja-descuento-total-rotulo">
+            <label htmlFor="caja-descuento-total">Descuento de toda la compra</label>
+            <p id="caja-descuento-total-nota" className="caja-descuento-total-nota">Se descuenta antes del IVA.</p>
+          </div>
           <SelectorDeDescuento
-            id="caja-descuento-total" etiqueta="Descuento de toda la compra" etiquetaTipo="Tipo de descuento de toda la compra"
+            id="caja-descuento-total" descritoPor="caja-descuento-total-nota"
+            etiqueta="Descuento de toda la compra" etiquetaTipo="Tipo de descuento de toda la compra"
             tipo={descuentoTotal.tipo} valor={descuentoTotal.valor}
             alCambiarTipo={(tipo) => alCambiarDescuentoTotal({ ...descuentoTotal, tipo })}
             alCambiarValor={(valor) => alCambiarDescuentoTotal({ ...descuentoTotal, valor })}

@@ -1,5 +1,6 @@
 /** Datos y arreglos comunes de las pruebas de la caja. Las llamadas a la API se simulan. */
-import { vi } from 'vitest'
+import { screen, within } from '@testing-library/react'
+import { expect, vi } from 'vitest'
 
 import { ErrorApi } from '../../servicios/api.js'
 import {
@@ -129,3 +130,12 @@ export function entrar(rol) {
 }
 
 export const errorApi = (estado, detalle, tipo) => new ErrorApi(estado, detalle, tipo)
+
+/** El único h1 de la pantalla vive en la cabecera común, con su etiqueta explícita. */
+export function esperarCabeceraComun(titulo, etiqueta) {
+  const h1 = screen.getByRole('heading', { level: 1, name: titulo })
+  const cabecera = h1.closest('header')
+  expect(cabecera).toHaveClass('encabezado-pagina')
+  expect(within(cabecera).getByText(etiqueta)).toHaveClass('etiqueta-pagina')
+  expect(document.querySelectorAll('h1')).toHaveLength(1)
+}

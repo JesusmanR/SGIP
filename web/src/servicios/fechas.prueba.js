@@ -1,11 +1,23 @@
 import { describe, expect, it } from 'vitest'
 
-import { estadoDeVigencia, fechaDia, hoyISO, sumarDias, textoDeVigencia } from './fechas.js'
+import { ahoraISO, estadoDeVigencia, fechaDia, hoyISO, sumarDias, textoDeVigencia } from './fechas.js'
 
 describe('fechas de vigencia', () => {
-  it('hoy sale de los componentes locales, no de UTC', () => {
-    expect(hoyISO(new Date(2026, 10, 6, 21, 30))).toBe('2026-11-06')
-    expect(hoyISO(new Date(2026, 0, 1, 0, 5))).toBe('2026-01-01')
+  it('hoy es el día de Bogotá (UTC-5), sin importar la zona del navegador', () => {
+    // 23:30 en Bogotá = 04:30 UTC del día siguiente: sigue siendo el día de Bogotá.
+    expect(hoyISO(new Date(Date.UTC(2026, 10, 7, 4, 30)))).toBe('2026-11-06')
+    // 00:05 en Bogotá = 05:05 UTC: ya es el día nuevo.
+    expect(hoyISO(new Date(Date.UTC(2026, 10, 7, 5, 5)))).toBe('2026-11-07')
+    // 04:59 UTC todavía es el día anterior; 05:00 UTC cruza la medianoche de Bogotá.
+    expect(hoyISO(new Date(Date.UTC(2026, 0, 1, 4, 59)))).toBe('2025-12-31')
+    expect(hoyISO(new Date(Date.UTC(2026, 0, 1, 5, 0)))).toBe('2026-01-01')
+    // Medianoche UTC son las 7 de la noche del día anterior en Bogotá.
+    expect(hoyISO(new Date(Date.UTC(2026, 10, 7, 0, 0)))).toBe('2026-11-06')
+  })
+
+  it('ahoraISO da fecha y hora de Bogotá', () => {
+    expect(ahoraISO(new Date(Date.UTC(2026, 10, 7, 4, 30)))).toBe('2026-11-06T23:30')
+    expect(ahoraISO(new Date(Date.UTC(2026, 10, 7, 5, 5)))).toBe('2026-11-07T00:05')
   })
 
   it('suma y resta días cruzando mes y año', () => {

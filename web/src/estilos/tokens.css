@@ -113,11 +113,13 @@
   --t-cifra:           26px;  /* 700 · interlineado 32 */
   --t-cuerpo:          13px;  /* 400 o 600 · interlineado 20 */
   --t-etiqueta:        11px;  /* 500 campos · 600 cabeceras de tabla */
-  --t-insignia:        10px;  /* 600 */
+  --t-insignia:        12px;  /* 600 */
 
   /* ── Control ────────────────────────────────────────────────────── */
   --alto-control:    32px;
   --alto-insignia:   20px;
+  /* Ancho máximo del contenido de todas las pantallas (marco y avisos lo comparten). */
+  --ancho-contenido: 1280px;
   /* Área de toque mínima en móvil, por accesibilidad táctil. En
      escritorio el control puede medir 32; en el teléfono, no. */
   --toque-minimo:    44px;

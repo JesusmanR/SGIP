@@ -294,9 +294,13 @@ public class RepositorioPrecios {
     /**
      * La regla propia que rige hoy, para saber si lo escrito cambia algo.
      *
-     * Lectura con bloqueo a propósito: una lectura normal vería la foto de
-     * cuando empezó la transacción, y tras esperar a {@link #bloquearProducto}
-     * esa foto ya no es la verdad.
+     * Lectura sin bloqueo a propósito. Quien la llama ya bloqueó la fila del
+     * producto ({@link #bloquearProducto}) en una transacción READ COMMITTED, así
+     * que ve lo último confirmado y nadie más puede estar cambiando estas reglas.
+     * Con {@code FOR UPDATE} la búsqueda bloqueaba también la primera fila del
+     * producto vecino en {@code uq_reglas_margen_producto} (es donde se detiene
+     * cuando el producto no tiene reglas) y esperaba a quien estuviera editando
+     * ese otro producto.
      */
     public Optional<ReglaDePrecio> reglaPropiaVigente(Integer empresaId, Integer productoId,
                                                       String formaPago, LocalDate hoy) {
@@ -309,7 +313,6 @@ public class RepositorioPrecios {
                            AND (vigente_hasta IS NULL OR vigente_hasta >= :hoy)
                          ORDER BY vigente_desde DESC
                          LIMIT 1
-                           FOR UPDATE
                         """)
                 .param("empresa", empresaId)
                 .param("producto", productoId)
@@ -376,12 +379,17 @@ public class RepositorioPrecios {
      * que una regla termine antes de empezar, y la que empezó hoy ya la corrigió
      * {@link #corregirReglaPropiaDeHoy}. Es el mismo cuidado que pone
      * `RepositorioImportacion.cerrarCostoVigente`.
+     *
+     * Primero se leen, sin bloqueo, las que hay que cerrar, y luego se cierra cada
+     * una por su clave completa. Un UPDATE por rango de fechas recorre el índice
+     * hasta la primera fila que ya no cumple, que puede ser del producto vecino, y
+     * se quedaba esperando a quien editara ese otro producto. La lectura sin
+     * bloqueo es correcta por lo mismo que en {@link #reglaPropiaVigente}.
      */
     public int cerrarReglaPropiaAyer(Integer empresaId, Integer productoId, String formaPago,
                                      LocalDate hoy) {
-        return jdbc.sql("""
-                        UPDATE reglas_margen
-                           SET vigente_hasta = :ayer
+        List<LocalDate> abiertas = jdbc.sql("""
+                        SELECT vigente_desde FROM reglas_margen
                          WHERE empresa_id = :empresa AND producto_id = :producto
                            AND forma_pago = :forma
                            AND vigente_desde < :hoy
@@ -391,8 +399,27 @@ public class RepositorioPrecios {
                 .param("producto", productoId)
                 .param("forma", formaPago)
                 .param("hoy", hoy)
-                .param("ayer", hoy.minusDays(1))
-                .update();
+                .query(LocalDate.class)
+                .list();
+        int cerradas = 0;
+        for (LocalDate desde : abiertas) {
+            cerradas += jdbc.sql("""
+                            UPDATE reglas_margen
+                               SET vigente_hasta = :ayer
+                             WHERE empresa_id = :empresa AND producto_id = :producto
+                               AND forma_pago = :forma
+                               AND vigente_desde = :desde
+                               AND (vigente_hasta IS NULL OR vigente_hasta >= :hoy)
+                            """)
+                    .param("empresa", empresaId)
+                    .param("producto", productoId)
+                    .param("forma", formaPago)
+                    .param("desde", desde)
+                    .param("hoy", hoy)
+                    .param("ayer", hoy.minusDays(1))
+                    .update();
+        }
+        return cerradas;
     }
 
     /** Abre desde hoy la regla propia nueva. */

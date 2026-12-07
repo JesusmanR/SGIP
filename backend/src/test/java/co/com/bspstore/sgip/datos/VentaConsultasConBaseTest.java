@@ -47,6 +47,7 @@ class VentaConsultasConBaseTest {
     private static final int CONTEO_ANTERIOR = 11;
 
     @Autowired ServicioVentas ventas;
+    @Autowired co.com.bspstore.sgip.logica.ServicioCotizaciones cotizaciones;
     @Autowired RepositorioPlataforma plataforma;
     @Autowired CategoriaRepositorio categorias;
     @Autowired ProveedorRepositorio proveedores;
@@ -106,6 +107,40 @@ class VentaConsultasConBaseTest {
 
         assertEquals(conUna, conDiez, "con una línea fueron " + conUna + " consultas y con diez, " + conDiez);
         assertTrue(conDiez <= TOPE_DE_SENTENCIAS, "una venta costó " + conDiez + " consultas");
+    }
+
+    /** Convierte una cotización de {@code lineas} líneas y cuenta las sentencias de la venta (la cotización se crea antes). */
+    private long sentenciasDeUnaConversionDe(int lineas) {
+        List<co.com.bspstore.sgip.api.dto.LineaCotizada> cotizadas = new ArrayList<>();
+        List<LineaSolicitada> pedidas = new ArrayList<>();
+        for (int i = 0; i < lineas; i++) {
+            cotizadas.add(new co.com.bspstore.sgip.api.dto.LineaCotizada(productos.get(i), 1));
+            pedidas.add(new LineaSolicitada(productos.get(i), null, 1, null, null));
+        }
+        var cotizacion = cotizaciones.crear(caja.empresa.empresaId, caja.administradorId,
+                new co.com.bspstore.sgip.api.dto.SolicitudCotizacion(null, cotizadas, null));
+        SolicitudVenta solicitud = new SolicitudVenta(UUID.randomUUID(), null, pedidas, null,
+                List.of(new PagoSolicitado(caja.efectivoId, BigDecimal.valueOf(10000L * lineas), null, null)), null, null,
+                null, new co.com.bspstore.sgip.api.dto.CotizacionEnVenta(cotizacion.id(), true));
+        Mockito.clearInvocations(jdbc);
+        ventas.registrar(solicitud);
+        return sentencias();
+    }
+
+    @Test
+    void convertirUnaCotizacionCuestaLoDeUnaVentaMasTresConUnaLineaOConDiez() {
+        jdbc.sql("""
+                INSERT INTO empresa_config (empresa_id, cotizacion_vigencia_dias) VALUES (:e, 5)
+                ON DUPLICATE KEY UPDATE cotizacion_vigencia_dias = 5
+                """).param("e", caja.empresa.empresaId).update();
+        sentenciasDeUnaVentaDe(1, 1);
+        long normal = sentenciasDeUnaVentaDe(1, 1);
+
+        long conUna = sentenciasDeUnaConversionDe(1);
+        long conDiez = sentenciasDeUnaConversionDe(10);
+
+        assertEquals(conUna, conDiez, "con una línea fueron " + conUna + " consultas y con diez, " + conDiez);
+        assertEquals(normal + 3, conDiez, "bloquear (cabecera y líneas) y marcar convertida");
     }
 
     @Test

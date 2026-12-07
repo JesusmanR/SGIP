@@ -27,6 +27,10 @@ import java.util.UUID;
  * {@code contraEntrega} se cobra al entregarlo: no lleva pagos (mandarlos es un error); toda otra venta
  * los lleva por el total.
  *
+ * {@code cotizacion} es nula salvo cuando la venta convierte una cotización (diseño §5.5): lleva su identificador y
+ * si la caja armó el total con los precios congelados. Nunca lleva precios. El servidor decide con qué precios se
+ * cobra: una cotización vencida no cobra con precios congelados aunque el cliente lo diga.
+ *
  * Los mensajes de validación son fijos y no repiten lo enviado.
  */
 public record SolicitudVenta(
@@ -54,8 +58,18 @@ public record SolicitudVenta(
         SolicitudAutorizacion autorizacion,
 
         @Valid
-        Domicilio domicilio
+        Domicilio domicilio,
+
+        @Valid
+        CotizacionEnVenta cotizacion
 ) {
+
+    /** Una venta sin cotización: la del mostrador de siempre. */
+    public SolicitudVenta(UUID claveIdempotencia, Integer clienteId, List<LineaSolicitada> lineas,
+                          Descuento descuentoTotal, List<PagoSolicitado> pagos, String motivoEncargo,
+                          SolicitudAutorizacion autorizacion, Domicilio domicilio) {
+        this(claveIdempotencia, clienteId, lineas, descuentoTotal, pagos, motivoEncargo, autorizacion, domicilio, null);
+    }
 
     /**
      * Los pagos son obligatorios salvo en un domicilio contra entrega, que se cobra después. Va aquí y

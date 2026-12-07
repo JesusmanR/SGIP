@@ -361,7 +361,16 @@ una base de desarrollo. Los argumentos se pasan tal cual al cliente
 cd database
 bash verificar_aislamiento.sh -u root -p
 bash verificar_tributacion.sh -u root -p
+bash verificar_codificacion.sh -u root -p
 ```
+
+`verificar_codificacion.sh` comprueba por bytes que los textos con tilde
+llegaron como UTF-8 y no como «M├│viles». El cliente `mysql` toma la
+codificación de la consola si no se le indica otra; por eso `aplicar.sh`
+fija `--default-character-set=utf8mb4` (y así cada llamada a `mysql` que cargue
+SQL: guiones de `database/`, la muestra y el CI). Las V1 a V31 siguen congeladas
+(ADR-0023): la defensa va en el cliente, no en los archivos. `database/extras/`
+sí lleva `SET NAMES utf8mb4`.
 
 `verificar_caja.sh` es distinto de los demás: no mira el esquema sino que
 arranca el backend desde su JAR y recorre un turno de caja completo por la
@@ -464,9 +473,11 @@ Java tendrá que responder cuando se construyan las ventas.
 
 En `cotizaciones` y `ventas`, el total es una columna generada:
 `subtotal - descuento + iva + envio`. En `cotizacion_items` y
-`venta_items`, el `valor_iva` de cada línea se calcula sobre
-`cantidad * precio_unitario * tarifa_iva`, sin restar el descuento de
-cabecera.
+`venta_items`, el `valor_iva` de cada línea ya no es una columna
+generada (desde la V44 en las ventas y la V50 en las cotizaciones): lo
+escribe `CalculoDeVenta`, que lo redondea por línea a pesos sobre la
+base de la línea. La base no resta el descuento de cabecera cuando el
+cálculo no lo reparte.
 
 En Colombia eso puede estar bien o mal según qué sea ese descuento. Los
 descuentos condicionados no afectan la base del impuesto; los

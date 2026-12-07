@@ -11,6 +11,9 @@ import co.com.bspstore.sgip.config.ContextoEmpresa;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.datos.RepositorioClientes;
 import co.com.bspstore.sgip.datos.RepositorioConsecutivos;
+import co.com.bspstore.sgip.datos.RepositorioCotizaciones;
+import co.com.bspstore.sgip.datos.RepositorioCotizaciones.CotizacionBloqueada;
+import co.com.bspstore.sgip.datos.RepositorioCotizaciones.LineaCongelada;
 import co.com.bspstore.sgip.datos.RepositorioInventario;
 import co.com.bspstore.sgip.datos.RepositorioInventario.Egreso;
 import co.com.bspstore.sgip.datos.RepositorioVentas;
@@ -23,6 +26,7 @@ import co.com.bspstore.sgip.logica.venta.CalculoDeVenta;
 import co.com.bspstore.sgip.logica.venta.Descuento;
 import co.com.bspstore.sgip.logica.venta.LineaCalculada;
 import co.com.bspstore.sgip.logica.venta.LineaPedida;
+import co.com.bspstore.sgip.logica.venta.LineaVendible;
 import co.com.bspstore.sgip.logica.ValidadorDePagos.Validados;
 import co.com.bspstore.sgip.logica.venta.VentaCalculada;
 import co.com.bspstore.sgip.modelo.TipoConsecutivo;
@@ -37,6 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -55,6 +60,15 @@ import java.util.Optional;
  * <ol>
  *   <li>el <b>turno</b> ({@code cierres_caja}), {@code FOR SHARE} por clave primaria en
  *       {@link ServicioTurnos#exigirTurnoAbierto()};</li>
+ *   <li>la <b>cotización</b> ({@code FOR UPDATE}, por {@code PRIMARY}), solo si la venta convierte una: se valida
+ *       que sea de la empresa (404) y el resto de sus reglas (estado, vencimiento, cliente y cantidades) se decide
+ *       después de buscar la clave de idempotencia, para que un reintento devuelva su venta aunque la cotización
+ *       ya esté convertida por ella. Anular una cotización bloquea solo esta fila, y por eso anular y convertir se
+ *       excluyen entre sí. Se toma siempre por {@code PRIMARY}, en las dos puntas: el INSERT de la venta con
+ *       {@code cotizacion_id} comprueba la clave foránea compuesta y toma un bloqueo compartido sobre la entrada de
+ *       {@code uq_cotizaciones_empresa}, y una punta que entrara por ese índice se esperaría con la otra (el mismo
+ *       caso del turno y {@code uq_cierres_empresa}). La conversión es lo último que se escribe de la cotización:
+ *       pasa a {@code CONVERTIDA} después de insertar la venta, y un fallo posterior revierte las dos cosas;</li>
  *   <li>la <b>venta</b> ({@code FOR UPDATE}): solo devoluciones y cobros contra entrega; esta
  *       operación crea la suya y no la bloquea;</li>
  *   <li>los <b>productos</b>, por {@code producto_id} ascendente con {@code FORCE INDEX (PRIMARY)};</li>
@@ -114,18 +128,16 @@ public class RegistradorDeVenta {
     /** El piso que la V9 puso en {@code productos} y la V18 en el kárdex. */
     private static final int PISO_EXISTENCIA = -9999;
 
-    /** Lo que cabe en {@code DECIMAL(14,2)} sin centavos: 12 dígitos. */
-    private static final BigDecimal PRECIO_MAXIMO = new BigDecimal("999999999999");
-    /** La suma de los subtotales tiene que dejar sitio al IVA (hasta el 100 %) dentro de DECIMAL(14,2). */
-    private static final BigDecimal SUBTOTAL_MAXIMO = new BigDecimal("499999999999");
     private static final BigDecimal IMPORTE_MAXIMO = new BigDecimal("999999999999.99");
 
-    static final String NO_VENDIBLE = "Este producto no se puede vender: no tiene un precio de venta válido.";
+    /** La regla de «vendible» y sus textos viven en {@link LineaVendible}: la comparte la cotización. */
+    static final String NO_VENDIBLE = LineaVendible.NO_VENDIBLE;
     static final String TOTAL_POR_COBRAR_EN_CERO = "Una venta por cobrar necesita un total mayor que cero.";
-    static final String IMPORTE_DESMEDIDO = "El importe de la venta es demasiado grande para guardarse.";
+    static final String IMPORTE_DESMEDIDO = LineaVendible.IMPORTE_DESMEDIDO;
 
     private final ServicioTurnos turnos;
     private final RepositorioVentas ventas;
+    private final RepositorioCotizaciones cotizaciones;
     private final RepositorioConsecutivos consecutivos;
     private final RepositorioInventario inventario;
     private final RepositorioClientes clientes;
@@ -134,12 +146,13 @@ public class RegistradorDeVenta {
     private final ServicioSaldoAFavor saldos;
     private final Clock reloj;
 
-    public RegistradorDeVenta(ServicioTurnos turnos, RepositorioVentas ventas, RepositorioConsecutivos consecutivos,
-                              RepositorioInventario inventario, RepositorioClientes clientes,
-                              ServicioClientes servicioClientes,
+    public RegistradorDeVenta(ServicioTurnos turnos, RepositorioVentas ventas, RepositorioCotizaciones cotizaciones,
+                              RepositorioConsecutivos consecutivos, RepositorioInventario inventario,
+                              RepositorioClientes clientes, ServicioClientes servicioClientes,
                               ValidadorDePagos validador, ServicioSaldoAFavor saldos, Clock reloj) {
         this.turnos = turnos;
         this.ventas = ventas;
+        this.cotizaciones = cotizaciones;
         this.consecutivos = consecutivos;
         this.inventario = inventario;
         this.clientes = clientes;
@@ -154,7 +167,8 @@ public class RegistradorDeVenta {
         Integer empresa = ContextoEmpresa.empresaActual();
         Integer cajero = cajeroEnSesion();
         LocalDateTime ahora = Hoy.ahora(reloj);
-        SolicitudVenta s = NormalizadorDeVenta.normalizar(pedida, Hoy.de(reloj));
+        LocalDate hoy = Hoy.de(reloj);
+        SolicitudVenta s = NormalizadorDeVenta.normalizar(pedida, hoy);
         String huella = NormalizadorDeVenta.huella(s);
         String clave = s.claveIdempotencia().toString();
 
@@ -162,7 +176,13 @@ public class RegistradorDeVenta {
         // 2. El turno (FOR SHARE).
         Long turno = turnos.exigirTurnoAbierto();
 
-        // 3. Los productos, en orden ascendente de id.
+        // 3. La cotización que se convierte (FOR UPDATE), si la venta convierte una: va después del turno y antes de los
+        //    productos, y solo se mira que exista y sea de la empresa. Su estado se decide después de la clave.
+        CotizacionBloqueada cotizacion = s.cotizacion() == null ? null
+                : cotizaciones.bloquear(empresa, s.cotizacion().id())
+                        .orElseThrow(() -> new RecursoNoEncontradoException(ServicioCotizaciones.COTIZACION_NO_EXISTE));
+
+        // 4. Los productos, en orden ascendente de id.
         List<Integer> ids = s.lineas().stream().map(LineaSolicitada::productoId).toList();
         Map<Integer, ProductoBloqueado> productos = new HashMap<>();
         for (ProductoBloqueado p : ventas.bloquearProductos(empresa, ids)) {
@@ -172,16 +192,25 @@ public class RegistradorDeVenta {
             throw new RecursoNoEncontradoException("El producto no existe.");
         }
 
-        // 4. La clave de idempotencia, con los bloqueos ya tomados.
+        // 5. La clave de idempotencia, con los bloqueos ya tomados: si la venta ya existe se devuelve sin revalidar
+        //    la cotización, que ya estará convertida por esta misma venta.
         Optional<VentaPorClave> existente = ventas.buscarPorClave(empresa, clave);
         if (existente.isPresent()) {
             return repetida(empresa, existente.get(), huella);
         }
 
-        // 5. El cliente y, si algún pago es con saldo a favor, la fila de su saldo (FOR UPDATE): va antes
+        // El estado de la cotización y su vencimiento se deciden antes de resolver el cliente (diseño §5.5, pasos 5 y 6):
+        // una cotización ya convertida es un 409 aunque el cliente de la venta no exista.
+        boolean preciosCongelados = cotizacion != null && validarEstadoDeLaCotizacion(cotizacion, s, hoy);
+
+        // 6. El cliente y, si algún pago es con saldo a favor, la fila de su saldo (FOR UPDATE): va antes
         //    de cualquier consecutivo. Los medios se
         //    leen aquí una vez y el validador los reutiliza; una venta sin saldo no gana ninguna consulta.
         Cliente cliente = cliente(empresa, s.clienteId());
+        // La cotización contra lo que ya se sabe de la venta: el cliente y las cantidades.
+        if (cotizacion != null) {
+            validarCotizacionContraLaVenta(cotizacion, s, cliente, productos);
+        }
         // Un domicilio exige un cliente identificado con sus datos: se mira antes de crear nada.
         Domicilio domicilio = s.domicilio();
         boolean contraEntrega = domicilio != null && domicilio.contraEntrega();
@@ -197,9 +226,9 @@ public class RegistradorDeVenta {
             saldoDisponible = saldos.bloquear(empresa, cliente.id());
         }
 
-        // 6. El precio, con una sola consulta a la vista.
-        List<LineaPedida> pedidas = lineasConPrecio(empresa, s, ids);
-        topar(pedidas);
+        // 7. El precio, con una sola consulta a la vista.
+        List<LineaPedida> pedidas = lineasConPrecio(empresa, s, ids, preciosCongelados ? cotizacion : null);
+        LineaVendible.toparSubtotal(pedidas);
 
         // La existencia y el encargo.
         List<Existencia> existencias = repartirExistencias(s, productos, autorizacion);
@@ -227,10 +256,10 @@ public class RegistradorDeVenta {
         // alargar el tiempo que se tiene. No toma la fila de la empresa: el orden global de bloqueos no cambia.
         CopiaDeEmpresa copiaDeLaEmpresa = ventas.copiaDeLaEmpresa(empresa);
 
-        // 7. El consecutivo (FOR UPDATE), el último bloqueo antes de insertar.
+        // 8. El consecutivo (FOR UPDATE), el último bloqueo antes de insertar.
         String consecutivo = "V-%08d".formatted(consecutivos.tomarSiguiente(empresa, TipoConsecutivo.VENTA));
 
-        // 8. La venta, las líneas y los pagos, y después el kárdex.
+        // 9. La venta, las líneas y los pagos, y después el kárdex.
         boolean usoAutorizacion = calculada.tieneDescuento() || hayEncargo;
         Integer autorizadaPor = usoAutorizacion ? autorizacion.administradorId() : null;
         Long ventaId;
@@ -241,12 +270,21 @@ public class RegistradorDeVenta {
                     autorizadaPor != null && autorizadaPor.equals(cajero), clave, huella,
                     s.descuentoTotal() == null ? null : s.descuentoTotal().tipo(),
                     s.descuentoTotal() == null ? null : s.descuentoTotal().valor(), domicilio != null, contraEntrega,
-                    copiaDeLaEmpresa));
+                    copiaDeLaEmpresa, cotizacion == null ? null : cotizacion.id()));
         } catch (DuplicateKeyException e) {
-            if (e.getMessage() != null && e.getMessage().contains(RepositorioVentas.CLAVE_UNICA_DE_IDEMPOTENCIA)) {
+            String mensaje = e.getMessage();
+            if (mensaje != null && mensaje.contains(RepositorioVentas.CLAVE_UNICA_DE_IDEMPOTENCIA)) {
                 throw new VentaDuplicadaException(e);
             }
+            // La guarda última: con la cotización tomada FOR UPDATE no debería llegar aquí, pero si otra venta la
+            // tiene ligada la respuesta es el 409 de siempre y no un 500.
+            if (cotizacion != null && mensaje != null && mensaje.contains(RepositorioVentas.CLAVE_UNICA_DE_COTIZACION)) {
+                throw CotizacionNoConvertibleException.yaConvertida(cotizacion.numero());
+            }
             throw e;
+        }
+        if (cotizacion != null) {
+            cotizaciones.marcarConvertida(empresa, cotizacion.id());
         }
         if (domicilio != null) {
             ventas.insertarDomicilio(empresa, ventaId, domicilio.direccion(), ciudadDelDomicilio, domicilio.telefono(),
@@ -329,9 +367,60 @@ public class RegistradorDeVenta {
                         "La ciudad del domicilio es obligatoria: no se envió y la empresa no tiene una por omisión."));
     }
 
+    // ------------------------------------------------------------ cotización
+
+    /**
+     * Lo primero que se decide de la cotización ya tomada y con la clave de idempotencia ya revisada, en el orden del
+     * diseño §5.5: su estado guardado (409) y su vencimiento frente a lo que la caja creía (409). Devuelve si se cobra
+     * con los precios congelados: solo si la caja armó el total con ellos y la cotización sigue vigente HOY según el
+     * reloj del servidor; el valor que manda el cliente nunca congela los precios de una vencida. Con
+     * {@code preciosCongelados = false} se cobra a los precios de hoy, vigente o no.
+     */
+    private static boolean validarEstadoDeLaCotizacion(CotizacionBloqueada c, SolicitudVenta s, LocalDate hoy) {
+        if ("CONVERTIDA".equals(c.estado())) {
+            throw CotizacionNoConvertibleException.yaConvertida(c.numero());
+        }
+        if ("ANULADA".equals(c.estado())) {
+            throw CotizacionNoConvertibleException.anulada(c.numero());
+        }
+        // Un estado que la aplicación nunca escribe (BORRADOR, VENCIDA) tampoco se cobra: 409 y no un 500 al marcarla.
+        if (!"VIGENTE".equals(c.estado())) {
+            throw CotizacionNoConvertibleException.noCobrable(c.numero());
+        }
+        boolean vigente = c.fechaVencimiento() == null || !c.fechaVencimiento().isBefore(hoy);
+        boolean congelar = s.cotizacion().preciosCongelados();
+        if (congelar && !vigente) {
+            throw CotizacionNoConvertibleException.vencida();
+        }
+        return congelar;
+    }
+
+    /** Después del estado y con el cliente ya resuelto: el cliente de la venta (400) y las cantidades (400). */
+    private static void validarCotizacionContraLaVenta(CotizacionBloqueada c, SolicitudVenta s, Cliente cliente,
+                                                       Map<Integer, ProductoBloqueado> productos) {
+        if (!c.clienteId().equals(cliente.id())) {
+            throw new VentaInvalidaException("El cliente de la venta no es el de la cotización.");
+        }
+        for (LineaSolicitada l : s.lineas()) {
+            LineaCongelada cotizada = c.lineas().get(l.productoId());
+            if (cotizada != null && l.cantidad() > cotizada.cantidad()) {
+                throw new VentaInvalidaException("La cotización tiene " + cotizada.cantidad() + " unidades de "
+                        + productos.get(l.productoId()).nombre() + "; no se pueden vender más con sus precios.");
+            }
+        }
+    }
+
     // ------------------------------------------------------------ precio
 
-    private List<LineaPedida> lineasConPrecio(Integer empresa, SolicitudVenta s, List<Integer> ids) {
+    /**
+     * Las líneas con el precio del servidor. Con {@code congelada} (la cotización vigente que se cobra con sus
+     * precios), cada línea de un producto cotizado usa el triple congelado (precio, tarifa, tratamiento) aunque hoy
+     * el producto no tenga regla de precio; los demás productos usan el de hoy. Un producto sin fila en la vista no
+     * está activo y no se vende (RF-17), tenga o no precio congelado. Los montos los calcula {@code CalculoDeVenta},
+     * con el redondeo por línea de siempre: no se copian los de la cotización.
+     */
+    private List<LineaPedida> lineasConPrecio(Integer empresa, SolicitudVenta s, List<Integer> ids,
+                                              CotizacionBloqueada congelada) {
         Map<Integer, PrecioVigente> precios = new HashMap<>();
         for (PrecioVigente p : ventas.preciosVigentes(empresa, ids)) {
             precios.put(p.productoId(), p);
@@ -339,46 +428,19 @@ public class RegistradorDeVenta {
         List<LineaPedida> pedidas = new ArrayList<>(s.lineas().size());
         for (LineaSolicitada l : s.lineas()) {
             PrecioVigente vigente = precios.get(l.productoId());
-            LineaPedida p = vigente == null ? null : lineaVendible(l, vigente);
+            LineaCongelada congeladaDelProducto = congelada == null ? null : congelada.lineas().get(l.productoId());
+            if (vigente != null && congeladaDelProducto != null) {
+                vigente = new PrecioVigente(l.productoId(), congeladaDelProducto.precioUnitario(),
+                        congeladaDelProducto.tarifaIva(), congeladaDelProducto.tratamientoIva());
+            }
+            LineaPedida p = vigente == null ? null
+                    : LineaVendible.de(l.productoId(), l.cantidad(), l.descuento(), vigente).orElse(null);
             if (p == null) {
                 throw new VentaInvalidaException(NO_VENDIBLE);
             }
             pedidas.add(p);
         }
         return pedidas;
-    }
-
-    /**
-     * La línea con el precio del servidor, o nulo si el producto no se puede vender: sin precio, con
-     * precio cero o desmedido, o con una tarifa o un tratamiento que el cálculo no admite. Lo último
-     * se averigua ensayando el propio cálculo con una unidad, de modo que la regla es una sola.
-     */
-    private static LineaPedida lineaVendible(LineaSolicitada l, PrecioVigente v) {
-        if (v.precio() == null) {
-            return null;
-        }
-        BigDecimal precio = v.precio().setScale(0, RoundingMode.HALF_UP);
-        if (precio.signum() <= 0 || precio.compareTo(PRECIO_MAXIMO) > 0) {
-            return null;
-        }
-        BigDecimal tarifa = v.tarifa() == null ? BigDecimal.ZERO : v.tarifa();
-        try {
-            CalculoDeVenta.calcular(List.of(new LineaPedida(l.productoId(), 1, precio, tarifa, v.tratamiento(), null)), null);
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-        return new LineaPedida(l.productoId(), l.cantidad(), precio, tarifa, v.tratamiento(), l.descuento());
-    }
-
-    /** Que la suma de los subtotales quepa, con su IVA, en DECIMAL(14,2) antes de calcular. */
-    private static void topar(List<LineaPedida> pedidas) {
-        BigDecimal suma = BigDecimal.ZERO;
-        for (LineaPedida p : pedidas) {
-            suma = suma.add(p.precioUnitario().multiply(BigDecimal.valueOf(p.cantidad())));
-            if (suma.compareTo(SUBTOTAL_MAXIMO) > 0) {
-                throw new VentaInvalidaException(IMPORTE_DESMEDIDO);
-            }
-        }
     }
 
     private static VentaCalculada calcular(List<LineaPedida> pedidas, Descuento total) {

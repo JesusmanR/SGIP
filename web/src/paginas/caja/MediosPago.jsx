@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
+import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { cambiarActivoMedio, listarMedios } from '../../servicios/api/caja.js'
 import '../../estilos/caja.css'
@@ -45,7 +47,7 @@ export default function MediosPago() {
   else if (medios.error) cuerpo = <EstadoError error={medios.error} alReintentar={medios.recargar} />
   else {
     cuerpo = (
-      <section className="caja-seccion" aria-label="Medios de pago de la empresa">
+      <TarjetaSeccion titulo="Medios de pago de la empresa">
         <ul className="caja-medios">
           {filas.map((m) => (
             <li key={m.id}>
@@ -64,17 +66,17 @@ export default function MediosPago() {
             </li>
           ))}
         </ul>
-      </section>
+      </TarjetaSeccion>
     )
   }
 
   return (
     <div className="contenido seccion-caja caja-angosta">
-      <header className="caja-cabecera">
-        <p className="caja-eyebrow">Configuración</p>
-        <h1>Medios de pago</h1>
-        <p className="caja-subtitulo">Elige con qué se puede pagar en la caja. Debe quedar al menos uno activo.</p>
-      </header>
+      <EncabezadoPagina
+        etiqueta="Configuración"
+        titulo="Medios de pago"
+        subtitulo="Elige con qué se puede pagar en la caja. Debe quedar al menos uno activo."
+      />
       {fallo && <Aviso tipo="peligro">{fallo}</Aviso>}
       {cuerpo}
     </div>

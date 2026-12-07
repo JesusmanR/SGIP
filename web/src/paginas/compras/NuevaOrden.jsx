@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
@@ -11,6 +11,7 @@ import { useDatos } from '../../hooks/useDatos.js'
 import { PRODUCTOS_POR_BUSQUEDA, buscarProductos, crearOrden } from '../../servicios/api/compras.js'
 import { listarProveedores } from '../../servicios/api/proveedores.js'
 import Campo from '../../componentes/comun/Campo.jsx'
+import '../../estilos/compras.css'
 import { costoEnPesos } from '../../servicios/formato.js'
 
 const CANTIDAD = /^\d+$/
@@ -315,7 +316,7 @@ export default function NuevaOrden() {
 
   return (
     <div className="contenido seccion-compras">
-      <EncabezadoPagina titulo="Nueva orden de compra" descripcion="Pide mercancía a un proveedor. Aún no entra al inventario." />
+      <EncabezadoPagina titulo="Nueva orden de compra" subtitulo="Pide mercancía a un proveedor. Aún no entra al inventario." />
       {cuerpo}
     </div>
   )

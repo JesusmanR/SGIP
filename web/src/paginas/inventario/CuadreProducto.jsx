@@ -1,4 +1,7 @@
 import { useId } from 'react'
+import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
+import ResumenCifras from '../../componentes/comun/ResumenCifras.jsx'
+import '../../estilos/inventario.css'
 import { conSigno, unidades } from './movimientos.js'
 import { NUMERO } from '../../servicios/formato.js'
 
@@ -24,7 +27,7 @@ export default function CuadreProducto({ cuadre }) {
     >
       <div className="cuadre-cabecera">
         <h2 id={id}>Cuadre</h2>
-        <span className={`estado-cuadre ${cuadra ? 'si' : 'no'}`}>{cuadra ? 'Cuadra' : 'No cuadra'}</span>
+        <InsigniaEstado tono={cuadra ? 'exito' : 'peligro'}>{cuadra ? 'Cuadra' : 'No cuadra'}</InsigniaEstado>
       </div>
       {cuadra ? (
         <p>La existencia coincide con la suma de los movimientos: el historial explica todo lo que hay.</p>
@@ -41,18 +44,14 @@ export default function CuadreProducto({ cuadre }) {
           </p>
         </>
       )}
-      <dl className="cuadre-cifras">
-        <dt>Existencia registrada</dt>
-        <dd>{NUMERO.format(existencia)}</dd>
-        <dt>Suma de los movimientos</dt>
-        <dd>{NUMERO.format(suma)}</dd>
-        {!cuadra && (
-          <>
-            <dt>Sin explicar</dt>
-            <dd>{conSigno(diferencia)}</dd>
-          </>
-        )}
-      </dl>
+      <ResumenCifras
+        etiqueta="Existencia frente a movimientos"
+        cifras={[
+          { rotulo: 'Existencia registrada', valor: NUMERO.format(existencia) },
+          { rotulo: 'Suma de los movimientos', valor: NUMERO.format(suma) },
+          ...(cuadra ? [] : [{ rotulo: 'Sin explicar', valor: conSigno(diferencia), tono: 'peligro' }]),
+        ]}
+      />
     </section>
   )
 }

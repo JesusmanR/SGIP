@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { cambiarActivoMedio, listarMedios } from '../../servicios/api/caja.js'
-import { MEDIOS, entrar, errorApi } from './ayuda.js'
+import { MEDIOS, entrar, errorApi, esperarCabeceraComun } from './ayuda.js'
 import MediosPago from './MediosPago.jsx'
 
 vi.mock('../../servicios/api/caja.js')
@@ -24,6 +24,13 @@ describe('medios de pago', () => {
     expect(await screen.findByText('Transferencia')).toBeInTheDocument()
     expect(interruptor(/efectivo/i)).toBeChecked()
     expect(interruptor(/tarjeta/i)).toBeChecked()
+  })
+
+  it('la lista va en una TarjetaSeccion con el nombre de siempre', async () => {
+    render(<MediosPago />)
+    const tarjeta = await screen.findByRole('region', { name: 'Medios de pago de la empresa' })
+    expect(tarjeta.querySelector('header.tarjeta-seccion-cabeza')).not.toBeNull()
+    expect(within(tarjeta).getByText('Transferencia')).toBeInTheDocument()
   })
 
   it('desactiva y vuelve a activar un medio', async () => {
@@ -70,5 +77,12 @@ describe('medios de pago', () => {
     listarMedios.mockRejectedValue(errorApi(403, 'No'))
     render(<MediosPago />)
     expect(await screen.findByText(/no tienes permiso/i)).toBeInTheDocument()
+  })
+})
+
+describe('cabecera común de medios de pago', () => {
+  it('usa EncabezadoPagina: h1 «Medios de pago» con la etiqueta «Configuración»', async () => {
+    render(<MediosPago />)
+    esperarCabeceraComun('Medios de pago', 'Configuración')
   })
 })

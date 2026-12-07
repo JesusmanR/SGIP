@@ -13,7 +13,7 @@
  */
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Catalogo from './Catalogo.jsx'
@@ -211,6 +211,21 @@ describe('catálogo de productos', () => {
   })
 
   describe('los filtros (RF-16)', () => {
+    // O-4: la etiqueta envolvía el <select>, y Chromium sumaba al nombre la opción elegida («Categoría Todas»):
+    // getByLabel('Categoría', { exact: true }) no lo encontraba (jsdom no calcula así el nombre). Cada filtro
+    // va fuera de su etiqueta y se asocia con for/id, como en Campo.
+    it('cada filtro tiene su etiqueta asociada con for/id, sin el control dentro', async () => {
+      montar()
+      await conFilas()
+      const busqueda = screen.getByRole('search')
+      for (const nombre of ['Buscar por nombre, código o SKU', 'Categoría', 'Proveedor', 'Existencia']) {
+        const control = within(busqueda).getByLabelText(nombre)
+        expect(control.id).not.toBe('')
+        expect(control.closest('label')).toBeNull()
+        expect(busqueda.querySelector(`label[for="${CSS.escape(control.id)}"]`)).toHaveTextContent(nombre)
+      }
+    })
+
     it('no consulta una vez por pulsación', async () => {
       const teclado = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
       montar()

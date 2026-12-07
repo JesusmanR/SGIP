@@ -2,6 +2,8 @@ import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
 import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
+import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
+import '../../estilos/impuestos.css'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiImpuestos } from '../../servicios/api/impuestos.js'
 import { NUMERO } from '../../servicios/formato.js'
@@ -40,12 +42,11 @@ export default function CatalogoImpuestos() {
   }
 
   return (
-    <section className="tarjeta catalogo" aria-labelledby="titulo-catalogo">
-      <h2 id="titulo-catalogo">Impuestos disponibles</h2>
-      <p className="nota">
-        Los publica la plataforma y no se cambian aquí: tú eliges cuál lleva cada producto, no cuánto vale.
-      </p>
+    <TarjetaSeccion
+      titulo="Impuestos disponibles"
+      descripcion="Los publica la plataforma y no se cambian aquí: tú eliges cuál lleva cada producto, no cuánto vale."
+    >
       {cuerpo}
-    </section>
+    </TarjetaSeccion>
   )
 }

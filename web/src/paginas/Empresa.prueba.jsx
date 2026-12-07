@@ -6,7 +6,7 @@
  */
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Empresa from './Empresa.jsx'
@@ -157,6 +157,25 @@ describe('los impuestos son opcionales', () => {
 })
 
 
+describe('Mi empresa: tarjetas numeradas', () => {
+  const numeros = () => [...document.querySelectorAll('.tarjeta-seccion-numero')].map((n) => n.textContent)
+
+  it('el administrador ve 01, 02 y 03 en el orden de las tarjetas', async () => {
+    montar()
+    await screen.findByLabelText(/^pin nuevo$/i)
+    expect(numeros()).toEqual(['01', '02', '03'])
+    const titulos = [...document.querySelectorAll('.tarjeta-seccion-titulo')].map((t) => t.textContent)
+    expect(titulos).toEqual(['Datos de contacto', 'Impuestos', 'Mi PIN de autorización'])
+  })
+
+  it('quien solo lee ve su única tarjeta con el 01', async () => {
+    guardarSesion({ token: 't', nombre: 'Luis', rol: 'VENDEDOR' })
+    montar()
+    await screen.findByText('Comercial Andina S.A.S.')
+    expect(numeros()).toEqual(['01'])
+  })
+})
+
 describe('Mi PIN de autorización', () => {
   const seccion = () => screen.getByRole('region', { name: /mi pin de autorización/i })
 
@@ -180,6 +199,16 @@ describe('Mi PIN de autorización', () => {
     montar()
     expect(await screen.findByLabelText(/pin actual/i)).toBeInTheDocument()
     expect(within(seccion()).getByText(/ya tienes un pin/i)).toBeInTheDocument()
+  })
+
+  it('si falla la consulta del PIN ofrece reintentar y vuelve a pedirla', async () => {
+    api.estadoPin.mockRejectedValueOnce(new Error('caído'))
+    api.estadoPin.mockResolvedValueOnce({ configurado: true })
+    montar()
+    expect(await within(await screen.findByRole('region', { name: /mi pin/i })).findByRole('alert')).toHaveTextContent(/no se pudo consultar/i)
+    await userEvent.click(within(seccion()).getByRole('button', { name: /reintentar/i }))
+    expect(await screen.findByLabelText(/pin actual/i)).toBeInTheDocument()
+    expect(api.estadoPin).toHaveBeenCalledTimes(2)
   })
 
   it('la primera vez guarda el PIN nuevo sin PIN actual', async () => {
@@ -305,5 +334,43 @@ describe('datos de contacto editables', () => {
     montar()
     await screen.findByText('Comercial Andina S.A.S.')
     expect(screen.getByText('El nombre comercial, la dirección y el teléfono salen en el encabezado del recibo.')).toBeInTheDocument()
+  })
+})
+
+describe('Mi empresa con el diseño nuevo', () => {
+  it('contacto, impuestos y PIN van en tarjetas de sección', async () => {
+    montar()
+    await screen.findByText('Comercial Andina S.A.S.')
+    for (const nombre of ['Datos de contacto', 'Impuestos', 'Mi PIN de autorización']) {
+      expect(await screen.findByRole('region', { name: nombre })).toHaveClass('tarjeta-seccion')
+    }
+  })
+
+  it('el administrador edita el contacto dentro de su tarjeta; razón social y NIT quedan fuera como solo lectura', async () => {
+    montar()
+    await screen.findByText('Comercial Andina S.A.S.')
+    const contacto = screen.getByRole('region', { name: 'Datos de contacto' })
+    expect(within(contacto).getAllByRole('textbox')).toHaveLength(5)
+    expect(within(contacto).getByRole('button', { name: 'Guardar cambios' })).toBeInTheDocument()
+    const perfil = screen.getByRole('region', { name: 'Datos de la empresa' })
+    expect(within(perfil).getByText('Comercial Andina S.A.S.')).toBeInTheDocument()
+    expect(within(perfil).getByText(/NIT 901482310-2/)).toBeInTheDocument()
+    expect(within(perfil).queryByRole('textbox')).not.toBeInTheDocument()
+  })
+
+  it('no inventa plan, suscripción ni estado de cuenta que la API no entrega', async () => {
+    montar()
+    await screen.findByText('Comercial Andina S.A.S.')
+    expect(screen.queryByText(/suscripci|plan actual|perfil verificado|cuenta activa/i)).not.toBeInTheDocument()
+  })
+
+  it('el vendedor ve el contacto en una tarjeta de solo lectura', async () => {
+    guardarSesion({ token: 't', nombre: 'Ana', rol: 'VENDEDOR' })
+    montar()
+    await screen.findByText('Comercial Andina S.A.S.')
+    const contacto = screen.getByRole('region', { name: 'Datos de contacto' })
+    expect(contacto).toHaveClass('tarjeta-seccion')
+    expect(within(contacto).getByText('Calle 10 # 5-20')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Impuestos' })).not.toBeInTheDocument()
   })
 })

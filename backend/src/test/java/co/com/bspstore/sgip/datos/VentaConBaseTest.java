@@ -80,6 +80,7 @@ class VentaConBaseTest {
     @Autowired ProveedorRepositorio proveedores;
     @Autowired RepositorioClientes clientes;
     @Autowired RepositorioVentas repositorioVentas;
+    @Autowired RepositorioCotizaciones repositorioCotizaciones;
     @Autowired RepositorioConsecutivos consecutivos;
     @Autowired ServicioClientes servicioClientes;
     @Autowired co.com.bspstore.sgip.logica.ServicioSaldoAFavor saldos;
@@ -901,7 +902,7 @@ class VentaConBaseTest {
     void laFechaSaleDelRelojEnLaHoraDeBogota() {
         Integer producto = caja.producto("A", 5, "10000");
         Clock utc = Clock.fixed(Instant.parse("2026-11-12T13:30:45.678Z"), ZoneOffset.UTC);
-        RegistradorDeVenta conRelojFijo = new RegistradorDeVenta(turnos, repositorioVentas, consecutivos, kardex,
+        RegistradorDeVenta conRelojFijo = new RegistradorDeVenta(turnos, repositorioVentas, repositorioCotizaciones, consecutivos, kardex,
                 clientes, servicioClientes, validadorDePagos, saldos, utc);
         SolicitudVenta solicitud = venta(linea(producto, 1), efectivo("10000"));
 
