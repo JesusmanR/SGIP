@@ -63,6 +63,7 @@ class EdicionesSimultaneasConBaseTest {
     private static final long ESPERA_MAXIMA_EN_SEGUNDOS = 30;
     private static final BigDecimal COSTO = new BigDecimal("1000.00");
     private static final BigDecimal COSTO_NUEVO = new BigDecimal("1100.00");
+    private static final BigDecimal COSTO_OTRO = new BigDecimal("1200.00");
 
     @Autowired ServicioProducto servicio;
     @Autowired ProductoRepositorio productos;
@@ -162,6 +163,52 @@ class EdicionesSimultaneasConBaseTest {
         comprobarCostoConHistoria(adelante);
     }
 
+    /**
+     * El segundo cambio de costo del día de un producto retira el periodo que abrió hoy y vuelve
+     * a escribir la misma clave de {@code uq_historico_vigencia}. Mientras tanto el vecino edita
+     * su costo y sigue abierto: ninguna de las dos debe esperar a la otra.
+     */
+    @Test
+    void elSegundoCambioDeCostoDelDiaNoEsperaAlVecinoDeAtrasQueSigueAbierto() throws Exception {
+        Integer adelante = productoQueYaCambioDeCostoHoy("A");
+        Integer atras = productoConHistoriaDeHaceDias("B");
+
+        editarMientrasLaOtraSigueAbierta(atras, COSTO_NUEVO, adelante, COSTO_OTRO);
+
+        comprobarPrecioVigenteConHistoria(atras, "1.3500");
+        comprobarPrecioVigenteConHistoria(adelante, "1.4500");
+        comprobarCostoConHistoria(atras, COSTO_NUEVO);
+        comprobarCostoConHistoria(adelante, COSTO_OTRO);
+    }
+
+    @Test
+    void elSegundoCambioDeCostoDelDiaNoEsperaAlVecinoDeAdelanteQueSigueAbierto() throws Exception {
+        Integer adelante = productoConHistoriaDeHaceDias("A");
+        Integer atras = productoQueYaCambioDeCostoHoy("B");
+
+        editarMientrasLaOtraSigueAbierta(adelante, COSTO_NUEVO, atras, COSTO_OTRO);
+
+        comprobarPrecioVigenteConHistoria(adelante, "1.3500");
+        comprobarPrecioVigenteConHistoria(atras, "1.4500");
+        comprobarCostoConHistoria(adelante, COSTO_NUEVO);
+        comprobarCostoConHistoria(atras, COSTO_OTRO);
+    }
+
+    /**
+     * Y quien cambia el costo por segunda vez en el día con el vecino abierto que también lo
+     * cambia por segunda vez.
+     */
+    @Test
+    void dosSegundosCambiosDeCostoDelDiaDeVecinosNoSeEsperan() throws Exception {
+        Integer adelante = productoQueYaCambioDeCostoHoy("A");
+        Integer atras = productoQueYaCambioDeCostoHoy("B");
+
+        editarMientrasLaOtraSigueAbierta(atras, COSTO_OTRO, adelante, COSTO_OTRO);
+
+        comprobarCostoConHistoria(atras, COSTO_OTRO);
+        comprobarCostoConHistoria(adelante, COSTO_OTRO);
+    }
+
     // ------------------------------------------------ el mismo producto
 
     /**
@@ -212,19 +259,25 @@ class EdicionesSimultaneasConBaseTest {
      */
     private void editarMientrasLaOtraSigueAbierta(Integer abierta, Integer segunda, BigDecimal costo)
             throws Exception {
+        editarMientrasLaOtraSigueAbierta(abierta, costo, segunda, costo);
+    }
+
+    private void editarMientrasLaOtraSigueAbierta(Integer abierta, BigDecimal costoDeLaAbierta,
+                                                  Integer segunda, BigDecimal costoDeLaSegunda)
+            throws Exception {
         ExecutorService hilos = Executors.newFixedThreadPool(2);
         CountDownLatch primeraGuardo = new CountDownLatch(1);
         CountDownLatch soltarALaPrimera = new CountDownLatch(1);
         try {
             SolicitudEdicionProducto primeraEdicion = edicion(codigoDe(abierta), version(abierta),
-                    costo, porcentaje("35"), null, null);
+                    costoDeLaAbierta, porcentaje("35"), null, null);
             Future<?> primera = hilos.submit(() -> editarYQuedarseAbierta(
                     abierta, primeraEdicion, primeraGuardo, soltarALaPrimera));
             assertTrue(primeraGuardo.await(ESPERA_MAXIMA_EN_SEGUNDOS, TimeUnit.SECONDS),
                     "la primera edición no llegó a guardarse");
 
             SolicitudEdicionProducto segundaEdicion = edicion(codigoDe(segunda), version(segunda),
-                    costo, porcentaje("45"), null, null);
+                    costoDeLaSegunda, porcentaje("45"), null, null);
             Future<?> otra = hilos.submit(() -> editar(segunda, segundaEdicion));
             esperarQueTermineSinEsperarALaPrimera(otra);
 
@@ -337,8 +390,24 @@ class EdicionesSimultaneasConBaseTest {
         return id;
     }
 
-    /** El periodo de costo de hace días cerrado ayer y el nuevo abierto desde hoy. */
+    /**
+     * Como {@link #productoConHistoriaDeHaceDias}, y además ya cambió hoy de costo (y de
+     * precio) en una edición confirmada: tiene abierto el periodo de costo de hoy.
+     */
+    private Integer productoQueYaCambioDeCostoHoy(String letra) {
+        Integer id = productoConHistoriaDeHaceDias(letra);
+        assertTrue(servicio.actualizar(id, edicion(letra, version(id), COSTO_NUEVO,
+                porcentaje("25"), null, null)).isPresent());
+        comprobarCostoConHistoria(id, COSTO_NUEVO);
+        return id;
+    }
+
     private void comprobarCostoConHistoria(Integer productoId) {
+        comprobarCostoConHistoria(productoId, COSTO_NUEVO);
+    }
+
+    /** El periodo de costo de hace días cerrado ayer y uno solo abierto desde hoy, con este costo. */
+    private void comprobarCostoConHistoria(Integer productoId, BigDecimal costoDeHoy) {
         LocalDate hoy = Hoy.de(reloj);
         List<String> periodos = jdbc.sql("""
                         SELECT CONCAT(costo, ' ', vigente_desde, '..', COALESCE(vigente_hasta, ''))
@@ -349,7 +418,7 @@ class EdicionesSimultaneasConBaseTest {
                 .param("e", empresa.empresaId).param("p", productoId)
                 .query(String.class).list();
         assertEquals(List.of(COSTO + " " + hoy.minusDays(10) + ".." + hoy.minusDays(1),
-                        COSTO_NUEVO + " " + hoy + ".."), periodos,
+                        costoDeHoy + " " + hoy + ".."), periodos,
                 "el histórico de costos de " + productoId);
     }
 
@@ -417,7 +486,12 @@ class EdicionesSimultaneasConBaseTest {
         }
     }
 
-    /** El bloqueo que la otra transacción tiene y alguien espera, o nulo si nadie espera. */
+    /**
+     * El bloqueo que la otra transacción tiene y alguien espera, o nulo si nadie espera. Solo
+     * cuenta lo que se espera en las tablas que escribe la edición y en esta base: lo que haga
+     * otro cliente del mismo servidor no es de esta prueba. Una espera en otra tabla no pasa
+     * desapercibida: la segunda edición no termina a tiempo.
+     */
     private String bloqueoEsperado() {
         return jdbc.sql("""
                         SELECT CONCAT(l.object_name, '.', COALESCE(l.index_name, '-'), ' ',
@@ -431,6 +505,8 @@ class EdicionesSimultaneasConBaseTest {
                             ON p.engine_lock_id = w.requesting_engine_lock_id
                           LEFT JOIN performance_schema.events_statements_current s
                             ON s.thread_id = w.requesting_thread_id
+                         WHERE p.object_schema = DATABASE()
+                           AND p.object_name IN ('productos', 'reglas_margen', 'historico_costos')
                          LIMIT 1
                         """)
                 .query(String.class).optional().orElse(null);
