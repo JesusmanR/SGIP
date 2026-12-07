@@ -92,8 +92,7 @@ test('sin conexión: «Cobrar» se apaga, avisa y vuelve al recuperarla', async 
 })
 
 test('sin conexión: la caja muestra un solo aviso', async ({ page, api, prefijo, entrar, context }, info) => {
-  // H-3: en la caja el aviso de conexión sale dos veces (lo pinta el armazón y también la caja).
-  test.fail(true, 'H-3: el aviso «Sin conexión» aparece duplicado en la caja')
+  // H-3: el aviso de conexión salía dos veces (lo pintaban el armazón y también la caja). Ahora solo el armazón.
   await cajaConUnProducto({ page, api, prefijo, entrar })
   await context.setOffline(true)
   const aviso = page.getByText(SIN_CONEXION)

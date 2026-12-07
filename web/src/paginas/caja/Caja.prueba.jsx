@@ -589,7 +589,9 @@ describe('caja: reintentos y conexión', () => {
     await abrir()
     await agregar()
     await pagarTodo()
-    expect(screen.getByText(/sin conexión\. no podrás guardar cambios/i)).toBeInTheDocument()
+    // El aviso general «Sin conexión…» lo pinta el armazón (H-3: la caja lo repetía); la caja dice por qué no cobra.
+    expect(screen.queryByText(/sin conexión\. no podrás guardar cambios/i)).not.toBeInTheDocument()
+    expect(screen.getByText('Sin conexión: no se puede cobrar.')).toBeInTheDocument()
     expect(cobrar()).toBeDisabled()
     expect(registrarVenta).not.toHaveBeenCalled()
   })
