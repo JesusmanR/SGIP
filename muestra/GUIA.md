@@ -4,6 +4,11 @@ Esta guía es para quien va a presentar. No hace falta saber de programación.
 Todo lo que sale aquí funciona en esta copia. Los productos nuevos los crea el
 administrador desde el **Catálogo**; la caja solo vende.
 
+La pantalla tiene el **diseño nuevo**: el menú de la izquierda va agrupado por
+temas (Operación, Compras, Inventario y Configuración) y cada página tiene
+arriba su título y sus botones principales. En el celular el menú se abre con
+el botón de menú de la parte de arriba.
+
 La muestra es una copia aparte del sistema: tiene su propia base de datos y no
 toca ninguna otra información del computador.
 
@@ -72,11 +77,11 @@ Son claves de prueba, solo para esta muestra y solo en este computador.
 | Quién | Correo | Clave | Qué ve |
 |---|---|---|---|
 | Administrador | admin@muestra.com | Admin-Muestra-26 | Todo lo de la tienda |
-| Vendedor | vendedor@muestra.com | Vende-Muestra-26 | La caja, domicilios, devoluciones, el catálogo y los datos de la empresa |
+| Vendedor | vendedor@muestra.com | Vende-Muestra-26 | La caja, domicilios, devoluciones, cotizaciones, el catálogo, los clientes y los datos de la empresa |
 | Plataforma | plataforma@muestra.com | Plata-Muestra-26 | Solo la administración de empresas (no se usa en el guion) |
 
 **PIN del administrador: 4829.** Lo pide la caja cuando un vendedor intenta
-algo que necesita permiso (un descuento, por ejemplo). Si el administrador
+algo que necesita permiso (un descuento, por ejemplo, o vender algo agotado como encargo). Si el administrador
 mismo hace una devolución, **no necesita el PIN**: se autoriza a sí mismo. El
 guion de abajo está armado para que **no haga falta**.
 
@@ -234,11 +239,39 @@ Como administrador (`admin@muestra.com`):
    se les asigna el proveedor correcto. En la tienda de ejemplo puede que no
    haya ninguno.
 
+### Lo nuevo de diciembre (opcional)
+
+1. **Cotizaciones** (vendedor o administrador). Menú **Cotizaciones**, botón
+   **Nueva cotización**. Elige el cliente (o déjalo como Consumidor final),
+   busca uno o dos productos y pulsa **Guardar cotización**. Se abre la
+   cotización con su número (algo como `COT-00000001`), la fecha en que vence y
+   el botón **Descargar PDF** para mandársela al cliente.
+   *Decir:* «Los precios quedan congelados unos días: el cliente recibe el PDF
+   y, si vuelve, se le cobra exactamente lo cotizado.»
+2. **Cobrar la cotización en la caja.** Con el turno abierto y el carrito
+   vacío, en la caja pulsa **Cargar cotización**, escribe el número (basta con las cifras, por
+   ejemplo `1`) y pulsa **Cargar**.
+   Los productos aparecen en el carrito con los precios cotizados; se cobra
+   como cualquier venta. **Quitar cotización** la suelta sin cobrarla. Una
+   cotización ya cobrada no se puede usar otra vez.
+3. **Descuento de toda la compra.** Debajo del carrito está «Descuento de toda
+   la compra», con la nota **«Se descuenta antes del IVA.»**: el descuento se
+   resta antes de calcular el IVA, por eso el total baja un poco más que la
+   cifra del descuento. Como vendedor pide el PIN (4829).
+4. **Informes** (administrador). Menú **Informes**, con cuatro pestañas:
+   **Inventario valorizado** (lo que hay en bodega y cuánto vale), **Sin
+   movimiento** (productos que no se venden en unas fechas), **Ventas netas**
+   (lo vendido menos lo devuelto entre dos fechas, por producto o por vendedor) y **Pendientes de
+   reposición** (lo vendido sin existencia que falta traer). Cada uno se
+   descarga con **Descargar en Excel**.
+   *Decir:* «El dueño ve en un minuto qué tiene, qué no se mueve y qué vende,
+   y se lo lleva a Excel.»
+
 ### Cierre de la presentación
 
 *Decir:* «Es un sistema para varias empresas, con cada persona viendo solo lo
-suyo: el dueño controla precios, impuestos, compras e inventario, y el
-vendedor atiende en el mostrador con una caja rápida.»
+suyo: el dueño controla precios, impuestos, compras, inventario e informes, y
+el vendedor cotiza y atiende en el mostrador con una caja rápida.»
 
 ---
 
@@ -249,6 +282,8 @@ vendedor atiende en el mostrador con una caja rápida.»
 - **La caja no crea productos:** si un código no existe, usa «Buscar por
   nombre». Los productos nuevos se crean en el **Catálogo** (administrador).
 - **Descuentos como vendedor:** piden el PIN (4829). Se pueden enseñar, pero
-  conviene ensayarlo antes.
+  conviene ensayarlo antes. Recuerda que se restan antes del IVA.
+- **No cargar una cotización con productos en el carrito:** la caja pide
+  vaciarlo primero («Vacía el carrito para cargar una cotización.»).
 - Después de ensayar, **borra los datos** (sección 3) para presentar con la
   tienda limpia.
