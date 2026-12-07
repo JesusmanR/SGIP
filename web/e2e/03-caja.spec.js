@@ -171,13 +171,17 @@ test('cotización: se crea con su cliente y la caja la carga y la cobra', async 
 })
 
 test('cotización cargada: el cajero ve las líneas en el carrito', async ({ page, api, prefijo, entrar }, info) => {
-  // H-1: al cargar la cotización, la tarjeta «Productos» queda en blanco (el carrito existe pero no se pinta).
-  // Solo afirma ese síntoma; que las líneas lleguen y se cobren lo protege la prueba anterior.
-  test.fail(true, 'H-1: la tarjeta «Productos» de la caja queda en blanco tras cargar una cotización')
+  // H-1: al cargar la cotización la tarjeta «Productos» quedaba en blanco: Chromium dejaba sin caja (0 × 0) el
+  // contenido de la tarjeta contenedora, hija directa del <fieldset>, porque «Cliente» se volvía a montar a la vez.
+  // Se mide lo que se pinta (toBeVisible pide una caja con tamaño), sin capturas de página completa: cambiar el
+  // tamaño de la ventana obliga a maquetar otra vez y escondería el fallo.
   const { productos } = await cargarCotizacionNueva({ page, api, prefijo, entrar })
   await page.locator('table[aria-label="Productos de la venta"] tbody tr').first().waitFor({ state: 'attached' })
   if (!(await filaDe(page, productos[0]).isVisible())) await capturarHallazgo(page, info, 'H-1-caja-cotizacion-cargada-en-blanco')
   await expect(filaDe(page, productos[0]), 'H-1').toBeVisible()
+  await expect(filaDe(page, productos[1])).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Quitar cotización' })).toBeVisible()
+  await expect(page.getByLabel('Buscar producto o escanear código')).toBeVisible()
 })
 
 test('encargo: se vende lo que no hay y queda pendiente para el administrador', async ({ page, api, prefijo, entrar }) => {
