@@ -99,6 +99,9 @@
 .caja-descuento .caja-descuento-valor { flex: 0 0 auto; width: 7rem; min-width: 0; min-height: var(--toque-minimo); text-align: right; }
 .caja-descuento-total { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-2) var(--espacio-4); }
 .caja-descuento-total label { font-size: var(--t-cuerpo); font-weight: 600; }
+/* La nota va bajo el rótulo, pegada a él: aclara la regla sin competir con el campo. */
+.caja-descuento-total-rotulo { display: grid; gap: 2px; }
+.caja-descuento-total-nota { margin: 0; color: var(--tinta-2); font-size: .78rem; line-height: 1.35; }
 /* Las líneas van dentro de su tarjeta, sin un segundo marco pesado. */
 .caja-carrito .tabla-tarjetas-caja { border-radius: 9px; }
 .caja-carrito .tabla-tarjetas thead th { background: var(--lienzo); }

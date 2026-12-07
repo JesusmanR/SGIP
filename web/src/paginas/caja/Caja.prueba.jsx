@@ -77,6 +77,19 @@ describe('caja: turno', () => {
   })
 })
 
+describe('caja: maquetación', () => {
+  // H-1: Chromium deja sin caja (0 × 0) el contenido de una tarjeta con `container: … / inline-size` que es
+  // hija directa de un <fieldset> cuando, en la misma actualización, se vuelve a montar la tarjeta vecina
+  // (al cargar una cotización, «Cliente» se monta de nuevo). Las tarjetas van en un div dentro del fieldset.
+  it('las tarjetas no son hijas directas del fieldset que congela la venta', async () => {
+    await abrir()
+    const tarjetas = screen.getAllByRole('region').filter((r) => r.classList.contains('tarjeta-seccion'))
+    expect(tarjetas.length).toBeGreaterThanOrEqual(2)
+    for (const tarjeta of tarjetas) expect(tarjeta.parentElement.tagName).not.toBe('FIELDSET')
+    expect(tarjetas[0].closest('fieldset.caja-congelable')).not.toBeNull()
+  })
+})
+
 describe('caja: buscar y agregar', () => {
   it('enterConCodigoAgregaYSumaCantidad', async () => {
     await abrir()
@@ -576,7 +589,9 @@ describe('caja: reintentos y conexión', () => {
     await abrir()
     await agregar()
     await pagarTodo()
-    expect(screen.getByText(/sin conexión\. no podrás guardar cambios/i)).toBeInTheDocument()
+    // El aviso general «Sin conexión…» lo pinta el armazón (H-3: la caja lo repetía); la caja dice por qué no cobra.
+    expect(screen.queryByText(/sin conexión\. no podrás guardar cambios/i)).not.toBeInTheDocument()
+    expect(screen.getByText('Sin conexión: no se puede cobrar.')).toBeInTheDocument()
     expect(cobrar()).toBeDisabled()
     expect(registrarVenta).not.toHaveBeenCalled()
   })

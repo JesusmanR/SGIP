@@ -18,15 +18,17 @@ test('crea un producto en el catálogo y lo ve en el catálogo y en el inventari
   const proveedor = await api.proveedorDeLaMuestra()
   await comoAdministrador(page, entrar, request, '/catalogo')
   await page.getByRole('button', { name: 'Nuevo producto' }).click()
-  await page.getByLabel('Código', { exact: true }).fill(`${prefijo}-N`)
-  await page.getByLabel('Nombre', { exact: true }).fill(`Nuevo ${prefijo}`)
-  await page.getByLabel('Categoría', { exact: true }).selectOption({ label: categoria.nombre })
-  await page.getByLabel('Proveedor', { exact: true }).selectOption({ label: proveedor.razonSocial })
-  await page.getByLabel('Costo', { exact: true }).fill('50000')
-  await page.getByLabel('Existencia inicial').fill('7')
-  await page.getByLabel('Existencia mínima').fill('2')
-  await page.getByLabel('% de ganancia de contado').fill('30')
-  await page.getByRole('button', { name: 'Crear producto' }).click()
+  // Dentro del diálogo: los filtros del catálogo también se llaman «Categoría» y «Proveedor» (O-4).
+  const formulario = page.getByRole('dialog')
+  await formulario.getByLabel('Código', { exact: true }).fill(`${prefijo}-N`)
+  await formulario.getByLabel('Nombre', { exact: true }).fill(`Nuevo ${prefijo}`)
+  await formulario.getByLabel('Categoría', { exact: true }).selectOption({ label: categoria.nombre })
+  await formulario.getByLabel('Proveedor', { exact: true }).selectOption({ label: proveedor.razonSocial })
+  await formulario.getByLabel('Costo', { exact: true }).fill('50000')
+  await formulario.getByLabel('Existencia inicial').fill('7')
+  await formulario.getByLabel('Existencia mínima').fill('2')
+  await formulario.getByLabel('% de ganancia de contado').fill('30')
+  await formulario.getByRole('button', { name: 'Crear producto' }).click()
   // Se espera a que termine de guardar («Guardando…») antes de buscarlo.
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
@@ -186,10 +188,8 @@ test('Impuestos lista los impuestos disponibles de la empresa', async ({ page, e
 })
 
 test('los textos de impuestos se leen bien (sin caracteres rotos)', async ({ page, entrar, request, api }, info) => {
-  // H-2: los nombres de impuestos cargados por la muestra llegan con la codificación rota («M├│viles»).
-  // Quitar este test.fail cuando se arregle database/aplicar.sh (--default-character-set=utf8mb4) y se
-  // recree la muestra: la base ya cargada conserva el texto roto.
-  test.fail(true, 'H-2: nombres y fundamentos de impuestos con caracteres rotos en la base de la muestra')
+  // H-2 (arreglado en fix/codificacion-aplicar): los nombres de impuestos llegaban con la codificación rota
+  // («M├│viles»). Una muestra creada antes de ese arreglo conserva el texto roto: hay que recrearla.
   const impuestos = await api.get('/empresa/tributacion/impuestos')
   const rotos = impuestos.filter((i) => MOJIBAKE.test(`${i.nombre} ${i.fundamento ?? ''}`)).map((i) => i.nombre)
   if (rotos.length) {

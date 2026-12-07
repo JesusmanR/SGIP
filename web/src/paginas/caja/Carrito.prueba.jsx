@@ -88,6 +88,17 @@ describe('carrito', () => {
     expect(alCambiarDescuentoTotal).toHaveBeenCalledWith({ tipo: 'PORCENTAJE', valor: '1' })
   })
 
+  // Decisión del usuario (2026-12-05): el descuento de toda la compra se resta de la base, antes del IVA.
+  it('el descuento de toda la compra dice, junto al campo, que se resta antes del IVA', () => {
+    montar([lineaDeProducto(TORNILLO)])
+    const nota = screen.getByText('Se descuenta antes del IVA.')
+    expect(nota.closest('.caja-descuento-total')).not.toBeNull()
+    expect(screen.getByLabelText('Descuento de toda la compra')).toHaveAccessibleDescription('Se descuenta antes del IVA.')
+    expect(screen.getByLabelText('Tipo de descuento de toda la compra')).toHaveAccessibleDescription('Se descuenta antes del IVA.')
+    // Las líneas no llevan la nota.
+    expect(screen.getByLabelText('Descuento de Tornillo M6')).not.toHaveAccessibleDescription()
+  })
+
   it('el tipo y el valor del descuento de una línea van en la misma fila, igual que el de la compra', () => {
     montar([lineaDeProducto(TORNILLO)])
     for (const [tipo, valor] of [['Tipo de descuento de Tornillo M6', 'Descuento de Tornillo M6'], ['Tipo de descuento de toda la compra', 'Descuento de toda la compra']]) {

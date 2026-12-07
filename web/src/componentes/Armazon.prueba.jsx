@@ -72,6 +72,14 @@ describe('armazón', () => {
     vi.restoreAllMocks()
   })
 
+  // Es el único aviso de conexión de las pantallas con sesión: la caja no pinta otro (H-3).
+  it('sin red avisa una sola vez, dentro del main', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    montar('/caja')
+    expect(within(screen.getByRole('main')).getAllByText(/sin conexión\. no podrás guardar cambios/i)).toHaveLength(1)
+    vi.restoreAllMocks()
+  })
+
   it('pone el contenido de la ruta dentro de un único main', () => {
     montar()
     const main = screen.getByRole('main')

@@ -190,6 +190,15 @@ describe('nueva cotización', () => {
     expect(clases).toEqual(['caja-linea-producto', 'caja-linea-cantidad', 'caja-linea-precio', 'caja-linea-total', 'caja-linea-quitar'])
   })
 
+  // Misma causa que H-1 de la caja: una tarjeta contenedora hija directa de un <fieldset> puede quedar sin pintar.
+  it('las tarjetas no son hijas directas del fieldset que se apaga al guardar', async () => {
+    montar('/cotizaciones/nueva')
+    const tarjetas = screen.getAllByRole('region').filter((r) => r.classList.contains('tarjeta-seccion'))
+    expect(tarjetas.length).toBeGreaterThanOrEqual(2)
+    for (const tarjeta of tarjetas) expect(tarjeta.parentElement.tagName).not.toBe('FIELDSET')
+    expect(tarjetas[0].closest('fieldset.caja-congelable')).not.toBeNull()
+  })
+
   it('nuevaGuardaSinPreciosYVaAlDetalleDondeSeVeCuandoVence', async () => {
     montar('/cotizaciones/nueva')
     await userEvent.click(screen.getByRole('button', { name: /^consumidor final$/i }))

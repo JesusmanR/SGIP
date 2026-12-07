@@ -3,6 +3,9 @@ import { expect } from '@playwright/test'
 /** En pantallas angostas el menú es un cajón tras el botón «Menú»; en las anchas ya está a la vista. */
 export async function abrirMenu(page) {
   const boton = page.getByRole('button', { name: 'Menú', exact: true })
+  // isVisible() no espera: justo tras entrar el armazón puede no estar pintado aún y el menú quedaba cerrado.
+  // Primero se espera a que haya botón (teléfono) o menú (escritorio).
+  await expect(boton.or(page.getByRole('navigation', { name: 'Principal' })).first()).toBeVisible()
   if (await boton.isVisible()) {
     await boton.click()
     await expect(page.getByRole('navigation', { name: 'Principal' })).toBeVisible()

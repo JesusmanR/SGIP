@@ -8,14 +8,17 @@ import { esEncargo, faltante, nombreDe, precioDe, tieneEncargo } from './venta.j
 
 const TIPOS = [['PORCENTAJE', '%'], ['PESOS', '$']]
 
-function SelectorDeDescuento({ id, etiqueta, etiquetaTipo, tipo, valor, alCambiarTipo, alCambiarValor }) {
+function SelectorDeDescuento({ id, etiqueta, etiquetaTipo, tipo, valor, alCambiarTipo, alCambiarValor, descritoPor }) {
   return (
     <span className="caja-descuento">
-      <select aria-label={etiquetaTipo} value={tipo} onChange={(e) => alCambiarTipo(e.target.value)} className="caja-entrada caja-descuento-tipo">
+      <select
+        aria-label={etiquetaTipo} aria-describedby={descritoPor} value={tipo}
+        onChange={(e) => alCambiarTipo(e.target.value)} className="caja-entrada caja-descuento-tipo"
+      >
         {TIPOS.map(([v, texto]) => <option key={v} value={v}>{texto}</option>)}
       </select>
       <input
-        type="text" inputMode="decimal" autoComplete="off" aria-label={etiqueta} id={id} value={valor}
+        type="text" inputMode="decimal" autoComplete="off" aria-label={etiqueta} aria-describedby={descritoPor} id={id} value={valor}
         onChange={(e) => alCambiarValor(e.target.value)} className="caja-entrada caja-descuento-valor"
       />
     </span>
@@ -125,9 +128,14 @@ export default function Carrito({
           </Campo>
         )}
         <div className="caja-descuento-total">
-          <label htmlFor="caja-descuento-total">Descuento de toda la compra</label>
+          {/* Se resta de la base antes del IVA (decisión del usuario, 2026-12-05): el total baja más que el descuento. */}
+          <div className="caja-descuento-total-rotulo">
+            <label htmlFor="caja-descuento-total">Descuento de toda la compra</label>
+            <p id="caja-descuento-total-nota" className="caja-descuento-total-nota">Se descuenta antes del IVA.</p>
+          </div>
           <SelectorDeDescuento
-            id="caja-descuento-total" etiqueta="Descuento de toda la compra" etiquetaTipo="Tipo de descuento de toda la compra"
+            id="caja-descuento-total" descritoPor="caja-descuento-total-nota"
+            etiqueta="Descuento de toda la compra" etiquetaTipo="Tipo de descuento de toda la compra"
             tipo={descuentoTotal.tipo} valor={descuentoTotal.valor}
             alCambiarTipo={(tipo) => alCambiarDescuentoTotal({ ...descuentoTotal, tipo })}
             alCambiarValor={(valor) => alCambiarDescuentoTotal({ ...descuentoTotal, valor })}

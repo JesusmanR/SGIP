@@ -83,19 +83,11 @@ export class Api {
   }
 
   /**
-   * Da de alta un producto. Reintenta el 409 «Otra persona estaba guardando al mismo tiempo»: dos altas
-   * simultáneas de productos distintos chocan en la base (H-4) y aquí solo se prepara el escenario.
+   * Da de alta un producto. Sin reintentos: desde el arreglo de H-4 dos altas simultáneas de productos
+   * distintos ya no chocan en la base, y un 409 aquí sería un fallo que la corrida tiene que ver.
    */
   async crearProducto({ categoriaId, proveedorId, codigo, nombre, costo = 10000, existencia = 20, existenciaMinima = 2, porcentaje = 20 }) {
-    const datos = { categoriaId, proveedorId, codigo, nombre, costo, existencia, existenciaMinima, contado: { porcentaje } }
-    for (let intento = 1; ; intento += 1) {
-      try {
-        return await this.post('/productos', datos)
-      } catch (error) {
-        if (intento >= 5 || !/ respondió 409: .*al mismo tiempo/.test(error.message)) throw error
-        await new Promise((listo) => setTimeout(listo, 200 * intento))
-      }
-    }
+    return this.post('/productos', { categoriaId, proveedorId, codigo, nombre, costo, existencia, existenciaMinima, contado: { porcentaje } })
   }
 
   /** El primer proveedor de la muestra: para no llenar la lista de proveedores con uno por prueba. */

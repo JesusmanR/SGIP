@@ -92,8 +92,7 @@ test('sin conexión: «Cobrar» se apaga, avisa y vuelve al recuperarla', async 
 })
 
 test('sin conexión: la caja muestra un solo aviso', async ({ page, api, prefijo, entrar, context }, info) => {
-  // H-3: en la caja el aviso de conexión sale dos veces (lo pinta el armazón y también la caja).
-  test.fail(true, 'H-3: el aviso «Sin conexión» aparece duplicado en la caja')
+  // H-3: el aviso de conexión salía dos veces (lo pintaban el armazón y también la caja). Ahora solo el armazón.
   await cajaConUnProducto({ page, api, prefijo, entrar })
   await context.setOffline(true)
   const aviso = page.getByText(SIN_CONEXION)
@@ -136,9 +135,8 @@ test('la caja se usa solo con teclado (Tab y Enter)', async ({ page, api, prefij
 })
 
 test('cuatro altas de productos distintos a la vez se guardan todas', async ({ api, prefijo }, info) => {
-  // H-4: altas simultáneas de productos distintos chocan en la base y la mayoría responde 409
-  // «Otra persona estaba guardando al mismo tiempo» (CannotAcquireLockException en el backend).
-  test.fail(true, 'H-4: altas simultáneas de productos responden 409 por bloqueo en la base')
+  // H-4 (arreglado en fix/altas-simultaneas): antes la mayoría respondía 409 «Otra persona estaba guardando
+  // al mismo tiempo» (CannotAcquireLockException). Las altas se mandan a la vez y sin reintento.
   test.skip(esMovil(info), 'Prueba de la API: basta con un proyecto')
   const proveedor = await api.proveedorDeLaMuestra()
   const categorias = await Promise.all([0, 1, 2, 3].map((i) => api.crearCategoria(`${prefijo}${i}`)))

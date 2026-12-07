@@ -94,7 +94,8 @@ test.describe('a 200 % de zoom (683×384)', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Catálogo' })).toBeVisible()
     await sinDesbordeHorizontal(page)
     for (const control of [page.getByLabel('Buscar por nombre, código o SKU'), page.getByRole('button', { name: 'Nuevo producto' }),
-      page.getByRole('search').getByRole('combobox', { name: 'Categoría', exact: true })]) {
+      // O-4: el filtro se encuentra por su etiqueta exacta (antes su nombre era «Categoría Todas»).
+      page.getByRole('search').getByLabel('Categoría', { exact: true })]) {
       await control.scrollIntoViewIfNeeded()
       await cabeAlAncho(page, control)
     }
