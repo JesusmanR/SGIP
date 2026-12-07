@@ -186,10 +186,8 @@ test('Impuestos lista los impuestos disponibles de la empresa', async ({ page, e
 })
 
 test('los textos de impuestos se leen bien (sin caracteres rotos)', async ({ page, entrar, request, api }, info) => {
-  // H-2: los nombres de impuestos cargados por la muestra llegan con la codificación rota («M├│viles»).
-  // Quitar este test.fail cuando se arregle database/aplicar.sh (--default-character-set=utf8mb4) y se
-  // recree la muestra: la base ya cargada conserva el texto roto.
-  test.fail(true, 'H-2: nombres y fundamentos de impuestos con caracteres rotos en la base de la muestra')
+  // H-2 (arreglado en fix/codificacion-aplicar): los nombres de impuestos llegaban con la codificación rota
+  // («M├│viles»). Una muestra creada antes de ese arreglo conserva el texto roto: hay que recrearla.
   const impuestos = await api.get('/empresa/tributacion/impuestos')
   const rotos = impuestos.filter((i) => MOJIBAKE.test(`${i.nombre} ${i.fundamento ?? ''}`)).map((i) => i.nombre)
   if (rotos.length) {
