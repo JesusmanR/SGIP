@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import Categorias from '../componentes/Categorias.jsx'
 import BarraFiltros from '../componentes/comun/BarraFiltros.jsx'
 import EncabezadoPagina from '../componentes/comun/EncabezadoPagina.jsx'
@@ -32,6 +32,9 @@ export default function Catalogo() {
   const [categoria, setCategoria] = useState('')
   const [proveedor, setProveedor] = useState('')
   const [estado, setEstado] = useState('')
+  // Cada filtro se asocia a su etiqueta con for/id y va fuera de ella: si la etiqueta envuelve un <select>,
+  // Chromium suma la opción elegida al nombre («Categoría Todas») y no se encuentra por su etiqueta (O-4).
+  const idFiltro = useId()
   const [categorias, setCategorias] = useState([])
   const [proveedores, setProveedores] = useState([])
   // `error` es el de la lista y la reemplaza; `aviso` es el de una acción
@@ -375,42 +378,42 @@ export default function Catalogo() {
           alLimpiar={hayFiltro ? limpiarFiltros : undefined}
           textoLimpiar="Limpiar filtros"
         >
-          <label className="campo">
-            <span>Buscar por nombre, código o SKU</span>
-            <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
-          </label>
+          <div className="campo">
+            <label htmlFor={`${idFiltro}-busqueda`}><span>Buscar por nombre, código o SKU</span></label>
+            <input id={`${idFiltro}-busqueda`} value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+          </div>
 
-          <label className="campo">
-            <span>Categoría</span>
-            <select value={categoria} onChange={(e) => setCategoria(e.target.value)}>
+          <div className="campo">
+            <label htmlFor={`${idFiltro}-categoria`}><span>Categoría</span></label>
+            <select id={`${idFiltro}-categoria`} value={categoria} onChange={(e) => setCategoria(e.target.value)}>
               <option value="">Todas</option>
               {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
             </select>
-          </label>
+          </div>
 
           {/* El proveedor, como el costo, es del administrador: la API
               rechaza el filtro a quien vende, así que ni se ofrece. */}
           {esAdmin && (
-            <label className="campo">
-              <span>Proveedor</span>
-              <select value={proveedor} onChange={(e) => setProveedor(e.target.value)}>
+            <div className="campo">
+              <label htmlFor={`${idFiltro}-proveedor`}><span>Proveedor</span></label>
+              <select id={`${idFiltro}-proveedor`} value={proveedor} onChange={(e) => setProveedor(e.target.value)}>
                 <option value="">Todos</option>
                 {proveedores.map((p) => (
                   <option key={p.id} value={p.id}>{p.razonSocial ?? p.nombre}</option>
                 ))}
               </select>
-            </label>
+            </div>
           )}
 
-          <label className="campo">
-            <span>Existencia</span>
-            <select value={estado} onChange={(e) => setEstado(e.target.value)}>
+          <div className="campo">
+            <label htmlFor={`${idFiltro}-existencia`}><span>Existencia</span></label>
+            <select id={`${idFiltro}-existencia`} value={estado} onChange={(e) => setEstado(e.target.value)}>
               <option value="">Cualquiera</option>
               {Object.entries(ESTADOS).map(([valor, texto]) => (
                 <option key={valor} value={valor}>{texto}</option>
               ))}
             </select>
-          </label>
+          </div>
         </BarraFiltros>
 
         {aviso && <div className="aviso error" role="alert">{aviso}</div>}
