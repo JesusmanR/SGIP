@@ -1,10 +1,12 @@
 package co.com.bspstore.sgip.datos;
 
+import co.com.bspstore.sgip.util.LecturaConfirmada;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * El histórico de costos de un producto cuando alguien edita su costo a mano
@@ -43,12 +45,20 @@ public class RepositorioCostos {
      *       comienzo y una vigencia de cero días no explica nada.</li>
      *   <li>Abre el periodo de hoy, sin {@code carga_id}.</li>
      * </ol>
+     *
+     * Va dentro de la edición del producto, en READ COMMITTED y con la fila del producto
+     * ya bloqueada ({@code bloquearProducto}; la importación también la bloquea antes de
+     * escribir el histórico). Por eso los periodos a cerrar se leen sin bloqueo y se
+     * cierran uno a uno por su clave completa ({@code uq_historico_vigencia}): un UPDATE
+     * por rango de fechas recorre el índice hasta la primera fila que ya no cumple, que
+     * puede ser del producto vecino, y se quedaba esperando a quien editara ese otro
+     * producto.
      */
     public void registrarCambio(Integer empresaId, Integer productoId, BigDecimal costo,
                                 LocalDate hoy) {
-        jdbc.sql("""
-                        UPDATE historico_costos
-                           SET vigente_hasta = :ayer
+        LecturaConfirmada.exigirEnTransaccion("El cambio de costo");
+        List<LocalDate> abiertos = jdbc.sql("""
+                        SELECT vigente_desde FROM historico_costos
                          WHERE empresa_id = :empresa AND producto_id = :producto
                            AND vigente_hasta IS NULL
                            AND vigente_desde < :hoy
@@ -56,8 +66,22 @@ public class RepositorioCostos {
                 .param("empresa", empresaId)
                 .param("producto", productoId)
                 .param("hoy", hoy)
-                .param("ayer", hoy.minusDays(1))
-                .update();
+                .query(LocalDate.class)
+                .list();
+        for (LocalDate desde : abiertos) {
+            jdbc.sql("""
+                            UPDATE historico_costos
+                               SET vigente_hasta = :ayer
+                             WHERE empresa_id = :empresa AND producto_id = :producto
+                               AND vigente_desde = :desde
+                               AND vigente_hasta IS NULL
+                            """)
+                    .param("empresa", empresaId)
+                    .param("producto", productoId)
+                    .param("desde", desde)
+                    .param("ayer", hoy.minusDays(1))
+                    .update();
+        }
         jdbc.sql("""
                         DELETE FROM historico_costos
                          WHERE empresa_id = :empresa AND producto_id = :producto
