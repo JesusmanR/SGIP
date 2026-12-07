@@ -2,8 +2,9 @@ package co.com.bspstore.sgip.datos;
 
 import co.com.bspstore.sgip.api.dto.SolicitudEdicionProducto;
 import co.com.bspstore.sgip.api.dto.SolicitudPrecio;
-import co.com.bspstore.sgip.api.dto.SolicitudProducto;
 import co.com.bspstore.sgip.logica.ServicioProducto;
+import co.com.bspstore.sgip.modelo.Producto;
+import co.com.bspstore.sgip.util.Hoy;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.AnnotationTransactionAttribute
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -60,8 +62,11 @@ class EdicionesSimultaneasConBaseTest {
 
     private static final long ESPERA_MAXIMA_EN_SEGUNDOS = 30;
     private static final BigDecimal COSTO = new BigDecimal("1000.00");
+    private static final BigDecimal COSTO_NUEVO = new BigDecimal("1100.00");
 
     @Autowired ServicioProducto servicio;
+    @Autowired ProductoRepositorio productos;
+    @Autowired Clock reloj;
     @Autowired CategoriaRepositorio categorias;
     @Autowired ProveedorRepositorio proveedores;
     @Autowired RepositorioPlataforma plataforma;
@@ -88,7 +93,7 @@ class EdicionesSimultaneasConBaseTest {
         Integer adelante = productoSinReglasPropias("A");
         Integer atras = productoSinReglasPropias("B");
 
-        editarMientrasLaOtraSigueAbierta(adelante, atras);
+        editarMientrasLaOtraSigueAbierta(adelante, atras, COSTO);
 
         comprobarPrecioVigente(adelante, "1.3500");
         comprobarPrecioVigente(atras, "1.4500");
@@ -99,7 +104,7 @@ class EdicionesSimultaneasConBaseTest {
         Integer adelante = productoSinReglasPropias("A");
         Integer atras = productoSinReglasPropias("B");
 
-        editarMientrasLaOtraSigueAbierta(atras, adelante);
+        editarMientrasLaOtraSigueAbierta(atras, adelante, COSTO);
 
         comprobarPrecioVigente(atras, "1.3500");
         comprobarPrecioVigente(adelante, "1.4500");
@@ -110,7 +115,7 @@ class EdicionesSimultaneasConBaseTest {
         Integer adelante = productoConReglasDeHaceDias("A");
         Integer atras = productoConReglasDeHaceDias("B");
 
-        editarMientrasLaOtraSigueAbierta(adelante, atras);
+        editarMientrasLaOtraSigueAbierta(adelante, atras, COSTO);
 
         comprobarPrecioVigenteConHistoria(adelante, "1.3500");
         comprobarPrecioVigenteConHistoria(atras, "1.4500");
@@ -121,10 +126,40 @@ class EdicionesSimultaneasConBaseTest {
         Integer adelante = productoConReglasDeHaceDias("A");
         Integer atras = productoConReglasDeHaceDias("B");
 
-        editarMientrasLaOtraSigueAbierta(atras, adelante);
+        editarMientrasLaOtraSigueAbierta(atras, adelante, COSTO);
 
         comprobarPrecioVigenteConHistoria(atras, "1.3500");
         comprobarPrecioVigenteConHistoria(adelante, "1.4500");
+    }
+
+    /**
+     * Cambiar el costo escribe además el histórico de costos del producto, con el mismo
+     * patrón de cerrar el periodo abierto y abrir el de hoy.
+     */
+    @Test
+    void cambiandoElCostoLaEdicionDelVecinoDeAtrasNoEsperaALaDeAdelante() throws Exception {
+        Integer adelante = productoConHistoriaDeHaceDias("A");
+        Integer atras = productoConHistoriaDeHaceDias("B");
+
+        editarMientrasLaOtraSigueAbierta(adelante, atras, COSTO_NUEVO);
+
+        comprobarPrecioVigenteConHistoria(adelante, "1.3500");
+        comprobarPrecioVigenteConHistoria(atras, "1.4500");
+        comprobarCostoConHistoria(adelante);
+        comprobarCostoConHistoria(atras);
+    }
+
+    @Test
+    void cambiandoElCostoLaEdicionDelVecinoDeAdelanteNoEsperaALaDeAtras() throws Exception {
+        Integer adelante = productoConHistoriaDeHaceDias("A");
+        Integer atras = productoConHistoriaDeHaceDias("B");
+
+        editarMientrasLaOtraSigueAbierta(atras, adelante, COSTO_NUEVO);
+
+        comprobarPrecioVigenteConHistoria(atras, "1.3500");
+        comprobarPrecioVigenteConHistoria(adelante, "1.4500");
+        comprobarCostoConHistoria(atras);
+        comprobarCostoConHistoria(adelante);
     }
 
     // ------------------------------------------------ el mismo producto
@@ -142,13 +177,13 @@ class EdicionesSimultaneasConBaseTest {
         CountDownLatch soltarALaPrimera = new CountDownLatch(1);
         try {
             SolicitudEdicionProducto primeraEdicion = edicion("M", version(producto),
-                    porcentaje("30"), porcentaje("60"), null);
+                    COSTO, porcentaje("30"), porcentaje("60"), null);
             Future<?> primera = hilos.submit(() -> editarYQuedarseAbierta(
                     producto, primeraEdicion, primeraGuardo, soltarALaPrimera));
             assertTrue(primeraGuardo.await(ESPERA_MAXIMA_EN_SEGUNDOS, TimeUnit.SECONDS),
                     "la primera edición no llegó a guardarse");
 
-            SolicitudEdicionProducto segundaEdicion = edicion("M", version(producto), null, null, true);
+            SolicitudEdicionProducto segundaEdicion = edicion("M", version(producto), COSTO, null, null, true);
             Future<?> segunda = hilos.submit(() -> editar(producto, segundaEdicion));
             String esperando = esperarAQueQuedeEsperando(segunda);
             assertTrue(esperando.startsWith("productos.PRIMARY"),
@@ -175,20 +210,21 @@ class EdicionesSimultaneasConBaseTest {
      * hace mientras tanto y no debe esperar ningún bloqueo. Después se suelta la primera y
      * las dos deben haber terminado bien.
      */
-    private void editarMientrasLaOtraSigueAbierta(Integer abierta, Integer segunda) throws Exception {
+    private void editarMientrasLaOtraSigueAbierta(Integer abierta, Integer segunda, BigDecimal costo)
+            throws Exception {
         ExecutorService hilos = Executors.newFixedThreadPool(2);
         CountDownLatch primeraGuardo = new CountDownLatch(1);
         CountDownLatch soltarALaPrimera = new CountDownLatch(1);
         try {
             SolicitudEdicionProducto primeraEdicion = edicion(codigoDe(abierta), version(abierta),
-                    porcentaje("35"), null, null);
+                    costo, porcentaje("35"), null, null);
             Future<?> primera = hilos.submit(() -> editarYQuedarseAbierta(
                     abierta, primeraEdicion, primeraGuardo, soltarALaPrimera));
             assertTrue(primeraGuardo.await(ESPERA_MAXIMA_EN_SEGUNDOS, TimeUnit.SECONDS),
                     "la primera edición no llegó a guardarse");
 
             SolicitudEdicionProducto segundaEdicion = edicion(codigoDe(segunda), version(segunda),
-                    porcentaje("45"), null, null);
+                    costo, porcentaje("45"), null, null);
             Future<?> otra = hilos.submit(() -> editar(segunda, segundaEdicion));
             esperarQueTermineSinEsperarALaPrimera(otra);
 
@@ -242,42 +278,79 @@ class EdicionesSimultaneasConBaseTest {
         }
     }
 
-    /** Un producto como los de demostración: sin reglas propias, rige la general. */
+    /**
+     * Un producto como los de demostración (V8) o los anteriores a las reglas propias: sin
+     * reglas propias, rige la general.
+     *
+     * Se guarda la fila del producto sin pasar por el alta, que ya le escribiría reglas. Darlo
+     * de alta y borrarle después las reglas no vale: las entradas borradas quedan marcadas en
+     * el índice hasta que el motor las purga, justo en las claves de hoy que la edición va a
+     * insertar, y la comprobación de clave repetida bloquearía por ellas.
+     */
     private Integer productoSinReglasPropias(String letra) {
-        Integer id = servicio.crear(alta(letra)).getId();
-        jdbc.sql("DELETE FROM reglas_margen WHERE empresa_id = :e AND producto_id = :p")
-                .param("e", empresa.empresaId).param("p", id).update();
-        return id;
+        String codigo = codigo(letra);
+        return productos.save(new Producto(empresa.empresaId, empresa.categoriaId, empresa.proveedorId,
+                codigo, codigo, "Producto " + codigo, COSTO)).getId();
     }
 
     /**
      * Un producto con sus reglas propias de hace días: la edición cierra ayer la vigente y
-     * abre otra desde hoy, en vez de corregir la de hoy.
+     * abre otra desde hoy, en vez de corregir la de hoy. Las reglas se escriben ya con su
+     * fecha, por lo mismo que arriba: nada borrado ni movido en las claves de hoy.
      */
     private Integer productoConReglasDeHaceDias(String letra) {
-        Integer id = servicio.crear(alta(letra)).getId();
-        jdbc.sql("""
-                        UPDATE reglas_margen SET vigente_desde = DATE_SUB(vigente_desde, INTERVAL 10 DAY)
-                         WHERE empresa_id = :e AND producto_id = :p
-                        """)
-                .param("e", empresa.empresaId).param("p", id).update();
+        Integer id = productoSinReglasPropias(letra);
+        for (String forma : List.of("CONTADO", "CREDITO")) {
+            jdbc.sql("""
+                            INSERT INTO reglas_margen
+                                   (empresa_id, producto_id, forma_pago, forma_calculo,
+                                    factor, precio_fijo, vigente_desde)
+                            VALUES (:e, :p, :f, 'SOBRE_COSTO', 1.2000, NULL, :desde)
+                            """)
+                    .param("e", empresa.empresaId).param("p", id).param("f", forma)
+                    .param("desde", Hoy.de(reloj).minusDays(10))
+                    .update();
+        }
         return id;
     }
 
-    private SolicitudProducto alta(String letra) {
-        String codigo = codigo(letra);
-        return new SolicitudProducto(empresa.categoriaId, empresa.proveedorId, codigo, null, null,
-                "Producto " + codigo, null, null, COSTO, 0, null,
-                porcentaje("20"), null);
-    }
-
-    /** Los mismos datos del alta: solo cambia el precio. */
-    private SolicitudEdicionProducto edicion(String letraOCodigo, int version, SolicitudPrecio contado,
-                                             SolicitudPrecio credito, Boolean creditoIgualAlContado) {
+    /** Los mismos datos con que se guardó: solo cambian el precio y, si se pide, el costo. */
+    private SolicitudEdicionProducto edicion(String letraOCodigo, int version, BigDecimal costo,
+                                             SolicitudPrecio contado, SolicitudPrecio credito,
+                                             Boolean creditoIgualAlContado) {
         String codigo = letraOCodigo.length() == 1 ? codigo(letraOCodigo) : letraOCodigo;
         return new SolicitudEdicionProducto(empresa.categoriaId, empresa.proveedorId, codigo, null, null,
-                "Producto " + codigo, null, null, COSTO, null, contado, credito,
+                "Producto " + codigo, null, null, costo, null, contado, credito,
                 creditoIgualAlContado, version);
+    }
+
+    /** Con reglas propias y con su periodo de costo abiertos desde hace días. */
+    private Integer productoConHistoriaDeHaceDias(String letra) {
+        Integer id = productoConReglasDeHaceDias(letra);
+        jdbc.sql("""
+                        INSERT INTO historico_costos (empresa_id, producto_id, costo, vigente_desde, carga_id)
+                        VALUES (:e, :p, :costo, :desde, NULL)
+                        """)
+                .param("e", empresa.empresaId).param("p", id).param("costo", COSTO)
+                .param("desde", Hoy.de(reloj).minusDays(10))
+                .update();
+        return id;
+    }
+
+    /** El periodo de costo de hace días cerrado ayer y el nuevo abierto desde hoy. */
+    private void comprobarCostoConHistoria(Integer productoId) {
+        LocalDate hoy = Hoy.de(reloj);
+        List<String> periodos = jdbc.sql("""
+                        SELECT CONCAT(costo, ' ', vigente_desde, '..', COALESCE(vigente_hasta, ''))
+                          FROM historico_costos
+                         WHERE empresa_id = :e AND producto_id = :p
+                         ORDER BY vigente_desde
+                        """)
+                .param("e", empresa.empresaId).param("p", productoId)
+                .query(String.class).list();
+        assertEquals(List.of(COSTO + " " + hoy.minusDays(10) + ".." + hoy.minusDays(1),
+                        COSTO_NUEVO + " " + hoy + ".."), periodos,
+                "el histórico de costos de " + productoId);
     }
 
     private String codigo(String letra) {
@@ -347,11 +420,17 @@ class EdicionesSimultaneasConBaseTest {
     /** El bloqueo que la otra transacción tiene y alguien espera, o nulo si nadie espera. */
     private String bloqueoEsperado() {
         return jdbc.sql("""
-                        SELECT CONCAT(object_name, '.', COALESCE(index_name, '-'), ' ',
-                                      lock_mode, ' ', COALESCE(lock_data, ''))
+                        SELECT CONCAT(l.object_name, '.', COALESCE(l.index_name, '-'), ' ',
+                                      l.lock_mode, ' ', COALESCE(l.lock_data, ''),
+                                      ' (pide ', p.lock_mode, ' en: ',
+                                      COALESCE(REGEXP_REPLACE(s.sql_text, '[[:space:]]+', ' '), '?'), ')')
                           FROM performance_schema.data_lock_waits w
                           JOIN performance_schema.data_locks l
                             ON l.engine_lock_id = w.blocking_engine_lock_id
+                          JOIN performance_schema.data_locks p
+                            ON p.engine_lock_id = w.requesting_engine_lock_id
+                          LEFT JOIN performance_schema.events_statements_current s
+                            ON s.thread_id = w.requesting_thread_id
                          LIMIT 1
                         """)
                 .query(String.class).optional().orElse(null);

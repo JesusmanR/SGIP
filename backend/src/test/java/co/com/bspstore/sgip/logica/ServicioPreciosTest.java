@@ -21,6 +21,8 @@ import org.mockito.quality.Strictness;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -581,6 +583,35 @@ class ServicioPreciosTest {
 
             assertEquals(2, delAlta.size(), "el alta escribe contado y crédito: " + caso);
             assertEquals(delAlta, deLaEdicion, "mismas entradas, mismas reglas: " + caso);
+        }
+    }
+
+    /**
+     * La edición lee la regla vigente sin bloqueo y confía en que cada sentencia vea lo último
+     * confirmado tras esperar a {@code bloquearProducto}: eso solo es cierto en READ COMMITTED.
+     * Dentro de una transacción con otro aislamiento leería una foto vieja, así que se niega
+     * antes de tocar nada en lugar de escribir sobre ella.
+     */
+    @Test
+    void laEdicionDePreciosSeNiegaEnUnaTransaccionQueNoEsReadCommitted() {
+        SolicitudPrecio veinte = new SolicitudPrecio(new BigDecimal("20"), null);
+        TransactionSynchronizationManager.setActualTransactionActive(true);
+        try {
+            for (Integer aislamiento : java.util.Arrays.asList(null,
+                    TransactionDefinition.ISOLATION_REPEATABLE_READ)) {
+                TransactionSynchronizationManager.setCurrentTransactionIsolationLevel(aislamiento);
+                assertThrows(IllegalStateException.class, () -> servicio.escribirPrecios(
+                        EMPRESA, 11, new BigDecimal("1000"), veinte, null, null));
+            }
+            verify(precios, never()).bloquearProducto(anyInt(), anyInt());
+
+            TransactionSynchronizationManager.setCurrentTransactionIsolationLevel(
+                    TransactionDefinition.ISOLATION_READ_COMMITTED);
+            servicio.escribirPrecios(EMPRESA, 11, new BigDecimal("1000"), veinte, null, null);
+            verify(precios).bloquearProducto(EMPRESA, 11);
+        } finally {
+            TransactionSynchronizationManager.setCurrentTransactionIsolationLevel(null);
+            TransactionSynchronizationManager.setActualTransactionActive(false);
         }
     }
 
