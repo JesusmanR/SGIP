@@ -7,7 +7,9 @@ import co.com.bspstore.sgip.api.dto.SolicitudReglaMargen;
 import co.com.bspstore.sgip.config.ContextoEmpresa;
 import co.com.bspstore.sgip.datos.RepositorioPrecios;
 import co.com.bspstore.sgip.util.Hoy;
+import co.com.bspstore.sgip.util.LecturaConfirmada;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -317,8 +319,10 @@ public class ServicioPrecios {
      * crédito siga al contado es que el formulario la vuelva a pedir mientras la
      * casilla esté sin marcar. {@code creditoIgualAlContado} en falso es la
      * casilla marcada, y entonces el crédito no se mueve.
+     *
+     * Va en READ COMMITTED, como la edición que la llama: ver {@link LecturaConfirmada}.
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void escribirPrecios(Integer empresa, Integer productoId, BigDecimal costo,
                                 SolicitudPrecio contado, SolicitudPrecio credito,
                                 Boolean creditoIgualAlContado) {
@@ -336,10 +340,10 @@ public class ServicioPrecios {
      *
      * No busca la regla vigente ni intenta corregirla o cerrarla, como hace
      * {@link #escribirPrecios}: el producto aún no existe para nadie más, así que no tiene
-     * reglas propias ni nadie puede escribírselas. Esas lecturas con bloqueo no encuentran
-     * nada, y en REPEATABLE READ una búsqueda vacía bloquea el hueco de
-     * {@code uq_reglas_margen_producto} que sigue al último producto de la empresa, que es el
-     * mismo para todas las altas. Dos altas a la vez se quedaban con ese hueco, cada una
+     * reglas propias ni nadie puede escribírselas. Esas lecturas no encontrarían nada. Cuando
+     * se hacían con bloqueo, en REPEATABLE READ (el aislamiento del alta), una búsqueda vacía
+     * bloqueaba el hueco de {@code uq_reglas_margen_producto} que sigue al último producto de
+     * la empresa, que es el mismo para todas las altas. Dos altas a la vez se quedaban con ese hueco, cada una
      * esperaba a la otra para insertar su regla, y el motor deshacía una (H-4).
      *
      * Qué reglas se escriben lo decide {@link #reglasEscritas}, igual que en la edición.
@@ -397,11 +401,23 @@ public class ServicioPrecios {
         precios.bloquearProducto(empresa, productoId);
     }
 
-    /** Igual, con el «hoy» que ya decidió quien llama: una operación, un solo día. */
-    @Transactional
+    /**
+     * Igual, con el «hoy» que ya decidió quien llama: una operación, un solo día.
+     *
+     * Las reglas propias vigentes se leen sin bloqueo, después de bloquear la fila del
+     * producto: quien escribe reglas de este producto también la bloquea antes, así que
+     * cuando esta transacción la obtiene ya no queda nadie a medias, y en READ COMMITTED
+     * cada lectura ve lo último confirmado. Leer con {@code FOR UPDATE} o cerrar con un
+     * UPDATE por rango, como antes, recorría el índice hasta la primera fila del producto
+     * vecino y se quedaba esperando a quien editaba ese otro producto (y en REPEATABLE READ
+     * bloqueaba además el hueco entre los dos): dos ediciones de productos distintos se
+     * esperaban o se interbloqueaban (409).
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void escribirPrecios(Integer empresa, Integer productoId, BigDecimal costo,
                                 SolicitudPrecio contado, SolicitudPrecio credito,
                                 Boolean creditoIgualAlContado, LocalDate hoy) {
+        LecturaConfirmada.exigir("La edición de precios");
         comprobarPrecios(costo, contado, credito, creditoIgualAlContado);
         ReglasEscritas reglas = reglasEscritas(costo, contado, credito, creditoIgualAlContado);
         if (reglas.contado() == null && reglas.credito() == null && !reglas.creditoSigueAlContado()) {
@@ -424,9 +440,9 @@ public class ServicioPrecios {
      * que el contado» sin tocar el contado no tiene otra cosa que copiar.
      */
     private ReglaDePrecio reglaVigenteDeContado(Integer empresa, Integer productoId, LocalDate hoy) {
-        // Primero la propia, que se lee con bloqueo. La vista es una lectura normal
-        // y ve la foto de cuando empezó la transacción: tras esperar a
-        // `bloquearProducto`, podría copiar el contado que otro acaba de cambiar.
+        // Primero la propia y, si no hay, la de la vista. Las dos son lecturas normales
+        // que, en READ COMMITTED y tras `bloquearProducto`, ven el contado que otro
+        // acabara de cambiar.
         return precios.reglaPropiaVigente(empresa, productoId, CONTADO, hoy)
                 .or(() -> precios.reglaVigente(empresa, productoId, CONTADO))
                 .orElseThrow(() -> new ReglaInvalidaException(

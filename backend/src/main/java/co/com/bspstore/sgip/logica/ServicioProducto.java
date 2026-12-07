@@ -14,6 +14,7 @@ import co.com.bspstore.sgip.modelo.Producto;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -213,8 +214,20 @@ public class ServicioProducto {
      * Cambiar el costo sí escribe el histórico de costos, con el mismo formato
      * que la importación y sin carga de origen; si el costo no cambia, no escribe
      * nada (M15).
+     *
+     * En READ COMMITTED y no en el REPEATABLE READ del motor. Dos ediciones del MISMO
+     * producto las pone en fila el bloqueo de su fila ({@code bloquearProducto}), y quien
+     * lo obtiene lee sin bloqueo sus reglas de precio y su periodo de costo vigentes:
+     * en READ COMMITTED cada sentencia ve lo último confirmado, también lo que la otra
+     * edición acababa de guardar. Antes esas lecturas se hacían con bloqueo y los cierres
+     * con UPDATE por rango, y en los índices de reglas y de costos llegaban hasta la fila
+     * del producto vecino (y en REPEATABLE READ bloqueaban también el hueco entre los
+     * dos): dos ediciones de productos DISTINTOS se esperaban o se interbloqueaban, y el
+     * motor deshacía una (409). Va aquí porque aquí empieza la transacción: un
+     * {@code @Transactional} interior que se une a ella no puede cambiarle el aislamiento,
+     * y lo que lo necesita lo comprueba ({@code LecturaConfirmada}).
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Optional<Producto> actualizar(Integer productoId, SolicitudEdicionProducto s) {
         Integer empresa = ContextoEmpresa.empresaActual();
 
