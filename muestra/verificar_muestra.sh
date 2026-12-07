@@ -160,6 +160,21 @@ sleep 2
 if puerto_escucha 34997; then ok "el puerto 34997 en [::1] se ve como ocupado"; else fallo "no ve el puerto en [::1]"; fi
 kill $IP6 2>/dev/null
 
+paso "0b. Tras actualizar el código, la pantalla reinstala sus dependencias"
+# Al traer código nuevo (git) cambia web/package-lock.json, pero node_modules sigue siendo el viejo:
+# si arrancar solo instala cuando falta node_modules, la web nueva no encuentra sus paquetes.
+PRUEBA_WEB=$(mktemp -d)
+dependencias_web_al_dia "$PRUEBA_WEB" && fallo "sin node_modules se da por al día" || ok "sin node_modules hay que instalar"
+mkdir -p "$PRUEBA_WEB/node_modules"
+touch -d '2026-01-01 10:00' "$PRUEBA_WEB/package-lock.json"
+touch -d '2026-01-02 10:00' "$PRUEBA_WEB/node_modules/.package-lock.json"
+dependencias_web_al_dia "$PRUEBA_WEB" && ok "instaladas después del package-lock: al día" || fallo "instaladas después del package-lock y no se dan por al día"
+touch -d '2026-01-03 10:00' "$PRUEBA_WEB/package-lock.json"
+dependencias_web_al_dia "$PRUEBA_WEB" && fallo "package-lock más nuevo que lo instalado y se da por al día" || ok "package-lock más nuevo que lo instalado: hay que reinstalar"
+rm -f "$PRUEBA_WEB/node_modules/.package-lock.json"
+dependencias_web_al_dia "$PRUEBA_WEB" && fallo "node_modules sin su registro de npm se da por al día" || ok "node_modules a medias: hay que reinstalar"
+rm -rf "$PRUEBA_WEB"
+
 paso "1. Detener y arrancar"
 bash "$LIB" detener >/dev/null 2>&1
 comprobar "arranca sin error" bash "$LIB" arrancar
