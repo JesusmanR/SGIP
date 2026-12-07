@@ -120,21 +120,24 @@ export default function NuevaCotizacion() {
 
       <div className="caja-rejilla">
         <div className="caja-columna-principal">
-          <fieldset className="caja-congelable caja-secciones" disabled={guardando}>
-            <DatosCliente
-              cliente={cliente} alCambiarCliente={setCliente} conDomicilio={false}
-              descripcion="Quién recibe la cotización. Sin cliente identificado queda a nombre de Consumidor final."
-            />
-            <TarjetaSeccion numero="02" titulo="Productos" descripcion="Busca por nombre o código y agrega lo que se cotiza.">
-              <BuscadorProducto entradaRef={buscador} alAgregar={agregar} />
-              {lineas.length === 0
-                ? <p className="caja-vacio">Busca un producto para empezar la cotización.</p>
-                : (
-                  <div className="caja-carrito">
-                    <TablaOTarjetas etiqueta="Productos de la cotización" columnas={columnas} filas={lineas} claveFila={(l) => l.clave} />
-                  </div>
-                )}
-            </TarjetaSeccion>
+          {/* Las tarjetas van en un div dentro del fieldset, no como hijas directas: ver H-1 en Caja.jsx. */}
+          <fieldset className="caja-congelable" disabled={guardando}>
+            <div className="caja-secciones">
+              <DatosCliente
+                cliente={cliente} alCambiarCliente={setCliente} conDomicilio={false}
+                descripcion="Quién recibe la cotización. Sin cliente identificado queda a nombre de Consumidor final."
+              />
+              <TarjetaSeccion numero="02" titulo="Productos" descripcion="Busca por nombre o código y agrega lo que se cotiza.">
+                <BuscadorProducto entradaRef={buscador} alAgregar={agregar} />
+                {lineas.length === 0
+                  ? <p className="caja-vacio">Busca un producto para empezar la cotización.</p>
+                  : (
+                    <div className="caja-carrito">
+                      <TablaOTarjetas etiqueta="Productos de la cotización" columnas={columnas} filas={lineas} claveFila={(l) => l.clave} />
+                    </div>
+                  )}
+              </TarjetaSeccion>
+            </div>
           </fieldset>
         </div>
 

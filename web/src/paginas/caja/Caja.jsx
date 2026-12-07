@@ -399,30 +399,34 @@ function Venta({ turno }) {
     <>
       <div className="caja-rejilla">
         <div className="caja-columna-principal">
-          {/* Un fieldset deshabilitado apaga todo lo de dentro mientras la venta está congelada. */}
-          <fieldset className="caja-congelable caja-secciones" disabled={congelado}>
-            <DatosCliente
-              key={epoca} cliente={cliente} alCambiarCliente={cambiarCliente}
-              domicilio={domicilio} alCambiarDomicilio={cambiarDomicilio}
-              bloqueadoPor={cotizacion && `El cliente es el de la cotización ${cotizacion.numero}. Para cambiarlo, quita la cotización.`}
-            />
-            <TarjetaSeccion numero="02" titulo="Productos" descripcion="Escanea o busca y agrega los artículos de esta venta.">
-              <CargarCotizacion
-                cotizacion={cotizacion} hayLineas={lineas.length > 0} alCargar={cargarCotizacion} alCancelar={() => { cargaN.current += 1 }}
-                alQuitar={quitarCotizacion} quitando={quitandoCotizacion}
+          {/* Un fieldset deshabilitado apaga todo lo de dentro mientras la venta está congelada. Las tarjetas
+              van en un div y no como hijas directas del fieldset: así Chromium dejaba en blanco «Productos»
+              (contenedor de consultas de tamaño) cuando «Cliente» se volvía a montar al cargar una cotización (H-1). */}
+          <fieldset className="caja-congelable" disabled={congelado}>
+            <div className="caja-secciones">
+              <DatosCliente
+                key={epoca} cliente={cliente} alCambiarCliente={cambiarCliente}
+                domicilio={domicilio} alCambiarDomicilio={cambiarDomicilio}
+                bloqueadoPor={cotizacion && `El cliente es el de la cotización ${cotizacion.numero}. Para cambiarlo, quita la cotización.`}
               />
-              <BuscadorProducto
-                entradaRef={buscador} alAgregar={agregarDelCatalogo} alCambiarPendientes={(n) => setEscaneando(n > 0)}
-                // Con una cotización vigente, un producto cotizado se vende al precio congelado aunque hoy no tenga precio.
-                sePuedeVender={(p) => p.vendible || Boolean(cotizacion?.productos?.[p.id]?.congelado)}
-              />
-              <Carrito
-                lineas={lineas} vista={vista} alCambiar={cambiarLinea} alQuitar={quitarLinea}
-                descuentoTotal={descuentoTotal}
-                alCambiarDescuentoTotal={(d) => { if (congeladoAhora.current) return; setDescuentoTotal(d); setPagos([]) }}
-                motivoEncargo={motivoEncargo} alCambiarMotivo={cambiarMotivo}
-              />
-            </TarjetaSeccion>
+              <TarjetaSeccion numero="02" titulo="Productos" descripcion="Escanea o busca y agrega los artículos de esta venta.">
+                <CargarCotizacion
+                  cotizacion={cotizacion} hayLineas={lineas.length > 0} alCargar={cargarCotizacion} alCancelar={() => { cargaN.current += 1 }}
+                  alQuitar={quitarCotizacion} quitando={quitandoCotizacion}
+                />
+                <BuscadorProducto
+                  entradaRef={buscador} alAgregar={agregarDelCatalogo} alCambiarPendientes={(n) => setEscaneando(n > 0)}
+                  // Con una cotización vigente, un producto cotizado se vende al precio congelado aunque hoy no tenga precio.
+                  sePuedeVender={(p) => p.vendible || Boolean(cotizacion?.productos?.[p.id]?.congelado)}
+                />
+                <Carrito
+                  lineas={lineas} vista={vista} alCambiar={cambiarLinea} alQuitar={quitarLinea}
+                  descuentoTotal={descuentoTotal}
+                  alCambiarDescuentoTotal={(d) => { if (congeladoAhora.current) return; setDescuentoTotal(d); setPagos([]) }}
+                  motivoEncargo={motivoEncargo} alCambiarMotivo={cambiarMotivo}
+                />
+              </TarjetaSeccion>
+            </div>
           </fieldset>
         </div>
 
