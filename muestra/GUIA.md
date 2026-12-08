@@ -65,6 +65,8 @@ archivo mirar dentro de `.muestra-datos\registros\`. Los más comunes:
 | «La muestra ya se está iniciando, espera unos minutos.» | Alguien ya la está encendiendo. Espera y no abras otra. |
 | «No se pudo iniciar: otra ejecución tiene el cerrojo; intenta de nuevo en un minuto.» | Espera un minuto y vuelve a hacer doble clic. |
 | «No se pudo continuar: … Mira …\registros\….log» | Haz doble clic en `detener-muestra.cmd` y vuelve a encender. Si se repite, manda ese archivo `.log` a quien mantiene esto. |
+| «No se pudo continuar: no se pudo preparar la pantalla (… hace falta internet) …» | Pasa la primera vez o después de una actualización. Conecta el equipo a internet y vuelve a encender. |
+| «No se pudo continuar: la pantalla no compila …» | Apaga la muestra, borra la carpeta `web/node_modules` y vuelve a encender (con internet). |
 | «Algo sigue escuchando; vuelve a ejecutar detener-muestra.cmd.» | Haz doble clic otra vez en `detener-muestra.cmd`. |
 | La página no carga o dice que no hay conexión | Mira que la ventana negra siga abierta y que haya dicho «Listo». Si no, apaga y vuelve a encender. |
 
@@ -222,8 +224,9 @@ Cierra la sesión del vendedor (**Salir**) y entra como administrador
 Como administrador (`admin@muestra.com`):
 
 1. **Devolver sin abrir turno.** Menú **Devoluciones**, sin abrir caja. Se puede
-   devolver por tarjeta, transferencia o saldo a favor; el **efectivo** pide
-   abrir un turno, porque sale del cajón.
+   devolver por tarjeta, transferencia o saldo a favor. El campo **Efectivo**
+   queda desactivado y dice «Para devolver efectivo, abre un turno de caja.»,
+   porque el efectivo sale del cajón.
 2. **Clientes.** Menú **Clientes**: lista con buscador; **editar** cambia
    teléfono, correo y dirección.
 3. **Mi empresa.** Menú **Mi empresa**: nombre comercial, dirección, ciudad,
@@ -284,6 +287,9 @@ el vendedor cotiza y atiende en el mostrador con una caja rápida.»
   nombre». Los productos nuevos se crean en el **Catálogo** (administrador).
 - **Descuentos como vendedor:** piden el PIN (4829). Se pueden enseñar, pero
   conviene ensayarlo antes. Recuerda que se restan antes del IVA.
+- **No uses «¿Olvidaste tu contraseña?»:** la muestra no envía correos, así
+  que el enlace para cambiar la clave nunca llega. Las claves están en la
+  sección 5.
 - **No cargar una cotización con productos en el carrito:** la caja pide
   vaciarlo primero («Vacía el carrito para cargar una cotización.»).
 - Después de ensayar, **borra los datos** (sección 3) para presentar con la
