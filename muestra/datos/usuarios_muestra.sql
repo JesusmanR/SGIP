@@ -50,9 +50,9 @@ ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), rol_id = VALUES(rol_id),
   activo = 1, bloqueado = 0, intentos_fallidos = 0, cambio_clave_req = 0;
 
 -- PIN del administrador (autorizaciones de la caja), también en cada arranque.
--- En develop todavía no existe la columna (la trae la V42 de la caja): se
--- omite sin error. La rama de la muestra sí la tiene; si la columna no se
--- llamara `pin_hash`, se ajusta aquí y en verificar_muestra.sh.
+-- La columna la trae la V42 de la caja. La rama de la muestra la tiene y
+-- verificar_muestra.sh exige que el PIN quede puesto; el chequeo de la
+-- columna solo permite que este archivo siga corriendo en una rama sin caja.
 SET @tiene_pin = (SELECT COUNT(*) FROM information_schema.columns
                    WHERE table_schema = DATABASE() AND table_name = 'usuarios'
                      AND column_name = 'pin_hash');

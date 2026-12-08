@@ -9,6 +9,11 @@ Para apagar todo, doble clic en `detener-muestra.cmd`.
   empezar de cero: apaga la muestra y borra esa carpeta.
 - Si lo abres dos veces, la segunda solo abre el navegador.
 - Si algo falla, el mensaje dice qué mirar en `.muestra-datos/registros/`.
+- Después de actualizar el código (git), el primer arranque vuelve a preparar
+  la pantalla y el programa: tarda varios minutos y necesita internet.
+
+El guion para presentar (qué enseñar y qué decir, con el diseño nuevo, las
+cotizaciones, los informes y la nota del descuento) está en `GUIA.md`.
 
 Necesita Java 25, Node 24, MySQL Server 9.7 (solo el programa; no usa tu base)
 y Git para Windows.
@@ -21,7 +26,7 @@ y Git para Windows.
 | Vendedor | vendedor@muestra.com | Vende-Muestra-26 |
 | Plataforma | plataforma@muestra.com | Plata-Muestra-26 |
 
-PIN del administrador (cuando la caja exista en esta rama): 4829.
+PIN del administrador (lo pide la caja para autorizar descuentos y encargos): 4829.
 
 Ninguno obliga a cambiar la clave al entrar. La empresa de la muestra queda
 en estado ACTIVA, así que la prueba gratuita no la afecta.
