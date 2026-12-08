@@ -34,6 +34,7 @@ Windows. No hay que instalar nada más.
    - «Preparando el programa (la primera vez tarda varios minutos; espera, no cierres esta ventana)…»
    - «Iniciando el sistema…»
    - «Preparando los usuarios de la muestra…»
+   - «Preparando la pantalla…» (solo la primera vez o después de una actualización)
    - «Iniciando la pantalla…»
 3. Cuando diga **«Listo: abre http://127.0.0.1:…»** el navegador se abre solo
    con la pantalla de inicio de sesión. Si no se abre, copia esa dirección en
