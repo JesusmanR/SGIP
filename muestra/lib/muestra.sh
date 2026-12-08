@@ -350,11 +350,18 @@ dependencias_web_al_dia() { # dependencias_web_al_dia carpeta_web
   [[ -f "$1/node_modules/.package-lock.json" && ! "$1/package-lock.json" -nt "$1/node_modules/.package-lock.json" ]]
 }
 
+# Vite sirve index.html (200) aunque un import no resuelva (p. ej. con node_modules viejo); el módulo
+# de entrada, en cambio, responde 500. Solo con /src/main.jsx en 200 la pantalla carga de verdad.
+web_compila() { # web_compila puerto
+  [[ "$(curl -s -m 60 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$1/src/main.jsx" 2>/dev/null)" == "200" ]]
+}
+
 iniciar_web() {
   if ! dependencias_web_al_dia "$RAIZ/web"; then
     decir "Preparando la pantalla (la primera vez o tras una actualización; espera)…"
-    (cd "$RAIZ/web" && npm ci --no-audit --no-fund) >"$DATOS/registros/npm.log" 2>&1 \
-      || { fallar "no se pudo preparar la pantalla. Mira $DATOS/registros/npm.log"; return 1; }
+    # --prefer-offline: lo que ya esté en la caché de npm no se vuelve a descargar.
+    (cd "$RAIZ/web" && npm ci --prefer-offline --no-audit --no-fund) >"$DATOS/registros/npm.log" 2>&1 \
+      || { fallar "no se pudo preparar la pantalla (la primera vez y tras una actualización hace falta internet). Mira $DATOS/registros/npm.log"; return 1; }
   fi
   if ! puerto_escucha 5173; then
     WEB_PUERTO=5173
@@ -370,7 +377,11 @@ iniciar_web() {
   guardar_estado
   local i
   for i in $(seq 1 45); do
-    [[ "$(curl -s -m 3 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$WEB_PUERTO/" 2>/dev/null)" == "200" ]] && return 0
+    if [[ "$(curl -s -m 3 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$WEB_PUERTO/" 2>/dev/null)" == "200" ]]; then
+      web_compila "$WEB_PUERTO" && return 0
+      fallar "la pantalla no compila (¿faltan paquetes?). Borra la carpeta web/node_modules y vuelve a encender. Mira $DATOS/registros/web.log"
+      return 1
+    fi
     proceso_vivo "$WEB_PID" node.exe || { fallar "la pantalla se cerró sola. Mira $DATOS/registros/web.log"; return 1; }
     sleep 1
   done
