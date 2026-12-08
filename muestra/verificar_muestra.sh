@@ -195,7 +195,7 @@ rm -rf "$PRUEBA_RAIZ"
 paso "0c. La pantalla compila: no basta con que responda la página"
 # Vite sirve index.html (200) aunque un import no resuelva; el que falla es el módulo, con 500.
 falsa_web() { # falsa_web puerto código_de_main.jsx -> PID de un servidor de prueba
-  node -e 'const [p,c]=process.argv.slice(1);require("http").createServer((q,r)=>{r.statusCode=q.url.startsWith("/src/main.jsx")?Number(c):200;r.end("x")}).listen(Number(p),"127.0.0.1");setTimeout(()=>process.exit(0),20000)' "$1" "$2" &
+  node -e 'const [p,c]=process.argv.slice(1);require("http").createServer((q,r)=>{r.statusCode=q.url.startsWith("/src/main.jsx")?Number(c):200;r.end("x")}).listen(Number(p),"127.0.0.1");setTimeout(()=>process.exit(0),20000)' "$1" "$2" >/dev/null 2>&1 &
   echo $!
 }
 P_ROTA=$(puerto_libre_al_azar); PID_ROTA=$(falsa_web "$P_ROTA" 500)
