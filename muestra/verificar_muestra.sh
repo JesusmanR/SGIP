@@ -144,7 +144,7 @@ verificar_caja() { # verificar_caja token_vendedor
   fi
   r=$(api POST /caja/turnos/actual/cierre "$t" "{\"efectivoContado\":$esperado}"); cod=$(codigo_de "$r")
   if [[ "$cod" == "200" ]]; then ok "el cierre con el efectivo esperado responde 200"; else fallo "el cierre respondió $cod: $(cuerpo_de "$r")"; return; fi
-  [[ "$(cuerpo_de "$r" | json 'Number(o.diferencia)===0')" == "true" ]] && ok "la diferencia del cierre es 0" || fallo "la diferencia no es 0: $(cuerpo_de "$r" | json 'o.diferencia')"
+  [[ "$(cuerpo_de "$r" | json 'o.diferencia!=null && Number(o.diferencia)===0')" == "true" ]] && ok "la diferencia del cierre es 0" || fallo "la diferencia no es 0: $(cuerpo_de "$r" | json 'o.diferencia')"
   r=$(api POST /caja/turnos/actual/cierre "$t" "{\"efectivoContado\":$esperado}"); cod=$(codigo_de "$r")
   [[ "$cod" == "409" ]] && ok "un segundo cierre responde 409" || fallo "el segundo cierre respondió $cod (se esperaba 409)"
 
@@ -175,6 +175,36 @@ rm -f "$PRUEBA_WEB/node_modules/.package-lock.json"
 dependencias_web_al_dia "$PRUEBA_WEB" && fallo "node_modules sin su registro de npm se da por al día" || ok "node_modules a medias: hay que reinstalar"
 rm -rf "$PRUEBA_WEB"
 
+# Que arrancar use esa comprobación (y no solo «falta node_modules»): con un node_modules viejo
+# tiene que llamar a npm ci, y si npm falla, decir que hace falta internet.
+PRUEBA_RAIZ=$(mktemp -d)
+mkdir -p "$PRUEBA_RAIZ/web/node_modules" "$PRUEBA_RAIZ/.muestra-datos/registros"
+touch -d '2026-01-01 10:00' "$PRUEBA_RAIZ/web/node_modules/.package-lock.json"
+touch -d '2026-01-02 10:00' "$PRUEBA_RAIZ/web/package-lock.json"
+SALIDA=$( (
+  RAIZ="$PRUEBA_RAIZ"; DATOS="$PRUEBA_RAIZ/.muestra-datos"
+  npm() { echo "$*" >"$PRUEBA_RAIZ/npm-llamado"; return 1; }
+  iniciar_web 2>&1; echo "rc=$?"
+) )
+[[ -f "$PRUEBA_RAIZ/npm-llamado" ]] && ok "con node_modules viejo, arrancar llama a npm ($(cat "$PRUEBA_RAIZ/npm-llamado"))" \
+  || fallo "con node_modules viejo, arrancar no reinstaló la pantalla"
+echo "$SALIDA" | grep -q "rc=1" && ok "si npm falla, iniciar_web falla" || fallo "iniciar_web siguió aunque npm falló"
+echo "$SALIDA" | grep -q "internet" && ok "el mensaje dice que hace falta internet" || fallo "el mensaje no menciona internet: $SALIDA"
+rm -rf "$PRUEBA_RAIZ"
+
+paso "0c. La pantalla compila: no basta con que responda la página"
+# Vite sirve index.html (200) aunque un import no resuelva; el que falla es el módulo, con 500.
+falsa_web() { # falsa_web puerto código_de_main.jsx -> PID de un servidor de prueba
+  node -e 'const [p,c]=process.argv.slice(1);require("http").createServer((q,r)=>{r.statusCode=q.url.startsWith("/src/main.jsx")?Number(c):200;r.end("x")}).listen(Number(p),"127.0.0.1");setTimeout(()=>process.exit(0),20000)' "$1" "$2" &
+  echo $!
+}
+P_ROTA=$(puerto_libre_al_azar); PID_ROTA=$(falsa_web "$P_ROTA" 500)
+P_BUENA=$(puerto_libre_al_azar); PID_BUENA=$(falsa_web "$P_BUENA" 200)
+sleep 2
+web_compila "$P_ROTA" && fallo "con /src/main.jsx en 500 se da la pantalla por buena" || ok "con /src/main.jsx en 500 la pantalla no compila"
+web_compila "$P_BUENA" && ok "con /src/main.jsx en 200 la pantalla compila" || fallo "con /src/main.jsx en 200 no se da por buena"
+kill "$PID_ROTA" "$PID_BUENA" 2>/dev/null
+
 paso "1. Detener y arrancar"
 bash "$LIB" detener >/dev/null 2>&1
 comprobar "arranca sin error" bash "$LIB" arrancar
@@ -204,6 +234,8 @@ N=$(curl -s -m 20 -H "Authorization: Bearer $T_VEND" \
 [[ "${N:-0}" -ge 1 ]] && ok "el catálogo trae $N productos" || fallo "el catálogo no trae productos ($N)"
 W=$(curl -s -m 20 "http://127.0.0.1:$WEB_PUERTO/api/v1/productos" -o /dev/null -w '%{http_code}')
 [[ "$W" == "401" ]] && ok "la web reenvía /api al backend" || fallo "la web no reenvía /api (HTTP $W)"
+W=$(curl -s -m 60 "http://127.0.0.1:$WEB_PUERTO/src/main.jsx" -o /dev/null -w '%{http_code}')
+[[ "$W" == "200" ]] && ok "la web compila (/src/main.jsx responde 200)" || fallo "la web no compila (/src/main.jsx respondió $W)"
 verificar_caja "$T_VEND"
 
 paso "4b. Los textos con tilde llegaron bien a la base"
