@@ -71,12 +71,22 @@ public final class CalculoDeVenta {
     private static final String EFECTIVO_RECIBIDO =
             "El efectivo recibido debe ser un monto en pesos enteros que cubra el total en efectivo.";
 
+    // Clase de utilidades: no se instancia.
     private CalculoDeVenta() {}
 
+    /**
+     * Calcula la venta completa a partir de las líneas pedidas y el descuento opcional sobre toda la compra:
+     * por línea, subtotal, descuento (propio y repartido), base, IVA y total; y para la venta, los mismos totales.
+     * Marca si hubo algún descuento pedido, porque eso exige la autorización con PIN.
+     *
+     * @throws DescuentoInvalidoException si un descuento no es válido
+     * @throws IllegalArgumentException   si algún dato no cumple la regla (es un error de programación, no un 400)
+     */
     public static VentaCalculada calcular(List<LineaPedida> pedidas, Descuento descuentoTotal) {
         if (pedidas == null || pedidas.isEmpty()) {
             throw new IllegalArgumentException("La venta necesita al menos una línea.");
         }
+        // 1. Por cada línea: se valida, se calcula su subtotal y se le resta su propio descuento para tener su base.
         int n = pedidas.size();
         List<BigDecimal> subtotales = new ArrayList<>(n);
         List<BigDecimal> propios = new ArrayList<>(n);
@@ -98,10 +108,13 @@ public final class CalculoDeVenta {
             tieneDescuento |= p.descuento() != null && p.descuento().valor().signum() > 0;
         }
 
+        // 2. El descuento de toda la compra se convierte en pesos sobre la suma de las bases y se reparte entre las líneas.
         BigDecimal totalADescontar = importeDelDescuento(descuentoTotal, sumaDeBases);
         tieneDescuento |= descuentoTotal != null && descuentoTotal.valor().signum() > 0;
         List<BigDecimal> repartido = repartir(pedidas, bases, sumaDeBases, totalADescontar);
 
+        // 3. Con el descuento ya repartido, cada línea tiene su base final y su IVA (base por tarifa, a pesos enteros);
+        //    se arma la línea calculada y se acumulan los totales de la venta.
         List<LineaCalculada> lineas = new ArrayList<>(n);
         BigDecimal subtotal = BigDecimal.ZERO;
         BigDecimal descuento = BigDecimal.ZERO;
@@ -127,6 +140,7 @@ public final class CalculoDeVenta {
             descuento = descuento.add(descuentoDeLinea);
             iva = iva.add(ivaDeLinea);
         }
+        // 4. El total es subtotal menos descuento más IVA; ningún importe puede pasar de lo que cabe en la base de datos.
         BigDecimal total = toparImporte(subtotal.subtract(descuento).add(iva));
         toparImporte(subtotal);
         toparImporte(iva);
@@ -140,15 +154,18 @@ public final class CalculoDeVenta {
      * no cubre el total es un 400; el total en efectivo lo calcula el servidor.
      */
     public static BigDecimal cambio(BigDecimal totalEfectivo, BigDecimal recibido) {
+        // 1. Un total en efectivo que no sirva es un error de programación.
         if (totalEfectivo == null || !esRazonable(totalEfectivo) || totalEfectivo.signum() < 0) {
             throw new IllegalArgumentException("El total en efectivo debe ser un monto no negativo.");
         }
+        // 2. Un efectivo recibido ausente, con centavos o menor que el total es un 400 para el cliente.
         if (recibido == null || !esRazonable(recibido) || tieneCentavos(recibido) || recibido.compareTo(totalEfectivo) < 0) {
             throw new EfectivoRecibidoInvalidoException(EFECTIVO_RECIBIDO);
         }
         return pesos(recibido.subtract(totalEfectivo));
     }
 
+    /** Comprueba que la línea tenga producto, cantidad, precio y tarifa coherentes con su tratamiento de IVA; si no, es un error de programación. */
     private static void validarLinea(LineaPedida p) {
         if (p == null || p.productoId() == null) {
             throw new IllegalArgumentException("Cada línea necesita un producto.");
@@ -222,6 +239,7 @@ public final class CalculoDeVenta {
     private static List<BigDecimal> repartir(List<LineaPedida> pedidas, List<BigDecimal> bases,
             BigDecimal sumaDeBases, BigDecimal total) {
         int n = bases.size();
+        // 1. Cada línea recibe su parte proporcional a su base, redondeada a pesos.
         BigDecimal[] partes = new BigDecimal[n];
         BigDecimal repartido = BigDecimal.ZERO;
         for (int i = 0; i < n; i++) {
@@ -230,6 +248,7 @@ public final class CalculoDeVenta {
                     : total.multiply(bases.get(i)).divide(sumaDeBases, 0, RoundingMode.HALF_UP);
             repartido = repartido.add(partes[i]);
         }
+        // 2. Los redondeos dejan un residuo (positivo o negativo): se asigna a la línea de mayor base, y si esa no lo absorbe, a la siguiente.
         BigDecimal residuo = total.subtract(repartido);
         if (residuo.signum() != 0) {
             List<Integer> orden = new ArrayList<>(n);
@@ -279,6 +298,7 @@ public final class CalculoDeVenta {
                 && (long) valor.precision() - valor.scale() <= MAX_CIFRAS_ENTERAS;
     }
 
+    /** Falla si el importe no cabe en {@code DECIMAL(14,2)}; si cabe, lo devuelve igual. */
     private static BigDecimal toparImporte(BigDecimal importe) {
         if (importe.compareTo(MAXIMO_IMPORTE) > 0) {
             throw new IllegalArgumentException("El importe de la venta es mayor que el que se puede guardar.");
@@ -286,10 +306,12 @@ public final class CalculoDeVenta {
         return importe;
     }
 
+    /** Verdadero si el valor tiene parte decimal distinta de cero. */
     private static boolean tieneCentavos(BigDecimal valor) {
         return valor.stripTrailingZeros().scale() > 0;
     }
 
+    /** Pasa el valor a pesos enteros con escala 2, la de las columnas de dinero (falla si perdería decimales). */
     private static BigDecimal pesos(BigDecimal valor) {
         return valor.setScale(ESCALA, RoundingMode.UNNECESSARY);
     }
