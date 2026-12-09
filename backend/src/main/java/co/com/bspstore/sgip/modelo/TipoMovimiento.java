@@ -42,6 +42,10 @@ public enum TipoMovimiento {
 
     private final int direccion;
 
+    /**
+     * Guarda la dirección del movimiento: +1 suma al saldo, -1 resta y 0 solo para el ajuste, que se calcula del
+     * conteo.
+     */
     TipoMovimiento(int direccion) {
         this.direccion = direccion;
     }

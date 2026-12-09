@@ -138,6 +138,7 @@ public class Producto {
         return s == null ? null : s.trim().toUpperCase(Locale.ROOT);
     }
 
+    /** Fija los datos descriptivos del producto: presentación, descripción y código de barras. */
     public void describir(String presentacion, String descripcion, String codigoBarras) {
         this.presentacion = presentacion;
         this.descripcion = descripcion;
@@ -197,6 +198,7 @@ public class Producto {
         this.existenciaMinima = existenciaMinima;
     }
 
+    /** Marca el producto como inactivo: deja de venderse pero conserva su historia. */
     public void desactivar() {
         this.activo = false;
     }

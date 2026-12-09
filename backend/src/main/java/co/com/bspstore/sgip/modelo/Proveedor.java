@@ -64,6 +64,7 @@ public class Proveedor {
         // Requerido por JPA
     }
 
+    /** Crea un proveedor de la empresa; la razón social se recorta y el NIT se normaliza. */
     public Proveedor(Integer empresaId, String razonSocial, String nit) {
         this.empresaId = empresaId;
         this.razonSocial = razonSocial == null ? null : razonSocial.trim();
@@ -79,16 +80,19 @@ public class Proveedor {
         return nit == null ? null : nit.replaceAll("[^0-9A-Za-z]", "").toUpperCase(Locale.ROOT);
     }
 
+    /** Reemplaza los datos de contacto (persona, correo y teléfono). */
     public void contactar(String contacto, String correo, String telefono) {
         this.contacto = contacto;
         this.correo = correo;
         this.telefono = telefono;
     }
 
+    /** Fija en días el plazo acordado con el proveedor. */
     public void fijarPlazo(int dias) {
         this.plazoDias = dias;
     }
 
+    /** Marca al proveedor como inactivo, sin borrarlo. */
     public void desactivar() {
         this.activo = false;
     }

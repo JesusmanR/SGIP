@@ -63,6 +63,7 @@ public class ProductoImagen {
         // Requerido por JPA
     }
 
+    /** Crea el registro de una imagen ya guardada en disco, con la ruta de la original y de su miniatura. */
     public ProductoImagen(Integer empresaId, Integer productoId, String ruta,
                           String miniaturaRuta, short orden, boolean principal,
                           Integer bytes) {
@@ -75,10 +76,12 @@ public class ProductoImagen {
         this.bytes = bytes;
     }
 
+    /** Quita la marca de imagen principal (solo una por producto puede tenerla). */
     public void dejarDeSerPrincipal() {
         this.principal = false;
     }
 
+    /** Marca esta imagen como la principal, la que sale en el catálogo y la caja. */
     public void hacerPrincipal() {
         this.principal = true;
     }

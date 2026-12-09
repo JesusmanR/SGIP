@@ -7,6 +7,12 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+/**
+ * Categoría de productos de una empresa (tabla {@code categorias}).
+ *
+ * Entidad JPA que agrupa los productos del catálogo. La administra {@code ServicioCategoria} y se persiste con
+ * {@code CategoriaRepositorio}. No se borra: se desactiva, para no romper los productos que ya la usan.
+ */
 @Entity
 @Table(name = "categorias")
 public class Categoria {
@@ -37,17 +43,20 @@ public class Categoria {
         // Requerido por JPA
     }
 
+    /** Crea una categoría nueva (activa por omisión) dentro de la empresa indicada. */
     public Categoria(Integer empresaId, String nombre, String descripcion) {
         this.empresaId = empresaId;
         this.nombre = nombre;
         this.descripcion = descripcion;
     }
 
+    /** Cambia el nombre (sin espacios al borde) y la descripción. */
     public void renombrar(String nombre, String descripcion) {
         this.nombre = nombre == null ? null : nombre.trim();
         this.descripcion = descripcion;
     }
 
+    /** Marca la categoría como inactiva; es el «borrado lógico». */
     public void desactivar() {
         this.activa = false;
     }
