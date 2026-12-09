@@ -6,8 +6,10 @@ import { PESOS } from '../../servicios/formato.js'
 import '../../estilos/caja.css'
 import { esEncargo, faltante, nombreDe, precioDe, tieneEncargo } from './venta.js'
 
+// Tipos de descuento que admite el servidor: porcentaje o valor en pesos.
 const TIPOS = [['PORCENTAJE', '%'], ['PESOS', '$']]
 
+/** Par de controles «tipo + valor» para escribir un descuento. */
 function SelectorDeDescuento({ id, etiqueta, etiquetaTipo, tipo, valor, alCambiarTipo, alCambiarValor, descritoPor }) {
   return (
     <span className="caja-descuento">
@@ -25,6 +27,7 @@ function SelectorDeDescuento({ id, etiqueta, etiquetaTipo, tipo, valor, alCambia
   )
 }
 
+/** Celda de producto de una línea: nombre, avisos de faltante y, si falta existencia, la opción de venderlo como encargo. */
 function Producto({ linea, alCambiar }) {
   const nombre = nombreDe(linea)
   const falta = faltante(linea)
@@ -80,6 +83,7 @@ export default function Carrito({
     )
   }
 
+  // Cada línea se une a su cálculo de la vista previa (por clave) y se dibuja en la tabla con estas columnas.
   const filas = lineas.map((l) => ({ ...l, calculo: vista.lineas.find((x) => x.clave === l.clave) }))
   const columnas = [
     { clave: 'producto', titulo: 'Producto', principal: true, clase: 'caja-linea-producto', render: (l) => <Producto linea={l} alCambiar={alCambiar} /> },

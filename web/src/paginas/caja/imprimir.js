@@ -8,11 +8,14 @@
  * al imprimir, `caja.css` oculta con `display: none` todo lo demás, así que
  * no sobran páginas en blanco.
  */
+// El recibo se imprime en rollo de 80 mm; el alto se ajusta al contenido.
 const ANCHO_MM = 80
 const PX_POR_MM = 96 / 25.4
 const ALTO_MINIMO_MM = 20
 const PLAZO_DE_LIMPIEZA_MS = 60_000
 
+// Pasos: 1. se copia el recibo de la pantalla a un contenedor aparte (para que solo eso salga impreso),
+// 2. se fija el tamaño de página según su alto, 3. se abre el diálogo de impresión, 4. se limpia al terminar (o a los 60 s).
 export function imprimirRecibo() {
   const original = document.querySelector('.recibo')
   if (!original) return

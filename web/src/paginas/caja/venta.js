@@ -10,9 +10,11 @@ import { MESES, ahoraISO, hoyISO } from '../../servicios/fechas.js'
 
 export const CANTIDAD_MAXIMA = 99999
 
+// Contador para dar a cada línea del carrito una clave estable (sirve de `key` en React y para localizarla).
 let contador = 0
 const nuevaClave = () => `linea-${++contador}`
 
+/** Una línea nueva con sus valores por omisión (cantidad 1, sin descuento ni encargo); `extra` sobrescribe. */
 function base(extra) {
   return {
     clave: nuevaClave(), cantidad: '1', descuentoTipo: 'PORCENTAJE', descuentoValor: '',
@@ -20,6 +22,7 @@ function base(extra) {
   }
 }
 
+/** La línea del carrito para un producto elegido en el buscador. */
 export const lineaDeProducto = (producto) => base({ producto })
 
 export const nombreDe = (l) => l.producto.nombre
@@ -74,6 +77,8 @@ export function limitarCambios(linea, cambios) {
  * su tope y, si la cotización es vigente, su precio, tarifa y tratamiento congelados.
  */
 export function agregarProducto(lineas, producto, cotizados = {}) {
+  // 1. Si el producto ya está en el carrito, solo se suma una unidad (respetando el tope).
+  // 2. Si no, se crea una línea nueva; si viene de una cotización, hereda su tope y sus precios congelados.
   const existente = lineas.find((l) => l.producto.id === producto.id)
   if (!existente) {
     const cotizado = cotizados[producto.id]
@@ -87,6 +92,7 @@ export function agregarProducto(lineas, producto, cotizados = {}) {
   })
 }
 
+/** `2026-12-09` -> `9 dic`, para los textos de vigencia de la cotización. */
 const diaMes = (iso) => {
   const [, , m, d] = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? '') ?? []
   return m ? `${Number(d)} ${MESES[Number(m) - 1]}` : '—'
@@ -117,6 +123,10 @@ const existeHoy = (l) => l.disponible && l.existenciaHoy != null
  * hoy, para que el faltante y el encargo funcionen como siempre. La línea que no entra se avisa.
  */
 export function cargaDeCotizacion(detalle) {
+  // 1. Si la cotización no se puede cobrar (convertida, anulada), se devuelve el motivo.
+  // 2. Se separan las líneas cargables de las que ya no existen (esas se avisan).
+  // 3. Cada línea cargable se convierte en línea del carrito, con tope = cantidad cotizada.
+  // 4. Vigente: precios congelados de la cotización; vencida: precios de hoy.
   const error = errorDeEstado(detalle)
   if (error) return { error }
   const { numero } = detalle
@@ -156,6 +166,7 @@ export function cargaDeCotizacion(detalle) {
  * Se conservan la cantidad, el descuento y el encargo; el tope de lo cotizado se pierde.
  */
 export function lineasConPreciosDeHoy(lineas, detalle) {
+  // Por cada línea del carrito: si no era de la cotización se deja igual; si hoy sigue vendible se actualiza al precio de hoy; si no, se quita.
   const porProducto = new Map(detalle.lineas.map((l) => [l.productoId, l]))
   const nuevas = []
   const perdidas = []
@@ -183,6 +194,7 @@ export function faltante(l) {
   return Math.max(0, n - Math.max(0, l.producto.existencia))
 }
 
+/** Una línea es «encargo» cuando se vende sin existencia suficiente y se entrega después. */
 export const esEncargo = (l) => l.encargo
 export const tieneEncargo = (lineas) => lineas.some(esEncargo)
 
@@ -198,6 +210,7 @@ export function motivosDeAutorizacion(lineas, descuentoTotal) {
   return motivos
 }
 
+// Datos de entrega de un domicilio; se precargan con los del cliente si los tiene.
 const DOMICILIO_VACIO = { telefono: '', direccion: '', ciudad: '', recibe: '', contraEntrega: false }
 export const domicilioVacio = (cliente) => ({
   ...DOMICILIO_VACIO,
@@ -213,6 +226,7 @@ const domicilioCompleto = (d) => ['telefono', 'direccion', 'ciudad', 'recibe'].e
  * Va en un orden fijo: primero lo que falta en el carrito, luego el cliente.
  */
 export function bloqueoDeVenta({ lineas, vista, cliente, domicilio, motivoEncargo }) {
+  // Validaciones en orden fijo: carrito, cantidades, vista previa, existencias/encargos, total y domicilio. La primera que falla se muestra.
   if (lineas.length === 0) return 'Agrega al menos un producto.'
   for (const l of lineas) {
     if (Number.isNaN(cantidadDe(l))) {
@@ -256,6 +270,7 @@ export function pagoParaApi(p) {
   return pago
 }
 
+/** Una línea como la espera el servidor: nunca lleva precio (lo toma él del producto). */
 function lineaParaApi(l) {
   const linea = { productoId: l.producto.id, cantidad: cantidadDe(l) }
   const descuento = descuentoDe({ tipo: l.descuentoTipo, valor: l.descuentoValor })
@@ -268,6 +283,7 @@ function lineaParaApi(l) {
 export function armarSolicitud({
   claveIdempotencia, cliente, lineas, descuentoTotal, pagos, motivoEncargo, autorizacion, domicilio, cotizacion,
 }) {
+  // Cuerpo base (clave, líneas y pagos); después se agregan solo los opcionales que apliquen.
   const solicitud = {
     claveIdempotencia,
     lineas: lineas.map(lineaParaApi),
@@ -312,6 +328,7 @@ export const empresaDelRecibo = (r) => ({
 
 /** El recibo con los importes que devolvió el servidor; de la pantalla solo salen los nombres. */
 export function armarRecibo({ empresa, venta, lineas, pagos, cliente, cajero, domicilio, ahora = new Date() }) {
+  // Los importes del recibo salen de la respuesta del servidor; de la pantalla solo vienen los nombres y las cantidades pedidas.
   const delServidor = venta.lineas ?? []
   // El servidor devuelve las líneas ordenadas por producto, no como se escanearon: cada una de
   // línea se busca por su productoId.
@@ -353,6 +370,7 @@ export function armarRecibo({ empresa, venta, lineas, pagos, cliente, cajero, do
 
 /** Un identificador para la clave de idempotencia; sin crypto.randomUUID (páginas sin https) lo arma a mano. */
 export function nuevaClaveDeVenta() {
+  // Se usa `randomUUID` si existe; en páginas sin https se arma un UUID v4 a mano con `getRandomValues`.
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID()
   const b = globalThis.crypto.getRandomValues(new Uint8Array(16))
   b[6] = (b[6] & 0x0f) | 0x40

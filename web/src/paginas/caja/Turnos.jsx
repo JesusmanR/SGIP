@@ -17,6 +17,7 @@ import '../../estilos/caja.css'
 import { fechaHora, textoDeDiferencia } from './formatoCaja.js'
 
 /** La diferencia de un cierre como insignia con texto: el color nunca va solo (ADR-0009). */
+/** Insignia con el resultado del cierre: abierto, cuadra (verde), sobra (aviso) o falta (peligro). */
 function Diferencia({ turno }) {
   if (turno.cierre == null) return <InsigniaEstado>Abierto</InsigniaEstado>
   const n = Number(turno.diferencia)
@@ -33,6 +34,7 @@ export default function Turnos() {
   const titulo = admin ? 'Turnos de caja' : 'Mis cierres'
   const [desde, setDesde] = useState(() => sumarDias(hoyISO(), -30))
   const [hasta, setHasta] = useState(() => hoyISO())
+  // El administrador ve los turnos de todos; el vendedor solo los suyos (lo decide el servidor). Se consulta por rango de fechas (30 días por omisión).
   const turnos = useDatos(
     () => (desde && hasta ? listarTurnos({ desde, hasta }) : Promise.resolve([])),
     [desde, hasta],
@@ -54,6 +56,7 @@ export default function Turnos() {
     { clave: 'observacion', titulo: 'Observación', render: (t) => t.observacion || '—' },
   ]
 
+  // Qué mostrar: cargando, sin permiso, error, sin turnos en el rango o la tabla.
   let cuerpo
   if (turnos.cargando) cuerpo = <EstadoCarga />
   else if (turnos.sinPermiso) cuerpo = <EstadoSinPermiso />

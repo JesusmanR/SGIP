@@ -4,10 +4,12 @@ import { BusquedaAgotada, productoPorCodigo, productosPorTexto } from '../../ser
 import '../../estilos/caja.css'
 import Dialogo from './Dialogo.jsx'
 
+// Formatos de código de barras que reconoce la cámara (API BarcodeDetector del navegador), y cada cuánto se mira un cuadro.
 const FORMATOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39']
 const CADA_CUANTO_MIRA = 400
 
 /** La cámara se ofrece solo si el navegador sabe leer códigos de barras. */
+/** Si el navegador ofrece lector de códigos y acceso a la cámara. */
 function haySoporteDeCamara() {
   return typeof window !== 'undefined' && 'BarcodeDetector' in window
     && Boolean(navigator.mediaDevices?.getUserMedia)
@@ -17,6 +19,7 @@ function haySoporteDeCamara() {
  * La cámara en un diálogo: lee el primer código que vea con el `BarcodeDetector`
  * del navegador (sin librerías) y lo entrega. Al cerrarse apaga la cámara.
  */
+/** Diálogo con la cámara: lee el primer código que ve, avisa con `alLeer` y apaga la cámara al cerrarse. */
 function DialogoCamara({ alLeer, alCerrar }) {
   const video = useRef(null)
   const [fallo, setFallo] = useState(null)
@@ -30,6 +33,8 @@ function DialogoCamara({ alLeer, alCerrar }) {
     let temporizador = null
     let mirando = false
 
+    // 1. Se crea el detector y se abre la cámara trasera. 2. Si el diálogo se cerró mientras tanto, se apaga el flujo.
+    // 3. Cada 400 ms se intenta leer un código del video; al leer uno se detiene y se entrega.
     async function arrancar() {
       try {
         const detector = new window.BarcodeDetector({ formats: FORMATOS })
@@ -102,6 +107,7 @@ export default function BuscadorProducto({
   const [grupos, setGrupos] = useState([])
   // Cada búsqueda por nombre lleva su número. Solo sirve para no mostrar un resultado atrasado o ya
   // descartado: un código sin encontrar siempre acaba en `desconocidos` o en pantalla, nunca se pierde.
+  // Control de carreras: cada búsqueda lleva un número; solo se muestra la más nueva de cada texto y se descartan las cerradas.
   const orden = useRef(0)
   const mostrada = useRef({}) // por texto: la búsqueda más nueva cuyo resultado ya se mostró
   const anulada = useRef({}) // por texto: hasta qué búsqueda se descartó
@@ -111,6 +117,7 @@ export default function BuscadorProducto({
   const camaraUsada = useRef(false)
   // Los códigos se procesan de uno en uno y en el orden en que se leyeron: un lector puede
   // mandar el segundo antes de que el servidor responda el primero, y ninguno se pierde.
+  // Los códigos (de un lector que escribe muy rápido) se procesan uno tras otro en esta cola, sin perder ninguno.
   const cola = useRef(Promise.resolve())
 
   // Al cerrar la cámara el foco vuelve al buscador, como con cualquier diálogo.
@@ -133,12 +140,14 @@ export default function BuscadorProducto({
   const olvidar = (codigo) => setDesconocidos((lista) => lista.filter((c) => c !== codigo))
 
   /** Quita los resultados de un texto y hace que una búsqueda suya aún en vuelo no los traiga de vuelta. */
+  /** Cierra la lista de resultados de un texto y descarta las respuestas que aún lleguen para él. */
   function cerrarGrupo(codigo) {
     anulada.current[codigo] = orden.current
     setGrupos((lista) => lista.filter((g) => g.codigo !== codigo))
   }
 
   /** Muestra los resultados de la búsqueda `numero` si ni se descartaron ni hay una más nueva ya a la vista. */
+  /** Muestra los resultados de una búsqueda salvo que sea más vieja que otra ya mostrada o que se haya cerrado. */
   function mostrar(codigo, productos, deLoEscrito, numero) {
     if (numero <= (anulada.current[codigo] ?? 0) || numero <= (mostrada.current[codigo] ?? 0)) return
     mostrada.current[codigo] = numero
@@ -146,6 +155,7 @@ export default function BuscadorProducto({
   }
 
   /** Desde la lista de resultados: agrega y da por atendido el código que se buscó por nombre. */
+  /** Elige un producto de la lista de resultados: lo agrega al carrito y limpia el aviso de ese texto. */
   function agregarDeResultados(producto, codigo) {
     agregar.current(producto)
     olvidar(codigo)
@@ -159,6 +169,7 @@ export default function BuscadorProducto({
    * Va aparte de la cola de escaneos, para que una respuesta lenta no frene al lector, pero cuenta como
    * pendiente: no se cobra mientras siga en vuelo.
    */
+  /** El código no existe: se intenta como texto (nombre/código parcial); si tampoco hay coincidencias, se anota como desconocido. */
   async function buscarSinCodigo(codigo) {
     const numero = ++orden.current
     setPendientes((n) => n + 1)
@@ -176,6 +187,11 @@ export default function BuscadorProducto({
     }
   }
 
+  /**
+   * Procesa un código escrito o escaneado: 1. lo busca por código exacto; 2. si no existe, prueba por texto;
+   * 3. si existe pero no es vendible, avisa el motivo; 4. si es vendible, lo agrega al carrito.
+   * Un tiempo de espera agotado se anota como «sin consultar» para reintentar.
+   */
   async function procesar(codigo) {
     setAviso(null)
     setFallo(null)
@@ -200,6 +216,7 @@ export default function BuscadorProducto({
   }
 
   /** Lee el código y deja el campo vacío al instante; la búsqueda se hace en la cola. */
+  /** Pone un código en la cola de procesamiento y cuenta cuántos siguen pendientes (la pantalla no cobra mientras haya pendientes). */
   function encolar(codigo) {
     const limpio = codigo.trim()
     if (!limpio) return
@@ -209,6 +226,7 @@ export default function BuscadorProducto({
       .finally(() => setPendientes((n) => n - 1))
   }
 
+  /** Búsqueda explícita por nombre (botón «Buscar por nombre»): muestra todas las coincidencias. */
   async function buscarPorNombre(codigo) {
     setFallo(null)
     const numero = ++orden.current
@@ -219,6 +237,7 @@ export default function BuscadorProducto({
     }
   }
 
+  /** Enter en el campo: vacía el texto y encola lo escrito (así se puede seguir escaneando de inmediato). */
   function enviar(evento) {
     evento.preventDefault()
     const codigo = texto

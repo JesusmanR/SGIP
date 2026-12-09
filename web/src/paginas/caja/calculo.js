@@ -16,18 +16,23 @@
  * Todo se hace con enteros (BigInt) para que 1 005 × 10 % no dependa del
  * punto flotante. Las tarifas y los porcentajes se llevan a 4 decimales.
  */
+// Todo se calcula con enteros grandes (BigInt) escalados por 10 000 para no perder precisión con decimales;
+// es el mismo cálculo que hace el servidor, y las pruebas comparan ambos.
 const ESCALA = 10000n
 
 /** Un número o texto con hasta 4 decimales, como entero escalado a 10 000. */
+/** Un número con hasta 4 decimales -> entero escalado. */
 function escalado(valor) {
   return BigInt(Math.round(Number(valor) * 10000))
 }
 
 /** a / b redondeado al entero, con la mitad hacia arriba (todo no negativo). */
+/** División entera que redondea la mitad hacia arriba (como el servidor). */
 function mitadArriba(a, b) {
   return (2n * a + b) / (2n * b)
 }
 
+// Mensajes para un descuento inválido.
 const MOTIVOS = {
   mayor: 'El descuento no puede ser mayor que el valor al que se aplica.',
   porcentaje: 'Un descuento en porcentaje no puede pasar de 100.',
@@ -36,6 +41,7 @@ const MOTIVOS = {
 }
 
 /** Cuántos pesos descuenta `descuento` de `valor`; o `{ motivo }` si no vale. */
+/** Cuánto descuenta un descuento (porcentaje o pesos) sobre `valor`, o el motivo por el que no es válido. */
 function importeDelDescuento(descuento, valor) {
   if (!descuento || !(Number(descuento.valor) > 0)) return { importe: 0n }
   const pedido = escalado(descuento.valor)
@@ -53,6 +59,7 @@ function importeDelDescuento(descuento, valor) {
 }
 
 /** Reparte `total` entre las bases; el residuo va a la de mayor base y, si empatan, a la primera. */
+/** Reparte `total` entre las líneas en proporción a su base; el residuo de redondeo se asigna a las bases mayores, para que la suma cuadre exacta. */
 function repartir(bases, suma, total) {
   const partes = bases.map((b) => (suma === 0n ? 0n : mitadArriba(total * b, suma)))
   let residuo = total - partes.reduce((a, p) => a + p, 0n)
@@ -71,6 +78,7 @@ function repartir(bases, suma, total) {
   return partes
 }
 
+// Resultado de una venta vacía.
 const CERO = {
   lineas: [], subtotal: 0, descuento: 0, iva: 0, total: 0, tieneDescuento: false, motivo: null,
 }
@@ -85,6 +93,8 @@ function comoLasOrdenaElServidor(lineas) {
   return [...lineas].sort((a, b) => a.productoId - b.productoId)
 }
 
+// Pasos: 1. subtotal y descuento propio de cada línea, 2. descuento total repartido proporcionalmente, 3. IVA por línea sobre su base,
+// 4. totales. Si algún descuento es inválido, se devuelve todo en cero con el `motivo`.
 export function calcularVistaPrevia(lineasEscaneadas, descuentoTotal = null) {
   if (lineasEscaneadas.length === 0) return { ...CERO }
   const lineas = comoLasOrdenaElServidor(lineasEscaneadas)

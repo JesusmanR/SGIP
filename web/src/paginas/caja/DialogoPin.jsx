@@ -30,6 +30,7 @@ export default function DialogoPin({
   const campoPin = useRef(null)
 
   useEffect(() => {
+    // Al abrir: se trae la lista de administradores que pueden autorizar; si hay uno solo, queda elegido.
     let vigente = true
     administradores()
       .then((datos) => {
@@ -43,11 +44,13 @@ export default function DialogoPin({
 
   // Con un solo administrador ya elegido, lo que falta es el PIN: el foco va ahí.
   useEffect(() => {
+    // Con un solo administrador, el foco va directo al campo del PIN.
     if (lista?.length === 1) campoPin.current?.focus()
   }, [lista])
 
   const puede = administradorId !== '' && pin.length >= 4 && !enviando
 
+  /** Manda administrador + PIN a quien abrió el diálogo (`alConfirmar`); si hay error lo muestra y borra el PIN (nunca se conserva). */
   async function enviar(evento) {
     evento.preventDefault()
     if (!puede) return

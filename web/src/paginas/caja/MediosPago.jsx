@@ -13,16 +13,19 @@ import '../../estilos/caja.css'
  * Los medios de pago que ofrece la caja. El administrador activa o desactiva; siempre debe quedar al
  * menos uno activo. «Saldo a favor» es un medio de sistema: aparece, pero no se enciende ni se apaga a mano.
  */
+/** Pantalla del administrador para activar o desactivar los medios de pago de la empresa (el de saldo a favor lo gestiona el sistema). */
 export default function MediosPago() {
   const medios = useDatos(() => listarMedios())
   const [filas, setFilas] = useState([])
   const [fallo, setFallo] = useState(null)
   const [cambiando, setCambiando] = useState(null)
 
+  // Copia local de la lista para poder actualizar una fila al instante sin recargar todo.
   useEffect(() => { if (medios.datos) setFilas(medios.datos) }, [medios.datos])
 
   const activos = filas.filter((m) => !m.deSistema && m.activo).length
 
+  /** Alterna un medio: 1. impide desactivar el último activo, 2. llama a la API, 3. reemplaza la fila con lo que respondió el servidor. */
   async function cambiar(medio) {
     setFallo(null)
     const activar = !medio.activo

@@ -11,6 +11,8 @@ import { PESOS } from '../../servicios/formato.js'
 import { guardarSesion } from '../../servicios/sesion.js'
 
 // Lo que el navegador escribe con espacio duro, las pruebas lo comparan con espacio normal.
+// Utilidades compartidas por las pruebas de la caja: datos de ejemplo, un «servidor falso» y preparación de la API simulada.
+// No se usan en la aplicación real.
 export const pesos = (n) => PESOS.format(n).replaceAll(String.fromCharCode(160), ' ')
 
 export const TORNILLO = {
@@ -66,6 +68,7 @@ function descontado(descuento, valor) {
   return mitad(valor * Math.round(descuento.valor * 100), 10000)
 }
 
+/** Imita lo que haría el servidor con una venta (subtotales, descuento repartido, IVA y total) para poder probar sin backend. */
 export function ventaDelServidor(solicitud) {
   const ordenadas = [...solicitud.lineas].sort((a, b) => a.productoId - b.productoId)
   const lineas = ordenadas.map((l) => {
@@ -124,6 +127,7 @@ export function prepararApi({ turno = TURNO } = {}) {
   vi.mocked(registrarVenta).mockImplementation(async (solicitud) => ventaDelServidor(solicitud))
 }
 
+/** Inicia una sesión de prueba con el rol dado. */
 export function entrar(rol) {
   sessionStorage.clear()
   guardarSesion({ token: 't', nombre: 'Marta Ruiz', rol })
