@@ -167,8 +167,20 @@ public class RegistradorDeDevolucion {
                 reembolsos), true);
     }
 
+    /**
+     * Registra una devolución (parcial o total) de una venta en una sola transacción: valida lo que se
+     * devuelve y los reembolsos, reingresa el inventario y deja la venta en su nuevo estado.
+     *
+     * @param s            lo que mandó la caja: venta, unidades, motivo, reembolsos y clave de idempotencia
+     * @param autorizacion el PIN de administrador que respalda la devolución (siempre se exige)
+     * @return la devolución registrada y si es la repetición de un reintento
+     * @throws EstadoNoAdmiteLaOperacionException si la venta ya está anulada o no queda nada por devolver
+     * @throws VentaInvalidaException             si los reembolsos no cuadran con lo devuelto
+     * @throws SinTurnoAbiertoException           si no hay turno y quien devuelve no es administrador
+     */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ResultadoDeDevolucion registrar(SolicitudDevolucion s, Autorizacion autorizacion) {
+        // 0. Exige la autorización del administrador y toma el contexto: empresa y cajero de la sesión, hora del servidor.
         autorizacion.exigir(ExcepcionAutorizable.DEVOLUCION);
         Integer empresa = ContextoEmpresa.empresaActual();
         Integer cajero = cajeroEnSesion();
@@ -192,9 +204,11 @@ public class RegistradorDeDevolucion {
         if ("ANULADA".equals(venta.estado())) {
             throw new EstadoNoAdmiteLaOperacionException(YA_ESTA_ANULADA);
         }
+        // Una venta contra entrega aún sin cobrar no tiene dinero que reembolsar: lo que se devuelve baja su saldo por cobrar.
         boolean porCobrar = "PENDIENTE".equals(venta.estadoPago());
 
         // Lo ya devuelto se lee con la venta bloqueada: en READ COMMITTED ve a la hermana que confirmó.
+        // Se calcula cuánto vale lo que se devuelve, sin pasar de lo vendido menos lo ya devuelto antes.
         List<LineaVendida> lineas = devoluciones.lineasDeLaVenta(empresa, venta.ventaId());
         Resultado calculo = CalculoDeDevolucion.calcular(lineas, s.unidades());
         if (calculo.unidades().isEmpty()) {
@@ -207,6 +221,7 @@ public class RegistradorDeDevolucion {
         BigDecimal aSaldo = BigDecimal.ZERO;
         boolean hayEfectivo = false;
         Cliente cliente = null;
+        // Con dinero cobrado, los reembolsos deben cubrir exactamente el valor devuelto; si es por cobrar, no puede haber ninguno.
         if (porCobrar) {
             if (!reembolsos.isEmpty()) {
                 throw new VentaInvalidaException(SIN_DINERO_QUE_REEMBOLSAR);
@@ -217,6 +232,7 @@ public class RegistradorDeDevolucion {
             reembolsado = validados.total();
             aSaldo = validados.aSaldo();
             hayEfectivo = validados.hayEfectivo();
+            // Si parte del reembolso va a saldo a favor, el cliente debe estar identificado (no el Consumidor final).
             if (aSaldo.signum() > 0) {
                 cliente = clientes.buscar(empresa, venta.clienteId())
                         .orElseThrow(() -> new RecursoNoEncontradoException(VENTA_NO_EXISTE));
@@ -233,6 +249,7 @@ public class RegistradorDeDevolucion {
                 }
             }
         }
+        // Sin turno: sale dinero solo si lo hace un administrador, y nunca en efectivo.
         // Sin turno: solo el administrador devuelve, y nada que salga de un cajón (M4). El rol es el del usuario
         // en sesión, no el de quien autoriza con PIN: un vendedor con el PIN de un administrador sigue sin poder.
         if (reembolsado.signum() > 0 && turno.isEmpty()) {
@@ -265,6 +282,7 @@ public class RegistradorDeDevolucion {
         BigDecimal porCobrarAhora = porCobrar
                 ? ServicioDomicilios.saldoPorCobrar(venta.total(), devueltoAntes.add(calculo.valor()))
                 : BigDecimal.ZERO;
+        // El estado final: sin unidades vendidas por devolver, o sin nada por cobrar, la venta queda ANULADA; si no, DEVUELTA_PARCIAL.
         // Sin unidades por devolver, o sin nada por cobrar, la venta queda anulada.
         boolean anulada = calculo.unidadesQueQuedan() == 0 || (porCobrar && porCobrarAhora.signum() == 0);
         String estadoPago = porCobrar && anulada ? "ANULADA" : venta.estadoPago();
@@ -281,6 +299,7 @@ public class RegistradorDeDevolucion {
             devolucionId = devoluciones.insertarDevolucion(new NuevaDevolucion(empresa, consecutivo, venta.ventaId(),
                     s.motivo(), autorizacion.administradorId(), cajero, reembolsado.signum() > 0 ? turno.orElse(null) : null,
                     ahora, clave, huella, estado, porCobrarRespondido));
+        // Si el choque es por la clave única de idempotencia, la clave pertenece a otra devolución: 409.
         } catch (DuplicateKeyException e) {
             // La misma clave ya registró una devolución de OTRA venta (la de esta venta se vio arriba): otra carga.
             if (e.getMessage() != null && e.getMessage().contains(RepositorioDevoluciones.CLAVE_UNICA_DE_IDEMPOTENCIA)) {
@@ -288,13 +307,17 @@ public class RegistradorDeDevolucion {
             }
             throw e;
         }
+        // 7.a. Los ítems devueltos.
         devoluciones.insertarItems(empresa, devolucionId, calculo.unidades());
+        // 7.b. Los reembolsos (por medio de pago).
         if (!reembolsos.isEmpty()) {
             devoluciones.insertarReembolsos(empresa, devolucionId, reembolsos);
         }
+        // 7.c. El abono al saldo a favor del cliente, si lo hubo.
         if (aSaldo.signum() > 0) {
             saldos.registrarAbono(empresa, cliente.id(), devolucionId, aSaldo, ahora);
         }
+        // 7.d. El kárdex: cada unidad devuelta vuelve al inventario con la existencia antes y después.
         List<Reingreso> reingresos = new ArrayList<>(calculo.unidades().size());
         for (UnidadesDevueltas u : calculo.unidades()) {
             int anterior = productos.get(u.productoId()).existencia();
@@ -303,8 +326,10 @@ public class RegistradorDeDevolucion {
         }
         inventario.registrarReingresos(empresa, cajero, consecutivo, reingresos);
 
+        // 7.e. La venta pasa a su nuevo estado.
         devoluciones.actualizarVenta(empresa, venta.ventaId(), estado, estadoPago);
 
+        // 8. La respuesta con los totales para que la caja muestre el comprobante.
         return new ResultadoDeDevolucion(new DevolucionRegistrada(devolucionId, consecutivo, calculo.valor(),
                 reembolsado.setScale(2), porCobrarRespondido, estado, List.copyOf(reembolsos)), false);
     }
@@ -357,6 +382,7 @@ public class RegistradorDeDevolucion {
                 aSaldo.setScale(2, RoundingMode.UNNECESSARY), hayEfectivo);
     }
 
+    /** El id del usuario que hace la petición, tomado del contexto de seguridad. */
     private static Integer cajeroEnSesion() {
         return ContextoEmpresa.actual().map(UsuarioAutenticado::usuarioId).orElseThrow(() -> new IllegalStateException(
                 "No hay usuario autenticado en el contexto. Revise la cadena de seguridad."));

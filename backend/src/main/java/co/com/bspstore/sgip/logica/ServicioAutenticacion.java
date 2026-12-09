@@ -103,7 +103,9 @@ public class ServicioAutenticacion {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, noRollbackFor = CredencialesInvalidasException.class)
     public Ingreso ingresar(String correo, String clave, String origen, String dispositivo) {
+        // 1. Se comprueban las credenciales (con la fila del usuario bloqueada) y, si valen, se abre la sesión en la misma transacción.
         Usuario usuario = autenticar(correo, clave, origen);
+        // 2. Se abre la sesión y se obtiene su token; solo el hash del token se guarda.
         String token = sesiones.abrir(usuario, origen, dispositivo);
         return new Ingreso(usuario, token);
     }
@@ -115,8 +117,11 @@ public class ServicioAutenticacion {
      * devolvería esa foto y no la fila bloqueada.
      */
     Usuario autenticar(String correo, String clave, String origen) {
+        // 1. El correo se normaliza: sin espacios y en minúsculas.
         String normalizado = correo == null ? "" : correo.trim().toLowerCase(Locale.ROOT);
 
+        // 2. Se busca al usuario con su fila bloqueada. Todos los rechazos (inexistente, inactiva, bloqueada, clave errada)
+        //    lanzan la misma excepción, para no revelar qué correos existen.
         Usuario usuario = usuarios.bloquearPorCorreo(normalizado).orElse(null);
         if (usuario == null) {
             rechazarSinClave(null, normalizado, MotivoRechazo.USUARIO_INEXISTENTE, clave, origen);
@@ -124,6 +129,7 @@ public class ServicioAutenticacion {
         if (!usuario.isActivo()) {
             rechazarSinClave(usuario, normalizado, MotivoRechazo.CUENTA_INACTIVA, clave, origen);
         }
+        // 3. Se aplica el vencimiento del bloqueo y se rechaza si la cuenta sigue bloqueada.
         // Al vencer el plazo la cuenta se limpia antes de mirar la clave: los
         // intentos vuelven a cero y un error no la bloquea de inmediato otra vez.
         if (bloqueo.vencido(usuario, ahora())) {
@@ -132,11 +138,13 @@ public class ServicioAutenticacion {
         if (usuario.isBloqueado()) {
             rechazarSinClave(usuario, normalizado, MotivoRechazo.CUENTA_BLOQUEADA, clave, origen);
         }
+        // 4. Se comprueba la clave; un fallo suma un intento y puede bloquear la cuenta.
         if (!comprobarClave(clave, usuario.getClaveHash())) {
             usuario.registrarIntentoFallido(intentosMaximos, ahora());
             rechazar(usuario, normalizado, MotivoRechazo.CLAVE_INCORRECTA, origen);
         }
 
+        // 5. Ingreso correcto: se limpian los intentos y se deja constancia en la auditoría.
         usuario.registrarIngresoExitoso();
         auditoria.save(AuditoriaAcceso.exitoso(usuario, origen));
         return usuario;
@@ -205,9 +213,13 @@ public class ServicioAutenticacion {
         // Con su fila tomada y como primera lectura: un ingreso con la clave vieja que esté
         // comprobándola espera aquí, y la sesión que abra después queda cerrada por esta
         // transacción; si entra antes, la clave vieja ya no vale. Ver ingresar.
+        // 1. Se toma al usuario de la sesión con su fila bloqueada.
         Usuario usuario = usuarios.bloquearPorId(usuarioId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("El usuario no existe."));
 
+        // 2. El bloqueo por intentos: se aplica su vencimiento y, si la cuenta sigue bloqueada, se rechaza sin contar intento.
+        // 2. El bloqueo por intentos: se aplica su vencimiento y, si la cuenta sigue bloqueada, se rechaza sin contar intento.
+        // 2. El bloqueo por intentos: se aplica su vencimiento y, si la cuenta sigue bloqueada, se rechaza sin contar intento.
         // El mismo vencimiento que en el ingreso: al cumplirse el plazo, los
         // intentos vuelven a cero también por esta puerta.
         if (bloqueo.vencido(usuario, ahora())) {
@@ -223,6 +235,9 @@ public class ServicioAutenticacion {
                     MotivoRechazo.CUENTA_BLOQUEADA, origen));
             throw new CuentaBloqueadaException(bloqueo.minutos());
         }
+        // 3. La clave actual debe ser la correcta: un fallo cuenta como intento y puede bloquear la cuenta.
+        // 3. La clave actual debe ser la correcta: un fallo cuenta como intento y puede bloquear la cuenta.
+        // 3. La clave actual debe ser la correcta: un fallo cuenta como intento y puede bloquear la cuenta.
         if (!Seguridad.verificar(actual, usuario.getClaveHash())) {
             usuario.registrarIntentoFallido(intentosMaximos, ahora());
             // Queda en la misma auditoría que los fallos del ingreso: es la
@@ -231,6 +246,7 @@ public class ServicioAutenticacion {
                     MotivoRechazo.CLAVE_INCORRECTA, origen));
             throw new ClaveActualIncorrectaException();
         }
+        // 4. La clave nueva debe cumplir el largo permitido y ser distinta de la actual.
         exigirLargoDeClaveNueva(nueva);
         if (nueva.equals(actual)) {
             throw new ClaveNuevaInvalidaException(
@@ -238,6 +254,7 @@ public class ServicioAutenticacion {
         }
 
         usuario.registrarIngresoExitoso();
+        // 5. Se guarda solo la clave derivada (hash) y se cierran las demás sesiones del usuario en la misma transacción.
         usuario.cambiarClave(Seguridad.derivar(nueva));
         sesiones.cerrarLasDemasDe(usuarioId, tokenActual);
     }
@@ -261,11 +278,13 @@ public class ServicioAutenticacion {
         rechazar(usuario, correo, motivo, origen);
     }
 
+    /** Deja el intento fallido en la auditoría y lanza la excepción única de credenciales inválidas. */
     private void rechazar(Usuario usuario, String correo, MotivoRechazo motivo, String origen) {
         auditoria.save(AuditoriaAcceso.fallido(usuario, correo, motivo, origen));
         throw new CredencialesInvalidasException(bloqueo.minutos());
     }
 
+    /** La hora actual según el reloj de la aplicación. */
     private LocalDateTime ahora() {
         return LocalDateTime.now(reloj);
     }

@@ -27,6 +27,12 @@ public class ServicioConsultaDeVentas {
         this.repositorio = repositorio;
     }
 
+    /**
+     * Busca una venta de la empresa por su consecutivo (el número que imprime el recibo), para que la caja
+     * muestre qué se puede devolver.
+     *
+     * @throws RecursoNoEncontradoException si el consecutivo viene vacío o no es de esta empresa
+     */
     @Transactional(readOnly = true)
     public VentaConsultada porConsecutivo(String consecutivo) {
         String buscado = consecutivo == null ? "" : consecutivo.trim();
@@ -35,10 +41,13 @@ public class ServicioConsultaDeVentas {
         }
         Integer empresa = ContextoEmpresa.empresaActual();
         CabeceraDeVenta v = repositorio.cabeceraPorConsecutivo(empresa, buscado)
+                // 1. Se limpia el consecutivo que escribió el usuario; vacío no puede coincidir con nada.
                 .orElseThrow(() -> new RecursoNoEncontradoException(VENTA_NO_EXISTE));
         return new VentaConsultada(v.ventaId(), v.consecutivo(), v.estado(), v.estadoPago(), v.total(),
                 new VentaConsultada.Cliente(v.clienteId(), v.cliente(), v.consumidorFinal()),
                 repositorio.lineasConsultadas(empresa, v.ventaId()), repositorio.pagosConsultados(empresa, v.ventaId()),
+                // 2. Se busca la cabecera dentro de la empresa de la sesión: una venta de otra empresa es, para quien pregunta, inexistente.
                 v.reembolsadoSinSaldo());
     }
 }
+// 3. Se completa con las líneas y los pagos, en consultas fijas (no una por línea).

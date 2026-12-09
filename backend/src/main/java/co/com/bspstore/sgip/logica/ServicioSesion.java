@@ -37,8 +37,10 @@ public class ServicioSesion {
     /** Devuelve el token en claro, que es lo único que el cliente guarda. */
     @Transactional
     public String abrir(Usuario usuario, String origen, String dispositivo) {
+        // 1. Se genera un token aleatorio: el cliente lo guarda en claro y la base solo guarda su hash.
         String token = Seguridad.nuevoToken();
         LocalDateTime ahora = LocalDateTime.now(reloj);
+        // 2. Se guarda la sesión con su vencimiento (ahora más los minutos de inactividad permitidos), el origen y el dispositivo.
         sesiones.save(new Sesion(usuario, Seguridad.hashToken(token),
                 ahora, ahora.plusMinutes(minutos), origen, dispositivo));
         return token;
@@ -53,6 +55,8 @@ public class ServicioSesion {
     @Transactional
     public Optional<Sesion> validar(String token) {
         LocalDateTime ahora = LocalDateTime.now(reloj);
+        // 1. Se busca la sesión viva de ese token.
+        // 2. Si existe se corre su expiración: usar el sistema cuenta como actividad.
         Optional<Sesion> sesion = vigente(token, ahora);
         sesion.ifPresent(s -> s.renovar(ahora, minutos));
         return sesion;
@@ -73,6 +77,7 @@ public class ServicioSesion {
         return vigente(token, LocalDateTime.now(reloj));
     }
 
+    /** La sesión de ese token si existe y sigue vigente (no cerrada ni caducada); vacío en cualquier otro caso. */
     private Optional<Sesion> vigente(String token, LocalDateTime ahora) {
         if (token == null || token.isBlank()) {
             return Optional.empty();
@@ -91,6 +96,7 @@ public class ServicioSesion {
         if (token == null || token.isBlank()) {
             return false;
         }
+        // Solo se cierra una sesión que existe y sigue abierta; cualquier otro caso devuelve false sin fallar.
         return sesiones.findByTokenHash(Seguridad.hashToken(token))
                 .filter(s -> !s.isCerrada())
                 .map(s -> {
