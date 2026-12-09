@@ -5,6 +5,7 @@ import '../../estilos/compras.css'
 import { recibirOrden } from '../../servicios/api/compras.js'
 import Campo from '../../componentes/comun/Campo.jsx'
 
+// Formulario de dos pasos: 1. «editar» (cuánto llegó de cada producto) y 2. «revisar» (confirmar antes de enviar).
 const ENTERO = /^\d+$/
 
 /**
@@ -32,6 +33,7 @@ export default function FormularioRecepcion({ orden, alRecibir, alRechazar }) {
   const [enviando, setEnviando] = useState(false)
   const [intentos, setIntentos] = useState(0)
 
+  // Solo se pueden recibir las líneas con unidades pendientes; `entregadas` son las que el usuario marcó con cantidad mayor que 0.
   const pendientes = orden.items.filter((l) => l.pendiente > 0)
   const llegaAhora = (l) => {
     const texto = (cantidades[l.productoId] ?? '').trim()
@@ -49,6 +51,7 @@ export default function FormularioRecepcion({ orden, alRecibir, alRechazar }) {
     else if (volvio.current) { volvio.current = false; tarjetaFormulario.current?.focus() }
   }, [paso])
 
+  /** Paso 1 -> 2: valida cantidades (enteras y sin pasar de lo pendiente), documento y observación; si todo está bien, pasa a la revisión. */
   function revisar(evento) {
     evento.preventDefault()
     const encontrados = {}
@@ -72,6 +75,7 @@ export default function FormularioRecepcion({ orden, alRecibir, alRechazar }) {
     setPaso('revisar')
   }
 
+  /** Paso 2: envía la recepción; si sale bien limpia el formulario y avisa; si falla, vuelve a editar y muestra el motivo (y recarga la orden si cambió). */
   async function confirmar() {
     if (enviando) return
     setEnviando(true)
