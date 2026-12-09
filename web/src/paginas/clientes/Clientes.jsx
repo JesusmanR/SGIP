@@ -15,6 +15,7 @@ import { PESOS } from '../../servicios/formato.js'
 import '../../estilos/caja.css'
 import '../../estilos/clientes.css'
 
+// Pantalla de clientes (vendedor y administrador): lista paginada con búsqueda, alta y edición con FormularioCliente.
 const NUEVO = { tipoDocumento: 'CC', identificacion: '' }
 
 /**
@@ -29,17 +30,20 @@ export default function Clientes() {
   // null = sin formulario; { cliente } = alta (cliente null) o corrección de ese cliente.
   const [formulario, setFormulario] = useState(null)
   const panel = useRef(null)
+  // La lista se pide al servidor por página y texto de búsqueda; cambiar la consulta vuelve a pedirla.
   const lista = useDatos(() => listarClientes(consulta), [consulta])
 
   useEffect(() => {
     if (formulario) panel.current?.focus()
   }, [formulario])
 
+  // Buscar: vuelve a la primera página con el texto escrito.
   const buscar = (evento) => {
     evento.preventDefault()
     setConsulta({ buscar: texto.trim(), pagina: 0 })
   }
   const irA = (pagina) => setConsulta({ ...consulta, pagina })
+  // Al terminar un alta o edición se cierra el formulario y se recarga la lista.
   const terminar = () => { setFormulario(null); lista.recargar() }
 
   const columnas = [
@@ -85,6 +89,7 @@ export default function Clientes() {
 
   const pagina = lista.datos
 
+  // Qué mostrar: cargando, sin permiso, error, lista vacía o la tabla con su paginación.
   let cuerpo
   if (lista.cargando) cuerpo = <EstadoCarga />
   else if (lista.sinPermiso) cuerpo = <EstadoSinPermiso />
