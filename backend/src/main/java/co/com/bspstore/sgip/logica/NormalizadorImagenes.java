@@ -48,11 +48,13 @@ public class NormalizadorImagenes {
      */
     public byte[] cuadrada(byte[] original, int lado) {
         BufferedImage fuente = leer(original);
+        // 1. Se recorta el cuadrado central más grande que quepa en la foto.
         int corte = Math.min(fuente.getWidth(), fuente.getHeight());
         BufferedImage recorte = fuente.getSubimage(
                 (fuente.getWidth() - corte) / 2,
                 (fuente.getHeight() - corte) / 2,
                 corte, corte);
+        // 2. Se reduce al lado pedido y se codifica en JPEG.
         return aJpeg(redimensionar(recorte, lado, lado));
     }
 
@@ -63,6 +65,7 @@ public class NormalizadorImagenes {
      */
     public byte[] ajustada(byte[] original, int maxLado) {
         BufferedImage fuente = leer(original);
+        // 1. Se calcula la escala para que la imagen quepa entera en el cuadro.
         double escala = Math.min(
                 (double) maxLado / fuente.getWidth(),
                 (double) maxLado / fuente.getHeight());
@@ -77,6 +80,7 @@ public class NormalizadorImagenes {
     }
 
     // ── Lectura ──────────────────────────────────────────────────────
+    /** Decodifica los bytes en una imagen y la endereza según la orientación anotada por la cámara; si no se puede leer, 400. */
     private BufferedImage leer(byte[] contenido) {
         BufferedImage imagen;
         try {
@@ -93,6 +97,7 @@ public class NormalizadorImagenes {
     }
 
     // ── Transformaciones ─────────────────────────────────────────────
+    /** Cambia el tamaño con interpolación bilineal y calidad alta; el resultado conserva la transparencia (ARGB). */
     private static BufferedImage redimensionar(BufferedImage fuente, int ancho, int alto) {
         BufferedImage destino = new BufferedImage(ancho, alto, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = destino.createGraphics();
@@ -156,6 +161,7 @@ public class NormalizadorImagenes {
         }
     }
 
+    /** Recorre los segmentos del JPEG buscando el de EXIF; devuelve su orientación (1 a 8) o 1 si no hay. */
     private static int buscarOrientacion(byte[] b) {
         // Recorre los segmentos del JPEG hasta encontrar APP1 con «Exif».
         int i = 2;
@@ -174,6 +180,7 @@ public class NormalizadorImagenes {
         return 1;
     }
 
+    /** Dentro del bloque TIFF del EXIF, busca la etiqueta de orientación (0x0112) comprobando siempre los límites del arreglo. */
     private static int enBloqueTiff(byte[] b, int inicio, int largo) {
         if (inicio + 8 > b.length) {
             return 1;
@@ -209,12 +216,14 @@ public class NormalizadorImagenes {
         return 1;
     }
 
+    /** Lee dos bytes como entero, en el orden de bytes del bloque (gran o pequeño extremo). */
     private static int leer16(byte[] b, int i, boolean granExtremo) {
         return granExtremo
                 ? ((b[i] & 0xFF) << 8) | (b[i + 1] & 0xFF)
                 : ((b[i + 1] & 0xFF) << 8) | (b[i] & 0xFF);
     }
 
+    /** Lee cuatro bytes como entero, en el orden de bytes del bloque (gran o pequeño extremo). */
     private static int leer32(byte[] b, int i, boolean granExtremo) {
         return granExtremo
                 ? ((b[i] & 0xFF) << 24) | ((b[i + 1] & 0xFF) << 16)
@@ -224,6 +233,7 @@ public class NormalizadorImagenes {
     }
 
     // ── Escritura ────────────────────────────────────────────────────
+    /** Codifica la imagen en JPEG sobre fondo blanco (JPEG no tiene transparencia) con la calidad fijada. */
     private static byte[] aJpeg(BufferedImage imagen) {
         // JPEG no tiene transparencia: sin este paso, lo transparente se
         // vuelve negro. Se compone sobre blanco, que es el fondo de las
@@ -257,6 +267,7 @@ public class NormalizadorImagenes {
         return salida.toByteArray();
     }
 
+    /** Codifica la imagen en PNG, que conserva la transparencia. */
     private static byte[] aPng(BufferedImage imagen) {
         ByteArrayOutputStream salida = new ByteArrayOutputStream();
         try {
