@@ -22,6 +22,10 @@ import java.util.Optional;
 @Service
 public class ServicioSesion {
 
+    /** Largos de {@code sesiones.dispositivo} y {@code sesiones.origen} (V1__seguridad.sql). */
+    static final int DISPOSITIVO_MAXIMO = 120;
+    static final int ORIGEN_MAXIMO = 60;
+
     private final SesionRepositorio sesiones;
     private final int minutos;
     private final Clock reloj;
@@ -40,8 +44,17 @@ public class ServicioSesion {
         String token = Seguridad.nuevoToken();
         LocalDateTime ahora = LocalDateTime.now(reloj);
         sesiones.save(new Sesion(usuario, Seguridad.hashToken(token),
-                ahora, ahora.plusMinutes(minutos), origen, dispositivo));
+                ahora, ahora.plusMinutes(minutos),
+                recortar(origen, ORIGEN_MAXIMO), recortar(dispositivo, DISPOSITIVO_MAXIMO)));
         return token;
+    }
+
+    /**
+     * Origen y dispositivo son datos informativos que vienen del cliente (el User-Agent de un
+     * Edge pasa de 120 caracteres): se recortan al largo de la columna en vez de rechazar el ingreso.
+     */
+    private static String recortar(String texto, int maximo) {
+        return texto == null || texto.length() <= maximo ? texto : texto.substring(0, maximo);
     }
 
     /**

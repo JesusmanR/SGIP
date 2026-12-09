@@ -67,6 +67,41 @@ class ServicioSesionTest {
     }
 
     @Test
+    void elDispositivoSeRecortaA120CaracteresPorqueLaColumnaNoAdmiteMas() {
+        servicioEn(ARRANQUE).abrir(usuario, "127.0.0.1", "A".repeat(300));
+
+        assertEquals("A".repeat(120), capturarGuardada().getDispositivo());
+    }
+
+    @Test
+    void unDispositivoDeExactamente120SeGuardaIntacto() {
+        servicioEn(ARRANQUE).abrir(usuario, "127.0.0.1", "B".repeat(120));
+
+        assertEquals("B".repeat(120), capturarGuardada().getDispositivo());
+    }
+
+    @Test
+    void unDispositivoDe121SeRecortaAl120() {
+        servicioEn(ARRANQUE).abrir(usuario, "127.0.0.1", "C".repeat(121));
+
+        assertEquals("C".repeat(120), capturarGuardada().getDispositivo());
+    }
+
+    @Test
+    void unDispositivoNuloSeGuardaNulo() {
+        servicioEn(ARRANQUE).abrir(usuario, "127.0.0.1", null);
+
+        assertEquals(null, capturarGuardada().getDispositivo());
+    }
+
+    @Test
+    void elOrigenSeRecortaA60CaracteresComoLaColumna() {
+        servicioEn(ARRANQUE).abrir(usuario, "9".repeat(100), "JUnit");
+
+        assertEquals("9".repeat(60), capturarGuardada().getOrigen());
+    }
+
+    @Test
     void cadaIngresoAbreUnaSesionDistinta() {
         assertNotEquals(servicioEn(ARRANQUE).abrir(usuario, null, null),
                 servicioEn(ARRANQUE).abrir(usuario, null, null));
