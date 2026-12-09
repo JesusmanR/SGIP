@@ -15,6 +15,16 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 import java.time.Clock;
 
+/**
+ * Configuración central de Spring Security de la API.
+ *
+ * Define una API sin estado (no hay sesión HTTP ni cookies): cada petición trae su {@code Bearer <token>} y la cadena
+ * de filtros la autentica y autoriza antes de llegar a los controladores del paquete {@code api}.
+ *
+ * Orden de los filtros propios: {@link FiltroSesion} (quién eres) → {@link FiltroCambioClave} (¿debes cambiar la
+ * clave?) → {@link FiltroEmpresaActiva} (¿tu empresa puede escribir?). {@code @EnableMethodSecurity} activa los {@code
+ * @PreAuthorize} que los controladores usan para exigir rol.
+ */
 @Configuration
 @EnableMethodSecurity
 public class ConfiguracionSeguridad {
@@ -51,6 +61,11 @@ public class ConfiguracionSeguridad {
         };
     }
 
+    /**
+     * Arma la cadena de filtros HTTP: sin CSRF ni sesión, solo el ingreso y la recuperación son públicos y todo lo
+     * demás exige autenticación.
+     * @return la cadena con los filtros de sesión, cambio de clave y empresa activa en ese orden
+     */
     @Bean
     SecurityFilterChain cadena(HttpSecurity http, FiltroSesion filtroSesion,
                                FiltroCambioClave filtroCambioClave,

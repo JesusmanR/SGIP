@@ -41,18 +41,26 @@ public class FiltroSesion extends OncePerRequestFilter {
 
     private final ServicioSesion sesiones;
 
+    /** @param sesiones lógica que valida el token contra la tabla de sesiones */
     public FiltroSesion(ServicioSesion sesiones) {
         this.sesiones = sesiones;
     }
 
+    /**
+     * Si la petición trae un token de sesión válido, deja al usuario autenticado en el contexto de seguridad; después
+     * sigue con la cadena en cualquier caso.
+     */
     @Override
     protected void doFilterInternal(HttpServletRequest peticion,
                                     HttpServletResponse respuesta,
                                     FilterChain cadena)
             throws ServletException, IOException {
 
+        // 1. Leer el token de la cabecera Authorization.
         String token = extraerToken(peticion);
         if (token != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+            // 2. Validar el token en la base. Casi todas las rutas renuevan la expiración por inactividad; el contador
+            //    de la prueba solo valida.
             (noRenuevaLaSesion(peticion) ? sesiones.validarSinRenovar(token) : sesiones.validar(token))
                     .map(Sesion::getUsuario)
                     // Una cuenta desactivada después del ingreso deja de valer
@@ -61,8 +69,11 @@ public class FiltroSesion extends OncePerRequestFilter {
                     // expulsara, quien conozca un correo sacaría a su dueño de
                     // la sesión equivocándose cinco veces (ADR-0028).
                     .filter(Usuario::isActivo)
+                    // 3. Si todo es válido (sesión vigente y cuenta activa), poner al usuario en el contexto de
+                    //    seguridad.
                     .ifPresent(this::autenticar);
         }
+        // 4. Seguir con la cadena; si no se autenticó nada, la cadena de seguridad responderá 401 donde haga falta.
         cadena.doFilter(peticion, respuesta);
     }
 
@@ -104,6 +115,9 @@ public class FiltroSesion extends OncePerRequestFilter {
         return RUTA_CONTADOR_PRUEBA.equals(ruta);
     }
 
+    /**
+     * @return el token sin el prefijo {@code Bearer }, o {@code null} si la cabecera falta, no es Bearer o viene vacía
+     */
     private String extraerToken(HttpServletRequest peticion) {
         String cabecera = peticion.getHeader(HttpHeaders.AUTHORIZATION);
         if (cabecera == null || !cabecera.startsWith(PREFIJO)) {
@@ -113,6 +127,7 @@ public class FiltroSesion extends OncePerRequestFilter {
         return token.isEmpty() ? null : token;
     }
 
+    /** Pone a {@code usuario} como autenticado en el contexto de la petición, con su rol como autoridad. */
     private void autenticar(Usuario usuario) {
         // El prefijo ROLE_ no es decorativo: hasRole('ADMINISTRADOR') lo
         // antepone por su cuenta, de modo que sin él la comprobación

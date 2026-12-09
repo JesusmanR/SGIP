@@ -28,11 +28,13 @@ public record UsuarioAutenticado(Integer usuarioId, String correo, String rol,
         this(usuarioId, correo, rol, empresaId, false);
     }
 
+    /** Construye el principal a partir del usuario cargado de la base (rol, empresa y bandera de cambio de clave). */
     public static UsuarioAutenticado de(Usuario u) {
         return new UsuarioAutenticado(u.getId(), u.getCorreo(),
                 u.getRol().getNombre(), u.getEmpresaId(), u.isCambioClaveRequerido());
     }
 
+    /** Si es un usuario de plataforma (sin empresa). */
     public boolean esDePlataforma() {
         return empresaId == null;
     }

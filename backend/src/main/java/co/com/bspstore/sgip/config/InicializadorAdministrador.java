@@ -49,26 +49,37 @@ public class InicializadorAdministrador implements CommandLineRunner {
         this.empresaId = empresaId;
     }
 
+    /**
+     * Se ejecuta al arrancar: crea el administrador de la empresa configurada si todavía no existe ese correo.
+     * @throws IllegalStateException si la clave es demasiado corta o falta el rol ADMINISTRADOR (la aplicación no
+     *   arranca)
+     */
     @Override
     public void run(String... args) {
+        // 1. Sin correo o sin clave configurados no se crea nada (es lo normal en una base ya poblada).
         if (correo.isBlank() || clave.isBlank()) {
             log.debug("No se definieron SGIP_ADMIN_CORREO ni SGIP_ADMIN_CLAVE; "
                     + "no se crea ningún administrador.");
             return;
         }
+        // 2. Si ese correo ya existe, no se toca.
         if (usuarios.existsByCorreo(correo)) {
             log.debug("El administrador {} ya existe; no se crea de nuevo.", correo);
             return;
         }
+        // 3. Validar la clave configurada antes de usarla.
         if (clave.length() < LONGITUD_MINIMA) {
             throw new IllegalStateException(
                     "SGIP_ADMIN_CLAVE debe tener al menos " + LONGITUD_MINIMA + " caracteres.");
         }
 
+        // 4. Buscar el rol ADMINISTRADOR (lo crea la migración V7).
         Rol administrador = roles.findByNombre("ADMINISTRADOR")
                 .orElseThrow(() -> new IllegalStateException(
                         "No existe el rol ADMINISTRADOR. ¿Se aplicó la migración V7?"));
 
+        // 5. Crear el usuario con la clave convertida en hash (nunca se guarda en claro), asignarle la empresa y
+        //    guardarlo.
         Usuario nuevo = new Usuario(administrador, "Administrador", correo, Seguridad.derivar(clave));
         // Sin empresa, ContextoEmpresa lo tomaría por usuario de plataforma
         // y le respondería 403 en todo el catálogo. El administrador de un
