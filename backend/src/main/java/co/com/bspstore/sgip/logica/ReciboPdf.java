@@ -75,7 +75,14 @@ public class ReciboPdf {
 
     private enum Estilo { NORMAL, NEGRITA }
 
+    /**
+     * Genera el recibo de una venta en PDF, en el ancho de una impresora térmica de 80 mm. El alto de la página
+     * se ajusta a lo que hay que imprimir.
+     *
+     * @return los bytes del PDF
+     */
     public byte[] generar(Recibo recibo) {
+        // 1. Se carga la fuente, se compone el recibo en una hoja (textos y rayas colocados) y luego se dibuja y se guarda.
         try (PDDocument documento = new PDDocument()) {
             PDFont fuente = cargarFuente(documento);
             Hoja hoja = new Hoja(fuente);
@@ -92,7 +99,9 @@ public class ReciboPdf {
 
     // ------------------------------------------------------------ la plantilla
 
+    /** Coloca en la hoja, de arriba abajo, todo lo que lleva el recibo. */
     private static void componer(Hoja h, Recibo r) {
+        // 1. Encabezado: nombre de la empresa, documento, dirección y teléfono (los que existan).
         h.centrado(r.empresa(), Estilo.NEGRITA, TAMANO_TITULO);
         if (r.nitEmpresa() != null) {
             String tipo = r.tipoDocumentoEmpresa() == null ? "NIT" : r.tipoDocumentoEmpresa();
@@ -106,6 +115,7 @@ public class ReciboPdf {
         }
         h.espacio();
 
+        // 2. Datos de la venta: número, fecha, cajero y cliente.
         h.izquierda("Venta " + r.consecutivo(), Estilo.NORMAL, TAMANO);
         h.izquierda("Fecha: " + r.fecha().format(FECHA_Y_HORA), Estilo.NORMAL, TAMANO);
         h.izquierda("Cajero: " + r.cajero(), Estilo.NORMAL, TAMANO);
@@ -113,6 +123,7 @@ public class ReciboPdf {
                 Estilo.NORMAL, TAMANO);
         h.raya();
 
+        // 3. Las líneas: nombre e importe, y debajo cantidad por precio con su descuento e IVA si los hay.
         for (LineaDeRecibo l : r.lineas()) {
             h.fila(l.nombre(), pesos(l.total()), Estilo.NORMAL, TAMANO);
             StringBuilder detalle = new StringBuilder(l.cantidad() + " × " + pesos(l.precioUnitario()));
@@ -127,6 +138,7 @@ public class ReciboPdf {
         }
         h.raya();
 
+        // 4. Los totales: subtotal, descuento e IVA (si aplican) y el total en negrita.
         h.fila("Subtotal", pesos(r.subtotal()), Estilo.NORMAL, TAMANO);
         if (r.descuento() != null && r.descuento().signum() > 0) {
             h.fila("Descuento", pesos(r.descuento()), Estilo.NORMAL, TAMANO);
@@ -137,6 +149,7 @@ public class ReciboPdf {
         h.fila("Total", pesos(r.total()), Estilo.NEGRITA, TAMANO_TITULO);
         h.raya();
 
+        // 5. Los pagos, con lo recibido y la referencia cuando aplican, y el cambio.
         for (PagoDeRecibo p : r.pagos()) {
             String medio = p.tipo() == TipoMedio.SALDO_A_FAVOR ? "Saldo a favor" : p.medio();
             h.fila(medio, pesos(p.monto()), Estilo.NORMAL, TAMANO);
@@ -154,6 +167,7 @@ public class ReciboPdf {
             h.raya();
         }
 
+        // 6. Las marcas (encargo, domicilio, por cobrar) y el pie del recibo.
         for (String marca : r.marcas()) {
             h.izquierda(marca, Estilo.NEGRITA, TAMANO);
         }
@@ -180,10 +194,12 @@ public class ReciboPdf {
         private final List<Float> altosCerrados = new ArrayList<>();
         private float y = MARGEN;
 
+        /** Una hoja nueva que escribe con la fuente dada. */
         Hoja(PDFont fuente) {
             this.fuente = fuente;
         }
 
+        /** El número de la página actual (empieza en 0). */
         private int pagina() {
             return altosCerrados.size();
         }
@@ -206,14 +222,17 @@ public class ReciboPdf {
             }
         }
 
+        /** Un espacio vertical entre bloques. */
         void espacio() {
             hueco(SEPARACION * 2);
         }
 
+        /** Baja la posición en los puntos indicados. */
         void hueco(float puntos) {
             y += puntos;
         }
 
+        /** Una raya punteada que separa bloques. */
         void raya() {
             asegurar(SEPARACION * 2);
             y += SEPARACION / 2;
@@ -221,12 +240,14 @@ public class ReciboPdf {
             y += SEPARACION;
         }
 
+        /** Un texto alineado a la izquierda; si es largo, se parte en renglones. */
         void izquierda(String texto, Estilo estilo, float tamano) {
             for (String renglon : renglones(limpiar(texto, fuente), fuente, tamano, UTIL)) {
                 colocar(renglon, estilo, tamano, MARGEN);
             }
         }
 
+        /** Un texto centrado; si es largo, se parte en renglones. */
         void centrado(String texto, Estilo estilo, float tamano) {
             for (String renglon : renglones(limpiar(texto, fuente), fuente, tamano, UTIL)) {
                 colocar(renglon, estilo, tamano, MARGEN + (UTIL - ancho(renglon, fuente, tamano)) / 2);
@@ -249,6 +270,7 @@ public class ReciboPdf {
             }
         }
 
+        /** Coloca un renglón en la posición actual y baja una línea; abre otra página si ya no cabe. */
         private void colocar(String renglon, Estilo estilo, float tamano, float x) {
             asegurar(tamano * INTERLINEADO);
             piezas.add(new Texto(renglon, estilo == Estilo.NEGRITA, tamano, x, y, pagina()));
@@ -279,6 +301,7 @@ public class ReciboPdf {
             }
         }
 
+        /** Dibuja un texto; la negrita es la misma fuente con trazo, para no cambiar el ancho de las letras. */
         private void dibujarTexto(PDPageContentStream contenido, Texto t, float alto) throws IOException {
             if (t.negrita()) {
                 contenido.setRenderingMode(RenderingMode.FILL_STROKE);

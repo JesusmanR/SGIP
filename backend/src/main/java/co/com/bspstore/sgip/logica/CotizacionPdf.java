@@ -85,7 +85,15 @@ public class CotizacionPdf {
     private static final DateTimeFormatter FECHA_LARGA =
             DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("es-CO"));
 
+    /**
+     * Genera el PDF de una cotización (carta, con la fuente incrustada).
+     *
+     * @param cotizacion la cotización ya leída, con sus líneas y totales
+     * @param empresa    los datos de «Mi empresa» que van en el encabezado
+     * @return los bytes del PDF
+     */
     public byte[] generar(CotizacionDetalle cotizacion, EmpresaResumen empresa) {
+        // 1. Se carga la fuente, se compone el documento en páginas de piezas (textos, rayas y rellenos) y recién entonces se dibuja y se guarda.
         try (PDDocument documento = new PDDocument()) {
             PDFont fuente = cargarFuente(documento);
             Composicion composicion = new Composicion(fuente, cotizacion, empresa);
@@ -102,10 +110,13 @@ public class CotizacionPdf {
 
     // ------------------------------------------------------------ lo que se dibuja
 
+    /** Un texto ya colocado: su contenido, estilo y posición (la altura se mide desde arriba de la página). */
     private record Texto(String texto, boolean negrita, float tamano, float x, float arriba) {}
 
+    /** Una línea horizontal. */
     private record Raya(float x1, float x2, float arriba, float grosor) {}
 
+    /** Un rectángulo relleno de gris, para el encabezado de la tabla. */
     private record Relleno(float x, float arriba, float ancho, float alto, float gris) {}
 
     /** Una cotización compuesta en páginas de piezas, antes de dibujarla. De un solo uso, por el estado que lleva. */
@@ -126,6 +137,7 @@ public class CotizacionPdf {
 
         // ------------------------------------------------------------ la plantilla
 
+        /** Compone el documento de arriba abajo: encabezado, datos, motivo de anulación, tabla, totales y observaciones. */
         void componer() {
             encabezado();
             datosDelDocumento();
@@ -135,6 +147,7 @@ public class CotizacionPdf {
             observaciones();
         }
 
+        /** Nombre y datos de la empresa a la izquierda, título, número y estado de la cotización a la derecha, y una raya debajo. */
         private void encabezado() {
             float izquierda = MARGEN;
             for (String renglon : renglones(l(nombreDeLaEmpresa()), fuente, TAMANO_NOMBRE, 320f)) {
@@ -158,6 +171,7 @@ public class CotizacionPdf {
             arriba += 10f;
         }
 
+        /** El cliente a la izquierda; las fechas (emisión y vencimiento) y quien la elaboró a la derecha. */
         private void datosDelDocumento() {
             float izquierda = arriba;
             texto("Cliente", false, TAMANO_PEQUENO, MARGEN, izquierda);
@@ -179,6 +193,7 @@ public class CotizacionPdf {
             arriba = Math.max(izquierda, derecha) + 8f;
         }
 
+        /** Si la cotización está anulada, el motivo, en un párrafo. */
         private void motivoDeAnulacion() {
             if (hayTexto(c.motivoAnulacion())) {
                 parrafo("Motivo de anulación: " + c.motivoAnulacion(), false, TAMANO, MARGEN, UTIL);
@@ -188,11 +203,14 @@ public class CotizacionPdf {
 
         // ------------------------------------------------------------ la tabla
 
+        /** La tabla de líneas (código, producto, cantidad, precio, IVA y valor), que pasa a otra página repitiendo su encabezado si no cabe. */
         private void tabla() {
             // el encabezado nunca queda solo al pie de una página: si no caben él y la primera fila, va a la siguiente
+            // El encabezado de la tabla nunca queda solo al pie de una página: si no caben él y la primera fila, va a la siguiente.
             float primera = c.lineas().isEmpty() ? 0f : altoDeFila(c.lineas().get(0)) + 2f;
             asegurar(ALTO_DEL_ENCABEZADO_DE_TABLA + primera, false);
             encabezadoDeTabla();
+            // Por cada línea: se parten el código y el nombre en renglones, se reserva su alto y se escriben sus seis columnas.
             for (LineaDeCotizacion linea : c.lineas()) {
                 List<String> codigo = renglonesDelCodigo(linea);
                 List<String> producto = renglonesDelProducto(linea);
@@ -216,19 +234,23 @@ public class CotizacionPdf {
             arriba += 10f;
         }
 
+        /** El código del producto partido en renglones que caben en su columna. */
         private List<String> renglonesDelCodigo(LineaDeCotizacion linea) {
             return renglones(l(linea.codigo()), fuente, TAMANO, ANCHO_CODIGO - 2 * SANGRIA);
         }
 
+        /** El nombre del producto partido en renglones que caben en su columna. */
         private List<String> renglonesDelProducto(LineaDeCotizacion linea) {
             return renglones(l(linea.nombre()), fuente, TAMANO, ANCHO_PRODUCTO - 2 * SANGRIA);
         }
 
+        /** El alto de una fila: el de la columna con más renglones más el relleno de arriba y abajo. */
         private float altoDeFila(LineaDeCotizacion linea) {
             int renglones = Math.max(renglonesDelCodigo(linea).size(), renglonesDelProducto(linea).size());
             return renglones * TAMANO * INTERLINEADO + 2 * RELLENO_DE_FILA;
         }
 
+        /** La franja gris con los títulos de las columnas. */
         private void encabezadoDeTabla() {
             actual().add(new Relleno(MARGEN, arriba, UTIL, ALTO_DEL_ENCABEZADO_DE_TABLA, GRIS_DEL_ENCABEZADO));
             float y = arriba + 4.5f;
@@ -245,6 +267,7 @@ public class CotizacionPdf {
 
         /** Subtotal, el IVA de cada tarifa y el total, juntos en una misma página. */
         private void totales() {
+            // 1. Se suma el IVA de cada línea agrupado por tarifa (un renglón de IVA por cada tarifa distinta).
             Map<BigDecimal, BigDecimal> ivaPorTarifa = new TreeMap<>();
             for (LineaDeCotizacion linea : c.lineas()) {
                 if (linea.valorIva() != null && linea.valorIva().signum() > 0) {
@@ -252,6 +275,7 @@ public class CotizacionPdf {
                     ivaPorTarifa.merge(tarifa, linea.valorIva(), BigDecimal::add);
                 }
             }
+            // 2. Los totales van juntos: si no caben en la página, se pasan todos a la siguiente.
             float fila = TAMANO * INTERLINEADO + 2f;
             asegurar(fila * (1 + ivaPorTarifa.size()) + 16f * INTERLINEADO + 14f, false);
 
@@ -267,12 +291,14 @@ public class CotizacionPdf {
             arriba += 12f;
         }
 
+        /** Un renglón de totales: el rótulo a la izquierda y el importe alineado a la derecha. */
         private void filaDeTotal(String rotulo, String importe, boolean negrita, float tamano, float alto) {
             texto(rotulo, negrita, tamano, X_TOTALES, arriba);
             alineadoALaDerecha(importe, negrita, tamano, X_DERECHA - SANGRIA, arriba);
             arriba += alto;
         }
 
+        /** Las observaciones de la cotización, si las hay. */
         private void observaciones() {
             if (!hayTexto(c.observaciones())) {
                 return;
@@ -285,15 +311,18 @@ public class CotizacionPdf {
 
         // ------------------------------------------------------------ los datos
 
+        /** El nombre comercial de la empresa o, si no tiene, su razón social. */
         private String nombreDeLaEmpresa() {
             return hayTexto(empresa.nombreComercial()) ? empresa.nombreComercial() : empresa.razonSocial();
         }
 
+        /** El tipo y número de documento de la empresa (por ejemplo, «NIT 900123456»). */
         private String identificacionDeLaEmpresa() {
             String tipo = empresa.tipoDocumento() == null ? "NIT" : empresa.tipoDocumento().name();
             return tipo + " " + empresa.nit();
         }
 
+        /** La dirección y la ciudad de la empresa, unidas con coma; cualquiera de las dos puede faltar. */
         private String direccionDeLaEmpresa() {
             String direccion = hayTexto(empresa.direccion()) ? empresa.direccion().strip() : "";
             String ciudad = hayTexto(empresa.ciudad()) ? empresa.ciudad().strip() : "";
@@ -308,10 +337,12 @@ public class CotizacionPdf {
             return c.estado() == null || "VIGENTE".equals(c.estado()) ? null : c.estado();
         }
 
+        /** La fecha en forma larga, por ejemplo «3 de diciembre de 2026». */
         private static String largo(LocalDate fecha) {
             return FECHA_LARGA.format(fecha);
         }
 
+        /** Lo que se muestra en la columna de IVA de una línea: la tarifa si está gravada o el nombre de su tratamiento. */
         private static String textoDelIva(LineaDeCotizacion linea) {
             if ("GRAVADO".equals(linea.tratamientoIva())) {
                 return porcentaje(linea.tarifaIva() == null ? BigDecimal.ZERO : linea.tarifaIva()) + " %";
@@ -328,20 +359,24 @@ public class CotizacionPdf {
             return tarifa.movePointRight(2).stripTrailingZeros().toPlainString().replace('.', ',');
         }
 
+        /** Si hay un texto con algo más que espacios. */
         private static boolean hayTexto(String texto) {
             return texto != null && !texto.isBlank();
         }
 
         // ------------------------------------------------------------ las piezas
 
+        /** La página en la que se está componiendo (la última). */
         private List<Object> actual() {
             return paginas.get(paginas.size() - 1);
         }
 
+        /** Deja el texto solo con caracteres que la fuente sabe dibujar. */
         private String l(String texto) {
             return limpiar(texto, fuente);
         }
 
+        /** Coloca un texto en la página actual; uno vacío no se coloca. */
         private void texto(String texto, boolean negrita, float tamano, float x, float desdeArriba) {
             String limpio = l(texto);
             if (!limpio.isEmpty()) {
@@ -349,6 +384,7 @@ public class CotizacionPdf {
             }
         }
 
+        /** Coloca un texto de modo que termine en {@code xDerecha}. */
         private void alineadoALaDerecha(String texto, boolean negrita, float tamano, float xDerecha, float desdeArriba) {
             String limpio = l(texto);
             texto(limpio, negrita, tamano, xDerecha - ancho(limpio, fuente, tamano), desdeArriba);
@@ -382,6 +418,7 @@ public class CotizacionPdf {
             return y;
         }
 
+        /** Coloca una raya en la altura actual. */
         private void raya(float x1, float x2, float grosor) {
             actual().add(new Raya(x1, x2, arriba, grosor));
         }
@@ -416,6 +453,7 @@ public class CotizacionPdf {
 
         // ------------------------------------------------------------ el dibujo
 
+        /** Dibuja todas las páginas compuestas en el documento, con el pie «Página n de N». */
         void dibujar(PDDocument documento) throws IOException {
             int total = paginas.size();
             for (int i = 0; i < total; i++) {
@@ -423,6 +461,7 @@ public class CotizacionPdf {
                 float x = (ANCHO_PAGINA - ancho(pie, fuente, TAMANO_PEQUENO)) / 2;
                 paginas.get(i).add(new Texto(pie, false, TAMANO_PEQUENO, x, ALTO_PAGINA - 36f));
             }
+            // Una página PDF por cada página compuesta; cada pieza se dibuja según su tipo.
             for (List<Object> piezas : paginas) {
                 PDPage pagina = new PDPage(PDRectangle.LETTER);
                 documento.addPage(pagina);
