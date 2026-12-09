@@ -11,6 +11,11 @@ import java.math.BigDecimal;
  * valida al calcular; las anotaciones son la primera puerta cuando llega por la API: un
  * descuento que se envía es un descuento de verdad (mayor que cero) y cabe en lo que el
  * cálculo admite (hasta 12 cifras enteras y los decimales de una columna de dinero).
+ *
+ * Lo trae {@code SolicitudVenta} (de toda la compra) o cada línea; {@code NormalizadorDeVenta} lo pasa a {@link LineaPedida}.
+ *
+ * @param tipo  porcentaje o pesos
+ * @param valor cantidad del descuento, mayor que cero
  */
 public record Descuento(
         @NotNull(message = "El descuento necesita un tipo")
