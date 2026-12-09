@@ -72,6 +72,7 @@ public record Periodo(LocalDate desde, LocalDate hasta) {
         return conInicioPorOmision(desde, hasta, hoy, fin -> fin.minusDays(dias));
     }
 
+    /** Convierte {@code yyyy-MM-dd} en fecha; cualquier otra forma o un año fuera de 1 a 9999 es un {@link PeriodoInvalidoException}. */
     private static LocalDate fecha(String texto) {
         try {
             LocalDate fecha = LocalDate.parse(texto);

@@ -45,6 +45,7 @@ public class ServicioInformeSinMovimiento {
     private final RepositorioInformeSinMovimiento repositorio;
     private final Clock reloj;
 
+    /** El repositorio de donde se leen las cifras y el reloj con que se fija «hoy» (hora de Bogotá). */
     public ServicioInformeSinMovimiento(RepositorioInformeSinMovimiento repositorio, Clock reloj) {
         this.repositorio = repositorio;
         this.reloj = reloj;
@@ -79,10 +80,12 @@ public class ServicioInformeSinMovimiento {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public void escribirExcel(Periodo periodo, Integer categoriaId, OutputStream salida) throws IOException {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 1. Los totales y el rótulo de la categoría se leen antes de abrir el cursor de filas.
         Totales t = repositorio.totales(empresa, periodo, categoriaId);
         String categoria = ParametrosComunes.rotuloDeCategoria(categoriaId,
                 id -> repositorio.nombreDeCategoria(empresa, id));
 
+        // 2. Se arma el libro: filtros, totales y la tabla de productos sin movimiento leída con cursor.
         LibroDeInforme.escribir(salida, TITULO, libro -> {
             libro.filtro("Desde", periodo.desde().toString());
             libro.filtro("Hasta", periodo.hasta().toString());

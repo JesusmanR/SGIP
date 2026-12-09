@@ -42,6 +42,7 @@ public class ServicioInformeVentas {
     private final RepositorioInformeVentas repositorio;
     private final Clock reloj;
 
+    /** El repositorio de donde se leen las cifras y el reloj con que se fija «hoy» (hora de Bogotá). */
     public ServicioInformeVentas(RepositorioInformeVentas repositorio, Clock reloj) {
         this.repositorio = repositorio;
         this.reloj = reloj;
@@ -76,9 +77,11 @@ public class ServicioInformeVentas {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public void escribirExcel(Periodo periodo, Agrupacion agrupar, OutputStream salida) throws IOException {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 1. Los totales se leen antes de abrir el cursor de filas: con el cursor abierto la conexión no admite otra consulta.
         Totales t = repositorio.resumen(empresa, periodo, agrupar).totales();
         String dimension = agrupar == Agrupacion.VENDEDOR ? "Vendedor" : "Producto";
 
+        // 2. Se arma el libro: filtros usados, totales y, al final, la tabla con una fila por vendedor o producto leída con cursor.
         LibroDeInforme.escribir(salida, TITULO, libro -> {
             libro.filtro("Desde", periodo.desde().toString());
             libro.filtro("Hasta", periodo.hasta().toString());
@@ -102,6 +105,7 @@ public class ServicioInformeVentas {
     }
 
     /** {@code informe-ventas-netas-<desde>-<hasta>.xlsx}. */
+    // El nombre incluye el período, para distinguir las descargas.
     public String nombreDeArchivo(Periodo periodo) {
         return LibroDeInforme.nombreDeArchivo("ventas-netas", periodo, Hoy.de(reloj));
     }

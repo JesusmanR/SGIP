@@ -40,6 +40,7 @@ public class ServicioInformeInventario {
     private final RepositorioInformeInventario repositorio;
     private final Clock reloj;
 
+    /** El repositorio de donde se leen las cifras y el reloj con que se fija «hoy» (hora de Bogotá). */
     public ServicioInformeInventario(RepositorioInformeInventario repositorio, Clock reloj) {
         this.repositorio = repositorio;
         this.reloj = reloj;
@@ -63,11 +64,13 @@ public class ServicioInformeInventario {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public void escribirExcel(Integer categoriaId, String q, OutputStream salida) throws IOException {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 1. Los totales y el rótulo de los filtros se leen antes de abrir el cursor de filas.
         Totales t = repositorio.totales(empresa, categoriaId, q);
         String categoria = ParametrosComunes.rotuloDeCategoria(categoriaId,
                 id -> repositorio.nombreDeCategoria(empresa, id));
         String busqueda = q == null || q.isBlank() ? "Ninguna" : q.trim();
 
+        // 2. Se arma el libro: filtros, totales (con la nota que aclara el valor al costo) y la tabla de productos leída con cursor.
         LibroDeInforme.escribir(salida, TITULO, libro -> {
             libro.filtro("Categoría", categoria);
             libro.filtro("Búsqueda", busqueda);
