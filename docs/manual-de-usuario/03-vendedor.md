@@ -160,9 +160,8 @@ Caso de uso [CU-23](../casos-de-uso/CU-23-registrar-devolucion.md).
 
 ![Buscar la venta](img/devolucion-venta.png)
 
-![Devolución sin turno abierto](img/devolucion-sin-turno.png)
-
-- El **efectivo sale del cajón**: para devolver efectivo hace falta un turno abierto («Para devolver efectivo, abre un turno de caja.»). Sin turno solo se puede devolver por otras formas.
+- **El vendedor necesita un turno abierto** para devolver cualquier cosa: sin turno la pantalla dice «Abre un turno de caja antes de registrar esta operación.», aunque un administrador le dé el PIN. Solo el administrador puede devolver sin turno, y nunca en efectivo (ver el capítulo 2).
+- El **efectivo sale del cajón**: devolver efectivo siempre exige un turno abierto.
 - El **saldo a favor** necesita un cliente identificado.
 - Un vendedor necesita el PIN de un administrador; el administrador se autoriza a sí mismo.
 - Mientras diga «Falta repartir $ …» no deja confirmar.
@@ -177,6 +176,12 @@ Caso de uso [CU-25](../casos-de-uso/CU-25-gestionar-domicilios.md). Sirve para p
 4. En el menú «Domicilios» verás «Domicilios por despachar» y «Domicilios por cobrar». Al entregar se registra el cobro.
 
 ![Domicilios](img/domicilios.png)
+
+## Catálogo
+
+Caso de uso [CU-07](../casos-de-uso/CU-07-consultar-catalogo.md). El vendedor consulta productos, categorías, precios de contado y de crédito, existencias y estado. No ve el costo, la ganancia, el proveedor ni las acciones de editar: eso es del administrador.
+
+![Catálogo en el celular](img/movil-catalogo.png)
 
 ## Clientes
 

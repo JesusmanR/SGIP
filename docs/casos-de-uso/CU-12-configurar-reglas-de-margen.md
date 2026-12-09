@@ -11,7 +11,7 @@
 
 ## Descripción
 
-Define el porcentaje de ganancia por categoría; el sistema calcula con él el precio de venta de cada producto.
+Define un porcentaje de ganancia general por categoría o proveedor, para darle el mismo porcentaje a muchos productos a la vez sin escribirlo producto por producto. Es opcional: el precio de cada producto se escribe en el propio producto (CU-04).
 
 ## Precondiciones
 
@@ -21,9 +21,10 @@ Define el porcentaje de ganancia por categoría; el sistema calcula con él el p
 
 1. Menú Configuración, «Reglas de ganancia».
 2. Pulsa «Nueva regla».
-3. Elige la categoría y escribe el porcentaje (contado y crédito).
-4. Guarda.
-5. Los precios de los productos afectados se recalculan.
+3. Elige a qué se aplica («Todas las categorías» o una; «Todos los proveedores» o uno), si es de contado o a crédito, el «Porcentaje de ganancia» (con coma, por ejemplo 12,5) y, si quieres, hasta cuándo rige.
+4. Revisa «Productos que cambian de impuesto» (la pantalla busca cuáles cambiarían de tratamiento de IVA).
+5. Guarda.
+6. Los productos a los que aplica toman el porcentaje.
 
 ## Flujos alternos
 
@@ -35,11 +36,13 @@ Define el porcentaje de ganancia por categoría; el sistema calcula con él el p
 
 ## Postcondiciones
 
-- Los precios de venta reflejan la regla.
+- Los productos afectados reflejan el porcentaje de la regla.
 
 ## Reglas de negocio
 
-- El precio nunca se escribe producto por producto.
+- Las reglas no son obligatorias: sin ninguna, el precio sale del que se escribe en cada producto.
+- Una regla cerrada deja de regir; las cerradas se ven marcando la casilla de la lista.
+- A qué productos se aplica y si es de contado o a crédito no se cambia: sería otra regla.
 
 ![Configurar reglas de margen (reglas de ganancia)](../manual-de-usuario/img/reglas-ganancia-nueva.png)
 

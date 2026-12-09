@@ -53,8 +53,13 @@ Casos de uso [CU-04](../casos-de-uso/CU-04-registrar-producto.md), [CU-05](../ca
 **Crear un producto.**
 
 1. Pulsa «Nuevo producto».
-2. Llena nombre, código, categoría, proveedor y costo. Cada producto nuevo necesita un proveedor; si no hay, primero crea uno.
-3. Guarda. El precio de contado y el de crédito se calculan solos con las reglas de ganancia y el IVA.
+2. Llena Nombre, Categoría, Proveedor, Código y Costo (y, si los tienes, SKU, Presentación, Código de barras y Descripción). Cada producto nuevo necesita un proveedor: si no hay, el formulario dice «No hay proveedores todavía. Sin proveedor no se puede crear el producto.» y hay que crear uno primero.
+3. En **Precio de venta** escribe el «% de ganancia de contado» o el «Precio de venta de contado»: el otro se completa solo. Es obligatorio («Escribe el porcentaje o el precio.»). El que escribas es el que se conserva si después cambia el costo.
+4. Si el crédito vale distinto, marca «Usar otro precio a crédito» y escribe su porcentaje o precio.
+5. En **Existencias** escribe la «Existencia inicial» y la «Existencia mínima».
+6. Guarda. El IVA se calcula según las reglas de impuestos.
+
+Se puede guardar un precio por debajo del costo: la pantalla solo avisa «Queda por debajo del costo: se vendería con pérdida. Puedes guardarlo así.» Para vender sin ganancia o con pérdida hay que escribir el precio, no el porcentaje.
 
 ![Nuevo producto](img/catalogo-nuevo-producto.png)
 
@@ -62,7 +67,13 @@ Casos de uso [CU-04](../casos-de-uso/CU-04-registrar-producto.md), [CU-05](../ca
 
 ![Editar producto](img/catalogo-editar-producto.png)
 
-**Categorías.** El botón «Categorías» permite crear y ordenar las categorías.
+**Imágenes.** En cada fila, «Añadir imágenes» (o «Ver imágenes» si ya tiene) abre la galería del producto: se pueden subir varias a la vez (hasta cinco por producto), elegir cuál es la «Principal» con «Hacer principal» (es la que se ve en el catálogo) y «Eliminar». El vendedor solo ve las que ya existen.
+
+![Galería de imágenes del producto](img/catalogo-galeria.png)
+
+**Categorías.** El botón «Categorías» abre el diálogo «Categorías del catálogo»: escribe el «Nombre de la categoría nueva» para crearla, o renombra y desactiva las existentes. Desactivar no borra: los productos que ya la tienen la conservan.
+
+![Diálogo de categorías](img/categorias.png)
 
 La marca «cerca del umbral» junto a un precio avisa que está cerca del límite de IVA de los celulares.
 
@@ -86,11 +97,11 @@ El catálogo no cambia hasta que pulsas «Aplicar al catálogo». Si una fila es
 
 ## Reglas de ganancia
 
-Caso de uso [CU-12](../casos-de-uso/CU-12-configurar-reglas-de-margen.md). Menú Configuración, «Reglas de ganancia». Cada regla dice cuánto quieres ganar por categoría; el sistema calcula el precio de venta a partir del costo.
+Caso de uso [CU-12](../casos-de-uso/CU-12-configurar-reglas-de-margen.md). Menú Configuración, «Reglas de ganancia». Son porcentajes generales por categoría o proveedor, para darle el mismo porcentaje a muchos productos a la vez sin escribirlo producto por producto. Son opcionales: el precio de cada producto se escribe en el propio producto.
 
 ![Reglas de ganancia](img/reglas-ganancia.png)
 
-Para crear una, pulsa «Nueva regla», elige la categoría y escribe los porcentajes de contado y de crédito.
+Para crear una, pulsa «Nueva regla», elige a qué se aplica (todas las categorías o una, todos los proveedores o uno), si es de contado o a crédito, y el «Porcentaje de ganancia» (con coma, por ejemplo 12,5). La pantalla avisa qué productos cambiarían de impuesto. Las reglas cerradas se ven marcando la casilla de arriba.
 
 ![Nueva regla](img/reglas-ganancia-nueva.png)
 
@@ -166,6 +177,7 @@ Caso de uso [CU-29](../casos-de-uso/CU-29-administrar-los-datos-de-mi-empresa.md
 - Edita nombre comercial, dirección, ciudad, teléfono y correo: salen en el encabezado de los recibos nuevos.
 - «Días que vale una cotización» (de 1 a 365).
 - «Mi PIN de autorización» (de 4 a 6 números): el PIN que autoriza descuentos, encargos y devoluciones de los vendedores. «Guardar PIN».
+- El **logo** de la empresa: toca el logo, elige una imagen JPEG, PNG o WebP (se ajusta sola) y verás «Logo actualizado.». Solo el administrador lo cambia. Por ahora solo se sube y se guarda: todavía no aparece en el recibo ni en el PDF.
 - El NIT y la razón social solo los cambia la plataforma.
 
 ![Mi empresa](img/mi-empresa.png)
@@ -179,6 +191,10 @@ Caso de uso [CU-29](../casos-de-uso/CU-29-administrar-los-datos-de-mi-empresa.md
 **Encargos** lista los productos vendidos sin existencia que el cliente espera ([CU-26](../casos-de-uso/CU-26-gestionar-encargos.md)): «Encargos pendientes» y «Encargos que ya llegaron». Márcalos entregados cuando salgan.
 
 ![Encargos](img/encargos.png)
+
+**Devolver sin abrir turno.** El administrador puede registrar una devolución sin turno, pero nunca en efectivo: el efectivo sale del cajón. El campo «Efectivo» queda desactivado y dice «Para devolver efectivo, abre un turno de caja.»; se devuelve por las otras formas (por ejemplo, saldo a favor si la venta tenía cliente identificado). El vendedor, en cambio, no puede devolver nada sin turno. Los pasos están en el capítulo 3.
+
+![Devolución del administrador sin turno](img/devolucion-sin-turno.png)
 
 **Domicilios** se explica en el capítulo 3.
 

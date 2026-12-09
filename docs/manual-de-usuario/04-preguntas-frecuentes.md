@@ -18,7 +18,7 @@ Porque el descuento se resta antes de calcular el IVA, y el IVA se calcula sobre
 Para que un administrador autorice, desde la caja del vendedor, un descuento, vender algo agotado (encargo) o una devolución. Se usa una sola vez. El administrador lo guarda en «Mi empresa», sección «Mi PIN de autorización».
 
 **Quiero devolver en efectivo y no me deja.**
-El efectivo sale del cajón: abre un turno de caja. Sin turno solo se devuelve por otras formas (el administrador puede hacerlo así).
+El efectivo sale del cajón: abre un turno de caja. Sin turno, el vendedor no puede devolver nada; el administrador sí puede devolver sin turno, pero nunca en efectivo.
 
 **¿Puedo reabrir un turno cerrado?**
 No. Abre un turno nuevo.

@@ -7,19 +7,14 @@ actor "Super administrador\nde plataforma (BSP)" as SUP
 actor "Administrador\nde empresa" as ADM
 actor "Vendedor" as VEN
 
-rectangle "SGIP — Seguridad, plataforma y catálogo" {
+rectangle "SGIP — Seguridad y plataforma" {
   usecase "CU-01\nIniciar sesión" as CU01
-  usecase "CU-02\nCerrar sesión" as CU02
-  usecase "CU-19\nRecuperar contraseña" as CU19
   usecase "CU-20\nCambiar la contraseña\ninicial" as CU20
+  usecase "CU-19\nRecuperar contraseña" as CU19
+  usecase "CU-02\nCerrar sesión" as CU02
   usecase "CU-03\nGestionar usuarios\ny roles" as CU03
   usecase "CU-30\nGestionar empresas\nde la plataforma" as CU30
   usecase "CU-31\nMantener datos\ntributarios nacionales" as CU31
-  usecase "CU-04\nRegistrar producto" as CU04
-  usecase "CU-05\nEditar producto" as CU05
-  usecase "CU-33\nAdministrar categorías" as CU33
-  usecase "CU-07\nConsultar catálogo" as CU07
-  usecase "CU-08\nConsultar producto\npor código" as CU08
 }
 
 SUP --> CU01
@@ -29,32 +24,14 @@ SUP --> CU31
 ADM --> CU01
 ADM --> CU02
 ADM --> CU03
-ADM --> CU04
-ADM --> CU05
-ADM --> CU33
-ADM --> CU07
+ADM --> CU19
 VEN --> CU01
 VEN --> CU02
-VEN --> CU07
-VEN --> CU08
-CU01 ..> CU20 : <<extend>>
-CU19 ..> CU01 : <<extend>>
+VEN --> CU19
+CU20 ..> CU01 : <<extend>>
 
-note bottom of CU30
+note right of CU30
   Una empresa desactivada conserva
-  acceso de solo consulta: lectura sí,
-  escritura no. Nada se borra.
-end note
-
-note top of CU31
-  La plataforma mantiene lo que es igual
-  para todas las empresas: UVT, tarifas
-  y umbrales. No entra en los datos
-  de ningún negocio.
-end note
-
-note bottom of CU04
-  No construidos del informe:
-  CU-06 Desactivar producto.
+  consulta; no se escribe en ella.
 end note
 @enduml

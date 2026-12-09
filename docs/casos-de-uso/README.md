@@ -14,11 +14,15 @@ Resumen: 36 casos de uso, 33 construidos y 3 no construidos.
 
 Las fuentes están en `docs/diagramas/fuente/01*_cu_*.puml` y los PNG en `docs/diagramas/png/`.
 
-![Seguridad, plataforma y catálogo](../diagramas/png/01a_cu_seguridad_catalogo.png)
+![SGIP — Seguridad y plataforma](../diagramas/png/01a_cu_seguridad_catalogo.png)
 
-![Abastecimiento y precios](../diagramas/png/01b_cu_abastecimiento.png)
+![SGIP — Catálogo](../diagramas/png/01e_cu_catalogo.png)
 
-![Comercial, caja, inventario y reportes](../diagramas/png/01c_cu_comercial.png)
+![SGIP — Abastecimiento, precios e inventario](../diagramas/png/01b_cu_abastecimiento.png)
+
+![SGIP — Caja y ventas](../diagramas/png/01c_cu_comercial.png)
+
+![SGIP — Cotizaciones, informes y configuración](../diagramas/png/01d_cu_cotizaciones_informes.png)
 
 ## Catálogo
 
@@ -30,7 +34,7 @@ Las fuentes están en `docs/diagramas/fuente/01*_cu_*.puml` y los PNG en `docs/d
 | CU-04 | [Registrar producto](CU-04-registrar-producto.md) | Administrador de empresa | Catálogo | RF-05, RF-17, RF-19, RF-27 | Construido |
 | CU-05 | [Editar producto](CU-05-editar-producto.md) | Administrador de empresa | Catálogo | RF-06, RF-16, RF-18, RF-27 | Construido |
 | CU-06 | Desactivar producto | Administrador de empresa | Catálogo | RF-09 | No construido |
-| CU-07 | [Consultar catálogo](CU-07-consultar-catalogo.md) | Administrador de empresa, vendedor | Catálogo | RF-07, RF-19, RF-32 | Construido |
+| CU-07 | [Consultar catálogo](CU-07-consultar-catalogo.md) | Administrador de empresa, vendedor (con menos columnas) | Catálogo | RF-07, RF-19, RF-32 | Construido |
 | CU-08 | [Consultar producto por código](CU-08-consultar-producto-por-codigo.md) | Vendedor, administrador de empresa | Catálogo / Caja | RF-08 | Construido |
 | CU-09 | [Gestionar proveedores](CU-09-gestionar-proveedores.md) | Administrador de empresa | Abastecimiento | RF-10, RF-12 | Construido |
 | CU-10 | Configurar correspondencia de columnas | Administrador de empresa | Abastecimiento | RF-13 | No construido |

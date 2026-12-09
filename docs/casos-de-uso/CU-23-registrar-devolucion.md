@@ -16,7 +16,7 @@ Se devuelven todos o algunos productos de una venta y el dinero se reparte entre
 ## Precondiciones
 
 - La venta existe.
-- Para devolver efectivo, un turno de caja abierto; el administrador puede devolver sin turno, pero nunca en efectivo.
+- Un turno de caja abierto, para el vendedor y para devolver efectivo. Solo el administrador puede devolver sin turno, y nunca en efectivo.
 
 ## Flujo básico
 
@@ -29,12 +29,14 @@ Se devuelven todos o algunos productos de una venta y el dinero se reparte entre
 
 ## Flujos alternos
 
-- A1. Un vendedor necesita el PIN de un administrador; el administrador se autoriza a sí mismo.
+- A1. Un vendedor con turno abierto necesita el PIN de un administrador; el administrador se autoriza a sí mismo.
 - A2. Saldo a favor: si la venta tenía cliente identificado, el valor puede quedar como saldo a favor.
+- A3. El administrador sin turno puede devolver por las formas que no son efectivo.
 
 ## Flujos de excepción
 
-- E1. Efectivo sin turno: «Para devolver efectivo, abre un turno de caja.»
+- E1. Vendedor sin turno: «Abre un turno de caja antes de registrar esta operación.» No puede devolver nada, ni siquiera con el PIN de un administrador.
+- E1b. Administrador sin turno que intenta devolver efectivo: «Para devolver efectivo, abre un turno de caja.»
 - E2. Saldo a favor sin cliente: «Necesita un cliente identificado.»
 - E3. «Falta repartir $ …»: no deja confirmar hasta repartir todo.
 - E4. PIN incorrecto o bloqueado.

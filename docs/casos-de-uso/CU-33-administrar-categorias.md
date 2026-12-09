@@ -20,7 +20,8 @@ Crea y organiza las categorías de productos desde el botón «Categorías» del
 ## Flujo básico
 
 1. En el «Catálogo» pulsa «Categorías».
-2. Crea, renombra o desactiva categorías.
+2. En el diálogo «Categorías del catálogo» escribe el «Nombre de la categoría nueva» y pulsa para crearla.
+3. Renombra o desactiva las existentes. Desactivar no borra: los productos que ya la tienen la conservan.
 
 ## Flujos alternos
 
@@ -38,6 +39,6 @@ Crea y organiza las categorías de productos desde el botón «Categorías» del
 
 - Una categoría con productos no se borra.
 
-![Administrar categorías](../manual-de-usuario/img/catalogo.png)
+![Administrar categorías](../manual-de-usuario/img/categorias.png)
 
 [Volver al catálogo](README.md)

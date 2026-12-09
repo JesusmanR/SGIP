@@ -23,7 +23,7 @@ El administrador corrige los datos de un producto existente, incluido su proveed
 1. En el «Catálogo» pulsa «Editar» en la fila del producto.
 2. Cambia los datos necesarios.
 3. Guarda.
-4. El sistema recalcula los precios si cambió el costo, la categoría o las reglas.
+4. El sistema recalcula el precio que depende del costo: si lo fijaste como porcentaje, se conserva el porcentaje; si lo fijaste como precio, se conserva el precio.
 
 ## Flujos alternos
 

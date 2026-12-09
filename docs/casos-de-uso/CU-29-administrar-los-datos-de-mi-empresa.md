@@ -23,7 +23,8 @@ El administrador edita lo que sale en el recibo, los días de vigencia de las co
 2. Edita nombre comercial, dirección, ciudad, teléfono y correo, y «Días que vale una cotización» (1 a 365).
 3. Pulsa «Guardar cambios».
 4. Los recibos nuevos usan los datos nuevos.
-5. En «Mi PIN de autorización» guarda o cambia el PIN (de 4 a 6 números) con «Guardar PIN».
+5. Sube el logo de la empresa: toca el logo, elige una imagen JPEG, PNG o WebP (se ajusta sola) y verás «Logo actualizado.».
+6. En «Mi PIN de autorización» guarda o cambia el PIN (de 4 a 6 números) con «Guardar PIN».
 
 ## Flujos alternos
 
@@ -40,6 +41,7 @@ El administrador edita lo que sale en el recibo, los días de vigencia de las co
 ## Reglas de negocio
 
 - El NIT y la razón social solo los cambia la plataforma (CU-30).
+- El logo solo lo cambia el administrador. Por ahora solo se sube y se guarda: todavía no se dibuja en el recibo ni en el PDF (RF-64 construido a medias).
 
 ![Administrar los datos de Mi empresa](../manual-de-usuario/img/mi-empresa.png)
 

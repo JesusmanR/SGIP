@@ -25,14 +25,11 @@ ADM --> CU17
 ADM --> CU32
 CU11 ..> CUV : <<include>>
 CU11 ..> CUR : <<include>>
-CUR ..> CU12 : <<include>>
-CUR ..> CU28 : <<include>>
 CU17 ..> CU34 : <<include>>
 CU17 ..> CU32 : <<include>>
 
-note bottom of CU11
-  La plantilla es única («Descargar plantilla
-  con mis productos»). No construido del
-  informe: CU-10 Correspondencia de columnas.
+note right of CU11
+  Plantilla única: no hay CU-10
+  (correspondencia de columnas).
 end note
 @enduml
