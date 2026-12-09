@@ -1,0 +1,189 @@
+# Capítulo 2. Administrador de empresa
+
+El administrador es el dueño o responsable de la tienda. Ve todo lo de su empresa: catálogo, precios, compras, inventario, caja, informes y usuarios. Además puede hacer todo lo que hace el vendedor (capítulo 3).
+
+El menú de la izquierda va agrupado en **Operación**, **Compras**, **Inventario** y **Configuración**.
+
+![Panel del administrador](img/panel.png)
+
+## Entrar al sistema
+
+Caso de uso [CU-01](../casos-de-uso/CU-01-iniciar-sesion.md).
+
+1. Abre la dirección del sistema; verás «Inicia sesión en tu cuenta».
+2. Escribe tu correo y tu contraseña. El botón «Mostrar» deja ver la contraseña mientras la escribes.
+3. Pulsa «Iniciar sesión». El administrador llega al **Panel**.
+
+![Pantalla de acceso](img/acceso.png)
+
+Si te equivocas varias veces, la cuenta se bloquea por unos minutos. El mensaje es siempre el mismo, sea cual sea el error, para no revelar qué correos existen.
+
+Si es tu primer ingreso con la contraseña que te dio otra persona, el sistema te pide cambiarla antes de seguir ([CU-20](../casos-de-uso/CU-20-cambiar-la-contrasena-inicial.md)).
+
+### Salir
+
+Pulsa «Salir» al pie del menú ([CU-02](../casos-de-uso/CU-02-cerrar-sesion.md)).
+
+## Recuperar la contraseña
+
+Caso de uso [CU-19](../casos-de-uso/CU-19-recuperar-contrasena.md).
+
+1. En la pantalla de acceso pulsa «¿Olvidaste tu contraseña?».
+2. Escribe tu correo y pulsa «Enviar código».
+3. Te llega un código de 6 dígitos por correo. Si no llega, revisa la carpeta de spam.
+4. Escribe el código y la contraseña nueva dos veces (al menos 8 caracteres) y pulsa «Cambiar contraseña».
+5. Vuelves al acceso con el aviso «Listo. Ya puedes entrar con tu contraseña nueva.»
+
+![Recuperar la contraseña, paso 2](img/recuperar-clave-2.png)
+
+Si no te llegó, «Pedir otro código» se habilita a los 60 segundos. En la muestra local no sale ningún correo.
+
+## Panel
+
+Caso de uso [CU-35](../casos-de-uso/CU-35-consultar-el-panel.md). Resume la operación: referencias activas, existencia crítica, agotadas, capital en inventario, la última carga de precios y el movimiento de los últimos 30 días. «Ver todas» lleva a los productos que hay que reponer.
+
+## Catálogo y productos
+
+Casos de uso [CU-04](../casos-de-uso/CU-04-registrar-producto.md), [CU-05](../casos-de-uso/CU-05-editar-producto.md), [CU-07](../casos-de-uso/CU-07-consultar-catalogo.md) y [CU-33](../casos-de-uso/CU-33-administrar-categorias.md).
+
+![Catálogo](img/catalogo.png)
+
+**Buscar y filtrar.** Escribe en «Buscar por nombre, código o SKU» o usa los filtros **Categoría**, **Proveedor** y **Existencia** (Disponible, Stock bajo, Agotado). «Tabla» y «Tarjetas» cambian la forma de verlos.
+
+**Crear un producto.**
+
+1. Pulsa «Nuevo producto».
+2. Llena nombre, código, categoría, proveedor y costo. Cada producto nuevo necesita un proveedor; si no hay, primero crea uno.
+3. Guarda. El precio de contado y el de crédito se calculan solos con las reglas de ganancia y el IVA.
+
+![Nuevo producto](img/catalogo-nuevo-producto.png)
+
+**Editar un producto.** Pulsa «Editar» en su fila. Los productos con la marca «Sin proveedor» se arreglan asignándoles el proveedor correcto.
+
+![Editar producto](img/catalogo-editar-producto.png)
+
+**Categorías.** El botón «Categorías» permite crear y ordenar las categorías.
+
+La marca «cerca del umbral» junto a un precio avisa que está cerca del límite de IVA de los celulares.
+
+## Importar una lista de precios
+
+Caso de uso [CU-11](../casos-de-uso/CU-11-importar-lista-de-precios.md).
+
+1. Menú **Importar precios**.
+2. Elige el proveedor.
+3. Pulsa «Descargar plantilla con mis productos». Se descarga un Excel con los productos de ese proveedor.
+4. Abre el Excel, cambia los costos y guárdalo.
+5. Súbelo en «Archivo de lista de precios» (se admiten .xlsx y .csv de hasta 10 MB y 20.000 filas).
+6. Revisa la vista previa: cuántas filas se aceptan o se rechazan, cuáles cruzan el umbral de IVA y, fila por fila, el costo actual, el nuevo y la variación.
+7. Pulsa «Aplicar al catálogo», o «Rechazar carga» si algo no está bien.
+
+![Importar precios](img/importar-precios.png)
+
+![Vista previa de la importación](img/importar-precios-vista-previa.png)
+
+El catálogo no cambia hasta que pulsas «Aplicar al catálogo». Si una fila es de otro proveedor, sale como «De otro proveedor» y el resto se aplica igual.
+
+## Reglas de ganancia
+
+Caso de uso [CU-12](../casos-de-uso/CU-12-configurar-reglas-de-margen.md). Menú Configuración, «Reglas de ganancia». Cada regla dice cuánto quieres ganar por categoría; el sistema calcula el precio de venta a partir del costo.
+
+![Reglas de ganancia](img/reglas-ganancia.png)
+
+Para crear una, pulsa «Nueva regla», elige la categoría y escribe los porcentajes de contado y de crédito.
+
+![Nueva regla](img/reglas-ganancia-nueva.png)
+
+## Impuestos
+
+Caso de uso [CU-28](../casos-de-uso/CU-28-configurar-impuestos.md). Menú «Impuestos». Primero responde si tu negocio cobra IVA («Sí, cobro IVA» o «No, no cobro IVA»). Después elige qué impuesto lleva cada producto con las reglas de IVA. Mientras no respondas, los productos se venden al precio, sin IVA.
+
+![Impuestos](img/impuestos.png)
+
+## Proveedores y órdenes de compra
+
+Casos de uso [CU-09](../casos-de-uso/CU-09-gestionar-proveedores.md), [CU-34](../casos-de-uso/CU-34-gestionar-ordenes-de-compra.md) y [CU-17](../casos-de-uso/CU-17-registrar-ingreso-de-mercancia.md).
+
+**Proveedores.** Menú Compras, «Proveedores», botón «Nuevo proveedor». Solo la razón social y el NIT son obligatorios.
+
+![Nuevo proveedor](img/proveedores-nuevo.png)
+
+**Órdenes de compra.** Menú «Órdenes de compra», «Nueva orden de compra»: elige el proveedor, los productos y las cantidades. Una orden aún no mueve el inventario.
+
+![Órdenes de compra](img/ordenes-compra.png)
+
+![Nueva orden de compra](img/ordenes-compra-nueva.png)
+
+**Recibir mercancía.** Abre la orden y registra la recepción escribiendo solo lo que llegó; lo que falte sigue pendiente para otra entrega. Al confirmar, las existencias suben.
+
+## Inventario
+
+Caso de uso [CU-32](../casos-de-uso/CU-32-consultar-movimientos-de-inventario.md). Menú «Inventario»: cada entrada, salida y ajuste, del más reciente al más antiguo. Puedes ver el historial de un producto y registrar un ajuste revisando antes «Existencia anterior» y «Existencia resultante».
+
+![Inventario](img/inventario.png)
+
+## Informes y Excel
+
+Caso de uso [CU-18](../casos-de-uso/CU-18-consultar-reportes.md). Menú «Informes», cuatro pestañas:
+
+- **Inventario valorizado:** lo que hay en bodega y cuánto vale.
+- **Sin movimiento:** productos que no se venden en unas fechas.
+- **Ventas netas:** lo vendido menos lo devuelto entre dos fechas, por producto o por vendedor.
+- **Pendientes de reposición:** lo vendido sin existencia que falta traer.
+
+Cada informe se baja con «Descargar en Excel». Las fechas pueden abarcar a lo sumo un año.
+
+![Informe de inventario valorizado](img/informes-inventario.png)
+
+![Informe de ventas netas](img/informes-ventas-netas.png)
+
+![Informe sin movimiento](img/informes-sin-movimiento.png)
+
+![Informe de pendientes de reposición](img/informes-pendientes.png)
+
+## Usuarios
+
+Caso de uso [CU-03](../casos-de-uso/CU-03-gestionar-usuarios-y-roles.md). Menú Configuración, «Usuarios».
+
+1. Crea un usuario: nombre, correo, rol y «Contraseña inicial» (repítela).
+2. Entrégale la contraseña por tu cuenta; al entrar, el sistema le pedirá cambiarla.
+3. Desde su detalle puedes desactivarlo, activarlo o desbloquearlo. Un usuario nunca se borra.
+
+![Usuarios](img/usuarios.png)
+
+![Nuevo usuario](img/usuarios-nuevo.png)
+
+## Medios de pago
+
+Caso de uso [CU-27](../casos-de-uso/CU-27-configurar-medios-de-pago.md). Menú «Medios de pago»: activa o apaga con qué se puede pagar en la caja. Debe quedar al menos uno activo. «Saldo a favor» lo gestiona el sistema.
+
+![Medios de pago](img/medios-pago.png)
+
+## Mi empresa
+
+Caso de uso [CU-29](../casos-de-uso/CU-29-administrar-los-datos-de-mi-empresa.md). Menú «Mi empresa».
+
+- Edita nombre comercial, dirección, ciudad, teléfono y correo: salen en el encabezado de los recibos nuevos.
+- «Días que vale una cotización» (de 1 a 365).
+- «Mi PIN de autorización» (de 4 a 6 números): el PIN que autoriza descuentos, encargos y devoluciones de los vendedores. «Guardar PIN».
+- El NIT y la razón social solo los cambia la plataforma.
+
+![Mi empresa](img/mi-empresa.png)
+
+## Turnos de caja, encargos y domicilios
+
+**Turnos de caja** muestra los cierres de todos los cajeros con lo que sobró o faltó.
+
+![Turnos de caja](img/turnos-caja.png)
+
+**Encargos** lista los productos vendidos sin existencia que el cliente espera ([CU-26](../casos-de-uso/CU-26-gestionar-encargos.md)): «Encargos pendientes» y «Encargos que ya llegaron». Márcalos entregados cuando salgan.
+
+![Encargos](img/encargos.png)
+
+**Domicilios** se explica en el capítulo 3.
+
+## El celular
+
+Todas las pantallas se adaptan al celular: el menú se abre con el botón «Menú» y las tablas pasan a tarjetas.
+
+![Catálogo en el celular](img/movil-catalogo.png)

@@ -1,0 +1,66 @@
+# Capítulo 4. Preguntas frecuentes y mensajes
+
+## Preguntas frecuentes
+
+**¿Por qué no veo algunas opciones del menú?**
+Cada rol ve solo lo suyo. El vendedor no ve compras, inventario ni costos; la plataforma no ve ventas ni catálogos.
+
+**No puedo vender: la caja pide abrir un turno.**
+Sin turno abierto no se vende. Entra a Caja, escribe la base de efectivo (0 si no hay) y pulsa «Abrir turno».
+
+**Busqué un producto por código y no existe.**
+La caja no crea productos. Busca por nombre; si de verdad no está, pídele al administrador que lo cree en el Catálogo.
+
+**¿Por qué el total bajó más que mi descuento?**
+Porque el descuento se resta antes de calcular el IVA, y el IVA se calcula sobre lo que queda.
+
+**¿Para qué sirve el PIN?**
+Para que un administrador autorice, desde la caja del vendedor, un descuento, vender algo agotado (encargo) o una devolución. Se usa una sola vez. El administrador lo guarda en «Mi empresa», sección «Mi PIN de autorización».
+
+**Quiero devolver en efectivo y no me deja.**
+El efectivo sale del cajón: abre un turno de caja. Sin turno solo se devuelve por otras formas (el administrador puede hacerlo así).
+
+**¿Puedo reabrir un turno cerrado?**
+No. Abre un turno nuevo.
+
+**El efectivo no cuadra al cerrar el turno.**
+La pantalla dice cuánto sobra o falta y pide escribir una observación. Con ella se puede cerrar; el administrador verá la diferencia en «Turnos de caja».
+
+**Olvidé mi contraseña.**
+En el acceso pulsa «¿Olvidaste tu contraseña?». Recibirás un código de 6 dígitos por correo. Si no llega, revisa el spam y pide otro código pasado un minuto.
+
+**No cambié los precios al importar la lista.**
+El catálogo no cambia hasta que pulsas «Aplicar al catálogo» en la vista previa.
+
+**¿El recibo es una factura electrónica?**
+No. El recibo lo dice: «Este recibo no es una factura electrónica.»
+
+**¿Dónde cambio el NIT o la razón social de mi empresa?**
+No se pueden cambiar desde la tienda: los cambia la plataforma. El resto de los datos del recibo se edita en «Mi empresa».
+
+## Mensajes de error comunes
+
+| Mensaje | Qué significa | Qué hacer |
+|---|---|---|
+| El correo o la contraseña no son correctos. Si te equivocas varias veces, la cuenta se bloquea durante N minutos. | Datos de acceso mal escritos | Revisa mayúsculas y correo; espera si se bloqueó, o recupera la contraseña |
+| No se pudo conectar con el servidor. | Sin conexión o sistema apagado | Revisa la conexión y vuelve a intentar |
+| Las contraseñas no coinciden. | Las dos contraseñas nuevas son distintas | Escríbelas otra vez |
+| Agrega al menos un producto. | Carrito vacío | Busca y agrega un producto |
+| Escribe la base de efectivo en pesos enteros; si no hay, escribe 0. | Falta la base del turno o tiene puntos o comas | Escribe solo números |
+| Los pagos no suman el total de la venta. | Faltan pagos o sobran | Agrega o quita pagos hasta que «Falta por pagar» sea $ 0 |
+| El monto no puede pasar de lo que falta por pagar. | Un pago es mayor que lo pendiente | Baja el monto (en efectivo, usa «Recibido» para el cambio) |
+| Lo recibido no alcanza para cubrir el monto. | En efectivo, lo recibido es menor que el monto | Corrige lo recibido |
+| Escribe el número de aprobación. / Escribe la referencia. | Falta el dato del comprobante | Copia el número del datáfono o de la transferencia |
+| Sin conexión: no se puede cobrar. | El navegador perdió la conexión | Espera a que vuelva; la venta sigue en pantalla |
+| No hay medios de pago activos. Pídele al administrador que los configure. | Todos los medios están apagados | El administrador activa uno en «Medios de pago» |
+| Este producto no se puede vender. / Este producto no tiene precio de venta. | El producto no está listo para la venta | Avisa al administrador |
+| Vacía el carrito para cargar una cotización. | Hay productos en el carrito | Termina o abandona la venta y vuelve a cargar |
+| La cotización venció mientras la cobrabas; vuelve a cargarla. | Pasó la fecha de vigencia | Genera una cotización nueva |
+| Un domicilio necesita un cliente identificado: no puede ser Consumidor final. | Falta el cliente | Identifica al cliente |
+| Falta la autorización para tratar sus datos. | No se marcó la casilla al crear el cliente | Marca «El cliente autoriza el tratamiento de sus datos» |
+| Abre un turno de caja antes de registrar esta operación. / Para devolver efectivo, abre un turno de caja. | La operación mueve efectivo | Abre un turno |
+| Explica la diferencia: por qué sobra o falta efectivo. | Cierre con diferencia sin observación | Escribe la observación |
+| El PIN … no son correctos. | PIN equivocado | Corrígelo; tras varios fallos se bloquea un tiempo |
+| Indica las fechas desde y hasta, la primera no posterior a la segunda y con un año a lo sumo entre ellas. | Fechas del informe mal puestas | Corrige el rango |
+| Uno de los textos es más largo de lo que se admite. | Un dato supera el largo permitido | Acórtalo |
+| Registro en uso: No se puede quitar o cambiar porque otros registros dependen de él. | Otros datos usan ese registro | Desactívalo en vez de quitarlo |
