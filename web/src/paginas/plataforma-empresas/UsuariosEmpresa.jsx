@@ -13,6 +13,7 @@ import EstadoUsuario from '../usuarios/EstadoUsuario.jsx'
 import { apiPlataformaEmpresas } from '../../servicios/api/plataforma-empresas.js'
 import '../../estilos/plataforma-empresas.css'
 
+// Usuarios de una empresa vistos por la plataforma: solo se puede desbloquear a quien quedó bloqueado por intentos fallidos (no hay restablecer contraseñas).
 const ROLES = { ADMINISTRADOR: 'Administrador', VENDEDOR: 'Vendedor', CLIENTE: 'Cliente' }
 
 /** Un rol que esta pantalla no conoce se muestra tal cual, en lugar de esconderlo. */
@@ -36,12 +37,14 @@ export default function UsuariosEmpresa({ empresaId, usuarios, alExito }) {
   const desbloqueado = useRef(false)
   const enCurso = useRef(false)
 
+  /** Abre la confirmación de desbloqueo de esa persona. */
   function abrir(persona) {
     setErrorAccion(null)
     desbloqueado.current = false
     setConfirmando(persona)
   }
 
+  /** Desbloquea a la persona confirmada, recarga la lista y anuncia el resultado. */
   async function desbloquear() {
     if (enCurso.current || !confirmando) return
     enCurso.current = true

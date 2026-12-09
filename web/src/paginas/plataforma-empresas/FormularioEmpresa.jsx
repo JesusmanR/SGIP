@@ -7,6 +7,7 @@ import { apiPlataformaEmpresas } from '../../servicios/api/plataforma-empresas.j
 import Campo from '../../componentes/comun/Campo.jsx'
 import '../../estilos/plataforma-empresas.css'
 
+// Alta de una empresa con su primer administrador (el estado inicial «en prueba» lo fija el servidor).
 const FORMA_DE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const VACIO = {
   tipoDocumento: 'NIT', nit: '', razonSocial: '', correoContacto: '', telefono: '', ciudad: '',
@@ -19,6 +20,7 @@ const VACIO = {
  * (ManejadorErrores). Un 409 con otro tipo, o sin él, cae en el aviso de arriba,
  * que sigue diciendo lo que pasó, y no en un campo equivocado.
  */
+// Errores del servidor que corresponden a un campo concreto (por su `type` de ProblemDetail), para marcarlo en su sitio.
 const CAMPO_POR_TIPO = {
   'urn:sgip:nit-repetido': 'nit',
   'urn:sgip:empresa:documento-invalido': 'nit',
@@ -28,6 +30,7 @@ const CAMPO_POR_TIPO = {
 const largo = (texto, max, nombre) => (texto.length > max ? `${nombre} no puede pasar de ${max} caracteres.` : null)
 
 /** Por qué no se puede enviar lo escrito, campo por campo, en el orden de la pantalla. */
+/** Validación local de cada campo (guía; el servidor vuelve a validar). */
 function motivos(d) {
   const nit = d.nit.trim()
   const razon = d.razonSocial.trim()
@@ -71,6 +74,7 @@ export default function FormularioEmpresa() {
 
   const fallos = motivos(datos)
   // Lo que dijo el servidor va primero: es lo que impide enviar, y se quita al editar su campo.
+  // Se muestra primero el conflicto que dijo el servidor y, tras el primer intento de enviar, el error local del campo.
   const ver = (campo) => conflictos[campo] ?? (intentos > 0 ? fallos[campo] : null)
 
   // Solo al enviar, no al limpiar un conflicto: si no, corregir un campo le quitaría el foco.
@@ -93,6 +97,7 @@ export default function FormularioEmpresa() {
     })
   }
 
+  /** Da de alta la empresa: valida, la crea con su administrador, borra las contraseñas del estado y navega a la ficha con un aviso; los conflictos (NIT o correo repetidos) se marcan en su campo. */
   async function enviar(e) {
     e.preventDefault()
     if (enCurso.current) return

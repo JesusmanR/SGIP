@@ -26,6 +26,7 @@ const VOLVER = <Link to="/plataforma/empresas">Volver a empresas</Link>
  * desactivadas. Sin la lista (cargando o fallida) no hay cifra que dar, y se
  * dice sin ella antes que con una que no es.
  */
+/** Frase sobre cuántos usuarios se verían afectados al desactivar la empresa (singular, plural o ninguno). */
 function sujetoDe(activos) {
   if (activos === null) return 'Sus usuarios podrán'
   if (activos === 0) return 'Hoy no tiene usuarios activos; quien se active después podrá'
@@ -34,6 +35,7 @@ function sujetoDe(activos) {
 }
 
 /** Lo que cada cambio de estado le dice a quien lo va a hacer. */
+/** Textos de la confirmación de activar o desactivar; desactivar deja la empresa en modo consulta y no borra nada. */
 function confirmacionDe(accion, e, activos) {
   if (accion === 'desactivar') {
     return {
@@ -53,6 +55,7 @@ function confirmacionDe(accion, e, activos) {
   }
 }
 
+/** Ficha de una empresa ya cargada: datos, identidad, usuarios y las acciones de activar/desactivar con confirmación. */
 function Ficha({ empresa, usuarios, recargar, avisoInicial }) {
   const [confirmando, setConfirmando] = useState(null)
   const [motivo, setMotivo] = useState('')
@@ -68,6 +71,7 @@ function Ficha({ empresa, usuarios, recargar, avisoInicial }) {
 
   // Los botones se vuelven a crear al cerrarse la confirmación: el foco va al nuevo, o a los datos
   // si el botón que la abrió ya no existe (tras confirmar cambia el estado).
+  // A dónde regresa el foco al cerrar la confirmación: al botón que la abrió o, si ya no existe, a los datos de la empresa.
   function volverA() {
     const quien = destino.current ?? confirmando
     destino.current = null
@@ -76,6 +80,7 @@ function Ficha({ empresa, usuarios, recargar, avisoInicial }) {
 
   const activos = usuarios.datos ? usuarios.datos.filter((u) => u.activo).length : null
 
+  /** Activa o desactiva la empresa: 1. evita doble envío, 2. manda la acción con el motivo, 3. recarga la ficha y anuncia el resultado. */
   async function cambiarEstado() {
     if (enCurso.current) return
     enCurso.current = true
@@ -103,6 +108,7 @@ function Ficha({ empresa, usuarios, recargar, avisoInicial }) {
     }
   }
 
+  /** Abre la confirmación de la acción elegida con el motivo en blanco. */
   function abrir(accion) {
     setError(null)
     setExito(null)
@@ -184,6 +190,7 @@ function Ficha({ empresa, usuarios, recargar, avisoInicial }) {
 }
 
 /** Ficha de una empresa: sus datos, activar o desactivar y desbloquear usuarios. */
+/** Pide la empresa y sus usuarios (por separado, para que un fallo de uno no tape al otro) y muestra la ficha o el estado que corresponda. */
 export default function FichaEmpresa({ empresaId }) {
   const aviso = useLocation().state?.aviso
   const { datos, cargando, error, sinPermiso, recargar } = useDatos(
