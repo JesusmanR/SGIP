@@ -75,7 +75,7 @@ public class ConfiguracionCorreo {
 
     /** Modo real: valida todo lo necesario y devuelve el enviador SMTP con STARTTLS obligatorio y tiempos de espera. */
     private EnviadorDeCorreo correoSmtp(Environment entorno, JavaMailSender emisor) {
-        // 1. Solo se admite el protocolo smtp (las propiedades de STARTTLS son {@code mail.smtp.*}).
+        // 1. Solo se admite el protocolo smtp (las propiedades de STARTTLS son mail.smtp.*).
         String protocolo = entorno.getProperty("spring.mail.protocol", "smtp");
         if (!"smtp".equals(protocolo)) {
             throw new IllegalStateException("El modo de correo «smtp» solo admite spring.mail.protocol=smtp"

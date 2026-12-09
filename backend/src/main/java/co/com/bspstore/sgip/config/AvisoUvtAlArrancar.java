@@ -48,8 +48,8 @@ public class AvisoUvtAlArrancar implements ApplicationRunner {
                                 + "Cárguela con PUT /api/v1/plataforma/tributario/uvt/{}.",
                         alerta.anio(), alerta.diasRestantes(), alerta.anio());
             }
-        // 3. Cualquier fallo se anota y el arranque continúa (ver la cabecera de la clase).
         } catch (RuntimeException e) {
+            // 3. Cualquier fallo se anota y el arranque continúa (ver la cabecera de la clase).
             log.warn("No se pudo comprobar si falta la UVT del año que viene; "
                     + "el arranque continúa: {}", e.toString());
         }

@@ -65,7 +65,7 @@ public class FiltroCambioClave extends OncePerRequestFilter {
                                     FilterChain cadena)
             throws ServletException, IOException {
 
-        // 1. Leer si el usuario autenticado (puesto por {@link FiltroSesion}) tiene el cambio de clave pendiente.
+        // 1. Leer si el usuario autenticado (puesto por FiltroSesion) tiene el cambio de clave pendiente.
         boolean pendiente = ContextoEmpresa.actual()
                 .map(UsuarioAutenticado::debeCambiarClave)
                 .orElse(false);

@@ -54,7 +54,7 @@ public final class Seguridad {
         byte[] sal = new byte[BYTES_SAL];
         ALEATORIO.nextBytes(sal);
         byte[] hash = pbkdf2(clave.toCharArray(), sal, ITERACIONES);
-        // 2. Se empaquetan prefijo, costo, sal y hash para que {@link #verificar} sepa cómo repetir el cálculo.
+        // 2. Se empaquetan prefijo, costo, sal y hash para que verificar() sepa cómo repetir el cálculo.
         Base64.Encoder b64 = Base64.getEncoder().withoutPadding();
         return PREFIJO + "$" + ITERACIONES + "$"
                 + b64.encodeToString(sal) + "$" + b64.encodeToString(hash);

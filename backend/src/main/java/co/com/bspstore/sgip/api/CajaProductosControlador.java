@@ -55,13 +55,13 @@ public class CajaProductosControlador {
         if ((codigo == null) == (q == null)) {
             throw new FiltroInvalidoException(UNO_DE_LOS_DOS);
         }
-        // 2. Con {@code codigo}: búsqueda exacta; sin resultado es 404.
+        // 2. Con codigo: búsqueda exacta; sin resultado es 404.
         if (codigo != null) {
             ProductoParaCaja producto = servicio.porCodigo(codigo)
                     .orElseThrow(() -> new RecursoNoEncontradoException("No hay ningún producto con ese código."));
             return ResponseEntity.ok(producto);
         }
-        // 3. Con {@code q}: búsqueda por texto, con el límite acotado por la lógica.
+        // 3. Con q: búsqueda por texto, con el límite acotado por la lógica.
         List<ProductoParaCaja> encontrados = servicio.buscar(q, limite == null ? 0 : limite);
         return ResponseEntity.ok(encontrados);
     }
