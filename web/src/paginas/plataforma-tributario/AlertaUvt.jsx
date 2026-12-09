@@ -6,6 +6,7 @@ import '../../estilos/plataforma-tributario.css'
  * Si la alerta no se pudo consultar o no está activa, no pinta nada: el resto
  * de la pantalla sirve igual.
  */
+/** Aviso cuando se acerca (o ya empezó) un año sin UVT fijada; si no hay alerta activa no pinta nada. */
 export default function AlertaUvt({ alerta }) {
   if (!alerta?.activa) return null
   const dias = alerta.diasRestantes

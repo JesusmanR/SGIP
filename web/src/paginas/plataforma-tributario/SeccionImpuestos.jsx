@@ -14,6 +14,7 @@ import { erroresPorCampo, numeroEscrito, sinCampo } from './campos.js'
 import Campo from '../../componentes/comun/Campo.jsx'
 import Confirmacion from '../../componentes/comun/Confirmacion.jsx'
 
+// Catálogo nacional de impuestos: de cada uno solo se cambian tarifa, tope en UVT y fundamento (no el código ni el tratamiento).
 const CON_TOPE = 'EXCLUIDO_HASTA_UMBRAL'
 const TRATAMIENTOS = {
   GRAVADO: 'Gravado',
@@ -21,12 +22,14 @@ const TRATAMIENTOS = {
   EXCLUIDO: 'Excluido',
 }
 const TONO_TRATAMIENTO = { GRAVADO: 'info', EXCLUIDO_HASTA_UMBRAL: 'aviso', EXCLUIDO: 'neutro' }
+// Campos cuyos errores el servidor puede devolver en el texto («campo: mensaje»), para marcarlos en su sitio.
 const CAMPOS_DEL_SERVIDOR = ['tarifa', 'umbralUvt', 'fundamento', 'motivo']
 const aNumero = (texto) => Number(String(texto).trim().replace(',', '.'))
 
 // Los límites de SolicitudTipoImpuesto: la tarifa, una fracción con 4 decimales; el tope, 6 enteros y 2 decimales.
 const MENSAJE_TARIFA = 'La tarifa va entre 0 y 1: por ejemplo 0,19 para el 19 %.'
 
+/** Errores de la tarifa (fracción entre 0 y 1, hasta 4 decimales); null si está bien. */
 function motivoDeLaTarifa(texto) {
   const numero = numeroEscrito(texto)
   if (!numero || numero.valor > 1) return MENSAJE_TARIFA
@@ -34,6 +37,7 @@ function motivoDeLaTarifa(texto) {
   return null
 }
 
+/** Errores del tope en UVT (mayor que cero, hasta 2 decimales y 6 enteros); null si está bien. */
 function motivoDelTope(texto) {
   const numero = numeroEscrito(texto)
   if (!numero || !(numero.valor >= 0.01)) return 'Escribe el tope en UVT, mayor que cero.'
@@ -56,6 +60,7 @@ function motivos(d, conTope) {
  * tocan: el servidor no lo permite. Guardar pide confirmación, porque el
  * catálogo es de todas las tiendas y el cambio rige al instante.
  */
+/** Formulario de edición de un impuesto, con confirmación antes de guardar. */
 function EditarImpuesto({ impuesto, alGuardar, alCancelar }) {
   const conTope = impuesto.tratamiento === CON_TOPE
   const [form, setForm] = useState({
@@ -89,6 +94,7 @@ function EditarImpuesto({ impuesto, alGuardar, alCancelar }) {
     setCamposServidor((previos) => sinCampo(previos, campo))
   }
 
+  /** Primer paso al guardar: valida y, si todo está bien, pide confirmar. */
   function pedirConfirmacion(e) {
     e.preventDefault()
     setIntentos((n) => n + 1)
@@ -98,6 +104,7 @@ function EditarImpuesto({ impuesto, alGuardar, alCancelar }) {
     setConfirmando(true)
   }
 
+  /** Segundo paso: manda el cambio al servidor; un 400 con errores por campo se marca en cada campo. */
   async function guardar() {
     if (enCurso.current) return
     enCurso.current = true
