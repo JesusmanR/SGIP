@@ -7,10 +7,12 @@ import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import '../../estilos/proveedores.css'
 import { crearProveedor } from '../../servicios/api/proveedores.js'
 
+// Alta de proveedor: razón social y NIT obligatorios; el plazo en días (0 = de contado).
 const VACIO = { razonSocial: '', nit: '', contacto: '', correo: '', telefono: '', plazoDias: '0' }
 const CORREO = /^[^\s@]+@[^\s@]+$/
 
 /** Los motivos por los que el formulario no se puede enviar; vacío si está bien. */
+/** Validación local de cada campo (largos máximos, correo y plazo 0-365); devuelve un objeto de errores por campo. */
 function validar(v) {
   const e = {}
   const razon = v.razonSocial.trim()
@@ -30,6 +32,7 @@ function validar(v) {
   return e
 }
 
+/** Los opcionales vacíos viajan como null (no como cadena vacía). */
 const nuloSiVacio = (texto) => (texto.trim() === '' ? null : texto.trim())
 
 export default function NuevoProveedor() {
@@ -53,6 +56,7 @@ export default function NuevoProveedor() {
     setErrores((previo) => ({ ...previo, [clave]: undefined }))
   }
 
+  /** Crea el proveedor: valida, lo manda al servidor y navega a su ficha; un 409 (NIT repetido) se marca en el campo NIT. */
   async function enviar(evento) {
     evento.preventDefault()
     if (enviando) return
