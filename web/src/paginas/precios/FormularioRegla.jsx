@@ -18,6 +18,7 @@ import {
   porcentajeAFactor, textoDeAlcance,
 } from './reglas.js'
 
+// Un mismo formulario para tres modos: crear una regla, corregir una que aún no empieza o reemplazar la vigente (cierra la actual y abre la nueva).
 const TITULOS = {
   crear: 'Nueva regla de ganancia',
   corregir: 'Corregir la regla',
@@ -27,6 +28,7 @@ const TITULOS = {
 const aNumero = (texto) => (texto === '' ? null : Number(texto))
 
 /** Por qué no se puede enviar lo escrito; cada campo con su mensaje, o `null`. */
+/** Errores de cada campo según el modo (porcentaje válido y fechas coherentes con la regla actual). */
 function motivos(modo, regla, d, hoy) {
   const m = { porcentaje: porcentajeAFactor(d.porcentaje, d.formaCalculo).error ?? null, desde: null, hasta: null }
   if (d.desde === '') m.desde = 'Elige desde qué día rige.'
@@ -44,6 +46,7 @@ function motivos(modo, regla, d, hoy) {
 }
 
 /** Lo que el backend recibe: con la regla ya creada, el alcance y la forma de pago no se mueven. */
+/** Del formulario al cuerpo de la API: al crear se eligen categoría/proveedor/pago; al corregir o reemplazar se conservan los de la regla. */
 function armarCuerpo(modo, regla, d) {
   const base = modo === 'crear'
     ? { categoriaId: aNumero(d.categoria), proveedorId: aNumero(d.proveedor), formaPago: d.formaPago }
@@ -57,6 +60,7 @@ function armarCuerpo(modo, regla, d) {
   }
 }
 
+/** Resultado de la simulación: los productos que cambiarían de tratamiento de IVA con la regla (o el motivo de error). */
 function Resultado({ simulacion }) {
   if (!simulacion) return null
   if (simulacion.cargando) return <p role="status" className="nota">Buscando los productos que cambiarían…</p>
@@ -112,10 +116,12 @@ function Formulario({ modo, regla, categorias = [], proveedores = [] }) {
   const formulario = useRef(null)
   const aviso = useRef(null)
   const enCurso = useRef(false)
+  // `turnoSimulacion` descarta respuestas de simulaciones viejas si el usuario cambió algo mientras llegaban.
   const turnoSimulacion = useRef(0)
 
   const categoriaId = modo === 'crear' ? aNumero(datos.categoria) : regla.categoriaId
   const proveedorId = modo === 'crear' ? aNumero(datos.proveedor) : regla.proveedorId
+  // Alcance: cuántos productos toca esta categoría/proveedor, para avisar el efecto antes de guardar.
   const { datos: alcance } = useDatos(
     () => apiPrecios.alcance(categoriaId, proveedorId),
     [categoriaId, proveedorId],
@@ -140,6 +146,7 @@ function Formulario({ modo, regla, categorias = [], proveedores = [] }) {
     setDatos((d) => ({ ...d, [campo]: valor }))
   }
 
+  /** Pide al servidor qué productos cruzarían el umbral de IVA con esta regla, sin guardar nada. */
   async function simular() {
     setIntentos((n) => n + 1)
     if (hayFallos) return
@@ -155,6 +162,7 @@ function Formulario({ modo, regla, categorias = [], proveedores = [] }) {
     }
   }
 
+  /** Guarda según el modo (crear, corregir o reemplazar): valida, llama a la API correspondiente y vuelve a la lista con un aviso. */
   async function enviar(e) {
     e.preventDefault()
     if (enCurso.current) return
@@ -314,6 +322,7 @@ function Formulario({ modo, regla, categorias = [], proveedores = [] }) {
 }
 
 /** Para elegir categoría y proveedor hay que traerlos: carga, error con reintento y sin permiso. */
+/** Al crear hacen falta las categorías y los proveedores para los selectores; se cargan antes de mostrar el formulario. */
 function ConCatalogos() {
   const { datos, error, sinPermiso, recargar } = useDatos(
     () => Promise.all([apiPrecios.categorias(), apiPrecios.proveedores()]),

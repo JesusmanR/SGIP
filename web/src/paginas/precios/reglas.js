@@ -7,6 +7,7 @@
  * «uno más el porcentaje» y la persona piensa en porcentaje.
  */
 
+// Catálogos y conversiones de las reglas de ganancia. El «factor» que guarda el servidor es 1 + porcentaje/100; aquí se traduce a porcentaje escrito con coma.
 export const FORMAS_PAGO = [
   { valor: 'CONTADO', etiqueta: 'Contado' },
   { valor: 'CREDITO', etiqueta: 'Crédito' },
@@ -25,6 +26,7 @@ export const FORMAS_CALCULO = [
   },
 ]
 
+/** Texto legible de un valor de lista; si no se conoce, el valor tal cual. */
 const etiquetaDe = (lista, valor) => lista.find((x) => x.valor === valor)?.etiqueta ?? valor
 export const etiquetaDePago = (valor) => etiquetaDe(FORMAS_PAGO, valor)
 export const etiquetaDeCalculo = (valor) => etiquetaDe(FORMAS_CALCULO, valor)
@@ -40,6 +42,7 @@ const TRATAMIENTOS = {
 export const etiquetaDeTratamiento = (valor) => TRATAMIENTOS[valor] ?? 'Sin definir'
 
 /** A qué productos apunta una regla, tal como lo escribiría una persona. */
+/** A qué productos aplica la regla: categoría y/o proveedor, o todos. */
 export function textoDeAlcance(regla) {
   const partes = []
   if (regla.categoriaId != null) partes.push(`Categoría ${regla.categoria ?? regla.categoriaId}`)
@@ -55,6 +58,8 @@ const POR_PRECIO_TOPE = 10000 // 100 %: con él el precio sería infinito
  * arreglar. Se trabaja con centésimas de punto en enteros: restar o sumar uno
  * en coma flotante da cosas como 0,20250000000000004.
  */
+// Pasos: 1. el texto debe ser cifras con coma decimal, 2. máximo dos decimales y mayor que cero,
+// 3. los topes dependen de la forma (sobre costo hasta 9.899,99 %; sobre precio menor que 100 %), 4. se devuelve el factor.
 export function porcentajeAFactor(texto, formaCalculo) {
   const t = (texto ?? '').trim()
   if (t === '') return { error: 'Escribe el porcentaje de ganancia.' }
@@ -81,6 +86,7 @@ export function porcentajeAFactor(texto, formaCalculo) {
 }
 
 /** Pasa el factor del backend (1,2) al texto que se edita («20,00»). */
+/** Factor del servidor -> porcentaje escrito (`1.2000` -> `20,00`). */
 export function factorAPorcentaje(factor) {
   const centesimas = Math.round((Number(factor) - 1) * 10000)
   return `${Math.floor(centesimas / 100)},${String(centesimas % 100).padStart(2, '0')}`

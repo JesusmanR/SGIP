@@ -23,6 +23,7 @@ import {
 const NUEVA = <Link to="/precios/nueva" className="boton enlace-boton">Nueva regla</Link>
 
 /** El estado va siempre en texto: los colores de estado se confunden en escala de grises (ADR-0009). */
+/** Insignia de vigencia: rige hoy, empieza en fecha futura o cerrada. */
 function EstadoRegla({ regla, hoy }) {
   const estado = estadoDeVigencia(regla, hoy)
   const texto = estado === 'rige' ? 'Rige hoy'
@@ -30,6 +31,7 @@ function EstadoRegla({ regla, hoy }) {
   return <InsigniaEstado tono={TONO_DE_VIGENCIA[estado]}>{texto}</InsigniaEstado>
 }
 
+/** Acciones de la fila según la vigencia: corregir/retirar (aún no empieza), reemplazar/cerrar (vigente) o ninguna (cerrada). */
 function Acciones({ regla, hoy, alCerrar }) {
   const estado = estadoDeVigencia(regla, hoy)
   const donde = textoDeAlcance(regla)
@@ -54,6 +56,7 @@ function Acciones({ regla, hoy, alCerrar }) {
 }
 
 /** Pantalla P-47 · las reglas generales de ganancia de la empresa. */
+/** Lista de reglas generales de ganancia (por categoría o proveedor), con resumen, cierre de reglas y aviso de las pantallas hijas. */
 export default function ListaReglas() {
   const ubicacion = useLocation()
   const navegar = useNavigate()
@@ -73,6 +76,7 @@ export default function ListaReglas() {
   const pagina = useRef(null)
   const hoy = hoyISO()
 
+  /** Cierra una regla (sin fecha: deja de aplicar hoy), recarga la lista y anuncia el resultado. */
   async function cerrar(regla, hasta) {
     if (enCurso.current) return
     enCurso.current = true
@@ -106,6 +110,7 @@ export default function ListaReglas() {
     { clave: 'acciones', titulo: 'Acciones', render: (r) => <Acciones regla={r} hoy={hoy} alCerrar={setCerrando} /> },
   ]
 
+  // Qué mostrar: sin permiso, error, cargando, sin reglas (no son obligatorias) o la tabla con su resumen.
   let cuerpo
   if (sinPermiso) cuerpo = <EstadoSinPermiso />
   else if (error) cuerpo = <EstadoError error={error} alReintentar={recargar} />
