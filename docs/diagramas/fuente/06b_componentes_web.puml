@@ -1,0 +1,61 @@
+@startuml
+!pragma layout smetana
+!include comun.iuml
+title Estructura del front web (web/src)
+
+package "web/src" {
+  component "main.jsx\nApp.jsx (rutas)\nsecciones.js (menú y roles)" as APP
+  package "paginas" {
+    component "Acceso · RecuperarClave\nCambiarClave" as P1
+    component "caja/\nCaja · Cobro · Carrito\nDevolucion · Turnos ..." as P2
+    component "catalogo · cotizaciones · clientes\nproveedores · precios · compras\ninventario · importacion" as P3
+    component "panel · informes · empresa\nusuarios · impuestos" as P4
+    component "plataforma-empresas\nplataforma-tributario" as P5
+  }
+  package "componentes" {
+    component "Armazon · MenuLateral\nErrorBoundary" as C1
+    component "comun/ (Campo, Aviso, ...)\nFormularioProducto · Galeria" as C2
+  }
+  package "servicios" {
+    component "api.js · api/*.js\n(pedir: fetch con Bearer)" as S1
+    component "sesion.js\n(sessionStorage)" as S2
+    component "formato · fechas · precio" as S3
+  }
+  component "hooks/useDatos.js" as H
+  component "estilos/*.css\n(tokens.css · una hoja por sección)" as E
+}
+
+component "Back /api/v1" as BACK
+
+APP --> P1
+APP --> P2
+APP --> P3
+APP --> P4
+APP --> P5
+APP --> C1
+P1 --> C2
+P2 --> C2
+P3 --> C2
+P4 --> C2
+P5 --> C2
+P1 --> H
+P2 --> H
+P3 --> H
+P4 --> H
+P5 --> H
+H --> S1
+P2 --> S1
+S1 --> S2 : lee el token
+S1 --> BACK : fetch /api/v1
+P3 --> S3
+P2 --> S3
+C2 ..> E
+C1 ..> E
+
+note bottom of S1
+  Una respuesta 401 borra la sesión y devuelve
+  a la pantalla de acceso. Los errores del back
+  llegan como RFC 9457 (ProblemDetail) y se
+  convierten en ErrorApi.
+end note
+@enduml

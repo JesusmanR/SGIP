@@ -2,107 +2,253 @@
 !include comun.iuml
 hide circle
 skinparam linetype ortho
+title SGIP · Entidad-relación: clientes, cotizaciones, ventas y caja
 
-entity "clientes" as cli {
+entity "clientes" as clientes {
   * cliente_id : INT <<PK>>
   --
   * empresa_id : INT <<FK>>
-  usuario_id : INT <<FK>>
-  * tipo_documento : ENUM
-  * nit : VARCHAR(20)
   * razon_social : VARCHAR(160)
-  autorizacion_datos : DATETIME
+  * tipo_documento : ENUM(NIT,CC,CE,PASAPORTE)
+  * nit : VARCHAR(20)
+    correo : VARCHAR(120)
+    telefono : VARCHAR(20)
+    direccion : VARCHAR(200)
+    ciudad : VARCHAR(80)
+  * activo : BOOL
+  * consumidor_final : BOOL
+  * creado_en : DATETIME
+  .. +2 columnas (ver diccionario) ..
 }
 
-entity "medios_pago" as mp {
+entity "cotizaciones" as cotizaciones {
+  * cotizacion_id : BIGINT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * consecutivo : VARCHAR(20)
+  * cliente_id : INT <<FK>>
+  * usuario_id : INT <<FK>>
+  * forma_pago : ENUM(CONTADO,CREDITO)
+  * vigencia_dias : INT
+  * estado : ENUM(BORRADOR,VIGENTE,VENCIDA,CONVERT…)
+  * subtotal : DECIMAL(14,2)
+  * descuento : DECIMAL(14,2)
+    envio_autorizado_por : INT <<FK>>
+    anulada_por : INT <<FK>>
+  .. +11 columnas (ver diccionario) ..
+}
+
+entity "cotizacion_items" as cotizacion_items {
+  * item_id : BIGINT <<PK>>
+  --
+  * cotizacion_id : BIGINT <<FK>>
+  * empresa_id : INT
+  * producto_id : INT <<FK>>
+  * cantidad : INT
+  * precio_unitario : DECIMAL(14,2)
+  * tarifa_iva : DECIMAL(5,4)
+  * tratamiento_iva : ENUM(GRAVADO,EXCLUIDO,EXENTO,NO_GRAVADO)
+  * subtotal : DECIMAL(14,2)
+  * valor_iva : DECIMAL(14,2)
+}
+
+entity "ventas" as ventas {
+  * venta_id : BIGINT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * consecutivo : VARCHAR(20)
+  * cliente_id : INT <<FK>>
+  * usuario_id : INT <<FK>>
+    cotizacion_id : BIGINT <<FK>> <<UQ>>
+  * fecha : DATETIME
+  * forma_pago : ENUM(CONTADO,CREDITO)
+  * estado_pago : ENUM(PENDIENTE,PAGADA,ANULADA)
+    cierre_id : BIGINT <<FK>>
+    envio_autorizado_por : INT <<FK>>
+    autorizada_por : INT <<FK>>
+  .. +26 columnas (ver diccionario) ..
+}
+
+entity "venta_items" as venta_items {
+  * item_id : BIGINT <<PK>>
+  --
+  * venta_id : BIGINT <<FK>>
+  * empresa_id : INT
+  * producto_id : INT <<FK>>
+  * cantidad : INT
+  * precio_unitario : DECIMAL(14,2)
+  * costo_unitario : DECIMAL(14,2)
+  * tarifa_iva : DECIMAL(5,4)
+  * tratamiento_iva : ENUM(GRAVADO,EXCLUIDO,EXENTO,NO_GRAVADO)
+  * subtotal : DECIMAL(14,2)
+  * valor_iva : DECIMAL(14,2)
+    encargo_entregado_por : INT <<FK>>
+  .. +5 columnas (ver diccionario) ..
+}
+
+entity "pagos_venta" as pagos_venta {
+  * pago_id : BIGINT <<PK>>
+  --
+  * empresa_id : INT
+  * venta_id : BIGINT <<FK>>
+  * medio_id : INT <<FK>>
+  * monto : DECIMAL(14,2)
+    referencia : VARCHAR(60)
+    recibido : DECIMAL(14,2)
+    cierre_id : BIGINT <<FK>>
+  * registrado_por : INT <<FK>>
+  * registrado_en : DATETIME
+}
+
+entity "medios_pago" as medios_pago {
   * medio_id : INT <<PK>>
   --
   * empresa_id : INT <<FK>>
   * nombre : VARCHAR(60)
-  * tipo : ENUM(EFECTIVO, TARJETA, TRANSFERENCIA, CREDITO)
-  activo : BOOL
+  * tipo : ENUM(EFECTIVO,TARJETA,TRANSFERENCIA,S…)
+  * activo : BOOL
 }
 
-entity "cotizaciones" as cot {
-  * cotizacion_id : BIGINT <<PK>>
-  --
-  * empresa_id : INT <<FK>>
-  * cliente_id : INT <<FK>>
-  * usuario_id : INT <<FK>>
-  * consecutivo : VARCHAR(20)
-  * fecha : DATETIME
-  * vence : DATE
-  * estado : ENUM(VIGENTE, VENCIDA, CONVERTIDA)
-}
-
-entity "cotizacion_items" as coti {
-  * item_id : BIGINT <<PK>>
-  --
-  * cotizacion_id : BIGINT <<FK>>
-  * producto_id : INT <<FK>>
-  * cantidad : INT
-  * precio_unitario : DECIMAL(14,2)
-}
-
-entity "ventas" as ven {
-  * venta_id : BIGINT <<PK>>
-  --
-  * empresa_id : INT <<FK>>
-  * cliente_id : INT <<FK>>
-  * usuario_id : INT <<FK>>
-  * medio_id : INT <<FK>>
-  cotizacion_id : BIGINT <<FK>>
-  cierre_id : BIGINT <<FK>>
-  * consecutivo : VARCHAR(20)
-  * fecha : DATETIME
-  * estado_pago : ENUM(PENDIENTE, PAGADA, ANULADA)
-  sin_existencia : BOOL
-  * total : DECIMAL(14,2) <<generada>>
-}
-
-entity "venta_items" as veni {
-  * item_id : BIGINT <<PK>>
-  --
-  * venta_id : BIGINT <<FK>>
-  * producto_id : INT <<FK>>
-  * cantidad : INT
-  * precio_unitario : DECIMAL(14,2)
-  descuento : DECIMAL(14,2)
-}
-
-entity "cierres_caja" as cc {
+entity "cierres_caja" as cierres_caja {
   * cierre_id : BIGINT <<PK>>
   --
   * empresa_id : INT <<FK>>
   * usuario_id : INT <<FK>>
   * apertura : DATETIME
-  cierre : DATETIME
+    cierre : DATETIME
+  * base_efectivo : DECIMAL(14,2)
   * esperado : DECIMAL(14,2)
-  contado : DECIMAL(14,2)
-  diferencia : DECIMAL(14,2) <<generada>>
+    contado : DECIMAL(14,2)
+    diferencia : DECIMAL(14,2)
+    observacion : VARCHAR(200)
+    abierto_de : INT
 }
 
-entity "facturas_electronicas" as fe {
+entity "domicilios_venta" as domicilios_venta {
+  * venta_id : BIGINT <<PK>>
+  --
+  * empresa_id : INT
+  * direccion : VARCHAR(200)
+  * ciudad : VARCHAR(80)
+  * telefono : VARCHAR(20)
+  * recibe : VARCHAR(120)
+    entregado_en : DATETIME
+    entregado_por : INT <<FK>>
+}
+
+entity "consecutivos" as consecutivos {
+  * empresa_id : INT <<PK>>
+  * tipo : ENUM(VENTA,DEVOLUCION,PRODUCTO_RAPIDO…) <<PK>>
+  --
+  * siguiente : BIGINT
+}
+
+entity "facturas_electronicas" as facturas_electronicas {
   * factura_id : BIGINT <<PK>>
   --
-  * venta_id : BIGINT <<FK>>
-  cufe : VARCHAR(96) <<UQ>>
-  * estado : ENUM(ENVIADA, VALIDADA, RECHAZADA)
-  motivo_rechazo : VARCHAR(200)
+  * empresa_id : INT
+  * venta_id : BIGINT <<FK>> <<UQ>>
+    numero : VARCHAR(20)
+    cufe : VARCHAR(96) <<UQ>>
+  * estado : ENUM(GENERADA,ENVIADA,VALIDADA,RECHAZ…)
+  * fecha_generacion : DATETIME
+    fecha_envio : DATETIME
+    fecha_validacion : DATETIME
+  * intentos : TINYINT
+    respuesta : TEXT
 }
 
-cli ||--o{ cot
-cli ||--o{ ven
-cot ||--o{ coti
-cot |o--o| ven
-ven ||--o{ veni
-mp ||--o{ ven
-cc ||--o{ ven
-ven ||--o| fe
+entity "venta_retenciones" as venta_retenciones {
+  * retencion_id : BIGINT <<PK>>
+  --
+  * empresa_id : INT
+  * venta_id : BIGINT <<FK>>
+  * tipo_retencion_id : INT <<FK>>
+  * base : DECIMAL(14,2)
+  * tarifa : DECIMAL(8,6)
+  * valor : DECIMAL(14,2)
+  * aprobada_por : INT <<FK>>
+  * aprobada_en : DATETIME
+}
 
-note bottom of cc
-  El cierre agrupa las ventas del turno.
-  La diferencia entre lo esperado y lo
-  contado se calcula, no se digita.
+entity "tipos_retencion" as tipos_retencion {
+  * tipo_retencion_id : INT <<PK>>
+  --
+  * codigo : VARCHAR(30) <<UQ>>
+  * nombre : VARCHAR(100)
+  * clase : ENUM(RENTA,IVA,ICA)
+  * tarifa : DECIMAL(8,6)
+    base_minima_uvt : DECIMAL(8,2)
+  * aplica_sobre : ENUM(SUBTOTAL,IVA)
+    fundamento : VARCHAR(160)
+  * vigente_desde : DATE
+    vigente_hasta : DATE
+  * activo : BOOL
+}
+
+entity "productos" as productos {
+  * producto_id : INT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * categoria_id : INT <<FK>>
+  * proveedor_id : INT <<FK>>
+  * codigo : VARCHAR(60)
+  * sku : VARCHAR(40)
+  * nombre : VARCHAR(160)
+  * costo : DECIMAL(14,2)
+  * existencia : INT
+  * existencia_minima : INT
+  * activo : BOOL
+  * creado_en : DATETIME
+  .. +7 columnas (ver diccionario) ..
+}
+
+entity "usuarios" as usuarios {
+  * usuario_id : INT <<PK>>
+  --
+    empresa_id : INT <<FK>>
+  * rol_id : INT <<FK>>
+  * nombre : VARCHAR(120)
+  * correo : VARCHAR(120) <<UQ>>
+  * clave_hash : VARCHAR(255)
+  * activo : BOOL
+  * bloqueado : BOOL
+  * intentos_fallidos : TINYINT
+  * cambio_clave_req : BOOL
+  * creado_en : DATETIME
+  * actualizado_en : DATETIME
+  .. +6 columnas (ver diccionario) ..
+}
+
+cotizaciones }o--o| usuarios : anulada_por
+cotizaciones }o--|| clientes : cliente_id
+cotizaciones }o--o| usuarios : envio_autorizado_por
+cotizaciones }o--|| usuarios : usuario_id
+cotizacion_items }o--|| cotizaciones : cotizacion_id
+cotizacion_items }o--|| productos : producto_id
+ventas }o--o| usuarios : autorizada_por
+ventas }o--o| cierres_caja : cierre_id
+ventas }o--|| clientes : cliente_id
+ventas |o--o| cotizaciones : cotizacion_id
+ventas }o--o| usuarios : envio_autorizado_por
+ventas }o--|| usuarios : usuario_id
+venta_items }o--o| usuarios : encargo_entregado_por
+venta_items }o--|| productos : producto_id
+venta_items }o--|| ventas : venta_id
+pagos_venta }o--o| cierres_caja : cierre_id
+pagos_venta }o--|| medios_pago : medio_id
+pagos_venta }o--|| usuarios : registrado_por
+pagos_venta }o--|| ventas : venta_id
+cierres_caja }o--|| usuarios : usuario_id
+domicilios_venta }o--o| usuarios : entregado_por
+domicilios_venta ||--|| ventas : venta_id
+facturas_electronicas ||--|| ventas : venta_id
+venta_retenciones }o--|| usuarios : aprobada_por
+venta_retenciones }o--|| tipos_retencion : tipo_retencion_id
+venta_retenciones }o--|| ventas : venta_id
+
+note as N
+  Toda tabla con empresa_id apunta a empresas (no se dibuja).
+  Las claves foráneas son compuestas (empresa_id, id).
 end note
 @enduml

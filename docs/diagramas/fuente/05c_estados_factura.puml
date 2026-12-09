@@ -1,5 +1,6 @@
 @startuml
 !include comun.iuml
+title NO CONSTRUIDO (fase siguiente): estados de la factura electrónica
 
 state "Generada" as GEN
 state "Enviada" as ENV
@@ -23,5 +24,11 @@ note bottom of REC
   El rechazo conserva el motivo devuelto.
   La venta permanece registrada: el fallo
   de la emisión no revierte la operación.
+end note
+note as NC
+  Este diagrama describe lo planeado. El código no tiene
+  clases ni endpoints de factura electrónica. Solo existe
+  la tabla facturas_electronicas, prevista en el esquema (V4)
+  y sin uso. La venta de la caja termina en su recibo (PDF).
 end note
 @enduml

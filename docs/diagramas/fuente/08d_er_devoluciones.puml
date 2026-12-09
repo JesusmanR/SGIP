@@ -1,0 +1,167 @@
+@startuml
+!include comun.iuml
+hide circle
+skinparam linetype ortho
+title SGIP · Entidad-relación: devoluciones y saldo a favor
+
+entity "ventas" as ventas {
+  * venta_id : BIGINT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * consecutivo : VARCHAR(20)
+  * cliente_id : INT <<FK>>
+  * usuario_id : INT <<FK>>
+    cotizacion_id : BIGINT <<FK>> <<UQ>>
+  * fecha : DATETIME
+    cierre_id : BIGINT <<FK>>
+    envio_autorizado_por : INT <<FK>>
+    autorizada_por : INT <<FK>>
+  .. +28 columnas (ver diccionario) ..
+}
+
+entity "devoluciones" as devoluciones {
+  * devolucion_id : BIGINT <<PK>>
+  --
+  * empresa_id : INT
+  * consecutivo : VARCHAR(20)
+  * venta_id : BIGINT <<FK>>
+  * motivo : VARCHAR(200)
+  * autorizado_por : INT <<FK>>
+  * registrado_por : INT <<FK>>
+    cierre_id : BIGINT <<FK>>
+  * creado_en : DATETIME
+  * clave_idempotencia : CHAR(36)
+  .. +3 columnas (ver diccionario) ..
+}
+
+entity "devolucion_items" as devolucion_items {
+  * devolucion_id : BIGINT <<PK>>
+  * producto_id : INT <<PK>>
+  --
+  * empresa_id : INT
+  * cantidad : INT
+  * valor : DECIMAL(14,2)
+}
+
+entity "reembolsos" as reembolsos {
+  * reembolso_id : BIGINT <<PK>>
+  --
+  * devolucion_id : BIGINT <<FK>>
+  * empresa_id : INT
+  * medio_id : INT <<FK>>
+  * monto : DECIMAL(14,2)
+    referencia : VARCHAR(60)
+}
+
+entity "medios_pago" as medios_pago {
+  * medio_id : INT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * nombre : VARCHAR(60)
+  * tipo : ENUM(EFECTIVO,TARJETA,TRANSFERENCIA,S…)
+  * activo : BOOL
+}
+
+entity "saldos_cliente" as saldos_cliente {
+  * empresa_id : INT <<PK>>
+  * cliente_id : INT <<PK>>
+  --
+  * saldo : DECIMAL(14,2)
+}
+
+entity "movimientos_saldo" as movimientos_saldo {
+  * movimiento_id : BIGINT <<PK>>
+  --
+  * empresa_id : INT
+  * cliente_id : INT <<FK>>
+  * tipo : ENUM(ABONO,USO)
+  * monto : DECIMAL(14,2)
+    devolucion_id : BIGINT <<FK>>
+    venta_id : BIGINT <<FK>>
+  * creado_en : DATETIME
+}
+
+entity "clientes" as clientes {
+  * cliente_id : INT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * razon_social : VARCHAR(160)
+  * tipo_documento : ENUM(NIT,CC,CE,PASAPORTE)
+  * nit : VARCHAR(20)
+    correo : VARCHAR(120)
+    telefono : VARCHAR(20)
+  * activo : BOOL
+  * consumidor_final : BOOL
+  * creado_en : DATETIME
+  .. +4 columnas (ver diccionario) ..
+}
+
+entity "cierres_caja" as cierres_caja {
+  * cierre_id : BIGINT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * usuario_id : INT <<FK>>
+  * apertura : DATETIME
+    cierre : DATETIME
+  * base_efectivo : DECIMAL(14,2)
+  * esperado : DECIMAL(14,2)
+    contado : DECIMAL(14,2)
+    diferencia : DECIMAL(14,2)
+    observacion : VARCHAR(200)
+  .. +1 columnas (ver diccionario) ..
+}
+
+entity "productos" as productos {
+  * producto_id : INT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * categoria_id : INT <<FK>>
+  * proveedor_id : INT <<FK>>
+  * codigo : VARCHAR(60)
+  * sku : VARCHAR(40)
+  * nombre : VARCHAR(160)
+  * costo : DECIMAL(14,2)
+  * existencia : INT
+  * existencia_minima : INT
+  .. +9 columnas (ver diccionario) ..
+}
+
+entity "usuarios" as usuarios {
+  * usuario_id : INT <<PK>>
+  --
+    empresa_id : INT <<FK>>
+  * rol_id : INT <<FK>>
+  * nombre : VARCHAR(120)
+  * correo : VARCHAR(120) <<UQ>>
+  * clave_hash : VARCHAR(255)
+  * activo : BOOL
+  * bloqueado : BOOL
+  * intentos_fallidos : TINYINT
+  * cambio_clave_req : BOOL
+  .. +8 columnas (ver diccionario) ..
+}
+
+ventas }o--o| usuarios : autorizada_por
+ventas }o--o| cierres_caja : cierre_id
+ventas }o--|| clientes : cliente_id
+ventas }o--o| usuarios : envio_autorizado_por
+ventas }o--|| usuarios : usuario_id
+devoluciones }o--|| usuarios : autorizado_por
+devoluciones }o--o| cierres_caja : cierre_id
+devoluciones }o--|| usuarios : registrado_por
+devoluciones }o--|| ventas : venta_id
+devolucion_items }o--|| devoluciones : devolucion_id
+devolucion_items }o--|| productos : producto_id
+reembolsos }o--|| devoluciones : devolucion_id
+reembolsos }o--|| medios_pago : medio_id
+saldos_cliente ||--|| clientes : cliente_id
+movimientos_saldo }o--|| clientes : cliente_id
+movimientos_saldo }o--o| devoluciones : devolucion_id
+movimientos_saldo }o--o| ventas : venta_id
+cierres_caja }o--|| usuarios : usuario_id
+
+note as N
+  Toda tabla con empresa_id apunta a empresas (no se dibuja).
+  Las claves foráneas son compuestas (empresa_id, id).
+end note
+@enduml

@@ -1,0 +1,70 @@
+@startuml
+!include comun.iuml
+title Secuencia: venta en la caja con turno abierto
+autonumber
+
+actor "Cajero" as U
+participant "Caja.jsx\n(paginas/caja)" as WEB
+participant "TurnosControlador\nVentasControlador" as C
+participant "ServicioVentas" as SV
+participant "ServicioAutorizacion" as AUT
+participant "RegistradorDeVenta\n@Transactional" as RV
+participant "ServicioTurnos" as ST
+participant "RepositorioVentas" as RVE
+participant "RepositorioInventario" as RI
+database "MySQL" as BD
+
+== Antes de vender ==
+U -> WEB : abre la caja
+WEB -> C : GET /api/v1/caja/turnos/actual
+C --> WEB : 200 con el turno, o 204 sin contenido
+opt no hay turno
+  U -> WEB : base de efectivo
+  WEB -> C : POST /api/v1/caja/turnos
+  C -> ST : abrir(solicitud)
+  ST -> BD : INSERT cierres_caja (abierto)
+end
+U -> WEB : escanea o busca productos
+WEB -> C : GET /api/v1/caja/productos?codigo=...
+
+== Cobrar ==
+U -> WEB : confirma el cobro
+WEB -> C : POST /api/v1/caja/ventas\n{claveIdempotencia, lineas, pagos, descuento?, autorizacion?}
+C -> SV : procesar(solicitud)
+activate SV
+note over SV : no se llama dentro de una transacción:\nel PIN se valida antes de abrir la de la venta
+SV -> RV : siYaExiste(solicitud)
+RV -> BD : SELECT ventas por clave de idempotencia
+alt ya estaba registrada (reintento)
+  RV --> SV : ResultadoDeVenta(yaExistia = true)
+  SV --> C : la misma venta
+  C --> WEB : 200
+else nueva
+  opt hay descuento o encargo
+    SV -> AUT : autorizar(PIN del administrador, necesarias)
+    AUT -> BD : valida PIN y cuenta intentos (transacción propia)
+  end
+  SV -> RV : registrar(solicitud, autorizacion)
+  activate RV
+  RV -> ST : exigirTurnoAbierto()
+  ST --> RV : turnoId (o SinTurnoAbierto 409)
+  RV -> RVE : bloquearProductos(empresa, ids)
+  RVE -> BD : SELECT productos FOR UPDATE
+  RV -> RVE : preciosVigentes(empresa, ids)
+  RVE -> BD : SELECT v_precios_producto
+  RV -> RV : CalculoDeVenta.calcular (descuento antes del IVA)\nValidadorDePagos.validar (los pagos suman el total)
+  RV -> RVE : insertarVenta(consecutivo V-########, turno, huella...)
+  RVE -> BD : INSERT ventas
+  RV -> RVE : insertarLineas(...) e insertarPagos(...)
+  RVE -> BD : INSERT venta_items, pagos_venta
+  RV -> RI : registrarEgresos(documento = consecutivo)
+  RI -> BD : INSERT movimientos_inventario\nUPDATE productos.existencia
+  RV --> SV : ResultadoDeVenta(yaExistia = false)
+  deactivate RV
+  SV --> C : VentaRegistrada
+  C --> WEB : 201 {id, consecutivo, total, cambio, lineas}
+  WEB -> C : GET /api/v1/caja/ventas/{id}/recibo.pdf
+  WEB --> U : recibo
+end
+deactivate SV
+@enduml
