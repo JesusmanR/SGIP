@@ -11,6 +11,7 @@ import '../../estilos/usuarios.css'
 const FORMA_DE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /** Por qué no se puede enviar lo escrito; cada campo con su mensaje, o `null`. */
+/** Errores de cada campo; al crear se validan además el correo y la contraseña inicial (el correo no se edita después). */
 function motivos(modo, d) {
   const nombre = d.nombre.trim()
   const correo = d.correo.trim()
@@ -40,6 +41,7 @@ function motivos(modo, d) {
  * mostrar. Al editar solo se cambian nombre y rol: no hay ruta para tocar
  * contraseñas ni el correo.
  */
+// Alta (`crear`) y edición de un usuario: nombre y rol se pueden editar; correo y contraseña inicial solo al crear.
 export default function FormularioUsuario({ modo, usuario }) {
   const esAlta = modo === 'crear'
   const navegar = useNavigate()
@@ -72,6 +74,7 @@ export default function FormularioUsuario({ modo, usuario }) {
     if (campo === 'correo') setErrorCorreo(null)
   }
 
+  /** Guarda: valida; al crear manda nombre, correo, clave y rol (y borra las contraseñas del estado); al editar solo nombre y rol. Un correo repetido (409) se marca en su campo. */
   async function enviar(e) {
     e.preventDefault()
     if (enCurso.current) return

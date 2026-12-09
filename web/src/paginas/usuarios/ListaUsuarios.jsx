@@ -42,6 +42,7 @@ const NUEVO = (
 )
 
 /** Pantalla P-20 · lista de usuarios de la empresa. */
+/** Lista de usuarios de la empresa (el servidor entrega todos; el administrador gestiona sus cuentas). */
 export default function ListaUsuarios() {
   const { datos, cargando, error, sinPermiso, recargar } = useDatos(() => apiUsuarios.listar(), [])
 
