@@ -2,117 +2,227 @@
 !include comun.iuml
 hide circle
 skinparam linetype ortho
+title SGIP · Entidad-relación: catálogo, importación, inventario y compras
 
-entity "categorias" as cat {
+entity "categorias" as categorias {
   * categoria_id : INT <<PK>>
   --
   * empresa_id : INT <<FK>>
   * nombre : VARCHAR(80)
-  activa : BOOL
+    descripcion : VARCHAR(200)
+  * activa : BOOL
+  * generica : BOOL
 }
 
-entity "productos" as prod {
+entity "proveedores" as proveedores {
+  * proveedor_id : INT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * razon_social : VARCHAR(160)
+  * nit : VARCHAR(20)
+    contacto : VARCHAR(120)
+    correo : VARCHAR(120)
+    telefono : VARCHAR(20)
+  * plazo_dias : INT
+  * origen_lista : ENUM(NINGUNO,ARCHIVO,SERVICIO_WEB)
+    url_servicio : VARCHAR(255)
+    credencial_servicio : VARBINARY(512)
+  * activo : BOOL
+  * creado_en : DATETIME
+}
+
+entity "productos" as productos {
   * producto_id : INT <<PK>>
   --
   * empresa_id : INT <<FK>>
   * categoria_id : INT <<FK>>
-  * sku : VARCHAR(40) <<UQ empresa>>
+  * proveedor_id : INT <<FK>>
+  * codigo : VARCHAR(60)
+  * sku : VARCHAR(40)
   * nombre : VARCHAR(160)
-  * presentacion : VARCHAR(60)
-  codigo_barras : VARCHAR(60)
   * costo : DECIMAL(14,2)
   * existencia : INT
   * existencia_minima : INT
-  estado_stock : ENUM <<generada>>
+  * activo : BOOL
+  * creado_en : DATETIME
+  * actualizado_en : DATETIME
+  .. +6 columnas (ver diccionario) ..
 }
 
-entity "proveedores" as prov {
-  * proveedor_id : INT <<PK>>
+entity "producto_imagenes" as producto_imagenes {
+  * imagen_id : INT <<PK>>
   --
-  * empresa_id : INT <<FK>>
-  * nit : VARCHAR(20)
-  * razon_social : VARCHAR(160)
-  plazo_dias : INT
-  origen_lista : ENUM
+  * empresa_id : INT
+  * producto_id : INT <<FK>>
+  * ruta : VARCHAR(255)
+    miniatura_ruta : VARCHAR(255)
+  * orden : TINYINT
+  * principal : BOOL
+    bytes : INT
+  * creado_en : DATETIME
+    principal_unica : INT <<UQ>>
 }
 
-entity "producto_proveedor" as pp {
+entity "producto_proveedor" as producto_proveedor {
   * producto_proveedor_id : INT <<PK>>
   --
+  * empresa_id : INT
   * producto_id : INT <<FK>>
   * proveedor_id : INT <<FK>>
   * referencia : VARCHAR(60)
   * costo : DECIMAL(14,2)
-  preferente : BOOL
+  * plazo_dias : INT
+  * preferente : BOOL
 }
 
-entity "ordenes_compra" as oc {
-  * orden_id : BIGINT <<PK>>
+entity "historico_costos" as historico_costos {
+  * historico_id : BIGINT <<PK>>
   --
-  * empresa_id : INT <<FK>>
-  * proveedor_id : INT <<FK>>
-  * consecutivo : VARCHAR(20)
-  * fecha : DATETIME
-  * estado : ENUM(ABIERTA, PARCIAL, RECIBIDA, ANULADA)
-}
-
-entity "orden_compra_items" as oci {
-  * item_id : BIGINT <<PK>>
-  --
-  * orden_id : BIGINT <<FK>>
+  * empresa_id : INT
   * producto_id : INT <<FK>>
-  * cantidad : INT
-  * costo_unitario : DECIMAL(14,2)
-  cantidad_recibida : INT
+  * costo : DECIMAL(14,2)
+  * vigente_desde : DATE
+    vigente_hasta : DATE
+    carga_id : BIGINT <<FK>>
 }
 
-entity "recepciones" as rec {
-  * recepcion_id : BIGINT <<PK>>
+entity "mapeos_proveedor" as mapeos_proveedor {
+  * mapeo_id : INT <<PK>>
   --
-  * orden_id : BIGINT <<FK>>
-  * usuario_id : INT <<FK>>
-  * fecha : DATETIME
-  observacion : VARCHAR(200)
+  * empresa_id : INT
+  * proveedor_id : INT <<FK>>
+  * campo_sistema : VARCHAR(60)
+  * columna_origen : VARCHAR(60)
+  * obligatorio : BOOL
+  * fila_encabezado : INT
+    hoja : VARCHAR(60)
 }
 
-entity "movimientos_inventario" as mov {
+entity "cargas_precios" as cargas_precios {
+  * carga_id : BIGINT <<PK>>
+  --
+  * empresa_id : INT
+  * proveedor_id : INT <<FK>>
+  * usuario_id : INT <<FK>>
+  * origen : ENUM(ARCHIVO,SERVICIO_WEB)
+    nombre_archivo : VARCHAR(200)
+  * estado : ENUM(CARGADA,VALIDADA,APLICADA,RECHAZ…)
+  * fecha : DATETIME
+    fecha_aplicacion : DATETIME
+  * registros_leidos : INT
+  * registros_aceptados : INT
+  * registros_rechazados : INT
+}
+
+entity "detalle_carga_precios" as detalle_carga_precios {
+  * detalle_id : BIGINT <<PK>>
+  --
+  * carga_id : BIGINT <<FK>>
+  * empresa_id : INT
+    numero_fila : INT
+    producto_id : INT <<FK>>
+  * referencia_origen : VARCHAR(80)
+    descripcion_origen : VARCHAR(200)
+    costo : DECIMAL(14,2)
+    costo_anterior : DECIMAL(14,2)
+  * aceptado : BOOL
+    motivo_rechazo : VARCHAR(200)
+    motivo_codigo : ENUM(REFERENCIA_VACIA,REFERENCIA_REPE…)
+}
+
+entity "movimientos_inventario" as movimientos_inventario {
   * movimiento_id : BIGINT <<PK>>
   --
   * empresa_id : INT <<FK>>
   * producto_id : INT <<FK>>
+    recepcion_id : BIGINT <<FK>>
   * usuario_id : INT <<FK>>
-  recepcion_id : BIGINT <<FK>>
-  * tipo : ENUM(INICIAL, INGRESO, EGRESO, AJUSTE)
+  * tipo : ENUM(INGRESO,EGRESO,DEVOLUCION,AJUSTE)
   * cantidad : INT
-  * anterior : INT
-  * posterior : INT
-  motivo : VARCHAR(200)
+  * existencia_anterior : INT
+  * existencia_posterior : INT
+    documento : VARCHAR(60)
   * fecha : DATETIME
+    motivo : VARCHAR(200)
+    autorizado_por : INT <<FK>>
 }
 
-entity "historico_costos" as hc {
-  * historico_id : BIGINT <<PK>>
+entity "ordenes_compra" as ordenes_compra {
+  * orden_id : BIGINT <<PK>>
   --
-  * producto_id : INT <<FK>>
-  * costo : DECIMAL(14,2)
-  * vigente_desde : DATETIME
+  * empresa_id : INT <<FK>>
+  * proveedor_id : INT <<FK>>
+  * usuario_id : INT <<FK>>
+  * consecutivo : VARCHAR(20)
+  * fecha : DATETIME
+  * estado : ENUM(ABIERTA,PARCIAL,RECIBIDA,ANULADA)
+    observacion : VARCHAR(200)
 }
 
-cat ||--o{ prod
-prov ||--o{ pp
-prod ||--o{ pp
-prov ||--o{ oc
-oc ||--o{ oci
-prod ||--o{ oci
-oc ||--o{ rec
-rec ||--o{ mov
-prod ||--o{ mov
-prod ||--o{ hc
+entity "orden_compra_items" as orden_compra_items {
+  * item_id : BIGINT <<PK>>
+  --
+  * orden_id : BIGINT <<FK>>
+  * empresa_id : INT
+  * producto_id : INT <<FK>>
+  * cantidad : INT
+  * costo_unitario : DECIMAL(14,2)
+  * cantidad_recibida : INT
+}
 
-note right of pp
-  Resuelve el requisito RF-21: una misma
-  referencia la venden varios proveedores,
-  cada uno con su código y su costo, sin
-  duplicar el producto en el catálogo.
+entity "recepciones" as recepciones {
+  * recepcion_id : BIGINT <<PK>>
+  --
+  * orden_id : BIGINT <<FK>>
+  * empresa_id : INT
+  * usuario_id : INT <<FK>>
+  * fecha : DATETIME
+    observacion : VARCHAR(200)
+}
+
+entity "usuarios" as usuarios {
+  * usuario_id : INT <<PK>>
+  --
+    empresa_id : INT <<FK>>
+  * rol_id : INT <<FK>>
+  * nombre : VARCHAR(120)
+  * correo : VARCHAR(120) <<UQ>>
+  * clave_hash : VARCHAR(255)
+  * activo : BOOL
+  * bloqueado : BOOL
+  * intentos_fallidos : TINYINT
+  * cambio_clave_req : BOOL
+  * creado_en : DATETIME
+  * actualizado_en : DATETIME
+  * pin_intentos : TINYINT
+  .. +5 columnas (ver diccionario) ..
+}
+
+productos }o--|| categorias : categoria_id
+productos }o--|| proveedores : proveedor_id
+producto_imagenes }o--|| productos : producto_id
+producto_proveedor }o--|| productos : producto_id
+producto_proveedor }o--|| proveedores : proveedor_id
+historico_costos }o--o| cargas_precios : carga_id
+historico_costos }o--|| productos : producto_id
+mapeos_proveedor }o--|| proveedores : proveedor_id
+cargas_precios }o--|| proveedores : proveedor_id
+cargas_precios }o--|| usuarios : usuario_id
+detalle_carga_precios }o--|| cargas_precios : carga_id
+detalle_carga_precios }o--o| productos : producto_id
+movimientos_inventario }o--o| recepciones : recepcion_id
+movimientos_inventario }o--o| usuarios : autorizado_por
+movimientos_inventario }o--|| productos : producto_id
+movimientos_inventario }o--|| usuarios : usuario_id
+ordenes_compra }o--|| proveedores : proveedor_id
+ordenes_compra }o--|| usuarios : usuario_id
+orden_compra_items }o--|| ordenes_compra : orden_id
+orden_compra_items }o--|| productos : producto_id
+recepciones }o--|| ordenes_compra : orden_id
+recepciones }o--|| usuarios : usuario_id
+
+note as N
+  Toda tabla con empresa_id apunta a empresas (no se dibuja).
+  Las claves foráneas son compuestas (empresa_id, id).
 end note
 @enduml

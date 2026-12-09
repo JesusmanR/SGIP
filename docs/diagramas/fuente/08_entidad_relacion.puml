@@ -1,159 +1,437 @@
 @startuml
 !include comun.iuml
 hide circle
-skinparam defaultFontSize 20
-hide empty members
-skinparam nodesep 18
-skinparam ranksep 45
+left to right direction
+title SGIP · Entidad-relación completo (50 tablas)
 
-  entity "empresas" as emp {
-    * empresa_id
-  }
-  entity "suscripciones" as sus {
-    * suscripcion_id
-  }
-  entity "roles" as rol {
-    * rol_id
-  }
-  entity "usuarios" as usu {
-    * usuario_id
-  }
-  entity "sesiones" as ses {
-    * sesion_id
-  }
-  entity "auditoria_accesos" as aud {
-    * acceso_id
-  }
-  entity "categorias" as cat {
-    * categoria_id
-  }
-  entity "productos" as pro {
-    * producto_id
-  }
-  entity "historico_costos" as hco {
-    * historico_id
-  }
-  entity "proveedores" as prv {
-    * proveedor_id
-  }
-  entity "producto_proveedor" as ppr {
-    * producto_proveedor_id
-  }
-  entity "ordenes_compra" as ord {
-    * orden_id
-  }
-  entity "orden_compra_items" as ori {
-    * item_id
-  }
-  entity "recepciones" as rec {
-    * recepcion_id
-  }
-  entity "mapeos_proveedor" as map {
-    * mapeo_id
-  }
-  entity "cargas_precios" as car {
-    * carga_id
-  }
-  entity "detalle_carga_precios" as dca {
-    * detalle_id
-  }
-  entity "movimientos_inventario" as mov {
-    * movimiento_id
-  }
-  entity "clientes" as cliE {
-    * cliente_id
-  }
-  entity "medios_pago" as mpa {
-    * medio_id
-  }
-  entity "cotizaciones" as cot {
-    * cotizacion_id
-  }
-  entity "cotizacion_items" as cti {
-    * item_id
-  }
-  entity "ventas" as ven {
-    * venta_id
-  }
-  entity "venta_items" as vti {
-    * item_id
-  }
-  entity "cierres_caja" as cie {
-    * cierre_id
-  }
-  entity "facturas_electronicas" as fac {
-    * factura_id
-  }
-  entity "parametros" as par {
-    * parametro_id
-  }
-  entity "reglas_margen" as rma {
-    * regla_id
-  }
-  entity "reglas_envio" as ren {
-    * regla_envio_id
-  }
-  entity "reglas_iva" as riv {
-    * regla_iva_id
-  }
-  entity "uvt_anual" as uvt {
-    * anio
-  }
-  entity "calendario_habil" as cal {
-    * fecha
-  }
-  entity "cola_sincronizacion" as col {
-    * operacion_id
-  }
-  entity "descuadres_existencia" as des {
-    * descuadre_id
-  }
+entity "auditoria_accesos" as auditoria_accesos {
+  * acceso_id : BIGINT <<PK>>
+  --
+    empresa_id : INT <<FK>>
+    usuario_id : INT <<FK>>
+  * correo : VARCHAR(120)
+  .. +4 columnas (ver diccionario) ..
+}
 
-emp ||--|| sus
-emp ||--o{ usu
-rol ||--o{ usu
-usu ||--o{ ses
-usu ||--o{ aud
+entity "auditoria_plataforma" as auditoria_plataforma {
+  * auditoria_id : BIGINT <<PK>>
+  --
+  * usuario_id : INT <<FK>>
+    empresa_id : INT <<FK>>
+  * accion : ENUM(EMPRESA_ALTA,EMPRESA_ACTIVACION,…)
+  .. +7 columnas (ver diccionario) ..
+}
 
-emp ||--o{ cat
-cat ||--o{ pro
-pro ||--o{ hco
-emp ||--o{ prv
-prv ||--o{ ppr
-pro ||--o{ ppr
-prv ||--o{ ord
-ord ||--o{ ori
-pro ||--o{ ori
-ord ||--o{ rec
-rec ||--o{ mov
-pro ||--o{ mov
+entity "cargas_precios" as cargas_precios {
+  * carga_id : BIGINT <<PK>>
+  --
+  * empresa_id : INT
+  * proveedor_id : INT <<FK>>
+  * usuario_id : INT <<FK>>
+  .. +8 columnas (ver diccionario) ..
+}
 
-prv ||--o{ map
-prv ||--o{ car
-car ||--o{ dca
-pro ||--o{ dca
+entity "categorias" as categorias {
+  * categoria_id : INT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * nombre : VARCHAR(80)
+  * activa : BOOL
+  .. +2 columnas (ver diccionario) ..
+}
 
-emp ||--o{ cliE
-emp ||--o{ mpa
-cliE ||--o{ cot
-cot ||--o{ cti
-pro ||--o{ cti
-cliE ||--o{ ven
-cot |o--o| ven
-ven ||--o{ vti
-pro ||--o{ vti
-mpa ||--o{ ven
-cie ||--o{ ven
-ven ||--o| fac
+entity "cierres_caja" as cierres_caja {
+  * cierre_id : BIGINT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * usuario_id : INT <<FK>>
+  * apertura : DATETIME
+  .. +7 columnas (ver diccionario) ..
+}
 
-emp ||--o{ par
-emp ||--o{ rma
-emp ||--o{ ren
-cat ||--o{ rma
-uvt ||..o{ riv
-cat ||--o{ riv
+entity "clientes" as clientes {
+  * cliente_id : INT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * razon_social : VARCHAR(160)
+  * tipo_documento : ENUM(NIT,CC,CE,PASAPORTE)
+  .. +10 columnas (ver diccionario) ..
+}
 
-emp ||--o{ col
-col ||--o{ des
-pro ||--o{ des
+entity "codigos_recuperacion" as codigos_recuperacion {
+  * codigo_id : BIGINT <<PK>>
+  --
+  * usuario_id : INT <<FK>>
+  * codigo_hash : VARCHAR(255)
+  * creado_en : DATETIME
+  .. +4 columnas (ver diccionario) ..
+}
+
+entity "cola_sincronizacion" as cola_sincronizacion {
+  * operacion_id : BIGINT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * usuario_id : INT <<FK>>
+  * clave_idempotencia : CHAR(36) <<UQ>>
+  .. +6 columnas (ver diccionario) ..
+}
+
+entity "cotizacion_items" as cotizacion_items {
+  * item_id : BIGINT <<PK>>
+  --
+  * cotizacion_id : BIGINT <<FK>>
+  * empresa_id : INT
+  * producto_id : INT <<FK>>
+  .. +6 columnas (ver diccionario) ..
+}
+
+entity "cotizaciones" as cotizaciones {
+  * cotizacion_id : BIGINT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * cliente_id : INT <<FK>>
+  * usuario_id : INT <<FK>>
+  .. +19 columnas (ver diccionario) ..
+}
+
+entity "descuadres_existencia" as descuadres_existencia {
+  * descuadre_id : BIGINT <<PK>>
+  --
+  * operacion_id : BIGINT <<FK>>
+  * empresa_id : INT
+  * producto_id : INT <<FK>>
+  .. +4 columnas (ver diccionario) ..
+}
+
+entity "detalle_carga_precios" as detalle_carga_precios {
+  * detalle_id : BIGINT <<PK>>
+  --
+  * carga_id : BIGINT <<FK>>
+  * empresa_id : INT
+    producto_id : INT <<FK>>
+  .. +8 columnas (ver diccionario) ..
+}
+
+entity "devolucion_items" as devolucion_items {
+  * devolucion_id : BIGINT <<PK>>
+  * producto_id : INT <<PK>>
+  --
+  * empresa_id : INT
+  * cantidad : INT
+  .. +1 columnas (ver diccionario) ..
+}
+
+entity "devoluciones" as devoluciones {
+  * devolucion_id : BIGINT <<PK>>
+  --
+  * venta_id : BIGINT <<FK>>
+  * autorizado_por : INT <<FK>>
+  * registrado_por : INT <<FK>>
+  .. +9 columnas (ver diccionario) ..
+}
+
+entity "domicilios_venta" as domicilios_venta {
+  * venta_id : BIGINT <<PK>>
+  --
+  * empresa_id : INT
+  * direccion : VARCHAR(200)
+    entregado_por : INT <<FK>>
+  .. +4 columnas (ver diccionario) ..
+}
+
+entity "facturas_electronicas" as facturas_electronicas {
+  * factura_id : BIGINT <<PK>>
+  --
+  * empresa_id : INT
+  * venta_id : BIGINT <<FK>> <<UQ>>
+    cufe : VARCHAR(96) <<UQ>>
+  .. +7 columnas (ver diccionario) ..
+}
+
+entity "historico_costos" as historico_costos {
+  * historico_id : BIGINT <<PK>>
+  --
+  * empresa_id : INT
+  * producto_id : INT <<FK>>
+    carga_id : BIGINT <<FK>>
+  .. +3 columnas (ver diccionario) ..
+}
+
+entity "mapeos_proveedor" as mapeos_proveedor {
+  * mapeo_id : INT <<PK>>
+  --
+  * empresa_id : INT
+  * proveedor_id : INT <<FK>>
+  * campo_sistema : VARCHAR(60)
+  .. +4 columnas (ver diccionario) ..
+}
+
+entity "medios_pago" as medios_pago {
+  * medio_id : INT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * nombre : VARCHAR(60)
+  * tipo : ENUM(EFECTIVO,TARJETA,TRANSFERENCIA,S…)
+  .. +1 columnas (ver diccionario) ..
+}
+
+entity "movimientos_inventario" as movimientos_inventario {
+  * movimiento_id : BIGINT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * producto_id : INT <<FK>>
+    recepcion_id : BIGINT <<FK>>
+  .. +9 columnas (ver diccionario) ..
+}
+
+entity "movimientos_saldo" as movimientos_saldo {
+  * movimiento_id : BIGINT <<PK>>
+  --
+  * cliente_id : INT <<FK>>
+    devolucion_id : BIGINT <<FK>>
+    venta_id : BIGINT <<FK>>
+  .. +4 columnas (ver diccionario) ..
+}
+
+entity "orden_compra_items" as orden_compra_items {
+  * item_id : BIGINT <<PK>>
+  --
+  * orden_id : BIGINT <<FK>>
+  * empresa_id : INT
+  * producto_id : INT <<FK>>
+  .. +3 columnas (ver diccionario) ..
+}
+
+entity "ordenes_compra" as ordenes_compra {
+  * orden_id : BIGINT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * proveedor_id : INT <<FK>>
+  * usuario_id : INT <<FK>>
+  .. +4 columnas (ver diccionario) ..
+}
+
+entity "pagos_venta" as pagos_venta {
+  * pago_id : BIGINT <<PK>>
+  --
+  * venta_id : BIGINT <<FK>>
+  * medio_id : INT <<FK>>
+    cierre_id : BIGINT <<FK>>
+  .. +6 columnas (ver diccionario) ..
+}
+
+entity "producto_imagenes" as producto_imagenes {
+  * imagen_id : INT <<PK>>
+  --
+  * empresa_id : INT
+  * producto_id : INT <<FK>>
+    principal_unica : INT <<UQ>>
+  .. +6 columnas (ver diccionario) ..
+}
+
+entity "producto_proveedor" as producto_proveedor {
+  * producto_proveedor_id : INT <<PK>>
+  --
+  * empresa_id : INT
+  * producto_id : INT <<FK>>
+  * proveedor_id : INT <<FK>>
+  .. +4 columnas (ver diccionario) ..
+}
+
+entity "productos" as productos {
+  * producto_id : INT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * categoria_id : INT <<FK>>
+  * proveedor_id : INT <<FK>>
+  .. +15 columnas (ver diccionario) ..
+}
+
+entity "proveedores" as proveedores {
+  * proveedor_id : INT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * razon_social : VARCHAR(160)
+  * nit : VARCHAR(20)
+  .. +9 columnas (ver diccionario) ..
+}
+
+entity "recepciones" as recepciones {
+  * recepcion_id : BIGINT <<PK>>
+  --
+  * orden_id : BIGINT <<FK>>
+  * empresa_id : INT
+  * usuario_id : INT <<FK>>
+  .. +2 columnas (ver diccionario) ..
+}
+
+entity "reembolsos" as reembolsos {
+  * reembolso_id : BIGINT <<PK>>
+  --
+  * devolucion_id : BIGINT <<FK>>
+  * empresa_id : INT
+  * medio_id : INT <<FK>>
+  .. +2 columnas (ver diccionario) ..
+}
+
+entity "reglas_iva" as reglas_iva {
+  * regla_iva_id : INT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+    categoria_id : INT <<FK>>
+    producto_id : INT <<FK>>
+  .. +4 columnas (ver diccionario) ..
+}
+
+entity "reglas_margen" as reglas_margen {
+  * regla_id : INT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+    categoria_id : INT <<FK>>
+    proveedor_id : INT <<FK>>
+  .. +7 columnas (ver diccionario) ..
+}
+
+entity "roles" as roles {
+  * rol_id : INT <<PK>>
+  --
+  * nombre : VARCHAR(30) <<UQ>>
+  * ambito : ENUM(PLATAFORMA,EMPRESA)
+  * activo : BOOL
+  .. +1 columnas (ver diccionario) ..
+}
+
+entity "saldos_cliente" as saldos_cliente {
+  * empresa_id : INT <<PK>>
+  * cliente_id : INT <<PK>>
+  --
+  * saldo : DECIMAL(14,2)
+}
+
+entity "sesiones" as sesiones {
+  * sesion_id : BIGINT <<PK>>
+  --
+  * usuario_id : INT <<FK>>
+  * token_hash : CHAR(64) <<UQ>>
+  * inicio : DATETIME
+  .. +5 columnas (ver diccionario) ..
+}
+
+entity "tipos_impuesto" as tipos_impuesto {
+  * tipo_impuesto_id : INT <<PK>>
+  --
+  * codigo : VARCHAR(30) <<UQ>>
+  * nombre : VARCHAR(80)
+  * tratamiento : ENUM(GRAVADO,EXCLUIDO_HASTA_UMBRAL,EX…)
+  .. +6 columnas (ver diccionario) ..
+}
+
+entity "tipos_retencion" as tipos_retencion {
+  * tipo_retencion_id : INT <<PK>>
+  --
+  * codigo : VARCHAR(30) <<UQ>>
+  * nombre : VARCHAR(100)
+  * clase : ENUM(RENTA,IVA,ICA)
+  .. +7 columnas (ver diccionario) ..
+}
+
+entity "usuarios" as usuarios {
+  * usuario_id : INT <<PK>>
+  --
+    empresa_id : INT <<FK>>
+  * rol_id : INT <<FK>>
+  * correo : VARCHAR(120) <<UQ>>
+  .. +14 columnas (ver diccionario) ..
+}
+
+entity "venta_items" as venta_items {
+  * item_id : BIGINT <<PK>>
+  --
+  * venta_id : BIGINT <<FK>>
+  * producto_id : INT <<FK>>
+    encargo_entregado_por : INT <<FK>>
+  .. +13 columnas (ver diccionario) ..
+}
+
+entity "venta_retenciones" as venta_retenciones {
+  * retencion_id : BIGINT <<PK>>
+  --
+  * venta_id : BIGINT <<FK>>
+  * tipo_retencion_id : INT <<FK>>
+  * aprobada_por : INT <<FK>>
+  .. +5 columnas (ver diccionario) ..
+}
+
+entity "ventas" as ventas {
+  * venta_id : BIGINT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * cliente_id : INT <<FK>>
+  * usuario_id : INT <<FK>>
+  .. +34 columnas (ver diccionario) ..
+}
+
+cargas_precios }o--|| proveedores : proveedor_id
+cotizacion_items }o--|| cotizaciones : cotizacion_id
+cotizacion_items }o--|| productos : producto_id
+cotizaciones }o--|| clientes : cliente_id
+descuadres_existencia }o--|| cola_sincronizacion : operacion_id
+descuadres_existencia }o--|| productos : producto_id
+detalle_carga_precios }o--|| cargas_precios : carga_id
+detalle_carga_precios }o--o| productos : producto_id
+devolucion_items }o--|| devoluciones : devolucion_id
+devolucion_items }o--|| productos : producto_id
+devoluciones }o--o| cierres_caja : cierre_id
+devoluciones }o--|| ventas : venta_id
+domicilios_venta ||--|| ventas : venta_id
+facturas_electronicas ||--|| ventas : venta_id
+historico_costos }o--o| cargas_precios : carga_id
+historico_costos }o--|| productos : producto_id
+mapeos_proveedor }o--|| proveedores : proveedor_id
+movimientos_inventario }o--o| recepciones : recepcion_id
+movimientos_inventario }o--|| productos : producto_id
+movimientos_saldo }o--|| clientes : cliente_id
+movimientos_saldo }o--o| devoluciones : devolucion_id
+movimientos_saldo }o--o| ventas : venta_id
+orden_compra_items }o--|| ordenes_compra : orden_id
+orden_compra_items }o--|| productos : producto_id
+ordenes_compra }o--|| proveedores : proveedor_id
+pagos_venta }o--o| cierres_caja : cierre_id
+pagos_venta }o--|| medios_pago : medio_id
+pagos_venta }o--|| ventas : venta_id
+producto_imagenes }o--|| productos : producto_id
+producto_proveedor }o--|| productos : producto_id
+producto_proveedor }o--|| proveedores : proveedor_id
+productos }o--|| categorias : categoria_id
+productos }o--|| proveedores : proveedor_id
+recepciones }o--|| ordenes_compra : orden_id
+reembolsos }o--|| devoluciones : devolucion_id
+reembolsos }o--|| medios_pago : medio_id
+reglas_iva }o--o| categorias : categoria_id
+reglas_iva }o--o| productos : producto_id
+reglas_iva }o--|| tipos_impuesto : tipo_impuesto_id
+reglas_margen }o--o| categorias : categoria_id
+reglas_margen }o--o| productos : producto_id
+reglas_margen }o--o| proveedores : proveedor_id
+saldos_cliente ||--|| clientes : cliente_id
+usuarios }o--|| roles : rol_id
+venta_items }o--|| productos : producto_id
+venta_items }o--|| ventas : venta_id
+venta_retenciones }o--|| tipos_retencion : tipo_retencion_id
+venta_retenciones }o--|| ventas : venta_id
+ventas }o--o| cierres_caja : cierre_id
+ventas }o--|| clientes : cliente_id
+ventas |o--o| cotizaciones : cotizacion_id
+auditoria_accesos }o--o| usuarios : usuario_id
+auditoria_plataforma }o--|| usuarios : usuario_id
+codigos_recuperacion }o--|| usuarios : usuario_id
+sesiones }o--|| usuarios : usuario_id
+
+note as N
+  Toda tabla con empresa_id apunta a empresas (no se dibuja).
+  Las claves foráneas son compuestas (empresa_id, id).
+  Tampoco se dibujan las referencias a usuarios (quién registró, autorizó, etc.) para que el esquema se lea.
+  Solo se muestran las columnas de clave; el detalle está en docs/diccionario-de-datos.md.
+  Fuera del mapa (su única relación es con empresas, que no se dibuja): calendario_habil, consecutivos, empresa_config, empresas, parametros, parametros_plataforma, reglas_envio, suscripciones, uvt_anual.
+end note
 @enduml

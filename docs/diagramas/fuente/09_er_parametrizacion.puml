@@ -2,104 +2,146 @@
 !include comun.iuml
 hide circle
 skinparam linetype ortho
-skinparam nodesep 16
-skinparam ranksep 40
+title SGIP · Entidad-relación: precios, impuestos y calendario
 
-package "Parámetros nacionales · los mantiene la plataforma" {
-  entity "uvt_anual" as uvt {
-    * anio : INT <<PK>>
-    --
-    * valor : DECIMAL(12,2)
-    resolucion : VARCHAR(80)
-  }
-  entity "reglas_iva" as iva {
-    * regla_iva_id : INT <<PK>>
-    --
-    categoria_id : INT <<FK>>
-    * tratamiento : ENUM
-    umbral_uvt : DECIMAL(8,2)
-    * tarifa : DECIMAL(5,4)
-    * vigente_desde : DATE
-  }
-  entity "calendario_habil" as cal {
-    * fecha : DATE <<PK>>
-    --
-    * tipo : ENUM(FESTIVO, HABIL)
-    descripcion : VARCHAR(80)
-  }
-}
-
-package "Parámetros de cada empresa" {
-  entity "parametros" as par {
-    * parametro_id : INT <<PK>>
-    --
-    * empresa_id : INT <<FK>>
-    * clave : VARCHAR(80)
-    * valor : VARCHAR(200)
-    * tipo_dato : ENUM
-    * vigente_desde : DATE
-  }
-  entity "reglas_margen" as rm {
-    * regla_id : INT <<PK>>
-    --
-    * empresa_id : INT <<FK>>
+entity "reglas_margen" as reglas_margen {
+  * regla_id : INT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
     categoria_id : INT <<FK>>
     proveedor_id : INT <<FK>>
-    * forma_calculo : ENUM(SOBRE_COSTO, SOBRE_PRECIO)
-    * factor : DECIMAL(6,4)
-    * vigente_desde : DATE
-  }
-  entity "reglas_envio" as re {
-    * regla_envio_id : INT <<PK>>
-    --
-    * empresa_id : INT <<FK>>
-    * umbral : DECIMAL(14,2)
-    * base : ENUM(SUBTOTAL, TOTAL)
-    * costo_envio : DECIMAL(14,2)
-  }
+    producto_id : INT <<FK>>
+  * forma_pago : ENUM(CONTADO,CREDITO)
+  * forma_calculo : ENUM(SOBRE_COSTO,SOBRE_PRECIO)
+    factor : DECIMAL(6,4)
+    precio_fijo : DECIMAL(12,0)
+  * vigente_desde : DATE
+    vigente_hasta : DATE
 }
 
-package "Sincronización" {
-  entity "cola_sincronizacion" as cs {
-    * operacion_id : BIGINT <<PK>>
-    --
-    * empresa_id : INT <<FK>>
-    * usuario_id : INT <<FK>>
-    * clave_idempotencia : CHAR(36) <<UQ>>
-    * tipo : ENUM(VENTA, CIERRE, AJUSTE)
-    * carga : JSON
-    * registrada_dispositivo : DATETIME
-    * recibida_servidor : DATETIME
-    * estado : ENUM(PENDIENTE, APLICADA, RECHAZADA)
-  }
-  entity "descuadres_existencia" as de {
-    * descuadre_id : BIGINT <<PK>>
-    --
-    * operacion_id : BIGINT <<FK>>
-    * producto_id : INT <<FK>>
-    * solicitada : INT
-    * disponible : INT
-    * resultante : INT
-    resuelto : BOOL
-  }
+entity "tipos_impuesto" as tipos_impuesto {
+  * tipo_impuesto_id : INT <<PK>>
+  --
+  * codigo : VARCHAR(30) <<UQ>>
+  * nombre : VARCHAR(80)
+  * tratamiento : ENUM(GRAVADO,EXCLUIDO_HASTA_UMBRAL,EX…)
+  * tarifa : DECIMAL(5,4)
+    umbral_uvt : DECIMAL(8,2)
+    fundamento : VARCHAR(160)
+  * vigente_desde : DATE
+    vigente_hasta : DATE
+  * activo : BOOL
 }
 
-uvt -[hidden]down- par
-par -[hidden]down- cs
+entity "reglas_iva" as reglas_iva {
+  * regla_iva_id : INT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+    categoria_id : INT <<FK>>
+    producto_id : INT <<FK>>
+  * tipo_impuesto_id : INT <<FK>>
+  * vigente_desde : DATE
+    vigente_hasta : DATE
+    fundamento : VARCHAR(160)
+}
 
-uvt ||..o{ iva
-cs ||--o{ de
+entity "uvt_anual" as uvt_anual {
+  * anio : SMALLINT <<PK>>
+  --
+  * valor : DECIMAL(12,2)
+    resolucion : VARCHAR(60)
+}
 
-note bottom of cs
-  La clave de idempotencia la genera el
-  dispositivo. Un reenvío de la misma
-  operación no duplica la venta.
-end note
+entity "reglas_envio" as reglas_envio {
+  * regla_envio_id : INT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * umbral_valor : DECIMAL(14,2)
+  * base_calculo : ENUM(SUBTOTAL,TOTAL_CON_IVA)
+  * costo_envio : DECIMAL(14,2)
+  * permite_obsequio : BOOL
+  * vigente_desde : DATE
+    vigente_hasta : DATE
+}
 
-note bottom of rm
-  forma_calculo distingue el recargo
-  sobre el costo del margen sobre el
-  precio de venta: un mismo porcentaje
-  da resultados distintos.
+entity "calendario_habil" as calendario_habil {
+  * fecha : DATE <<PK>>
+  --
+  * descripcion : VARCHAR(80)
+  * tipo : ENUM(FESTIVO,NO_LABORAL)
+}
+
+entity "categorias" as categorias {
+  * categoria_id : INT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * nombre : VARCHAR(80)
+    descripcion : VARCHAR(200)
+  * activa : BOOL
+  * generica : BOOL
+}
+
+entity "proveedores" as proveedores {
+  * proveedor_id : INT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * razon_social : VARCHAR(160)
+  * nit : VARCHAR(20)
+    contacto : VARCHAR(120)
+    correo : VARCHAR(120)
+    telefono : VARCHAR(20)
+  * plazo_dias : INT
+  * origen_lista : ENUM(NINGUNO,ARCHIVO,SERVICIO_WEB)
+    url_servicio : VARCHAR(255)
+    credencial_servicio : VARBINARY(512)
+  * activo : BOOL
+  * creado_en : DATETIME
+}
+
+entity "productos" as productos {
+  * producto_id : INT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * categoria_id : INT <<FK>>
+  * proveedor_id : INT <<FK>>
+  * codigo : VARCHAR(60)
+  * sku : VARCHAR(40)
+  * nombre : VARCHAR(160)
+  * costo : DECIMAL(14,2)
+  * existencia : INT
+  * existencia_minima : INT
+  * activo : BOOL
+  * creado_en : DATETIME
+  * actualizado_en : DATETIME
+  * version : INT
+  .. +5 columnas (ver diccionario) ..
+}
+
+entity "empresa_config" as empresa_config {
+  * empresa_id : INT <<PK>>
+  --
+  * responsable_iva : BOOL
+  * aplica_exclusion_umbral : BOOL
+  * practica_retenciones : BOOL
+    tarifa_ica : DECIMAL(8,6)
+  * maneja_envios : BOOL
+  * cotizacion_vigencia_dias : INT
+  * configuracion_completa : BOOL
+  * actualizado_en : DATETIME
+}
+
+reglas_margen }o--o| categorias : categoria_id
+reglas_margen }o--o| productos : producto_id
+reglas_margen }o--o| proveedores : proveedor_id
+reglas_iva }o--o| categorias : categoria_id
+reglas_iva }o--o| productos : producto_id
+reglas_iva }o--|| tipos_impuesto : tipo_impuesto_id
+productos }o--|| categorias : categoria_id
+productos }o--|| proveedores : proveedor_id
+
+note as N
+  Toda tabla con empresa_id apunta a empresas (no se dibuja).
+  Las claves foráneas son compuestas (empresa_id, id).
+  tipos_impuesto, uvt_anual y calendario_habil son de la plataforma (sin empresa_id).
 end note
 @enduml
