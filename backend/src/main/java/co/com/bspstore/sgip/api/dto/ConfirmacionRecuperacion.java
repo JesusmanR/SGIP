@@ -11,6 +11,7 @@ package co.com.bspstore.sgip.api.dto;
  */
 public record ConfirmacionRecuperacion(String correo, String codigo, String nueva) {
 
+    /** Texto sin datos: ni el código ni la contraseña nueva deben llegar a un log. */
     @Override
     public String toString() {
         return "ConfirmacionRecuperacion[...]";

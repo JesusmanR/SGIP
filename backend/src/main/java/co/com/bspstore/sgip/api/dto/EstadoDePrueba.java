@@ -14,6 +14,7 @@ import java.time.format.DateTimeFormatter;
  */
 public record EstadoDePrueba(String estado, String venceEn, Long segundosRestantes) {
 
+    /** Convierte la situación calculada por la lógica en el DTO, con el vencimiento como texto ISO-8601. */
     public static EstadoDePrueba de(SituacionDePrueba s) {
         return new EstadoDePrueba(s.estado().name(),
                 s.venceEn() == null ? null : s.venceEn().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),

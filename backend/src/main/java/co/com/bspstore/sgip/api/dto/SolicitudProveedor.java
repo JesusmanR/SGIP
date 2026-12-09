@@ -5,6 +5,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
+/**
+ * Cuerpo del alta de un proveedor: razón social y NIT obligatorios, contacto y plazo en días opcionales (cero es de
+ * contado).
+ */
 public record SolicitudProveedor(
 
         @NotBlank(message = "La razón social es obligatoria")

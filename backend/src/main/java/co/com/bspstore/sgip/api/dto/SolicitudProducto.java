@@ -9,6 +9,12 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
+/**
+ * Cuerpo del alta de un producto (pantalla P-05): datos del catálogo, costo, existencia inicial y los precios de
+ * contado y de crédito. Las anotaciones validan el formato (obligatorios, largos, rango del costo); las reglas de
+ * negocio las aplica {@code ServicioProducto}. La existencia inicial no se guarda en el producto: la lógica la
+ * registra como el primer movimiento del kárdex.
+ */
 public record SolicitudProducto(
 
         @NotNull(message = "La categoría es obligatoria")
