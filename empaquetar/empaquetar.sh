@@ -38,7 +38,7 @@ done
 # y se añadieron a mano los que se cargan por reflexión o servicio y jdeps no ve: jdk.localedata (fechas y
 # números en español de Colombia en los PDF y Excel), jdk.charsets, jdk.crypto.ec, jdk.zipfs, jdk.unsupported
 # y jdk.naming.dns. java.desktop es por ImageIO (imágenes de productos) y el ancho de columnas de POI.
-MODULOS="java.base,java.compiler,java.desktop,java.instrument,java.logging,java.management,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.transaction.xa,java.xml,java.xml.crypto,jdk.charsets,jdk.crypto.cryptoki,jdk.crypto.ec,jdk.crypto.mscapi,jdk.localedata,jdk.management,jdk.naming.dns,jdk.net,jdk.unsupported,jdk.zipfs"
+MODULOS="java.base,java.compiler,java.desktop,java.instrument,java.logging,java.management,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.sql.rowset,java.transaction.xa,java.xml,java.xml.crypto,jdk.charsets,jdk.crypto.cryptoki,jdk.crypto.ec,jdk.crypto.mscapi,jdk.jfr,jdk.localedata,jdk.management,jdk.naming.dns,jdk.net,jdk.unsupported,jdk.zipfs"
 
 decir() { echo "$*"; }
 paso()  { echo; echo "== $*"; }

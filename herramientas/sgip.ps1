@@ -181,14 +181,24 @@ function Es-Nuestro($IdProceso, [string]$Parte) {
     return $linea.IndexOf($marca, [StringComparison]::OrdinalIgnoreCase) -ge 0
 }
 
-# Encendido de verdad: los tres PID son nuestros y cada uno escucha en su puerto.
+# Encendido de verdad: los tres PID son nuestros y en cada puerto escucha un proceso nuestro. (En Windows,
+# mysqld arranca un proceso vigilante y un hijo que es el que escucha: por eso se mira el dueño del puerto
+# por su línea de comandos y no por el PID guardado.)
 function Esta-En-Marcha($Estado) {
     foreach ($parte in @(@('base', $PuertoBase), @('back', $PuertoBack), @('front', $PuertoFront))) {
         $id = Pid-Del-Estado $Estado $parte[0]
         if (-not (Es-Nuestro $id $parte[0])) { return $false }
-        if ((Duenio-Del-Puerto $parte[1]) -ne $id) { return $false }
+        $duenio = Duenio-Del-Puerto $parte[1]
+        if (-not $duenio -or -not (Es-Nuestro $duenio $parte[0])) { return $false }
     }
     return $true
+}
+
+# Apaga un proceso y sus hijos (el mysqld vigilante tiene un hijo que es la base de verdad).
+function Apagar-Arbol([int]$IdProceso) {
+    $hijos = @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$IdProceso" -ErrorAction SilentlyContinue)
+    Stop-Process -Id $IdProceso -Force -ErrorAction SilentlyContinue
+    foreach ($hijo in $hijos) { Stop-Process -Id $hijo.ProcessId -Force -ErrorAction SilentlyContinue }
 }
 
 # ---- Herramientas del computador ---------------------------------------------------------------------
@@ -434,7 +444,7 @@ function Detener {
     foreach ($parte in 'front', 'back') {
         if ($apagar.ContainsKey($parte)) {
             Decir "  Apagando $($nombres[$parte]) (PID $($apagar[$parte]))..."
-            Stop-Process -Id $apagar[$parte] -Force -ErrorAction SilentlyContinue
+            Apagar-Arbol $apagar[$parte]
         }
     }
 
@@ -451,23 +461,28 @@ function Detener {
         for ($i = 0; $i -lt 60 -and (Proceso-Vivo $apagar['base']); $i++) { Start-Sleep -Seconds 1 }
         if (Proceso-Vivo $apagar['base']) {
             Decir '  La base no se apagó sola; la cierro a la fuerza.'
-            Stop-Process -Id $apagar['base'] -Force -ErrorAction SilentlyContinue
+            Apagar-Arbol $apagar['base']
         }
     }
 
-    # Espera breve a que los procesos terminen y suelten sus puertos.
-    for ($i = 0; $i -lt 20; $i++) {
-        $vivos = @($apagar.Values | Where-Object { Proceso-Vivo $_ })
-        if ($vivos.Count -eq 0) { break }
+    # Espera (hasta 15 s) a que los procesos terminen y suelten sus puertos. Cuenta como resto un PID
+    # apagado que siga vivo o un puerto de SGIP que siga en manos de un proceso nuestro (el hijo de mysqld).
+    for ($i = 0; $i -lt 30; $i++) {
+        $restos = @($apagar.Values | Where-Object { Proceso-Vivo $_ })
+        foreach ($parte in @(@('base', $PuertoBase), @('back', $PuertoBack), @('front', $PuertoFront))) {
+            $duenio = Duenio-Del-Puerto $parte[1]
+            if ($duenio -and $apagar.ContainsKey($parte[0]) -and (Es-Nuestro $duenio $parte[0])) { $restos += $duenio }
+        }
+        if ($restos.Count -eq 0) { break }
         Start-Sleep -Milliseconds 500
     }
-    Remove-Item -LiteralPath $ArchivoEstado -Force -ErrorAction SilentlyContinue
 
-    $restos = @($apagar.Values | Where-Object { Proceso-Vivo $_ })
+    # Si algo quedó encendido, el estado se conserva para que un segundo DETENER lo pueda apagar.
     if ($restos.Count -gt 0) {
         Decir "Algo sigue encendido (PID $($restos -join ', ')); vuelve a abrir DETENER-SGIP.cmd."
         return $false
     }
+    Remove-Item -LiteralPath $ArchivoEstado -Force -ErrorAction SilentlyContinue
     Decir 'Listo: todo apagado.'
     return $true
 }

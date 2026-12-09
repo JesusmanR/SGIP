@@ -55,6 +55,7 @@ puerto_pid() { # PID que escucha en el puerto (vacío si nadie), IPv4 o IPv6
   netstat -ano 2>/dev/null | tr -d '\r' \
     | awk -v p=":$1" '$4=="LISTENING" && substr($2,length($2)-length(p)+1)==p {print $5; exit}'
 }
+padre_de() { powershell.exe -NoProfile -NonInteractive -Command "(Get-CimInstance Win32_Process -Filter 'ProcessId=$1').ParentProcessId" </dev/null 2>/dev/null | tr -d ''; }
 proceso_vivo() { tasklist //FI "PID eq $1" //NH 2>/dev/null | tr -d '\r' | grep -qE "[[:space:]]$1[[:space:]]"; }
 imagen_de() { tasklist //FI "PID eq $1" //NH //FO CSV 2>/dev/null | tr -d '\r' | head -1 | cut -d, -f1 | tr -d '"'; }
 
@@ -62,7 +63,8 @@ imagen_de() { tasklist //FI "PID eq $1" //NH //FO CSV 2>/dev/null | tr -d '\r' |
 # salida va a un archivo y la entrada a /dev/null: los procesos que deja encendidos heredarían una tubería
 # y esta prueba se quedaría esperando para siempre.
 ejecutar_cmd() { # ejecutar_cmd INICIAR-SGIP.cmd registro -> código de salida
-  ( cd "$PAQ" && SGIP_SIN_NAVEGADOR=1 SGIP_SIN_PAUSA=1 cmd.exe //c "$1" >"$2" 2>&1 </dev/null )
+  # «.\»: este entorno puede traer NoDefaultCurrentDirectoryInExePath, y entonces cmd no busca en la carpeta actual.
+  ( cd "$PAQ" && SGIP_SIN_NAVEGADOR=1 SGIP_SIN_PAUSA=1 cmd.exe //c ".\\$1" >"$2" 2>&1 </dev/null )
 }
 
 estado_pid() { node -e 'try{const o=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8").replace(/^\uFEFF/,""));process.stdout.write(String(o[process.argv[2]]?.pid??""))}catch{}' "$PAQ/datos-sgip/estado.json" "$1"; }
@@ -175,17 +177,19 @@ PID_BASE=$(estado_pid base); PID_BACK=$(estado_pid back); PID_FRONT=$(estado_pid
 [[ "$(imagen_de "$PID_BASE")" == "mysqld.exe" ]] && ok "base: mysqld.exe (PID $PID_BASE)" || fallo "la base no es mysqld.exe (PID '$PID_BASE')"
 [[ "$(imagen_de "$PID_BACK")" == "java.exe" ]] && ok "back: java.exe (PID $PID_BACK)" || fallo "el back no es java.exe (PID '$PID_BACK')"
 [[ "$(imagen_de "$PID_FRONT")" == "node.exe" ]] && ok "front: node.exe (PID $PID_FRONT)" || fallo "el front no es node.exe (PID '$PID_FRONT')"
-[[ "$(puerto_pid 3307)" == "$PID_BASE" ]] && ok "la base escucha en 3307" || fallo "3307 no es de la base"
+# En Windows mysqld deja un proceso vigilante (el PID guardado) y un hijo que es el que escucha.
+PID_BASE_PUERTO=$(puerto_pid 3307)
+[[ -n "$PID_BASE_PUERTO" && ( "$PID_BASE_PUERTO" == "$PID_BASE" || "$(padre_de "$PID_BASE_PUERTO")" == "$PID_BASE" ) ]]   && ok "la base escucha en 3307 (PID $PID_BASE_PUERTO)" || fallo "3307 no es de la base (${PID_BASE_PUERTO:-nadie})"
 [[ "$(puerto_pid 8080)" == "$PID_BACK" ]] && ok "el back escucha en 8080" || fallo "8080 no es del back"
 [[ "$(puerto_pid 5173)" == "$PID_FRONT" ]] && ok "el front escucha en 5173" || fallo "5173 no es del front"
 CMD_BACK=$(powershell.exe -NoProfile -NonInteractive -Command "(Get-CimInstance Win32_Process -Filter 'ProcessId=$PID_BACK').ExecutablePath" </dev/null 2>/dev/null | tr -d '\r')
 [[ "$CMD_BACK" == *'SGIP\entrega\java\bin\java.exe' ]] && ok "el back usa el Java del paquete" || fallo "el back no usa el Java del paquete ($CMD_BACK)"
 
 # Nada de lo nuestro escucha fuera de 127.0.0.1 (ni el 33060 de MySQL X).
-FUERA=$(netstat -ano | tr -d '\r' | awk -v a="$PID_BASE" -v b="$PID_BACK" -v c="$PID_FRONT" \
-  '$4=="LISTENING" && ($5==a || $5==b || $5==c) && $2 !~ /^127\.0\.0\.1:/ {print $2" (PID "$5")"}')
+FUERA=$(netstat -ano | tr -d '\r' | awk -v a="$PID_BASE" -v b="$PID_BACK" -v c="$PID_FRONT" -v d="${PID_BASE_PUERTO:-x}" \
+  '$4=="LISTENING" && ($5==a || $5==b || $5==c || $5==d) && $2 !~ /^127\.0\.0\.1:/ {print $2" (PID "$5")"}')
 [[ -z "$FUERA" ]] && ok "todo escucha solo en 127.0.0.1" || fallo "escucha fuera de 127.0.0.1: $FUERA"
-[[ -z "$(puerto_pid 33060)" || "$(puerto_pid 33060)" != "$PID_BASE" ]] && ok "la base no abre el 33060 (MySQL X apagado)" || fallo "la base abre el 33060"
+[[ -z "$(puerto_pid 33060)" || ( "$(puerto_pid 33060)" != "$PID_BASE" && "$(puerto_pid 33060)" != "${PID_BASE_PUERTO:-x}" ) ]] && ok "la base no abre el 33060 (MySQL X apagado)" || fallo "la base abre el 33060"
 
 INDEX=$(curl -s -m 20 "$FRONT/")
 echo "$INDEX" | grep -qi '<div id="root"' && ok "el front sirve index.html" || fallo "el front no sirve index.html"
@@ -272,8 +276,9 @@ ejecutar_cmd DETENER-SGIP.cmd "$REG/detener-1.log"; RC=$?
 [[ $RC -eq 0 ]] && ok "DETENER-SGIP.cmd terminó bien" || { fallo "DETENER-SGIP.cmd salió con $RC"; tail -10 "$REG/detener-1.log" | sed 's/^/        /'; }
 sleep 2
 for p in 3307 8080 5173; do [[ -z "$(puerto_pid $p)" ]] && ok "puerto $p libre" || fallo "el puerto $p sigue ocupado"; done
-for pid in "$PID_BASE" "$PID_BACK" "$PID_FRONT"; do
-  [[ -n "$pid" ]] && ! proceso_vivo "$pid" && ok "proceso $pid terminado" || fallo "el proceso ${pid:-?} sigue vivo"
+for pid in "$PID_BASE" "${PID_BASE_PUERTO:-}" "$PID_BACK" "$PID_FRONT"; do
+  [[ -n "$pid" ]] || continue
+  ! proceso_vivo "$pid" && ok "proceso $pid terminado" || fallo "el proceso ${pid:-?} sigue vivo"
 done
 grep -q "mysqladmin\|ordenad" "$REG/detener-1.log" && ok "la base se apagó de forma ordenada" || ok "(la base se apagó; el registro no detalla cómo)"
 
