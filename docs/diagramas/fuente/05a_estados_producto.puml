@@ -1,38 +1,40 @@
 @startuml
 !include comun.iuml
+title Estado de existencias de un producto (columna generada estado_stock)
 
-state "Registrado" as REG
-state "Activo" as ACT
-state "Crítico" as CRI
-state "Agotado" as AGO
-state "Desactivado" as DES
+state "ACTIVO" as ACT
+state "CRITICO" as CRI
+state "AGOTADO" as AGO
 
-[*] --> REG : registrar producto
-REG --> ACT : existencia > mínimo
-REG --> CRI : existencia <= mínimo
-REG --> AGO : existencia = 0
+[*] --> ACT : alta con existencia > mínimo
+[*] --> CRI : alta con 0 < existencia <= mínimo
+[*] --> AGO : alta con existencia <= 0
 
-ACT --> CRI : venta deja\nexistencia <= mínimo
-CRI --> AGO : venta deja\nexistencia = 0
-CRI --> ACT : ingreso deja\nexistencia > mínimo
-AGO --> CRI : ingreso deja\nexistencia <= mínimo
-AGO --> ACT : ingreso deja\nexistencia > mínimo
-
-ACT --> DES : desactivar
-CRI --> DES : desactivar
-AGO --> DES : desactivar
-DES --> ACT : reactivar
-DES --> [*] : depuración de catálogo
+ACT --> CRI : un egreso deja\nexistencia <= mínimo
+CRI --> AGO : un egreso deja\nexistencia <= 0
+CRI --> ACT : un ingreso deja\nexistencia > mínimo
+AGO --> CRI : un ingreso deja\nexistencia entre 1 y el mínimo
+AGO --> ACT : un ingreso deja\nexistencia > mínimo
+ACT --> AGO : un egreso deja\nexistencia <= 0
 
 note right of CRI
-  El umbral mínimo es configurable
-  por producto. El sistema emite
-  notificación al entrar en este estado.
+  El estado no se guarda a mano: la base de datos
+  lo calcula con la existencia y el umbral
+  existencia_minima de cada producto (V1).
+  El panel y la lista de reposición lo leen.
 end note
 
-note bottom of DES
-  La desactivación conserva el historial
-  de movimientos y de costos. El producto
-  deja de aparecer en el catálogo.
+note bottom of AGO
+  La existencia puede quedar en negativo: una
+  venta con producto agotado se acepta como encargo
+  con PIN de administrador y deja deuda de reposición
+  (ADR-0014 y ADR-0019).
+end note
+
+note as N1
+  No construido: la notificación al entrar en CRITICO
+  y el endpoint para desactivar o reactivar un producto
+  (la entidad tiene desactivar() y la columna activo,
+  pero la API no lo expone).
 end note
 @enduml

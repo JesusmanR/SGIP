@@ -1,52 +1,36 @@
 @startuml
 !pragma layout smetana
 !include comun.iuml
+title Despliegue del paquete de entrega (un solo PC con Windows)
 
-node "Dispositivo móvil\nde vendedor o cliente" as DISP {
-  artifact "sgip-movil.apk\n(React Native)" as APK
-  database "Almacén local" as DBM
+node "PC del instructor (Windows 10 u 11)" as PC {
+  node "Navegador Chrome" as NAV {
+    artifact "Front web\n(web/dist)" as FRONT
+  }
+  node "Proceso node\npuerto 5173\nweb/servidor-entrega.mjs" as NODE
+  node "Proceso java\npuerto 8080\nbackend/sgip.jar\n(Java mínimo del paquete)" as JAVA
+  node "Proceso mysqld\npuerto 3307\n(MySQL instalado en el PC,\nbase propia)" as MYSQL {
+    database "sgip\n(sgip_entrega.sql)" as BD
+  }
+  folder "datos-sgip/\nmysql · archivos · registros\nestado.json" as DATOS
+  artifact "INICIAR-SGIP.cmd\nDETENER-SGIP.cmd\nherramientas/sgip.ps1" as LANZ
 }
+node "MySQL Workbench\n(opcional, del instructor)" as WB
 
-node "Equipo del punto de venta" as PC {
-  artifact "sgip-escritorio\n(React empaquetado)" as EXE
-  database "Almacén local" as DBE
-}
-
-node "Navegador\n(los cuatro roles)" as NAV {
-  artifact "sgip-web\n(paquete React)" as BUNDLE
-}
-
-cloud "Internet" as NET
-
-node "Servidor de aplicaciones" as SRV {
-  artifact "sgip-backend.jar" as BACK
-  artifact "estáticos del front web" as STATIC
-  artifact "openapi.yaml" as SPEC
-}
-
-node "Servidor de base de datos" as DBS {
-  database "MySQL 9.7 LTS\nesquema sgip multiempresa" as BD
-}
-
-node "Plataforma del proveedor\nde facturación" as PTF
-node "Portales de proveedores" as PROV
-
-DISP -down- NET : HTTPS cuando hay conexión
-PC -down- NET : HTTPS cuando hay conexión
-NAV -down- NET : HTTPS
-NET -down- SRV : HTTPS / TLS 1.2+
-SRV -down- DBS : JDBC sobre TLS
-SRV -right- PTF : HTTPS
-SRV -right- PROV : HTTPS
+NAV --> NODE : HTTP 127.0.0.1:5173
+NODE --> JAVA : proxy /api/* → 127.0.0.1:8080
+JAVA --> MYSQL : JDBC 127.0.0.1:3307
+MYSQL ..> DATOS : carpeta de datos propia
+JAVA ..> DATOS : imágenes y registros
+LANZ ..> MYSQL : crea la carpeta, carga el volcado y lo enciende
+LANZ ..> JAVA : lo enciende
+LANZ ..> NODE : lo enciende y abre Chrome
+WB ..> MYSQL : ver tablas en 127.0.0.1:3307
 
 note bottom of PC
-  El escritorio y el móvil siguen operando
-  sin conexión contra su almacén local.
-  Al recuperar red envían la cola pendiente.
-end note
-
-note bottom of DBS
-  Respaldo diario automatizado
-  con retención de treinta días.
+  Según su diseño (docs/superpowers/specs/2026-12-09-paquete-entrega-design.md,
+  rama feat/paquete-entrega): no necesita internet, no compila y no usa el
+  puerto 3306 ni las bases del MySQL del instructor.
+  El Java del paquete se arma con jlink al empaquetar.
 end note
 @enduml

@@ -1,0 +1,54 @@
+@startuml
+!include comun.iuml
+title Secuencia: crear una cotización y cobrarla en la caja
+autonumber
+
+actor "Vendedor" as U
+participant "Cotizaciones y Caja\n(paginas/cotizaciones, paginas/caja)" as WEB
+participant "CotizacionesControlador" as CC
+participant "ServicioCotizaciones" as SC
+participant "VentasControlador /\nServicioVentas" as VC
+participant "RegistradorDeVenta" as RV
+participant "RepositorioCotizaciones" as RC
+database "MySQL" as BD
+
+== Crear la cotización ==
+U -> WEB : cliente, productos y forma de pago
+WEB -> CC : POST /api/v1/cotizaciones
+CC -> SC : crear(empresaId, usuarioId, solicitud)
+SC -> BD : consecutivo COT-########, precios y tarifas congelados
+SC -> BD : INSERT cotizaciones y cotizacion_items (estado VIGENTE)
+note right of SC : el vencimiento se cuenta en días hábiles\ncon el calendario de festivos (VigenciaHabil)
+SC --> CC : CotizacionDetalle
+CC --> WEB : 201
+opt entregar al cliente
+  WEB -> CC : GET /api/v1/cotizaciones/{id}/pdf
+end
+
+== Cargarla en la caja ==
+U -> WEB : «Cargar cotización» y escribe el número
+WEB -> CC : GET /api/v1/cotizaciones/numero/COT-00000001
+CC -> SC : porNumero(empresaId, numero)
+SC --> CC : detalle con líneas y estado
+CC --> WEB : 200
+alt VENCIDA, ANULADA o CONVERTIDA
+  WEB --> U : aviso: no se puede cobrar
+else VIGENTE
+  WEB -> WEB : llena el carrito con las líneas\n(las que ya no están activas no entran y se avisan)
+  U -> WEB : confirma el cobro
+  WEB -> VC : POST /api/v1/caja/ventas {..., cotizacion: {id}}
+  VC -> RV : registrar(solicitud, autorizacion)
+  RV -> RC : bloquear(empresa, cotizacionId)
+  RC -> BD : SELECT cotizaciones FOR UPDATE
+  RV -> RV : valida estado y vigencia;\ncobra con los precios congelados
+  RV -> BD : INSERT ventas (cotizacion_id), venta_items, pagos_venta
+  RV -> RC : marcarConvertida(empresa, cotizacionId)
+  RC -> BD : UPDATE cotizaciones estado CONVERTIDA
+  RV --> VC : VentaRegistrada
+  VC --> WEB : 201
+end
+note over RV, BD
+  Una cotización se convierte en una sola venta: la restricción única
+  uq_ventas_cotizacion (ventas.cotizacion_id) hace que un segundo cobro responda 409.
+end note
+@enduml

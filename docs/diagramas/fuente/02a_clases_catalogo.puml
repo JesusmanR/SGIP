@@ -1,115 +1,137 @@
 @startuml
+!pragma layout smetana
 !include comun.iuml
+title Clases del catálogo (productos, categorías, proveedores e imágenes)
 
-package "modelo — catálogo y abastecimiento" {
+package "api" {
+  class ProductoControlador
+  class CategoriaControlador
+  class ProveedorControlador
+  class ImagenControlador
+  class CajaProductosControlador
+}
 
+package "logica" {
+  class ServicioProducto {
+    + listar(busqueda, categoriaId, proveedorId, ...)
+    + buscar(productoId)
+    + porCodigoBarras(codigoBarras)
+    + crear(solicitud)
+    + actualizar(productoId, solicitud)
+  }
+  class ServicioCategoria {
+    + listar()
+    + crear(nombre, descripcion)
+    + actualizar(categoriaId, ...)
+    + desactivar(categoriaId)
+  }
+  class ServicioProveedor {
+    + listar()
+    + buscar(proveedorId)
+    + crear(solicitud)
+  }
+  class ServicioImagenes {
+    + subirDeProducto(productoId, archivo)
+    + marcarPrincipal(imagenId)
+    + eliminar(imagenId)
+    + subirLogo(archivo)
+  }
+  class ServicioCajaProductos {
+    + porCodigo(codigo)
+    + buscar(texto, limite)
+  }
+  class NormalizadorImagenes {
+    + cuadrada(original, lado)
+    + ajustada(original, maxLado)
+  }
+  class AlmacenArchivos {
+    + guardar(archivo, empresaId, carpeta)
+    + abrir(rutaRelativa)
+    + borrar(rutaRelativa)
+  }
+}
+
+package "datos" {
+  class ConsultaCatalogo {
+    + listar(empresaId, busqueda, ...)
+    + buscar(empresaId, productoId)
+    + porCodigoBarras(empresaId, codigoBarras)
+  }
+  class RepositorioCostos {
+    + registrarCambio(empresaId, productoId, costo, ...)
+  }
+  interface ProductoRepositorio
+  interface CategoriaRepositorio
+  interface ProveedorRepositorio
+  interface ProductoImagenRepositorio
+}
+
+package "modelo" {
   class Producto {
-    - id : int
     - codigo : String
+    - sku : String
     - nombre : String
     - costo : BigDecimal
     - existencia : int
     - existenciaMinima : int
     - activo : boolean
-    + precioContado() : BigDecimal
-    + precioCredito() : BigDecimal
-    + estadoStock() : EstadoStock
-    + descontar(n : int) : void
-    + reponer(n : int) : void
+    + cambiarCosto(nuevo)
+    + reemplazarDatos(...)
+    + desactivar()
   }
-
   class Categoria {
-    - id : int
     - nombre : String
-    - descripcion : String
+    - activa : boolean
+    + renombrar(nombre, descripcion)
+    + desactivar()
   }
-
   class Proveedor {
-    - id : int
     - razonSocial : String
     - nit : String
-    - contacto : String
     - plazoDias : int
     - activo : boolean
+    + contactar(...)
+    + fijarPlazo(dias)
   }
-
-  class HistoricoCosto {
-    - id : long
-    - costo : BigDecimal
-    - vigenteDesde : LocalDate
-    - vigenteHasta : LocalDate
-  }
-
-  class ReglaMargen {
-    - id : int
-    - formaPago : FormaPago
-    - factor : BigDecimal
-    - vigenteDesde : LocalDate
-    + aplicar(costo : BigDecimal) : BigDecimal
-  }
-
-  class CargaPrecios {
-    - id : long
-    - origen : OrigenCarga
-    - fecha : LocalDateTime
-    - estado : EstadoCarga
-    - registrosLeidos : int
-    - registrosAplicados : int
-    - registrosRechazados : int
-  }
-
-  class DetalleCarga {
-    - id : long
-    - referenciaOrigen : String
-    - costo : BigDecimal
-    - aceptado : boolean
-    - motivoRechazo : String
-  }
-
-  class MapeoProveedor {
-    - id : int
-    - campoSistema : String
-    - columnaOrigen : String
-    - obligatorio : boolean
-  }
-
-  enum EstadoStock {
-    ACTIVO
-    CRITICO
-    AGOTADO
-  }
-
-  enum FormaPago {
-    CONTADO
-    CREDITO
-  }
-
-  enum OrigenCarga {
-    ARCHIVO
-    SERVICIO_WEB
-  }
-
-  enum EstadoCarga {
-    CARGADA
-    VALIDADA
-    APLICADA
-    RECHAZADA
+  class ProductoImagen {
+    - ruta : String
+    - miniaturaRuta : String
+    - orden : short
+    - principal : boolean
+    + hacerPrincipal()
   }
 }
 
-Categoria "1" o-- "0..*" Producto
-Proveedor "1" o-- "0..*" Producto
-Producto "1" *-- "0..*" HistoricoCosto
-Categoria "1" -- "0..*" ReglaMargen
-Proveedor "1" -- "0..*" ReglaMargen
-Proveedor "1" *-- "0..*" CargaPrecios
-Proveedor "1" *-- "0..*" MapeoProveedor
-CargaPrecios "1" *-- "1..*" DetalleCarga
-DetalleCarga "0..*" ..> "1" Producto : actualiza
+ProductoControlador --> ServicioProducto
+CategoriaControlador --> ServicioCategoria
+ProveedorControlador --> ServicioProveedor
+ImagenControlador --> ServicioImagenes
+CajaProductosControlador --> ServicioCajaProductos
 
-Producto ..> EstadoStock
-ReglaMargen ..> FormaPago
-CargaPrecios ..> OrigenCarga
-CargaPrecios ..> EstadoCarga
+ServicioProducto --> ProductoRepositorio
+ServicioProducto --> CategoriaRepositorio
+ServicioProducto --> ProveedorRepositorio
+ServicioProducto --> ConsultaCatalogo
+ServicioProducto --> RepositorioCostos
+ServicioCategoria --> CategoriaRepositorio
+ServicioProveedor --> ProveedorRepositorio
+ServicioImagenes --> ProductoImagenRepositorio
+ServicioImagenes --> AlmacenArchivos
+ServicioImagenes --> NormalizadorImagenes
+ServicioCajaProductos --> ConsultaCatalogo
 
+ProductoRepositorio ..> Producto
+CategoriaRepositorio ..> Categoria
+ProveedorRepositorio ..> Proveedor
+ProductoImagenRepositorio ..> ProductoImagen
+
+Producto "n" --> "1" Categoria
+Producto "n" --> "0..1" Proveedor
+ProductoImagen "n" --> "1" Producto
+
+note bottom of ConsultaCatalogo
+  Lectura con JdbcClient: devuelve precios
+  y existencias ya calculados para listar
+  sin cargar entidades.
+end note
 @enduml

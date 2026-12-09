@@ -1,36 +1,35 @@
 @startuml
 !include comun.iuml
+title Estados de una cotización (tabla cotizaciones)
 
-state "Borrador" as BOR
-state "Vigente" as VIG
-state "Vencida" as VEN
-state "Convertida" as CON
-state "Anulada" as ANU
+state "VIGENTE" as VIG
+state "VENCIDA\n(calculada, no se guarda)" as VEN
+state "CONVERTIDA" as CON
+state "ANULADA" as ANU
 
-[*] --> BOR : crear cotización
-BOR --> BOR : agregar o retirar líneas
-BOR --> VIG : emitir
-BOR --> ANU : descartar
-
-VIG --> VEN : se alcanza la\nfecha de vencimiento
-VIG --> CON : convertir en pedido
-VIG --> ANU : anular
-
-VEN --> VIG : prorrogar vigencia\ny recalcular precios
-VEN --> ANU : anular
-
+[*] --> VIG : crear cotización\n(precios congelados al crearla)
+VIG --> VEN : pasa la fecha de vencimiento\n(días hábiles, con festivos)
+VIG --> CON : se cobra en la caja\n(la venta guarda cotizacion_id)
+VIG --> ANU : anular con motivo\n(su dueño o un administrador)
 CON --> [*]
 ANU --> [*]
+VEN --> [*]
 
 note right of VIG
-  Los precios quedan congelados al emitir.
-  Una cotización vigente no compromete
-  existencias del inventario.
+  Los precios quedan congelados al crear: la caja
+  cobra esos precios aunque el catálogo haya cambiado.
+  Una cotización vigente no reserva existencias.
 end note
 
 note bottom of VEN
-  La prórroga recalcula los precios contra
-  el costo actual: una cotización vencida
-  no puede reactivarse con precios antiguos.
+  VENCIDA se deduce al leer (estado VIGENTE y fecha de
+  vencimiento anterior a hoy en Bogotá). Una vencida no se
+  cobra ni se anula; la caja responde 409.
+end note
+
+note as N1
+  El estado BORRADOR existe en el esquema pero
+  la aplicación nunca lo escribe. No hay
+  prórroga de una vencida: no construido.
 end note
 @enduml

@@ -1,61 +1,63 @@
 @startuml
 !include comun.iuml
+title Secuencia: autenticación y uso del token
 autonumber
 
 actor "Usuario" as U
-participant "AuthController\n<<API REST>>" as C
+participant "Acceso.jsx\n+ servicios/api.js" as WEB
+participant "AutenticacionControlador" as C
 participant "ServicioAutenticacion" as SA
-participant "UsuarioDAO" as DAO
-participant "Seguridad\n<<utilidad>>" as SEG
+participant "UsuarioRepositorio" as UR
+participant "Seguridad\n<<util>>" as SEG
+participant "ServicioSesion" as SS
+participant "AuditoriaAcceso\nRepositorio" as AUD
 database "MySQL" as BD
 
-U -> C : POST /api/v1/auth/login\n{correo, clave}
+U -> WEB : correo y clave
+WEB -> C : POST /api/v1/auth/login
 activate C
-C -> SA : autenticar(correo, clave)
+C -> SA : ingresar(correo, clave, origen, dispositivo)
 activate SA
+note over SA : una sola transacción;\nsi falla la clave, el intento fallido se conserva
+SA -> UR : bloquearPorCorreo(correo)
+UR -> BD : SELECT ... FOR UPDATE (usuarios)
+BD --> UR : fila o vacío
+UR --> SA : Usuario
 
-SA -> DAO : buscarPorCorreo(correo)
-activate DAO
-DAO -> BD : SELECT ... FROM usuarios
-BD --> DAO : fila o vacío
-DAO --> SA : Usuario o null
-deactivate DAO
-
-alt usuario inexistente o bloqueado
-  SA -> DAO : registrarAcceso(correo, false)
-  DAO -> BD : INSERT INTO auditoria_accesos
-  SA --> C : AutenticacionException
-  C --> U : 401 Credenciales inválidas
-else usuario encontrado
-  SA -> SEG : verificar(clave, claveHash)
-  activate SEG
-  SEG --> SA : resultado booleano
-  deactivate SEG
-
+alt no existe, inactivo o bloqueado vigente
+  SA -> AUD : save(AuditoriaAcceso rechazado)
+  SA --> C : CredencialesInvalidas o CuentaBloqueada
+  C --> WEB : 401, o 423 si está bloqueado
+else existe
+  SA -> SEG : verificar(clave, claveHash) PBKDF2
   alt clave incorrecta
-    SA -> SA : incrementarIntentos(correo)
-    SA -> DAO : registrarAcceso(correo, false)
-    DAO -> BD : INSERT INTO auditoria_accesos
-    opt intentos >= 5
-      SA -> DAO : bloquear(correo)
-      DAO -> BD : UPDATE usuarios SET bloqueado = 1
-    end
-    SA --> C : AutenticacionException
-    C --> U : 401 Credenciales inválidas
+    SA -> SA : registrarIntentoFallido(5, ahora)\nal quinto se bloquea 15 minutos
+    SA -> AUD : save(rechazado CLAVE_INCORRECTA)
+    SA --> C : CredencialesInvalidas
+    C --> WEB : 401 Credenciales inválidas
   else clave correcta
-    SA -> SA : reiniciarIntentos(correo)
-    SA -> DAO : registrarAcceso(correo, true)
-    DAO -> BD : INSERT INTO auditoria_accesos
-    SA --> C : Sesion(token, rol)
-    deactivate SA
-    C --> U : 200 {token, rol, expiracion}
-    deactivate C
+    SA -> SA : registrarIngresoExitoso()
+    SA -> AUD : save(AuditoriaAcceso exitoso)
+    SA -> SS : abrir(usuario, origen, dispositivo)
+    SS -> SEG : nuevoToken() y hashToken(token)
+    SS -> BD : INSERT sesiones (solo el hash)
+    SS --> SA : token en claro (una sola vez)
+    SA --> C : Ingreso(usuario, token)
+    C --> WEB : 200 {token, rol, empresaId, debeCambiarClave...}
+    WEB -> WEB : guarda la sesión en sessionStorage
   end
 end
+deactivate SA
+deactivate C
 
-note over C, SA
-  El mensaje de error no distingue entre correo
-  inexistente y clave incorrecta, para impedir
-  la enumeración de usuarios válidos.
+== Cada petición posterior ==
+WEB -> C : Authorization: Bearer token
+note right of C
+  FiltroSesion valida el token con
+  ServicioSesion.validar (renueva 30 min),
+  FiltroCambioClave exige cambiar la clave si
+  corresponde y FiltroEmpresaActiva aplica la
+  suscripción (en modo consulta bloquea escrituras).
+  La empresa sale de la sesión, nunca de la petición.
 end note
 @enduml
