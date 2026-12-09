@@ -1,9 +1,11 @@
 import { NUMERO } from '../../servicios/formato.js'
 
+// Opciones de límite para los listados de movimientos (el servidor admite hasta 500).
 export const LIMITES = [50, 100, 250, 500]
 export const LIMITE_INICIAL = 100
 export const LIMITE_MAXIMO = 500
 
+// Texto y tono de cada tipo de movimiento.
 const TIPOS = {
   INGRESO: { texto: 'Ingreso', tono: 'exito' },
   EGRESO: { texto: 'Salida', tono: 'aviso' },
@@ -43,6 +45,7 @@ export const NOTA_SIN_BORRAR =
 export const TOPE_BUSQUEDA = 10
 
 /** Un identificador de producto válido: entero positivo de hasta 9 cifras, sin ceros a la izquierda. */
+/** Un id de URL válido: entero positivo de hasta 9 cifras (evita mandar basura al servidor). */
 export function idValido(texto) {
   return /^[1-9]\d{0,8}$/.test(texto ?? '')
 }

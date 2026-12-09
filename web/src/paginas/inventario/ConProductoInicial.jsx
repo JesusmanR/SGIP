@@ -10,6 +10,7 @@ import { idValido } from './movimientos.js'
 import FlujoMovimiento from './FlujoMovimiento.jsx'
 import ProductoNoEncontrado from './ProductoNoEncontrado.jsx'
 
+/** Carga el producto de `?producto=` para precargarlo en el flujo; muestra estados de error o 404. */
 function Cargado({ tipo, productoId }) {
   const { datos, cargando, error, sinPermiso, recargar } = useDatos(
     () => apiInventario.producto(productoId),
@@ -35,6 +36,7 @@ function Cargado({ tipo, productoId }) {
  * Con `?producto=ID` el formulario parte con ese producto elegido: se pide
  * al servidor su nombre y su existencia. Sin él, se elige buscando.
  */
+/** Entrada del flujo de ingreso/ajuste: con `?producto=ID` válido lo precarga, sin él empieza con la búsqueda. */
 export default function ConProductoInicial({ tipo }) {
   const [params] = useSearchParams()
   const productoId = params.get('producto')

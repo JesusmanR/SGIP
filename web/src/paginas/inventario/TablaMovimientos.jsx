@@ -5,6 +5,7 @@ import '../../estilos/inventario.css'
 import { fechaCorta, NUMERO } from '../../servicios/formato.js'
 import { conSigno, LIMITE_MAXIMO, tipoDe, variacion } from './movimientos.js'
 
+/** Celda de detalle: motivo, documento y recepción de compra, los que existan. */
 function Detalle({ m }) {
   const partes = []
   if (m.motivo) partes.push(<span key="m">{m.motivo}</span>)
@@ -21,6 +22,7 @@ function Detalle({ m }) {
  * único que las restricciones de la base no pueden ver, así que se dice.
  */
 export default function TablaMovimientos({ movimientos, porProducto = false, etiqueta }) {
+  // En el kárdex de un producto avisa si un movimiento no empalma con el anterior (señal de un hueco en el historial).
   const hueco = (m, i) => {
     const anterior = movimientos[i + 1]
     return porProducto && anterior && anterior.existenciaPosterior !== m.existenciaAnterior

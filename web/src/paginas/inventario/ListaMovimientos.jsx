@@ -22,6 +22,7 @@ const ACCIONES = (
 )
 
 /** Pantallas 18, 42 y 78 · los últimos movimientos de inventario de la empresa. */
+/** Lista de los últimos movimientos de inventario (el servidor solo acepta un límite; no hay paginación ni filtros). */
 export default function ListaMovimientos() {
   const navegar = useNavigate()
   const [limite, setLimite] = useState(LIMITE_INICIAL)

@@ -16,6 +16,7 @@ const AYUDA = 'Escribe el nombre o el código del producto y pulsa Buscar.'
  * intención, y el catálogo nunca entra entero al estado. No es un
  * formulario para poder vivir dentro de otro.
  */
+/** Buscador para elegir el producto de un movimiento: busca en el servidor al pulsar Buscar y muestra los primeros resultados. */
 export default function ElegirProducto({ etiqueta, alElegir, error: errorDelForm }) {
   const id = useId()
   const [texto, setTexto] = useState('')
@@ -26,6 +27,7 @@ export default function ElegirProducto({ etiqueta, alElegir, error: errorDelForm
     [buscado],
   )
 
+  /** Valida y fija el texto de búsqueda (vacío muestra aviso). */
   function buscar() {
     const limpio = texto.trim()
     setVacio(limpio === '')

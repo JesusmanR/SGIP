@@ -18,6 +18,7 @@ import TablaMovimientos, { NotaLimite } from './TablaMovimientos.jsx'
 const VOLVER = <p className="volver"><Link to="/inventario">Volver a movimientos</Link></p>
 
 /** Pantalla 42 · el kárdex de una referencia, con su cuadre. */
+/** Kárdex de un producto: su ficha, el cuadre de existencias y sus movimientos (se piden por separado; «Ver más» sube el límite). */
 export default function HistorialProducto({ productoId }) {
   const [limite, setLimite] = useState(LIMITE_INICIAL)
   // La ficha (nombre, existencia y cuadre) y el kárdex se piden aparte: subir

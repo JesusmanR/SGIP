@@ -10,6 +10,8 @@ import { NUMERO } from '../../servicios/formato.js'
 import ElegirProducto from './ElegirProducto.jsx'
 import { conSigno, NOTA_SIN_BORRAR, unidades } from './movimientos.js'
 
+// Flujo de tres pasos para registrar un ingreso o un ajuste de existencia: 1. datos, 2. revisión, 3. listo.
+// Los movimientos no se editan ni se borran: un error se corrige con otro ajuste.
 const MOTIVOS_SUGERIDOS = [
   'Conteo físico', 'Mercancía dañada', 'Mercancía perdida', 'Corrección de un error de digitación',
 ]
@@ -21,6 +23,7 @@ const ENTERO = /^\d+$/
  * entra. Ninguno de los dos se puede deshacer: un error se corrige con otro
  * ajuste.
  */
+// Textos y regla de cada tipo: `cambio(actual, n)` calcula cuánto varía la existencia (ajuste: diferencia con lo contado; ingreso: lo que entra).
 const TIPOS = {
   ajuste: {
     titulo: 'Ajustar existencia',
@@ -56,6 +59,7 @@ const PASOS = { formulario: 'Datos', revision: 'Revisión', listo: 'Listo' }
 const NUMERO_DE_PASO = { formulario: 1, revision: 2, listo: 3 }
 
 /** Por qué no se puede revisar lo escrito; cada campo con su mensaje, o `null`. */
+/** Errores de validación del formulario según el tipo (el ajuste exige motivo; el ingreso, cantidad >= 1). */
 function motivos(tipo, d) {
   const n = d.numero.trim()
   const motivo = d.motivo.trim()
@@ -133,6 +137,7 @@ export default function FlujoMovimiento({ tipo, productoInicial = null }) {
   const numero = Number(datos.numero.trim())
   const cambio = cfg.cambio(actual, numero)
 
+  /** Paso 1 -> 2: valida y muestra la revisión con el antes y el después. */
   function revisar(e) {
     e.preventDefault()
     setIntentos((n) => n + 1)
@@ -141,6 +146,7 @@ export default function FlujoMovimiento({ tipo, productoInicial = null }) {
     setPaso('revision')
   }
 
+  /** Paso 2 -> 3: registra el movimiento (ajuste o ingreso) en el servidor; un 404 indica que el producto ya no existe. */
   async function confirmar() {
     if (enCurso.current) return
     enCurso.current = true
@@ -168,6 +174,7 @@ export default function FlujoMovimiento({ tipo, productoInicial = null }) {
     }
   }
 
+  /** Vuelve al paso 1 con todo limpio para registrar otro movimiento. */
   function empezarOtro() {
     setDatos({ producto: null, numero: '', motivo: '', documento: '' })
     setIntentos(0)
