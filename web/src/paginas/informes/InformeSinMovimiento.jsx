@@ -6,6 +6,7 @@ import {
 } from './piezas.jsx'
 import '../../estilos/informes.css'
 
+// Informe de productos sin movimiento en un periodo (por fechas y categoría), para detectar inventario parado.
 export const NOMBRE = 'sin-movimiento'
 
 const COLUMNAS = [

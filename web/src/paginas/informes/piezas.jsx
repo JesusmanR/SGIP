@@ -14,6 +14,7 @@ import { NUMERO, PESOS } from '../../servicios/formato.js'
 import '../../estilos/informes.css'
 
 /** Filas por página: es el tamaño por omisión del servidor (máximo 200). */
+// Piezas compartidas por los cuatro informes: hook de consulta, barra con descarga Excel, tabla paginada y filtros.
 export const TAMANO = 50
 
 const MESES_LARGOS = [
@@ -46,6 +47,7 @@ export function entreFechas({ desde, hasta }) {
  * página no se desmonten y el foco no caiga al `body`. `paginaMostrada` es la página de lo que se ve,
  * que puede ir un paso detrás de la URL. Un error borra lo anterior: no se enseña una tabla de otra consulta.
  */
+// Mantiene la última respuesta buena visible mientras llega la siguiente (sin parpadeo), salvo que haya error.
 export function useInforme(nombre, filtros, pagina = 0) {
   const consulta = { ...filtros, pagina, tamano: TAMANO }
   const respuesta = useDatos(() => api.informe(nombre, consulta), [nombre, JSON.stringify(consulta)])
@@ -73,6 +75,7 @@ export function BarraDeFiltros({ informe, filtrosDeDescarga, error, children }) 
   // Un fallo de descarga es de los filtros con que se pidió: al cambiarlos ya no vale.
   useEffect(() => { setFalla(null) }, [clave])
 
+  /** Descarga el informe completo en .xlsx con los filtros de la pantalla (sin paginar); evita doble clic. */
   async function descargar() {
     if (bajando) return
     setBajando(true)
@@ -103,6 +106,7 @@ export function BarraDeFiltros({ informe, filtrosDeDescarga, error, children }) 
 }
 
 /** Quién pinta qué mientras llega el informe: permiso, error (salvo el 400, que va con los filtros), carga o datos. */
+/** Decide qué mostrar de la consulta: sin permiso, error de filtro (400, lo muestran los campos), error, cargando o el contenido. */
 export function Resultado({ consulta, children }) {
   const { datos, error, sinPermiso, recargar, actualizando } = consulta
   if (sinPermiso) return <EstadoSinPermiso />
@@ -173,6 +177,7 @@ export function TablaPaginada({ etiqueta, columnas, datos, pagina, alCambiarPagi
 const AAAA_MM_DD = /^\d{4}-\d{2}-\d{2}$/
 
 /** Un día real del calendario, con año de cuatro cifras desde 1900: lo que aún se está tecleando no cuenta. */
+/** Si el texto es una fecha AAAA-MM-DD real (rechaza el 31 de febrero, por ejemplo). */
 export function fechaCompleta(valor) {
   if (!AAAA_MM_DD.test(valor ?? '')) return false
   const [a, m, d] = valor.split('-').map(Number)

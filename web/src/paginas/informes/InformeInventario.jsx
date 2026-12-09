@@ -7,6 +7,7 @@ import {
 } from './piezas.jsx'
 import '../../estilos/informes.css'
 
+// Informe «inventario valorizado» (RF-57): existencias y su valor al costo; el nombre es el de la ruta del backend.
 export const NOMBRE = 'inventario-valorizado'
 
 const COLUMNAS = [
@@ -30,6 +31,7 @@ const COLUMNAS = [
 
 /** Inventario valorizado (RF-57): lo que hay en bodega, y aparte lo vendido sin existencia. */
 export default function InformeInventario({ filtros, pagina, categorias, alCambiar, alCambiarPagina }) {
+  // La consulta (con filtros y página) se pide al servidor; el filtro de descarga a Excel usa los mismos filtros.
   const consulta = useInforme(NOMBRE, filtros, pagina)
   const hayFiltros = Boolean(filtros.categoriaId || filtros.q)
 
@@ -88,6 +90,7 @@ export default function InformeInventario({ filtros, pagina, categorias, alCambi
 }
 
 /** Se busca al pulsar Enter o «Buscar», no en cada tecla: cada búsqueda es una consulta al servidor. */
+/** Campo de texto que aplica el filtro de búsqueda al pulsar Buscar (no en cada tecla). */
 function BuscadorDeProducto({ valor, alBuscar }) {
   const [texto, setTexto] = useState(valor)
   // La URL manda: si cambia desde fuera, el campo la sigue (sin remontarlo, para no perder el foco).
