@@ -60,6 +60,7 @@ const PENDIENTES_VISIBLES = 1
 
 const DESCRIPCION = 'Resumen de operación'
 
+/** Puerta del panel: solo el administrador lo ve; los demás roles reciben «sin permiso» sin pedir nada al servidor. */
 export default function Panel() {
   if (!esAdministrador()) {
     return (
@@ -72,6 +73,7 @@ export default function Panel() {
   return <PanelAdministrador />
 }
 
+/** Pide `GET /panel` en una sola llamada y pinta los tres estados: cargando (esqueleto), error/sin permiso y datos (o vacío). */
 function PanelAdministrador() {
   const { datos: panel, cargando, error, sinPermiso, recargar } = useDatos(() => api.panel())
 
@@ -88,6 +90,7 @@ function PanelAdministrador() {
     )
   }
 
+  // Con datos: se separan las cinco partes de la respuesta (cifras, críticas, última carga, cruces del umbral y movimientos).
   const { cifras, criticas, ultimaCarga, cruces, movimientos } = panel
   const vacio = cifras.referenciasActivas === 0
 

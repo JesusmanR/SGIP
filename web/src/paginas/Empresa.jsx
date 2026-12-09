@@ -13,6 +13,7 @@ import { prepararImagen } from '../servicios/imagenes.js'
 import { esAdministrador } from '../servicios/sesion.js'
 import '../estilos/empresa.css'
 
+// Un PIN válido son de 4 a 6 dígitos.
 const PIN = /^\d{4,6}$/
 
 /**
@@ -32,6 +33,7 @@ function MiPin() {
   const hay = configurado ?? estado.datos?.configurado
   const soloNumeros = (setter) => (e) => setter(e.target.value.replace(/\D/g, ''))
 
+  /** Guarda el PIN: 1. valida (actual si ya había, formato, repetición), 2. lo manda a la API, 3. limpia los campos siempre. */
   async function guardar(evento) {
     evento.preventDefault()
     setFallo(null)
@@ -96,6 +98,7 @@ function MiPin() {
   )
 }
 
+// Campos de contacto del recibo: [clave en la API, etiqueta, largo máximo].
 const CONTACTO = [
   ['nombreComercial', 'Nombre comercial', 150],
   ['direccion', 'Dirección', 200],
@@ -104,6 +107,7 @@ const CONTACTO = [
   ['correoContacto', 'Correo de contacto', 120],
 ]
 const FORMA_DE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+/** De la empresa a los valores del formulario (los nulos pasan a texto vacío). */
 const textoDe = (empresa) => Object.fromEntries(CONTACTO.map(([campo]) => [campo, empresa[campo] ?? '']))
 
 /**
@@ -127,6 +131,7 @@ function DatosDeContacto({ empresa, puedeEditar, alGuardar, alFallar }) {
     )
   }
 
+  /** Guarda los datos de contacto: valida el correo, manda los cinco campos (lo vacío borra) y avisa del resultado. */
   async function guardar(evento) {
     evento.preventDefault()
     const nuevos = {}
@@ -209,6 +214,7 @@ export default function Empresa() {
     setAviso('Logo actualizado.')
   }
 
+  /** Muestra un error en la parte superior y retira el aviso de éxito. */
   function fallar(mensaje) {
     setAviso(null)
     setFallo(mensaje)

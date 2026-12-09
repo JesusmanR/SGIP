@@ -17,6 +17,7 @@ import '../../estilos/acceso.css'
 export default function EntradaClave({
   nombre, descritoPor, reinicio, entradaRef, 'aria-describedby': deCampo, ...entrada
 }) {
+  // `visible` alterna el tipo del input entre texto y contraseña; `reinicio` lo oculta de nuevo.
   const [visible, setVisible] = useState(false)
   useEffect(() => { setVisible(false) }, [reinicio])
   const descripcion = [deCampo, descritoPor].filter(Boolean).join(' ') || undefined
