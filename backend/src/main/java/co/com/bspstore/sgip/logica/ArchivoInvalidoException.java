@@ -15,9 +15,15 @@ package co.com.bspstore.sgip.logica;
  * modo que `ManejadorErrores` la traduce en un 400 con su texto y no en
  * un 500. Un fallo de lectura de verdad —el disco, la red— no es esto y
  * debe subir como lo que es.
+ *
+ * La lanzan {@code AlmacenArchivos}, {@code NormalizadorImagenes}, {@code ServicioImagenes},
+ * {@code LectorHojaDeCalculo} y {@code ServicioImportacion}, que son quienes miran el archivo.
  */
 public class ArchivoInvalidoException extends RuntimeException {
 
+    /**
+     * @param mensaje el motivo por el que el archivo no se admite, redactado para quien lo subió
+     */
     public ArchivoInvalidoException(String mensaje) {
         super(mensaje);
     }

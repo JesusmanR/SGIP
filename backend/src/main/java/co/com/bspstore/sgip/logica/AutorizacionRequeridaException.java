@@ -6,9 +6,12 @@ package co.com.bspstore.sgip.logica;
  * así no puede.
  *
  * El texto es fijo: no dice qué se quería hacer ni qué datos llegaron.
+ *
+ * La lanzan {@link Autorizacion#exigir}, cuando lo que se va a hacer no está cubierto, y {@code ServicioAutorizacion}, cuando falta el PIN o quien lo pide no es administrador.
  */
 public class AutorizacionRequeridaException extends RuntimeException {
 
+    /** Sin parámetros: el texto es fijo para no revelar qué se quería hacer. */
     public AutorizacionRequeridaException() {
         super("Esta operación necesita la autorización de un administrador.");
     }
