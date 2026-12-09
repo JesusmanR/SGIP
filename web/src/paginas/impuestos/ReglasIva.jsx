@@ -15,6 +15,7 @@ import { TONO_DE_VIGENCIA, estadoDeVigencia, fechaDia, hoyISO, textoDeVigencia }
 import { descripcionDeImpuesto, textoDeAlcance } from './tributos.js'
 
 /** Lo que cada acción le dice a quien la va a hacer; todo en palabras de tienda. */
+/** Textos de la confirmación según la acción: «retirar» una regla que aún no empieza (se borra) o «cerrar» una vigente (se conserva en el historial). */
 function confirmacion(accion, regla, hoy) {
   const donde = textoDeAlcance(regla)
   if (accion === 'retirar') {
@@ -38,6 +39,7 @@ function confirmacion(accion, regla, hoy) {
   }
 }
 
+/** Insignia de la vigencia de una regla: rige hoy, empieza en fecha futura o cerrada. */
 function EstadoRegla({ regla, hoy, responsable }) {
   const estado = estadoDeVigencia(regla, hoy)
   const texto = estado === 'rige' ? 'Rige hoy'
@@ -52,6 +54,7 @@ function EstadoRegla({ regla, hoy, responsable }) {
   )
 }
 
+/** Botón de la fila: retirar (aún no empieza), cerrar (vigente) o ninguno (ya cerrada). */
 function Acciones({ regla, hoy, alElegir }) {
   const estado = estadoDeVigencia(regla, hoy)
   const donde = textoDeAlcance(regla)
@@ -99,6 +102,7 @@ export default function ReglasIva({ responsable, avisoInicial }) {
     if (!document.activeElement || document.activeElement === document.body) seccion.current?.focus()
   }, [datos])
 
+  /** Ejecuta la acción confirmada: cierra o retira la regla en el servidor y recarga la lista. */
   async function ejecutar(pedida) {
     if (enCurso.current) return
     enCurso.current = true
@@ -125,6 +129,7 @@ export default function ReglasIva({ responsable, avisoInicial }) {
   if (!datos) return <EstadoCarga mensaje="Cargando reglas de IVA…" />
   if (!responsable && datos.length === 0 && !exito) return null
 
+  // Se filtran las reglas visibles: las cerradas solo si el usuario pide verlas.
   const rigen = datos.filter((r) => r.vigente)
   const hayCerradas = datos.some((r) => estadoDeVigencia(r, hoy) === 'cerrada')
   const visibles = datos.filter((r) => verCerradas || estadoDeVigencia(r, hoy) !== 'cerrada')

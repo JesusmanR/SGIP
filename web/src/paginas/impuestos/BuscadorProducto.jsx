@@ -11,16 +11,19 @@ const AYUDA = 'Escribe el nombre o el código del producto y pulsa Buscar.'
  * Enter, no a cada tecla: es una petición por intención, y el catálogo nunca
  * entra entero a la pantalla. No es un formulario porque vive dentro de otro.
  */
+/** Buscador de un producto para una regla de IVA: busca en el servidor al pulsar «Buscar» y permite elegir uno o cambiarlo. */
 export default function BuscadorProducto({ elegido, alElegir, alCambiar, motivo }) {
   const id = useId()
   const [texto, setTexto] = useState('')
   const [buscado, setBuscado] = useState(null)
   const [vacio, setVacio] = useState(false)
+  // Solo se consulta cuando hay un texto ya buscado (`buscado`); escribir no dispara peticiones.
   const { datos, cargando, error, recargar } = useDatos(
     () => (buscado ? apiImpuestos.buscarProductos(buscado) : Promise.resolve(null)),
     [buscado],
   )
 
+  /** Valida el texto y lo fija como consulta; texto vacío muestra un aviso. */
   function buscar() {
     const limpio = texto.trim()
     setVacio(limpio === '')
@@ -41,6 +44,7 @@ export default function BuscadorProducto({ elegido, alElegir, alCambiar, motivo 
   const mensaje = vacio ? 'Escribe el nombre o el código del producto para buscar.' : motivo
   const idMensaje = `${id}-mensaje`
 
+  // Se muestran los resultados solo si corresponden al texto actual (si el usuario siguió escribiendo, se ocultan los viejos).
   let resultados = null
   // Los resultados son del texto buscado: si se editó sin buscar, no se muestran.
   if (buscado && buscado === texto.trim()) {

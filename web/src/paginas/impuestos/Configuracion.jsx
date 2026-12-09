@@ -6,9 +6,11 @@ import { apiImpuestos } from '../../servicios/api/impuestos.js'
 import '../../estilos/impuestos.css'
 import { fraccionAPorcentajeTexto, porcentajeTextoAFraccion } from './tributos.js'
 
+// Configuración tributaria de la empresa: responsable de IVA, exclusión por umbral, retenciones/ICA, envíos y vigencia de cotizaciones.
 const DIAS_MAXIMOS = 365
 
 /** Por qué no se puede enviar lo escrito; cada campo con su mensaje, o `null`. */
+/** Errores de validación de cada campo (null si está bien); se muestran tras el primer intento de guardar. */
 function motivos(d) {
   const dias = d.dias.trim()
   let motivoDias = null
@@ -28,6 +30,7 @@ function motivos(d) {
  * respuesta de IVA no debe perder, sin saberlo, su exclusión por tope ni su
  * ICA. El ICA solo se reconvierte si la persona lo tocó.
  */
+/** Del estado del formulario al cuerpo que espera la API (siempre los seis campos; la tarifa ICA solo si se practican retenciones). */
 function armarCuerpo(guardada, d, icaOriginal) {
   let tarifaIca = null
   if (d.retenciones) {
@@ -85,6 +88,7 @@ export default function Configuracion({ guardada, alGuardar }) {
   const texto = (campo) => (e) => poner(campo, e.target.value)
   const marca = (campo) => (e) => poner(campo, e.target.checked)
 
+  /** Guarda la configuración: 1. valida, 2. evita doble envío, 3. manda el cuerpo completo (PUT reemplaza todo), 4. avisa a la pantalla para recargar. */
   async function enviar(e) {
     e.preventDefault()
     if (enCurso.current) return

@@ -6,6 +6,7 @@ import { fraccionComoPorcentaje } from '../../servicios/formato.js'
  * fracción que guarda el backend (0,19 es 19 %).
  */
 
+// Textos de cada tratamiento de IVA que puede tener un producto.
 const TRATAMIENTOS = {
   GRAVADO: 'Con IVA',
   EXCLUIDO: 'Excluido de IVA',

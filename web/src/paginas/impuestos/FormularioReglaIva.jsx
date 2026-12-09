@@ -14,6 +14,7 @@ import BuscadorProducto from './BuscadorProducto.jsx'
 import { hoyISO } from '../../servicios/fechas.js'
 import { descripcionDeImpuesto } from './tributos.js'
 
+// Alta de una regla de IVA. Las reglas no se editan: se crean y se cierran, para que cada venta se explique con la regla que regía ese día.
 const FUNDAMENTO_MAXIMO = 160
 
 const ALCANCES = [
@@ -23,6 +24,7 @@ const ALCANCES = [
 ]
 
 /** Por qué no se puede enviar lo escrito; cada campo con su mensaje, o `null`. */
+/** Errores de cada campo según el alcance elegido (todos, categoría o producto) y las fechas de vigencia. */
 function motivos(d) {
   return {
     categoria: d.alcance === 'categoria' && d.categoria === '' ? 'Elige una categoría.' : null,
@@ -63,6 +65,7 @@ function Formulario({ catalogo, categorias }) {
   const poner = (campo, valor) => setDatos((d) => ({ ...d, [campo]: valor }))
   const texto = (campo) => (e) => poner(campo, e.target.value)
 
+  /** Crea la regla: valida, manda alcance (categoría o producto o ninguno), impuesto, vigencia y fundamento, y vuelve a la pantalla con un aviso. */
   async function enviar(e) {
     e.preventDefault()
     if (enCurso.current) return
@@ -185,6 +188,7 @@ function Formulario({ catalogo, categorias }) {
 }
 
 /** Trae el catálogo y las categorías para elegir: carga, error con reintento y sin permiso. */
+/** Carga el catálogo de impuestos y las categorías (en paralelo) antes de mostrar el formulario. */
 export default function FormularioReglaIva() {
   const { datos, error, sinPermiso, recargar } = useDatos(
     () => Promise.all([apiImpuestos.catalogo(), apiImpuestos.categorias()]),
