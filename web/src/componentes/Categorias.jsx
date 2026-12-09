@@ -35,6 +35,7 @@ export default function Categorias({ onCerrar, onCambio }) {
   const foco = useRef(null)
 
   useEffect(() => {
+    // Efecto de foco: mientras una operación está en curso el foco espera en el diálogo; al terminar, vuelve al control que lo pidió.
     const panel = dialogo.ref.current
     if (!panel) return
     const activo = document.activeElement
@@ -55,6 +56,7 @@ export default function Categorias({ onCerrar, onCambio }) {
     ;(objetivo ?? campoNueva.current ?? panel).focus()
   }, [ocupado, editando, dialogo.ref])
 
+  /** Trae las categorías del servidor, actualiza la lista y avisa a quien abrió el diálogo (`onCambio`). Devuelve la lista, o null si falló. */
   async function recargar() {
     try {
       const frescas = await api.categorias()
@@ -71,8 +73,10 @@ export default function Categorias({ onCerrar, onCambio }) {
     }
   }
 
+  // Al abrir el diálogo se carga la lista una vez.
   useEffect(() => { recargar() }, [])
 
+  /** Vuelve a pedir la lista tras un fallo de la primera carga. */
   function reintentar() {
     setCarga('cargando')
     recargar()
@@ -80,6 +84,8 @@ export default function Categorias({ onCerrar, onCambio }) {
 
   /** Envuelve una operación: apaga los botones y muestra lo que falle. */
   async function operar(accion, despues = {}) {
+    // 1. Se anota adónde debe volver el foco; 2. se bloquean los botones; 3. se ejecuta la acción (crear, renombrar, desactivar);
+    // 4. se recarga la lista para mostrar lo que quedó en el servidor; 5. siempre se desbloquea.
     foco.current = despues
     setOcupado(true)
     setError(null)

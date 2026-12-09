@@ -22,6 +22,7 @@ export default function Confirmacion({
   pregunta, detalle, textoConfirmar, textoCancelar = 'Cancelar', enviando = false,
   alConfirmar, alCancelar, volverA, focoEstable, children,
 }) {
+  // Referencias: `caja` recibe el foco al abrir; `origen` recuerda qué botón la abrió; `accion` dice cómo se cerró.
   const id = useId()
   const caja = useRef(null)
   // Se lee al renderizar: es el último instante en que el botón que la abrió
@@ -36,6 +37,7 @@ export default function Confirmacion({
   ultimo.current = { volverA, focoEstable }
 
   useEffect(() => {
+    // Al abrir: el foco entra en la confirmación. Al cerrar (cleanup): se devuelve al mejor destino disponible.
     caja.current?.focus()
     return () => {
       const { volverA: elegir, focoEstable: estable } = ultimo.current
@@ -45,6 +47,7 @@ export default function Confirmacion({
     }
   }, [])
 
+  /** Escape cancela, salvo mientras se está enviando. */
   function alTeclear(e) {
     if (e.key !== 'Escape' || enviando) return
     accion.current = 'cancelar'

@@ -13,6 +13,9 @@ function Miniatura({ imagen }) {
   const [objeto, setObjeto] = useState(null)
 
   useEffect(() => {
+    // 1. Se descarga la miniatura con el token (un <img src> normal no podría llevarlo).
+    // 2. Si el componente ya cambió de imagen al llegar, se libera la URL; si no, se muestra.
+    // 3. Al desmontar, se libera la URL de objeto para no retener memoria.
     let vigente = true
     let creada = null
     // La miniatura, no la imagen entera: se pinta a 120 puntos y la
@@ -70,13 +73,16 @@ export default function Galeria({ productoId, nombre, puedeEditar, onCerrar, onC
     }
   }, [productoId])
 
+  // Se cargan las imágenes del producto al abrir (y si cambia de producto).
   useEffect(() => { recargar() }, [recargar])
 
+  /** Vuelve a pedir la lista tras un fallo de la primera carga. */
   function reintentar() {
     setCarga('cargando')
     recargar()
   }
 
+  /** Ejecuta una operación sobre las imágenes (principal, borrar), recarga la lista y avisa del resultado a quien abrió la galería. */
   async function accion(hacer) {
     setOcupado(true)
     setError(null)
@@ -103,6 +109,8 @@ export default function Galeria({ productoId, nombre, puedeEditar, onCerrar, onC
    * caben sin gastar un viaje al servidor.
    */
   async function subirVarias(evento) {
+    // 1. Se toman los archivos elegidos; 2. se sube de uno en uno (servicios/subidas.js);
+    // 3. se recarga la lista y se avisa si se creó alguna; 4. los archivos rechazados se muestran con su motivo.
     const elegidas = Array.from(evento.target.files ?? [])
     // Limpiar el valor permite volver a elegir los MISMOS archivos tras
     // un error; sin esto el navegador no dispara el evento otra vez.

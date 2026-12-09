@@ -1,5 +1,6 @@
 import '../../estilos/comun.css'
 
+// Cada tipo de aviso con su rol ARIA (peligro interrumpe al lector; el resto solo informa) y su rótulo escrito.
 const TIPOS = {
   exito: { rol: 'status', rotulo: 'Listo' },
   info: { rol: 'status', rotulo: 'Información' },
