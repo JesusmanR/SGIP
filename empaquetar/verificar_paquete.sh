@@ -15,7 +15,9 @@
 #   9. casos de borde: arranque doble, PID ajeno en el estado, puerto ocupado por otro programa.
 # Termina dejando todo apagado. El zip probado nunca se toca: se prueba una copia descomprimida.
 #
-# Uso:  bash empaquetar/verificar_paquete.sh [--zip <ruta.zip>] [--sin-e2e]
+# Uso:  bash empaquetar/verificar_paquete.sh [--zip <ruta.zip>] [--sin-e2e] [--informe-desde <carpeta>]
+#   --informe-desde  se pasa a empaquetar.sh y se comprueba que el zip lleva esos documentos del informe
+#                    (sin la opción se comprueba lo contrario: docs/informe solo trae lo versionado)
 #   SGIP_PRUEBAS  carpeta de trabajo de la prueba (por omisión C:/dev/SGIP-entregas/pruebas)
 set -u
 
@@ -24,10 +26,12 @@ REPO="$(cd "$AQUI/.." && pwd)"
 PRUEBAS="${SGIP_PRUEBAS:-C:/dev/SGIP-entregas/pruebas}"
 ZIP=""
 CON_E2E=1
+INFORME_DESDE=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --zip) ZIP="$2"; shift 2 ;;
     --sin-e2e) CON_E2E=0; shift ;;
+    --informe-desde) INFORME_DESDE="$2"; shift 2 ;;
     *) echo "Opción desconocida: $1" >&2; exit 2 ;;
   esac
 done
@@ -55,7 +59,8 @@ puerto_pid() { # PID que escucha en el puerto (vacío si nadie), IPv4 o IPv6
   netstat -ano 2>/dev/null | tr -d '\r' \
     | awk -v p=":$1" '$4=="LISTENING" && substr($2,length($2)-length(p)+1)==p {print $5; exit}'
 }
-padre_de() { powershell.exe -NoProfile -NonInteractive -Command "(Get-CimInstance Win32_Process -Filter 'ProcessId=$1').ParentProcessId" </dev/null 2>/dev/null | tr -d ''; }
+padre_de() { powershell.exe -NoProfile -NonInteractive -Command "(Get-CimInstance Win32_Process -Filter 'ProcessId=$1').ParentProcessId" </dev/null 2>/dev/null | tr -d '
+'; }
 proceso_vivo() { tasklist //FI "PID eq $1" //NH 2>/dev/null | tr -d '\r' | grep -qE "[[:space:]]$1[[:space:]]"; }
 imagen_de() { tasklist //FI "PID eq $1" //NH //FO CSV 2>/dev/null | tr -d '\r' | head -1 | cut -d, -f1 | tr -d '"'; }
 
@@ -97,7 +102,8 @@ paso "1. El zip"
 if [[ -z "$ZIP" ]]; then
   [[ -f "$AQUI/empaquetar.sh" ]] || { fallo "no existe empaquetar/empaquetar.sh"; echo "RESULTADO: $FALLOS fallo(s)"; exit 1; }
   rm -f "$PRUEBAS"/zip/SGIP-entrega-*.zip
-  if bash "$AQUI/empaquetar.sh" --salida "$PRUEBAS/zip" >"$REG/empaquetar.log" 2>&1; then
+  OPC_INFORME=(); [[ -n "$INFORME_DESDE" ]] && OPC_INFORME=(--informe-desde "$INFORME_DESDE")
+  if bash "$AQUI/empaquetar.sh" --salida "$PRUEBAS/zip" "${OPC_INFORME[@]}" >"$REG/empaquetar.log" 2>&1; then
     ok "empaquetar.sh terminó bien (registro: $REG/empaquetar.log)"
   else
     fallo "empaquetar.sh falló:"; tail -20 "$REG/empaquetar.log" | sed 's/^/        /'
@@ -126,6 +132,21 @@ PROHIBIDO=$(grep -E '(^|/)application(-[^/]*)?\.ya?ml$|(^|/)\.env(\.[^/]*)?$|(^|
 [[ -z "$PROHIBIDO" ]] && ok "sin application.yml, .env, .muestra-datos, datos-sgip, node_modules, target ni claves" \
   || { fallo "lleva archivos prohibidos:"; echo "$PROHIBIDO" | head -10 | sed 's/^/        /'; }
 [[ "$(grep -c '^' "$LISTA")" == "$(grep -c '^SGIP/' "$LISTA")" ]] && ok "todo cuelga de la carpeta raíz SGIP/" || fallo "hay entradas fuera de SGIP/"
+# Documentos del informe: con --informe-desde, los de esa carpeta (sin temporales ~$ de Word); sin la
+# opción, docs/informe solo trae lo versionado en el commit.
+if [[ -n "$INFORME_DESDE" ]]; then
+  FALTAN_INF=""
+  for f in "$INFORME_DESDE"/SGIP_*.pdf "$INFORME_DESDE"/SGIP_*.docx; do
+    [[ -f "$f" ]] && ! grep -qxF "SGIP/docs/informe/$(basename "$f")" "$LISTA" && FALTAN_INF+=" $(basename "$f")"
+  done
+  while IFS= read -r -d '' f; do
+    grep -qxF "SGIP/docs/informe/${f#./}" "$LISTA" || FALTAN_INF+=" ${f#./}"
+  done < <(cd "$INFORME_DESDE/docs/informe" 2>/dev/null && find . -type f ! -name '~$*' -print0)
+  [[ -z "$FALTAN_INF" ]] && ok "lleva los documentos del informe de $INFORME_DESDE" || fallo "faltan documentos del informe:$FALTAN_INF"
+else
+  EXTRA_INF=$(grep '^SGIP/docs/informe/' "$LISTA" | grep -v '/$' | sed 's#^SGIP/##'     | while IFS= read -r f; do git -C "$REPO" cat-file -e "HEAD:$f" 2>/dev/null || echo "$f"; done)
+  [[ -z "$EXTRA_INF" ]] && ok "sin --informe-desde, docs/informe solo lleva lo versionado" || fallo "docs/informe lleva archivos sin versionar: $EXTRA_INF"
+fi
 LARGO=$(awk '{ if (length($0) > m) { m = length($0); r = $0 } } END { print m " " r }' "$LISTA")
 [[ "${LARGO%% *}" -le 150 ]] && ok "la ruta más larga mide ${LARGO%% *} caracteres (máximo 150)" || fallo "ruta demasiado larga para Windows: $LARGO"
 
@@ -192,7 +213,7 @@ FUERA=$(netstat -ano | tr -d '\r' | awk -v a="$PID_BASE" -v b="$PID_BACK" -v c="
 [[ -z "$(puerto_pid 33060)" || ( "$(puerto_pid 33060)" != "$PID_BASE" && "$(puerto_pid 33060)" != "${PID_BASE_PUERTO:-x}" ) ]] && ok "la base no abre el 33060 (MySQL X apagado)" || fallo "la base abre el 33060"
 
 INDEX=$(curl -s -m 20 "$FRONT/")
-echo "$INDEX" | grep -qi '<div id="root"' && ok "el front sirve index.html" || fallo "el front no sirve index.html"
+echo "$INDEX" | grep -qi '<div id="raiz"' && ok "el front sirve index.html" || fallo "el front no sirve index.html"
 RECURSO=$(echo "$INDEX" | grep -oE '/assets/[^"]+\.js' | head -1)
 [[ -n "$RECURSO" && "$(curl -s -m 20 -o /dev/null -w '%{http_code}' "$FRONT$RECURSO")" == "200" ]] && ok "existe un recurso del front ($RECURSO)" || fallo "no responde un recurso del front ($RECURSO)"
 [[ "$(curl -s -m 20 -o /dev/null -w '%{http_code}' "$FRONT/caja/turnos")" == "200" ]] && ok "una ruta de la pantalla (/caja/turnos) responde 200" || fallo "la ruta /caja/turnos no responde"
@@ -239,9 +260,11 @@ COD=$(curl -s -m 120 -o "$REG/inventario.xlsx" -w '%{http_code} %{content_type}'
   && ok "descarga el Excel del inventario valorizado ($(stat -c %s "$REG/inventario.xlsx") bytes)" || fallo "el Excel respondió $COD"
 unzip -l "$REG/inventario.xlsx" >/dev/null 2>&1 && ok "el Excel es un .xlsx válido" || fallo "el Excel está dañado"
 
-CUERPO="{\"lineas\":[{\"productoId\":$PROD_ID,\"cantidad\":2}],\"observaciones\":\"Prueba del paquete: año, señal, ñandú\"}"
+# Los cuerpos con tildes van por archivo (--data-binary @): en Windows un argumento de la línea de órdenes
+# pasa por la página de códigos del sistema y dejaría de ser UTF-8.
+printf '%s' "{\"lineas\":[{\"productoId\":$PROD_ID,\"cantidad\":2}],\"observaciones\":\"Prueba del paquete: año, señal, ñandú\"}" >"$REG/cotizacion-cuerpo.json"
 COD=$(curl -s -m 60 -o "$REG/cotizacion.json" -w '%{http_code}' -X POST -H "Authorization: Bearer $T_ADMIN" \
-  -H 'Content-Type: application/json' -d "$CUERPO" "$FRONT/api/v1/cotizaciones")
+  -H 'Content-Type: application/json' --data-binary @"$REG/cotizacion-cuerpo.json" "$FRONT/api/v1/cotizaciones")
 COT_ID=$(json 'o.id' <"$REG/cotizacion.json")
 [[ "$COD" == "201" && -n "$COT_ID" ]] && ok "crea una cotización ($COT_ID)" || fallo "crear la cotización respondió $COD: $(head -c 300 "$REG/cotizacion.json")"
 COD=$(curl -s -m 120 -o "$REG/cotizacion.pdf" -w '%{http_code} %{content_type}' -H "Authorization: Bearer $T_ADMIN" "$FRONT/api/v1/cotizaciones/$COT_ID/pdf")
@@ -265,8 +288,9 @@ fi
 paso "7. DETENER: los tres procesos terminan y los puertos quedan libres"
 # Antes de apagar: una marca propia y un PIN bloqueado, para comprobar el segundo arranque.
 CENTINELA="Centinela del paquete $(date +%s) ñandú"
+printf '%s' "{\"nombre\":\"$CENTINELA\",\"descripcion\":\"La deja verificar_paquete.sh\"}" >"$REG/centinela.json"
 COD=$(curl -s -m 30 -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $T_ADMIN" -H 'Content-Type: application/json' \
-  -d "{\"nombre\":\"$CENTINELA\",\"descripcion\":\"La deja verificar_paquete.sh\"}" "$FRONT/api/v1/categorias")
+  --data-binary @"$REG/centinela.json" "$FRONT/api/v1/categorias")
 [[ "$COD" == "201" ]] && ok "se guarda una categoría centinela" || fallo "guardar la categoría centinela respondió $COD"
 USUARIOS_1=$(sql -e "SELECT COUNT(*) FROM sgip.usuarios")
 sql -e "UPDATE sgip.usuarios SET pin_intentos=5, pin_bloqueado_en=NOW(), bloqueado=1, intentos_fallidos=5 WHERE correo='$CORREO_ADMIN'" >/dev/null
@@ -288,7 +312,8 @@ ejecutar_cmd INICIAR-SGIP.cmd "$REG/iniciar-2.log"; RC=$?
 [[ $RC -eq 0 ]] && ok "el segundo INICIAR terminó bien" || { fallo "el segundo INICIAR salió con $RC"; tail -15 "$REG/iniciar-2.log" | sed 's/^/        /'; }
 grep -q "Cargando" "$REG/iniciar-2.log" && fallo "el segundo INICIAR volvió a cargar la base" || ok "no volvió a cargar la base"
 [[ "$(stat -c %Y "$PAQ/datos-sgip/base.cargada" 2>/dev/null)" == "$MARCA_1" ]] && ok "la marca base.cargada no cambió" || fallo "la marca base.cargada cambió"
-[[ "$(sql -e "SELECT COUNT(*) FROM sgip.categorias WHERE nombre='$CENTINELA'")" == "1" ]] && ok "la categoría centinela sigue ahí" || fallo "se perdió la categoría centinela"
+# La consulta va por la entrada (UTF-8 intacto), no como argumento.
+[[ "$(printf "SELECT COUNT(*) FROM sgip.categorias WHERE nombre='%s';" "$CENTINELA" | sql)" == "1" ]] && ok "la categoría centinela sigue ahí" || fallo "se perdió la categoría centinela"
 [[ "$(sql -e "SELECT COUNT(*) FROM sgip.usuarios")" == "$USUARIOS_1" ]] && ok "los usuarios no se duplicaron" || fallo "cambió el número de usuarios"
 [[ "$(sql -e "SELECT bloqueado=0 AND intentos_fallidos=0 AND pin_intentos=0 AND pin_bloqueado_en IS NULL FROM sgip.usuarios WHERE correo='$CORREO_ADMIN'")" == "1" ]] \
   && ok "los usuarios de ejemplo se repusieron (desbloqueado, PIN limpio)" || fallo "el administrador sigue bloqueado tras reiniciar"
