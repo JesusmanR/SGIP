@@ -59,8 +59,7 @@ puerto_pid() { # PID que escucha en el puerto (vacío si nadie), IPv4 o IPv6
   netstat -ano 2>/dev/null | tr -d '\r' \
     | awk -v p=":$1" '$4=="LISTENING" && substr($2,length($2)-length(p)+1)==p {print $5; exit}'
 }
-padre_de() { powershell.exe -NoProfile -NonInteractive -Command "(Get-CimInstance Win32_Process -Filter 'ProcessId=$1').ParentProcessId" </dev/null 2>/dev/null | tr -d '
-'; }
+padre_de() { powershell.exe -NoProfile -NonInteractive -Command "(Get-CimInstance Win32_Process -Filter 'ProcessId=$1').ParentProcessId" </dev/null 2>/dev/null | tr -d '\r\n '; }
 proceso_vivo() { tasklist //FI "PID eq $1" //NH 2>/dev/null | tr -d '\r' | grep -qE "[[:space:]]$1[[:space:]]"; }
 imagen_de() { tasklist //FI "PID eq $1" //NH //FO CSV 2>/dev/null | tr -d '\r' | head -1 | cut -d, -f1 | tr -d '"'; }
 
