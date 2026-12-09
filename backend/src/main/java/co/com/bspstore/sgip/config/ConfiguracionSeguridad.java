@@ -22,8 +22,8 @@ import java.time.Clock;
  * de filtros la autentica y autoriza antes de llegar a los controladores del paquete {@code api}.
  *
  * Orden de los filtros propios: {@link FiltroSesion} (quién eres) → {@link FiltroCambioClave} (¿debes cambiar la
- * clave?) → {@link FiltroEmpresaActiva} (¿tu empresa puede escribir?). {@code @EnableMethodSecurity} activa los {@code
- * @PreAuthorize} que los controladores usan para exigir rol.
+ * clave?) → {@link FiltroEmpresaActiva} (¿tu empresa puede escribir?). {@code @EnableMethodSecurity} activa las
+ * anotaciones {@code @PreAuthorize} que los controladores usan para exigir rol.
  */
 @Configuration
 @EnableMethodSecurity

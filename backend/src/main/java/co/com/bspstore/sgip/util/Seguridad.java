@@ -64,8 +64,8 @@ public final class Seguridad {
      * Comprueba una clave contra lo que hay guardado.
      * @param clave la clave que escribió la persona (puede ser nula)
      * @param almacenado el texto producido por {@link #derivar}
-     * @return {@code true} solo si la clave deriva exactamente al mismo hash; cualquier dato mal formado da {@code
-     *   false}
+     * @return {@code true} solo si la clave deriva exactamente al mismo hash; cualquier dato mal formado da
+     *   {@code false}
      */
     public static boolean verificar(String clave, String almacenado) {
         // 1. Sin clave o sin hash guardado no hay nada que comparar.

@@ -89,6 +89,7 @@ public class AuditoriaAcceso {
                 recortar(origen, 60));
     }
 
+    /** Corta el texto al máximo de caracteres que admite la columna; nulo se queda nulo. */
     private static String recortar(String texto, int maximo) {
         return texto == null || texto.length() <= maximo ? texto : texto.substring(0, maximo);
     }
