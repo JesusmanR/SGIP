@@ -41,6 +41,7 @@ public final class CalculoDeDevolucion {
     public record LineaVendida(Integer productoId, int cantidad, BigDecimal total, int yaDevueltas,
                                BigDecimal yaDevuelto) {
 
+        /** Las unidades de esta línea que aún no se han devuelto. */
         int quedan() {
             return cantidad - yaDevueltas;
         }
@@ -56,10 +57,13 @@ public final class CalculoDeDevolucion {
 
     /** Lo que vale devolver {@code unidades} de esa línea ahora. 400 si pasan de las que quedan. */
     public static BigDecimal valorDe(LineaVendida linea, int unidades) {
+        // 1. No se devuelve cero ni más de lo que queda de la línea.
         int quedan = linea.quedan();
         if (unidades <= 0 || unidades > quedan) {
             throw new VentaInvalidaException(MAS_DE_LO_VENDIDO);
         }
+        // 2. Lo que vale: si se devuelve todo lo que queda, exactamente lo que falta por devolver (así los redondeos no dejan
+        //    centavos sueltos); si es parcial, la parte proporcional del total de la línea, sin pasar de lo que falta.
         BigDecimal loQueFalta = linea.total().subtract(linea.yaDevuelto());
         BigDecimal valor;
         if (unidades == quedan) {
@@ -76,10 +80,13 @@ public final class CalculoDeDevolucion {
      * vienen sin repetir ({@code NormalizadorDeDevolucion} las fusiona).
      */
     public static Resultado calcular(List<LineaVendida> lineas, List<UnidadDevuelta> pedidas) {
+        // 1. Se indexan las líneas de la venta por producto.
         Map<Integer, LineaVendida> porProducto = new HashMap<>();
         for (LineaVendida l : lineas) {
             porProducto.put(l.productoId(), l);
         }
+        // 2. Sin unidades pedidas se devuelve todo lo que quede de cada línea (anulación); con unidades, solo esas,
+        //    que deben ser de productos de la venta.
         List<UnidadesDevueltas> devueltas = new ArrayList<>();
         if (pedidas.isEmpty()) {
             for (LineaVendida l : lineas) {
@@ -96,6 +103,7 @@ public final class CalculoDeDevolucion {
                 devueltas.add(new UnidadesDevueltas(l.productoId(), u.cantidad(), valorDe(l, u.cantidad())));
             }
         }
+        // 3. Se suma el valor devuelto y se cuenta cuántas unidades de la venta siguen sin devolver.
         BigDecimal valor = BigDecimal.ZERO.setScale(2);
         int quedan = lineas.stream().mapToInt(LineaVendida::quedan).sum();
         for (UnidadesDevueltas d : devueltas) {

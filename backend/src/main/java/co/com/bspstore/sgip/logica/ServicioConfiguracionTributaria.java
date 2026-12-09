@@ -62,6 +62,7 @@ public class ServicioConfiguracionTributaria {
 
     // ------------------------------------------------------ la configuración
 
+    /** La configuración tributaria de la empresa de la sesión; si nadie la ha configurado, los valores por omisión. */
     @Transactional(readOnly = true)
     public ConfiguracionTributaria configuracion() {
         return repositorio.buscarConfiguracion(ContextoEmpresa.empresaActual())
@@ -79,6 +80,8 @@ public class ServicioConfiguracionTributaria {
     @Transactional
     public ConfiguracionTributaria guardar(SolicitudConfiguracionTributaria s) {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 1. El ICA solo tiene sentido si la empresa practica retenciones.
+        // 2. Se guarda la configuración entera y se devuelve tal como quedó.
         if (s.tarifaIca() != null && !s.practicaRetenciones()) {
             throw new DatoTributarioInvalidoException(
                     "La tarifa de ICA solo se puede fijar si la empresa practica retenciones.");
@@ -93,6 +96,7 @@ public class ServicioConfiguracionTributaria {
 
     // ------------------------------------------------------------- el catálogo
 
+    /** El catálogo nacional de impuestos activos, para que la empresa elija al crear reglas. */
     @Transactional(readOnly = true)
     public List<TipoImpuestoNacional> impuestos() {
         // Exige empresa aunque el catálogo no sea de ninguna: es la pantalla
@@ -103,20 +107,25 @@ public class ServicioConfiguracionTributaria {
 
     // --------------------------------------------------------------- las reglas
 
+    /** Las reglas de IVA de la empresa de la sesión, con su estado según el día de hoy. */
     @Transactional(readOnly = true)
     public List<ReglaDeIva> reglas() {
         return repositorio.listarReglas(ContextoEmpresa.empresaActual(), Hoy.de(reloj));
     }
 
+    /** Crea una regla de IVA de la empresa (general, de una categoría o de un producto) sin solaparse con otra del mismo alcance. */
     @Transactional
     public ReglaDeIva crearRegla(SolicitudReglaIva s) {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 1. Se bloquea la empresa antes de leer nada: las escrituras de reglas se ponen en fila.
         // Lo primero, antes de leer nada: el solape se comprueba y se escribe
         // con la empresa bloqueada, y el bloqueo se suelta al confirmar. Con
         // un doble clic, la segunda petición espera aquí y ve la regla de la
         // primera.
         repositorio.bloquearEmpresa(empresa);
 
+        // 2. Se validan los datos: alcance único (categoría o producto, no ambos), vigencia en orden y
+        //    categoría, producto e impuesto que existan y sean de la empresa o del catálogo activo.
         if (s.categoriaId() != null && s.productoId() != null) {
             throw new DatoTributarioInvalidoException(
                     "Una regla es de una categoría o de un producto, no de las dos cosas a la vez. "
@@ -142,11 +151,13 @@ public class ServicioConfiguracionTributaria {
                         "El impuesto «" + s.codigoImpuesto()
                                 + "» no existe en el catálogo o no está activo."));
 
+        // 3. No puede haber otra regla del mismo alcance con una vigencia que se solape.
         if (repositorio.haySolape(empresa, s.categoriaId(), s.productoId(),
                 s.vigenteDesde(), s.vigenteHasta())) {
             throw new RegistroRepetidoException(describirSolape(s));
         }
 
+        // 4. Se guarda y se vuelve a leer la regla tal como quedó.
         Integer id = repositorio.insertarRegla(empresa, s.categoriaId(), s.productoId(),
                 impuesto.tipoImpuestoId(), s.vigenteDesde(), s.vigenteHasta(),
                 limpiar(s.fundamento()));
@@ -181,12 +192,14 @@ public class ServicioConfiguracionTributaria {
     public Optional<ResultadoCierre> cerrarRegla(Integer reglaId, LocalDate hasta) {
         Integer empresa = ContextoEmpresa.empresaActual();
         LocalDate hoy = Hoy.de(reloj);
+        // 1. La regla debe ser de la empresa (vacío si no).
         Optional<ReglaDeIva> actual = repositorio.buscarRegla(empresa, reglaId, hoy);
         if (actual.isEmpty()) {
             return Optional.empty();
         }
         ReglaDeIva regla = actual.get();
 
+        // 2. Una regla que aún no empezó y se cierra sin fecha se retira (se borra): nunca rigió.
         if (hasta == null && regla.vigenteDesde().isAfter(hoy)) {
             if (repositorio.borrarRegla(empresa, reglaId, hoy) == 0) {
                 // La regla ya rige para el motor (otra petición, o su día va por
@@ -199,6 +212,7 @@ public class ServicioConfiguracionTributaria {
             return Optional.of(new ResultadoCierre(regla, true));
         }
 
+        // 3. En los demás casos se cierra (sin fecha, ayer) y el cierre solo puede acortar la vigencia, nunca alargarla.
         LocalDate fin = hasta != null ? hasta : hoy.minusDays(1);
         if (fin.isBefore(regla.vigenteDesde())) {
             if (hasta == null) {
@@ -216,6 +230,7 @@ public class ServicioConfiguracionTributaria {
                     "La regla ya termina el " + regla.vigenteHasta()
                             + ": cerrarla puede acortar su vigencia, no alargarla.");
         }
+        // 4. Se cierra la vigencia y se devuelve la regla con su nuevo estado.
         repositorio.cerrarRegla(empresa, reglaId, fin);
         return repositorio.buscarRegla(empresa, reglaId, hoy)
                 .map(r -> new ResultadoCierre(r, false));
@@ -229,6 +244,7 @@ public class ServicioConfiguracionTributaria {
         return texto.strip();
     }
 
+    /** El mensaje que dice con cuál regla del mismo alcance se solaparía la que se intenta crear. */
     private static String describirSolape(SolicitudReglaIva s) {
         String alcance;
         if (s.productoId() != null) {

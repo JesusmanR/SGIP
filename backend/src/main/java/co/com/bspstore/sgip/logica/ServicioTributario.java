@@ -53,11 +53,13 @@ public class ServicioTributario {
         this.reloj = reloj;
     }
 
+    /** Los valores de la UVT guardados por año. */
     @Transactional(readOnly = true)
     public List<ValorUvt> listarUvt() {
         return tributario.listarUvt();
     }
 
+    /** Todo el catálogo nacional de tipos de impuesto. */
     @Transactional(readOnly = true)
     public List<TipoImpuestoNacional> listarImpuestos() {
         return tributario.listarImpuestos();
@@ -88,16 +90,19 @@ public class ServicioTributario {
     @Transactional(readOnly = true)
     public AlertaUvt alertaUvt() {
         LocalDate hoy = Hoy.de(reloj);
+        // 1. Si falta la UVT del año en curso, se avisa de ese año (con cero días: ya empezó).
         int anio = hoy.getYear();
 
         if (tributario.buscarUvt(anio).isEmpty()) {
             return new AlertaUvt(true, anio, 0);
         }
+        // 2. Desde noviembre, si falta la del año siguiente, se avisa con los días que quedan hasta el 1 de enero.
         boolean enLaVentanaDelAnioSiguiente = hoy.getMonth().compareTo(Month.NOVEMBER) >= 0;
         if (enLaVentanaDelAnioSiguiente && tributario.buscarUvt(anio + 1).isEmpty()) {
             long dias = ChronoUnit.DAYS.between(hoy, LocalDate.of(anio + 1, 1, 1));
             return new AlertaUvt(true, anio + 1, dias);
         }
+        // 3. En cualquier otro caso no hay nada que avisar.
         return new AlertaUvt(false, anio, 0);
     }
 
@@ -117,9 +122,11 @@ public class ServicioTributario {
      */
     @Transactional
     public ValorUvt fijarUvt(Integer anio, SolicitudValorUvt solicitud) {
+        // 1. Se busca el valor anterior de ese año: decide si es un alta o un cambio y qué se anota en la bitácora.
         Optional<ValorUvt> anterior = tributario.buscarUvt(anio);
         String resolucion = texto(solicitud.resolucion());
 
+        // 2. Se inserta o se actualiza la UVT y se anota en la bitácora de plataforma (alta sin valor anterior, cambio con él).
         if (anterior.isEmpty()) {
             tributario.insertarUvt(anio, solicitud.valor(), resolucion);
             plataforma.registrar(responsable(), null, AccionPlataforma.UVT_ALTA,
@@ -132,6 +139,7 @@ public class ServicioTributario {
                     anterior.get().valor().toPlainString(),
                     solicitud.valor().toPlainString(), texto(solicitud.motivo()));
         }
+        // 3. Se devuelve el valor tal como quedó guardado.
         return tributario.buscarUvt(anio).orElseThrow(() -> new IllegalStateException(
                 "La UVT de " + anio + " no se encontró justo después de fijarla."));
     }
@@ -147,12 +155,14 @@ public class ServicioTributario {
     @Transactional
     public Optional<TipoImpuestoNacional> cambiarImpuesto(String codigo,
                                                           SolicitudTipoImpuesto solicitud) {
+        // 1. El tipo de impuesto debe existir (vacío si no; este método no crea tipos nuevos).
         Optional<TipoImpuestoNacional> anterior = tributario.buscarImpuesto(codigo);
         if (anterior.isEmpty()) {
             return Optional.empty();
         }
         TipoImpuestoNacional actual = anterior.get();
 
+        // 2. Se valida el umbral según el tratamiento del tipo: obligatorio si excluye hasta un umbral, y sobra si no.
         // La restricción ck_tipos_impuesto_umbral exige umbral en los
         // tipos de umbral. Sin esta comprobación el rechazo llegaría como
         // un error de integridad, que no le dice a nadie qué falta.
@@ -170,6 +180,7 @@ public class ServicioTributario {
                             + ", que no usa umbral. Deja el umbral vacío.");
         }
 
+        // 3. Se guarda el cambio y se anota en la bitácora con la tarifa y el umbral anteriores y nuevos.
         tributario.actualizarImpuesto(codigo, solicitud.tarifa(), solicitud.umbralUvt(),
                 texto(solicitud.fundamento()));
 
@@ -196,6 +207,7 @@ public class ServicioTributario {
                 : "tarifa " + tarifa + " hasta " + umbral.toPlainString() + " UVT";
     }
 
+    /** El id del usuario que hace la operación, tomado del contexto de seguridad. */
     private Integer responsable() {
         return ContextoEmpresa.actual()
                 .map(UsuarioAutenticado::usuarioId)
@@ -204,6 +216,7 @@ public class ServicioTributario {
                                 + "Revise la cadena de seguridad."));
     }
 
+    /** Recorta el texto y convierte el vacío en nulo. */
     private static String texto(String valor) {
         if (valor == null) {
             return null;

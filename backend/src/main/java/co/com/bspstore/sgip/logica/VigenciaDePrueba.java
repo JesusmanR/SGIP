@@ -92,6 +92,7 @@ public final class VigenciaDePrueba {
         };
     }
 
+    /** Si ya pasó el último día de prueba, según el día de Bogotá de {@code ahora}. */
     private static boolean vencida(LocalDate finPrueba, Instant ahora) {
         return LocalDate.ofInstant(ahora, Hoy.ZONA).isAfter(finPrueba);
     }
