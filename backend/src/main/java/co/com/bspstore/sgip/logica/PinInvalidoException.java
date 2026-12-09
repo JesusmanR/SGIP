@@ -8,11 +8,16 @@ package co.com.bspstore.sgip.logica;
  * Es una sola excepción, con un solo texto, para las dos causas: quien tantea no
  * debe poder distinguir un PIN errado de un administrador que no existe para él.
  * El plazo del bloqueo viaja solo para que el mensaje diga cuánto dura.
+ *
+ * La lanza {@code ServicioAutorizacion}; {@code ManejadorErrores} la responde con 403.
  */
 public class PinInvalidoException extends RuntimeException {
 
     private final int minutosDeBloqueo;
 
+    /**
+     * @param minutosDeBloqueo el plazo del bloqueo configurado, para el aviso
+     */
     public PinInvalidoException(int minutosDeBloqueo) {
         super("El administrador o el PIN no son correctos.");
         this.minutosDeBloqueo = minutosDeBloqueo;
