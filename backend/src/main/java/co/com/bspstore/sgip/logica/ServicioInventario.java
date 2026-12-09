@@ -113,26 +113,31 @@ public class ServicioInventario {
     @Transactional
     public ResultadoAjuste ajustar(SolicitudAjuste solicitud) {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 1. Se bloquea la fila del producto y se lee su existencia actual (vacío si no es de la empresa).
         Optional<Integer> saldo = inventario.bloquearSaldo(empresa, solicitud.productoId());
         if (saldo.isEmpty()) {
             return ResultadoAjuste.productoAjeno();
         }
         int anterior = saldo.get();
+        // 2. Si el conteo coincide con lo que hay, no cambió nada y no se escribe movimiento.
         int contado = solicitud.existenciaContada();
         if (anterior == contado) {
             return ResultadoAjuste.sinCambio();
         }
+        // 3. Se escribe el ajuste: la cantidad es la diferencia entre lo contado y lo que había.
         MovimientoDeInventario movimiento = escribir(empresa, solicitud.productoId(),
                 TipoMovimiento.AJUSTE, Math.abs(contado - anterior), anterior, contado,
                 solicitud.documento(), solicitud.motivo(), null);
         return ResultadoAjuste.ajustado(movimiento);
     }
 
+    /** Los últimos movimientos (hasta {@code limite}) del kárdex de un producto de la empresa de la sesión. */
     @Transactional(readOnly = true)
     public List<MovimientoDeInventario> kardex(Integer productoId, int limite) {
         return inventario.kardex(ContextoEmpresa.empresaActual(), productoId, limite);
     }
 
+    /** Los últimos movimientos (hasta {@code limite}) de todos los productos de la empresa de la sesión. */
     @Transactional(readOnly = true)
     public List<MovimientoDeInventario> ultimos(int limite) {
         return inventario.ultimos(ContextoEmpresa.empresaActual(), limite);
@@ -163,6 +168,7 @@ public class ServicioInventario {
      */
     @Transactional(readOnly = true)
     public Optional<CuadreDeInventario> cuadre(Integer productoId) {
+        // 1. Se lee la existencia guardada del producto y la suma de sus movimientos; deben coincidir.
         Integer empresa = ContextoEmpresa.empresaActual();
         return inventario.saldoActual(empresa, productoId).map(existencia -> {
             int suma = inventario.sumaDeMovimientos(empresa, productoId);
@@ -194,29 +200,38 @@ public class ServicioInventario {
                                                        String documento, String motivo,
                                                        Long recepcionId) {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 1. Se bloquea el saldo del producto (ver arriba) y se lee la existencia anterior.
         Optional<Integer> saldo = inventario.bloquearSaldo(empresa, productoId);
         if (saldo.isEmpty()) {
             return Optional.empty();
         }
         int anterior = saldo.get();
+        // 2. La existencia posterior sale del tipo de movimiento, o del conteo en un ajuste.
         int posterior = saldoContado != null ? saldoContado : tipo.saldoTras(anterior, cantidad);
         return Optional.of(escribir(empresa, productoId, tipo, cantidad, anterior, posterior,
                 documento, motivo, recepcionId));
     }
 
+    /**
+     * Valida y escribe un movimiento del kárdex y fija el saldo del producto. Devuelve el movimiento tal como quedó en la base.
+     * El saldo ya debe estar bloqueado por quien llama.
+     */
     private MovimientoDeInventario escribir(Integer empresa, Integer productoId,
                                             TipoMovimiento tipo, int cantidad,
                                             int anterior, int posterior,
                                             String documento, String motivo, Long recepcionId) {
+        // 1. Un movimiento debe ser de al menos una unidad.
         if (cantidad <= 0) {
             throw new MovimientoInvalidoException(
                     "Un movimiento de " + cantidad + " unidades no es un movimiento.");
         }
+        // 2. Los ajustes y salidas por ajuste exigen motivo: es lo que explica el cambio de saldo.
         if (tipo.exigeMotivo() && (motivo == null || motivo.isBlank())) {
             throw new MovimientoInvalidoException(
                     "Un " + tipo.name().toLowerCase() + " exige motivo: es quien explica "
                             + "por qué cambió el saldo sin que se moviera mercancía.");
         }
+        // 3. El saldo no puede caer por debajo del piso permitido.
         if (posterior < PISO_EXISTENCIA) {
             throw new MovimientoInvalidoException(
                     "El saldo quedaría en " + posterior + ", por debajo del piso de "
@@ -224,6 +239,7 @@ public class ServicioInventario {
                             + "es un error de digitación.");
         }
 
+        // 4. Se inserta el movimiento (con el usuario que lo hace) y se fija el saldo con el valor posterior que declara.
         Long id = inventario.insertarMovimiento(empresa, productoId, responsable(),
                 tipo, cantidad, anterior, posterior, texto(documento), texto(motivo), recepcionId);
         inventario.fijarSaldo(empresa, productoId, posterior);
@@ -238,6 +254,7 @@ public class ServicioInventario {
                         "El movimiento " + id + " no se encontró justo después de escribirlo."));
     }
 
+    /** El id del usuario que hace el movimiento, tomado del contexto de seguridad. */
     private Integer responsable() {
         return ContextoEmpresa.actual()
                 .map(UsuarioAutenticado::usuarioId)
@@ -246,6 +263,7 @@ public class ServicioInventario {
                                 + "Revise la cadena de seguridad."));
     }
 
+    /** Recorta el texto y convierte el vacío en nulo. */
     private static String texto(String valor) {
         if (valor == null) {
             return null;
@@ -265,18 +283,22 @@ public class ServicioInventario {
      */
     public record ResultadoAjuste(boolean existe, MovimientoDeInventario movimiento) {
 
+        /** El producto no es de esta empresa (404). */
         static ResultadoAjuste productoAjeno() {
             return new ResultadoAjuste(false, null);
         }
 
+        /** El conteo coincidía con el saldo: no se registró nada (204). */
         static ResultadoAjuste sinCambio() {
             return new ResultadoAjuste(true, null);
         }
 
+        /** Se registró un movimiento de ajuste. */
         static ResultadoAjuste ajustado(MovimientoDeInventario movimiento) {
             return new ResultadoAjuste(true, movimiento);
         }
 
+        /** Si el ajuste produjo un movimiento. */
         public boolean huboCambio() {
             return movimiento != null;
         }

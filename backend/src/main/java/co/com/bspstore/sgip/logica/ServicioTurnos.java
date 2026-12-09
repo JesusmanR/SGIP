@@ -120,19 +120,23 @@ public class ServicioTurnos {
      */
     @Transactional
     public Turno abrir(SolicitudApertura solicitud) {
+        // 1. La base de efectivo debe ser pesos enteros de cero en adelante.
         BigDecimal base = validarBase(solicitud);
         Integer empresa = ContextoEmpresa.empresaActual();
         Integer cajero = cajeroEnSesion();
+        // 2. Cada cajero tiene a lo sumo un turno abierto.
         if (turnos.abiertoDe(empresa, cajero).isPresent()) {
             throw new TurnoYaAbiertoException();
         }
         Long id;
         try {
+            // 3. Se abre el turno con la hora del servidor. Si otra apertura ganó entre la lectura y este INSERT, la base lo impide.
             id = turnos.insertar(empresa, cajero, Hoy.ahora(reloj), base);
         } catch (DuplicateKeyException e) {
             // Ganó otra apertura del mismo cajero entre la lectura y este INSERT.
             throw new TurnoYaAbiertoException();
         }
+        // 4. Se devuelve el turno tal como quedó guardado.
         return turnos.buscar(empresa, id).orElseThrow(() -> new IllegalStateException(
                 "El turno " + id + " no se encontró justo después de abrirlo."));
     }
@@ -199,19 +203,24 @@ public class ServicioTurnos {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ResumenDeTurno cerrar(SolicitudCierre solicitud) {
+        // 1. Se validan el efectivo contado y la observación antes de tocar la base.
         BigDecimal contado = pesosEnteros(solicitud == null ? null : solicitud.efectivoContado(), CONTADO_NO_VALIDO);
         String observacion = observacion(solicitud.observacion());
         Integer empresa = ContextoEmpresa.empresaActual();
 
+        // 2. Se bloquea el turno del cajero (FOR UPDATE): espera a las operaciones en curso y rechaza las nuevas.
         TurnoPorCerrar turno = turnos.bloquearParaCerrar(empresa, cajeroEnSesion())
                 .orElseThrow(() -> new SinTurnoAbiertoException(SIN_TURNO_PARA_CERRAR));
+        // 3. Se calcula lo esperado en el cajón: base más pagos en efectivo menos reembolsos en efectivo.
         Map<TipoMedio, BigDecimal> porMedio = turnos.pagosPorMedio(empresa, turno.id());
         BigDecimal esperado = esperado(turno.baseEfectivo(), porMedio, turnos.reembolsosEnEfectivo(empresa, turno.id()));
+        // 4. Si lo contado no coincide con lo esperado, la observación debe explicar la diferencia.
         BigDecimal diferencia = contado.subtract(esperado);
         if (diferencia.signum() != 0 && observacion == null) {
             throw new DatoDeTurnoInvalidoException(DIFERENCIA_SIN_EXPLICAR);
         }
 
+        // 5. Se guarda el cierre con lo esperado y lo contado, y se devuelve el resumen del turno cerrado.
         turnos.registrarCierre(empresa, turno.id(), Hoy.ahora(reloj), esperado, contado, observacion);
         Turno cerrado = turnos.buscar(empresa, turno.id()).orElseThrow(() -> new IllegalStateException(
                 "El turno " + turno.id() + " no se encontró justo después de cerrarlo."));
@@ -227,8 +236,10 @@ public class ServicioTurnos {
     @Transactional(readOnly = true)
     public ResumenDeTurno resumenActual() {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 1. El turno abierto del usuario en sesión (404 si no tiene).
         Turno turno = turnos.abiertoDe(empresa, cajeroEnSesion())
                 .orElseThrow(() -> new RecursoNoEncontradoException("No tienes un turno de caja abierto."));
+        // 2. Pagos por medio y efectivo esperado hasta este momento; no se cierra ni se bloquea nada.
         Map<TipoMedio, BigDecimal> porMedio = turnos.pagosPorMedio(empresa, turno.id());
         BigDecimal esperado = esperado(turno.baseEfectivo(), porMedio, turnos.reembolsosEnEfectivo(empresa, turno.id()));
         return new ResumenDeTurno(turno.id(), turno.cajero(), turno.apertura(), null, turno.baseEfectivo(), esperado,
@@ -245,21 +256,25 @@ public class ServicioTurnos {
      */
     @Transactional(readOnly = true)
     public List<ResumenDeTurno> listar(LocalDate desde, LocalDate hasta) {
+        // 1. El rango debe traer las dos fechas, en orden y de no más de un año.
         if (desde == null || hasta == null || hasta.isBefore(desde)
                 || ChronoUnit.DAYS.between(desde, hasta) > DIAS_MAXIMOS_DE_LISTA) {
             throw new DatoDeTurnoInvalidoException(RANGO_NO_VALIDO);
         }
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 2. El administrador ve los turnos de todos los cajeros (nulo = sin filtro); los demás roles, solo los suyos.
         Integer cajeroONulo = ContextoEmpresa.esAdministrador() ? null : cajeroEnSesion();
         LocalDateTime desdeInclusive = desde.atStartOfDay();
         LocalDateTime hastaExclusive = hasta.plusDays(1).atStartOfDay();
 
+        // 3. Tres consultas para todo el periodo (turnos, pagos por medio y reembolsos), sin importar cuántos turnos haya.
         List<TurnoDeLista> lista = turnos.turnosDelPeriodo(empresa, desdeInclusive, hastaExclusive, cajeroONulo);
         Map<Long, Map<TipoMedio, BigDecimal>> pagos =
                 turnos.pagosPorMedioDelPeriodo(empresa, desdeInclusive, hastaExclusive, cajeroONulo);
         Map<Long, BigDecimal> reembolsos =
                 turnos.reembolsosEnEfectivoDelPeriodo(empresa, desdeInclusive, hastaExclusive, cajeroONulo);
 
+        // 4. Un turno cerrado usa lo guardado al cerrar; uno abierto calcula el esperado de este momento.
         return lista.stream().map(fila -> {
             Turno turno = fila.turno();
             Map<TipoMedio, BigDecimal> porMedio = pagos.getOrDefault(turno.id(), new EnumMap<>(TipoMedio.class));
@@ -276,10 +291,12 @@ public class ServicioTurnos {
         }).toList();
     }
 
+    /** La base de efectivo de la apertura: pesos enteros de cero en adelante (400 si no). */
     private static BigDecimal validarBase(SolicitudApertura solicitud) {
         return pesosEnteros(solicitud == null ? null : solicitud.baseEfectivo(), BASE_NO_VALIDA);
     }
 
+    /** El efectivo que debería haber en el cajón: base más pagos en efectivo menos reembolsos en efectivo. */
     private static BigDecimal esperado(BigDecimal base, Map<TipoMedio, BigDecimal> pagosPorMedio,
                                        BigDecimal reembolsosEnEfectivo) {
         return base.add(pagosPorMedio.getOrDefault(TipoMedio.EFECTIVO, BigDecimal.ZERO))
@@ -312,6 +329,7 @@ public class ServicioTurnos {
         return sinCerosSobrantes.setScale(0);
     }
 
+    /** El id del usuario que hace la petición, tomado del contexto de seguridad. */
     private static Integer cajeroEnSesion() {
         return ContextoEmpresa.actual().orElseThrow(() -> new IllegalStateException(
                 "No hay usuario autenticado en el contexto. Revise la cadena de seguridad.")).usuarioId();

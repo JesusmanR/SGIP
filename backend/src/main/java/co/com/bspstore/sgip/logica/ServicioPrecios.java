@@ -77,11 +77,13 @@ public class ServicioPrecios {
         return Hoy.de(reloj);
     }
 
+    /** Todas las reglas de ganancia de la empresa de la sesión, con su estado según el día de hoy. */
     @Transactional(readOnly = true)
     public List<ReglaDeMargen> listar() {
         return precios.listar(ContextoEmpresa.empresaActual(), hoy());
     }
 
+    /** Una regla de la empresa de la sesión; vacío si no existe o es de otra empresa. */
     @Transactional(readOnly = true)
     public Optional<ReglaDeMargen> buscar(Integer reglaId) {
         return precios.buscar(ContextoEmpresa.empresaActual(), reglaId, hoy());
@@ -113,8 +115,10 @@ public class ServicioPrecios {
     @Transactional(readOnly = true)
     public List<CruceDeUmbral> simular(SolicitudReglaMargen solicitud) {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 1. Se valida el alcance y el factor igual que al guardar, pero sin escribir nada.
         exigirAmbitoPropio(empresa, solicitud.categoriaId(), solicitud.proveedorId());
         exigirFactorCoherente(solicitud.formaCalculo(), solicitud.factor());
+        // 2. Se pregunta a la base qué productos cambiarían de tratamiento tributario con esta regla.
         return precios.simularCruces(empresa, solicitud.categoriaId(), solicitud.proveedorId(),
                 solicitud.formaPago(), solicitud.formaCalculo(), solicitud.factor());
     }
@@ -132,18 +136,23 @@ public class ServicioPrecios {
     @Transactional
     public ReglaDeMargen crear(SolicitudReglaMargen solicitud) {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 1. Se bloquea la empresa antes de leer nada (ver arriba): las escrituras de reglas se ponen en fila.
         precios.bloquearEmpresa(empresa);
         LocalDate hoy = hoy();
+        // 2. Se valida que la categoría y el proveedor sean de la empresa, que el factor sea coherente con la forma de cálculo
+        //    y que la vigencia no termine antes de empezar.
         exigirAmbitoPropio(empresa, solicitud.categoriaId(), solicitud.proveedorId());
         exigirFactorCoherente(solicitud.formaCalculo(), solicitud.factor());
         exigirRangoCoherente(solicitud.vigenteDesde(), solicitud.vigenteHasta());
 
+        // 3. No puede haber otra regla del mismo alcance y forma de pago con una vigencia que se solape.
         if (precios.haySolape(empresa, solicitud.categoriaId(), solicitud.proveedorId(),
                 solicitud.formaPago(), solicitud.vigenteDesde(), solicitud.vigenteHasta(),
                 null)) {
             throw new RegistroRepetidoException(describirSolape(solicitud));
         }
 
+        // 4. Se guarda y se vuelve a leer la regla tal como quedó.
         Integer id = precios.insertar(empresa, solicitud.categoriaId(), solicitud.proveedorId(),
                 solicitud.formaPago(), solicitud.formaCalculo(), solicitud.factor(),
                 solicitud.vigenteDesde(), solicitud.vigenteHasta());
@@ -163,6 +172,7 @@ public class ServicioPrecios {
     @Transactional
     public Optional<ReglaDeMargen> actualizar(Integer reglaId, SolicitudReglaMargen solicitud) {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 1. Se bloquea la empresa y se busca la regla que se corrige (vacío si no existe).
         // Empresa primero y regla después, en el mismo orden que `crear` y
         // `reemplazar`: si no, dos escrituras que se cruzan se esperan entre sí.
         precios.bloquearEmpresa(empresa);
@@ -171,9 +181,11 @@ public class ServicioPrecios {
         if (actual.isEmpty()) {
             return Optional.empty();
         }
+        // 2. Se valida el factor y la vigencia nuevos.
         exigirFactorCoherente(solicitud.formaCalculo(), solicitud.factor());
         exigirRangoCoherente(solicitud.vigenteDesde(), solicitud.vigenteHasta());
 
+        // 3. La nueva vigencia no puede solaparse con otra regla del mismo alcance (la propia se excluye).
         ReglaDeMargen r = actual.get();
         if (precios.haySolape(empresa, r.categoriaId(), r.proveedorId(), r.formaPago(),
                 solicitud.vigenteDesde(), solicitud.vigenteHasta(), reglaId)) {
@@ -182,6 +194,7 @@ public class ServicioPrecios {
                             + "Cierra primero la que ya está.");
         }
 
+        // 4. Se guarda y se vuelve a leer.
         precios.actualizar(empresa, reglaId, solicitud.formaCalculo(), solicitud.factor(),
                 solicitud.vigenteDesde(), solicitud.vigenteHasta());
         return precios.buscar(empresa, reglaId, hoy);
@@ -206,12 +219,15 @@ public class ServicioPrecios {
         if (actual.isEmpty()) {
             return Optional.empty();
         }
+        // 1. Sin fecha de cierre, se cierra ayer: la regla deja de aplicar desde hoy.
         LocalDate fin = hasta != null ? hasta : hoy.minusDays(1);
+        // 2. No se puede cerrar antes de la fecha en que la regla empezó a regir.
         if (fin.isBefore(actual.get().vigenteDesde())) {
             throw new ReglaInvalidaException(
                     "La regla empezó a regir el " + actual.get().vigenteDesde()
                             + " y no puede cerrarse antes de esa fecha.");
         }
+        // 3. Se cierra la vigencia (no se borra la fila) y se devuelve la regla con su nuevo estado.
         precios.cerrar(empresa, reglaId, fin);
         return precios.buscar(empresa, reglaId, hoy);
     }
@@ -235,6 +251,7 @@ public class ServicioPrecios {
     @Transactional
     public Optional<ReglaDeMargen> reemplazar(Integer reglaId, SolicitudReglaMargen s) {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 1. Se bloquean la empresa y, después, la regla que se reemplaza (vacío si no existe).
         // Empresa antes que regla: el mismo orden que `crear` y `actualizar`.
         precios.bloquearEmpresa(empresa);
         LocalDate hoy = hoy();
@@ -243,9 +260,12 @@ public class ServicioPrecios {
             return Optional.empty();
         }
         RepositorioPrecios.ReglaBloqueada vieja = encontrada.get();
+        // 2. Se valida el factor y la vigencia de la regla nueva.
         exigirFactorCoherente(s.formaCalculo(), s.factor());
         exigirRangoCoherente(s.vigenteDesde(), s.vigenteHasta());
 
+        // 3. Condiciones del reemplazo: mismo alcance y forma de pago; la vieja no ha terminado; la nueva empieza después
+        //    de la vieja y no antes de hoy; y no alarga un fin que la vieja ya tenía.
         if (!Objects.equals(s.categoriaId(), vieja.categoriaId())
                 || !Objects.equals(s.proveedorId(), vieja.proveedorId())
                 || !vieja.formaPago().equals(s.formaPago())) {
@@ -267,17 +287,20 @@ public class ServicioPrecios {
                     "La nueva regla no puede empezar antes de hoy: una fecha pasada "
                             + "cambiaría el precio de ventas que ya se hicieron.");
         }
+        // 4. La vieja se cierra el día antes de que empiece la nueva.
         LocalDate cierre = s.vigenteDesde().minusDays(1);
         if (vieja.vigenteHasta() != null && cierre.isAfter(vieja.vigenteHasta())) {
             throw new ReglaInvalidaException(
                     "La regla actual ya termina el " + vieja.vigenteHasta()
                             + ": la nueva tiene que empezar a más tardar al día siguiente.");
         }
+        // 5. La nueva no puede solaparse con otra regla (la que se reemplaza se excluye).
         if (precios.haySolape(empresa, s.categoriaId(), s.proveedorId(), s.formaPago(),
                 s.vigenteDesde(), s.vigenteHasta(), reglaId)) {
             throw new RegistroRepetidoException(describirSolape(s));
         }
 
+        // 6. Se cierra la vieja y se crea la nueva en la misma transacción: o pasa todo o no pasa nada.
         precios.cerrar(empresa, reglaId, cierre);
         Integer id = precios.insertar(empresa, s.categoriaId(), s.proveedorId(), s.formaPago(),
                 s.formaCalculo(), s.factor(), s.vigenteDesde(), s.vigenteHasta());
@@ -353,8 +376,10 @@ public class ServicioPrecios {
                                SolicitudPrecio contado, SolicitudPrecio credito) {
         exigirPrecioDeAlta(costo, contado, credito);
         // Con el contado obligatorio y sin casilla en el alta, las dos reglas salen siempre.
+        // 1. El alta exige el precio de contado y que lo escrito sea válido.
         ReglasEscritas reglas = reglasEscritas(costo, contado, credito, null);
         LocalDate hoy = hoy();
+        // 2. Se abren las dos reglas propias desde hoy: el producto es nuevo y no hay nada previo que cerrar ni corregir.
         precios.abrirReglaPropia(empresa, productoId, CONTADO, reglas.contado(), hoy);
         precios.abrirReglaPropia(empresa, productoId, CREDITO, reglas.credito(), hoy);
     }
@@ -377,8 +402,10 @@ public class ServicioPrecios {
     private record ReglasEscritas(ReglaDePrecio contado, ReglaDePrecio credito,
                                   boolean creditoSigueAlContado) {}
 
+    /** Decide qué reglas hay que escribir a partir de lo que llegó del formulario (ver {@link ReglasEscritas}). */
     private static ReglasEscritas reglasEscritas(BigDecimal costo, SolicitudPrecio contado,
                                                  SolicitudPrecio credito, Boolean creditoIgualAlContado) {
+        // El crédito se iguala al contado si la casilla lo pide o, sin casilla (alta), si solo se escribió el contado.
         boolean igualar = Boolean.TRUE.equals(creditoIgualAlContado)
                 || (creditoIgualAlContado == null && contado != null && credito == null);
         ReglaDePrecio reglaContado = reglaEscrita(costo, contado, "de contado");
@@ -417,13 +444,17 @@ public class ServicioPrecios {
     public void escribirPrecios(Integer empresa, Integer productoId, BigDecimal costo,
                                 SolicitudPrecio contado, SolicitudPrecio credito,
                                 Boolean creditoIgualAlContado, LocalDate hoy) {
+        // 1. Esta edición solo es correcta en READ COMMITTED: si se llama con otro aislamiento, falla en el acto.
         LecturaConfirmada.exigir("La edición de precios");
+        // 2. Se rechaza lo escrito si es inválido, antes de tocar nada.
         comprobarPrecios(costo, contado, credito, creditoIgualAlContado);
         ReglasEscritas reglas = reglasEscritas(costo, contado, credito, creditoIgualAlContado);
+        // 3. Si no hay nada que escribir, se termina sin bloquear ninguna fila.
         if (reglas.contado() == null && reglas.credito() == null && !reglas.creditoSigueAlContado()) {
             return;
         }
 
+        // 4. Se bloquea la fila del producto y se fijan sus reglas propias de contado y de crédito.
         precios.bloquearProducto(empresa, productoId);
         if (reglas.contado() != null) {
             fijarReglaPropia(empresa, productoId, CONTADO, reglas.contado(), hoy);
@@ -470,12 +501,14 @@ public class ServicioPrecios {
         precios.abrirReglaPropia(empresa, productoId, formaPago, regla, hoy);
     }
 
+    /** Si dos reglas calculan lo mismo (misma forma, mismo factor y mismo precio fijo). */
     private static boolean dicenLoMismo(ReglaDePrecio a, ReglaDePrecio b) {
         return a.formaCalculo().equals(b.formaCalculo())
                 && mismaCifra(a.factor(), b.factor())
                 && mismaCifra(a.precioFijo(), b.precioFijo());
     }
 
+    /** Compara dos cifras que pueden ser nulas, ignorando los ceros a la derecha. */
     private static boolean mismaCifra(BigDecimal a, BigDecimal b) {
         return a == null || b == null ? a == b : a.compareTo(b) == 0;
     }
@@ -485,6 +518,7 @@ public class ServicioPrecios {
         if (escrito == null) {
             return null;
         }
+        // 1. Debe venir exactamente una de las dos: el porcentaje de ganancia o el precio de venta.
         if (escrito.porcentaje() == null && escrito.precio() == null) {
             throw new ReglaInvalidaException(
                     "Escribe el porcentaje de ganancia o el precio de venta " + forma + ".");
@@ -493,11 +527,13 @@ public class ServicioPrecios {
             throw new ReglaInvalidaException(
                     "Escribe el porcentaje o el precio de venta " + forma + ", no los dos.");
         }
+        // 2. Con porcentaje, la regla es «sobre el costo»; con precio, es un precio fijo.
         return escrito.porcentaje() != null
                 ? reglaDePorcentaje(costo, escrito.porcentaje())
                 : reglaDeCifra(escrito.precio());
     }
 
+    /** La regla de un porcentaje de ganancia sobre el costo: valida el rango, los decimales y que el precio resultante sea vendible. */
     private static ReglaDePrecio reglaDePorcentaje(BigDecimal costo, BigDecimal porcentaje) {
         if (porcentaje.signum() <= 0) {
             throw new ReglaInvalidaException(
@@ -526,6 +562,7 @@ public class ServicioPrecios {
         return new ReglaDePrecio(CalculoDePrecio.factorDesdePorcentaje(porcentaje), null, SOBRE_COSTO);
     }
 
+    /** La regla de un precio de venta escrito en pesos enteros, mayor que cero y que quepa en la columna. */
     private static ReglaDePrecio reglaDeCifra(BigDecimal precio) {
         if (precio.signum() <= 0) {
             throw new ReglaInvalidaException("El precio de venta debe ser mayor que cero.");
@@ -541,6 +578,7 @@ public class ServicioPrecios {
         return new ReglaDePrecio(null, limpio.setScale(0), SOBRE_COSTO);
     }
 
+    /** La categoría y el proveedor de una regla deben ser de la empresa de la sesión (RN-16). */
     private void exigirAmbitoPropio(Integer empresa, Integer categoriaId, Integer proveedorId) {
         if (!precios.categoriaPropia(empresa, categoriaId)) {
             throw new ReferenciaAjenaException(
@@ -552,6 +590,7 @@ public class ServicioPrecios {
         }
     }
 
+    /** El margen sobre el precio de venta no puede llegar al 100 %: con el factor en 2 la fórmula divide por cero. */
     private void exigirFactorCoherente(String formaCalculo, BigDecimal factor) {
         if (SOBRE_PRECIO.equals(formaCalculo) && factor.compareTo(TOPE_SOBRE_PRECIO) >= 0) {
             throw new ReglaInvalidaException(
@@ -561,6 +600,7 @@ public class ServicioPrecios {
         }
     }
 
+    /** La vigencia no puede terminar antes de empezar. */
     private void exigirRangoCoherente(LocalDate desde, LocalDate hasta) {
         if (hasta != null && hasta.isBefore(desde)) {
             throw new ReglaInvalidaException(
@@ -568,6 +608,7 @@ public class ServicioPrecios {
         }
     }
 
+    /** El mensaje que dice con cuál regla del mismo alcance se solaparía la que se intenta guardar. */
     private static String describirSolape(SolicitudReglaMargen s) {
         String ambito;
         if (s.categoriaId() == null && s.proveedorId() == null) {

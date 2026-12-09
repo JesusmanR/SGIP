@@ -51,14 +51,22 @@ public class ServicioRecibos {
         this.repositorio = repositorio;
     }
 
+    /**
+     * Arma el recibo de una venta de la empresa de la sesión (nunca con costo ni utilidad).
+     *
+     * @throws RecursoNoEncontradoException si la venta no existe o es de otra empresa
+     */
     @Transactional(readOnly = true)
     public Recibo recibo(Long ventaId) {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 1. La cabecera de la venta, dentro de la empresa de la sesión (404 si no existe).
         CabeceraDeRecibo v = repositorio.cabecera(empresa, ventaId)
                 .orElseThrow(() -> new RecursoNoEncontradoException(ServicioConsultaDeVentas.VENTA_NO_EXISTE));
+        // 2. Las líneas y los pagos (tres consultas en total, sin importar cuántas líneas haya).
         List<LineaDeVenta> vendidas = repositorio.lineas(empresa, ventaId);
         List<PagoDeVenta> pagados = repositorio.pagos(empresa, ventaId);
 
+        // 3. Se decide si el recibo discrimina IVA y se arman las líneas y los pagos tal como se imprimen.
         // el IVA ya cobrado se muestra aunque la empresa haya dejado de ser responsable: el total lo lleva
         boolean conIva = v.responsableIva() || v.iva().signum() > 0;
         List<LineaDeRecibo> lineas = new ArrayList<>(vendidas.size());
@@ -70,6 +78,7 @@ public class ServicioRecibos {
         for (PagoDeVenta p : pagados) {
             pagos.add(new PagoDeRecibo(p.medio(), p.tipo(), p.monto(), p.recibido(), p.referencia()));
         }
+        // 4. Se une todo con la copia de los datos de la empresa que la venta guardó, el cambio y las marcas (encargo, domicilio, por cobrar).
         return new Recibo(v.empresa(), v.nit(), v.consecutivo(), v.fecha().atZone(Hoy.ZONA).toOffsetDateTime(),
                 v.cajero(), v.cliente(), v.tipoDocumento() + " " + v.identificacion(), List.copyOf(lineas),
                 v.subtotal(), v.descuento(), conIva ? v.iva() : null, v.total(), List.copyOf(pagos),
@@ -88,6 +97,7 @@ public class ServicioRecibos {
         return cambio.setScale(2, RoundingMode.HALF_UP);
     }
 
+    /** Las leyendas del recibo, en orden: encargos, domicilio con sus datos de entrega y «por cobrar» si aún no se cobró. */
     private static List<String> marcas(CabeceraDeRecibo v, List<LineaDeVenta> lineas) {
         List<String> marcas = new ArrayList<>();
         for (LineaDeVenta l : lineas) {

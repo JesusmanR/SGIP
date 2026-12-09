@@ -57,6 +57,7 @@ public class ServicioCompras {
         this.proveedores = proveedores;
     }
 
+    /** Las órdenes de compra de la empresa de la sesión (opcionalmente de un estado), con sus líneas, hasta {@code limite}. */
     @Transactional(readOnly = true)
     public List<OrdenDeCompra> listar(String estado, int limite) {
         Integer empresa = ContextoEmpresa.empresaActual();
@@ -73,6 +74,7 @@ public class ServicioCompras {
                 .toList();
     }
 
+    /** Una orden de compra de la empresa con sus líneas; vacío si no existe o es de otra empresa. */
     @Transactional(readOnly = true)
     public Optional<OrdenDeCompra> buscar(Long ordenId) {
         Integer empresa = ContextoEmpresa.empresaActual();
@@ -108,6 +110,7 @@ public class ServicioCompras {
     @Transactional
     public OrdenDeCompra registrar(SolicitudOrdenCompra solicitud) {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 1. El proveedor debe ser de la empresa, y el consecutivo de la orden no puede estar repetido.
         String consecutivo = solicitud.consecutivo().trim();
 
         if (proveedores.findByEmpresaIdAndId(empresa, solicitud.proveedorId()).isEmpty()) {
@@ -118,6 +121,7 @@ public class ServicioCompras {
             throw new RegistroRepetidoException(
                     "Ya hay una orden de compra con el consecutivo " + consecutivo + ".");
         }
+        // 2. Un mismo producto no puede estar en dos líneas de la orden.
         Set<Integer> vistos = new HashSet<>();
         for (var linea : solicitud.items()) {
             if (!vistos.add(linea.productoId())) {
@@ -132,6 +136,7 @@ public class ServicioCompras {
             }
         }
 
+        // 3. Se guarda la orden (estado ABIERTA) con sus líneas y se vuelve a leer completa.
         Long ordenId = compras.insertarOrden(empresa, solicitud.proveedorId(), responsable(),
                 consecutivo, texto(solicitud.observacion()));
         for (var linea : solicitud.items()) {
@@ -172,16 +177,21 @@ public class ServicioCompras {
     public Optional<OrdenDeCompra> recibir(Long ordenId, SolicitudRecepcion solicitud) {
         Integer empresa = ContextoEmpresa.empresaActual();
 
+        // 1. Se bloquea la orden (FOR UPDATE): vacío si no es de la empresa.
         Optional<String> estado = compras.bloquearOrden(empresa, ordenId);
         if (estado.isEmpty()) {
             return Optional.empty();
         }
+        // 2. Solo una orden abierta o parcial admite entregas.
         exigirQueAdmitaEntregas(estado.get(), ordenId);
 
+        // 3. Se bloquean sus líneas y se indexan por producto.
         List<LineaBloqueada> lineas = compras.bloquearLineas(empresa, ordenId);
         Map<Integer, LineaBloqueada> porProducto = lineas.stream()
                 .collect(Collectors.toMap(LineaBloqueada::productoId, Function.identity()));
 
+        // 4. Se comprueba toda la entrega contra lo pedido: cada producto debe estar en la orden, sin repetirse,
+        //    y lo que llega no puede pasar de lo que falta.
         // Todo se comprueba antes de escribir una sola fila.
         Set<Integer> vistos = new HashSet<>();
         for (var entrega : solicitud.items()) {
@@ -209,9 +219,11 @@ public class ServicioCompras {
         // identificador, antes de escribir: bloquearlos uno a uno en el orden de las líneas
         // interbloquea a dos entregas que traen los mismos productos en orden inverso, y a
         // una entrega con una venta (que también bloquea en orden ascendente).
+        // 5. Se bloquean los productos de la entrega (ver el orden arriba).
         compras.bloquearProductos(empresa, solicitud.items().stream()
                 .map(SolicitudRecepcion.LineaRecepcion::productoId).toList());
 
+        // 6. Se escribe la recepción y, por cada línea, se suma lo recibido y se sube la existencia por el kárdex.
         Long recepcionId = compras.insertarRecepcion(empresa, ordenId, responsable(),
                 texto(solicitud.observacion()));
         String documento = texto(solicitud.documento());
@@ -227,6 +239,7 @@ public class ServicioCompras {
                                     + "Revise fk_oci_producto_emp."));
         }
 
+        // 7. Se recalcula el estado de la orden (PARCIAL o RECIBIDA) y se devuelve la orden actualizada.
         compras.fijarEstado(empresa, ordenId, estadoTras(lineas, solicitud));
         return buscar(ordenId);
     }
@@ -259,6 +272,7 @@ public class ServicioCompras {
         return algoPendiente ? PARCIAL : RECIBIDA;
     }
 
+    /** Falla si la orden ya está recibida, anulada o en un estado que no admite entregas. */
     private void exigirQueAdmitaEntregas(String estado, Long ordenId) {
         if (RECIBIDA.equals(estado)) {
             throw new RecepcionInvalidaException(
@@ -275,12 +289,14 @@ public class ServicioCompras {
         }
     }
 
+    /** Une la cabecera de la orden con sus líneas en el objeto que ve la API. */
     private OrdenDeCompra armar(RepositorioCompras.Cabecera c, List<OrdenDeCompra.LineaDeOrden> lineas) {
         return new OrdenDeCompra(c.ordenId(), c.consecutivo(), c.proveedorId(), c.proveedor(),
                 c.usuarioId(), c.usuario(), c.estado(), c.fecha(), c.observacion(), c.total(),
                 lineas);
     }
 
+    /** El id del usuario que hace la operación, tomado del contexto de seguridad. */
     private Integer responsable() {
         return ContextoEmpresa.actual()
                 .map(UsuarioAutenticado::usuarioId)
@@ -289,6 +305,7 @@ public class ServicioCompras {
                                 + "Revise la cadena de seguridad."));
     }
 
+    /** Recorta el texto y convierte el vacío en nulo. */
     private static String texto(String valor) {
         if (valor == null) {
             return null;

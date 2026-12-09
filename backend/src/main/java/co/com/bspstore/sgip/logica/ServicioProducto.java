@@ -86,6 +86,7 @@ public class ServicioProducto {
     /** Los estados que la columna generada estado_stock puede tomar. */
     private static final Set<String> ESTADOS = Set.of("ACTIVO", "CRITICO", "AGOTADO");
 
+    /** Una página del catálogo de la empresa de la sesión, con filtros opcionales; el tope por omisión es 50 y nunca pasa del máximo. */
     @Transactional(readOnly = true)
     public List<ProductoEnCatalogo> listar(String busqueda, Integer categoriaId,
                                            Integer proveedorId, String estadoStock,
@@ -115,11 +116,13 @@ public class ServicioProducto {
         return limpio;
     }
 
+    /** Un producto del catálogo de la empresa de la sesión; vacío si no existe o es de otra empresa. */
     @Transactional(readOnly = true)
     public Optional<ProductoEnCatalogo> buscar(Integer productoId) {
         return catalogo.buscar(ContextoEmpresa.empresaActual(), productoId);
     }
 
+    /** El producto de la empresa con ese código de barras (el que lee la pistola en la caja); vacío si no hay. */
     @Transactional(readOnly = true)
     public Optional<ProductoEnCatalogo> porCodigoBarras(String codigoBarras) {
         if (codigoBarras == null || codigoBarras.isBlank()) {
@@ -128,10 +131,20 @@ public class ServicioProducto {
         return catalogo.porCodigoBarras(ContextoEmpresa.empresaActual(), codigoBarras.trim());
     }
 
+    /**
+     * Crea un producto en el catálogo de la empresa de la sesión (RF-14): valida sus referencias y duplicados,
+     * lo guarda, escribe sus reglas de precio y, si trae existencia inicial, la sube por el kárdex, todo en una
+     * sola transacción.
+     *
+     * @return el producto guardado
+     * @throws ReferenciaAjenaException si la categoría o el proveedor no son de la empresa
+     * @throws NombreRepetidoException  si el código, el SKU o el código de barras ya existen
+     */
     @Transactional
     public Producto crear(SolicitudProducto s) {
         Integer empresa = ContextoEmpresa.empresaActual();
 
+        // 1. La categoría y el proveedor deben ser de la empresa de la sesión.
         // La categoría se comprueba contra la empresa del contexto, no
         // contra su sola existencia: si bastara con que existiera, un
         // comercio podría colgar sus productos de la categoría de otro y
@@ -150,11 +163,13 @@ public class ServicioProducto {
                 .orElseThrow(() -> new ReferenciaAjenaException(
                         "El proveedor indicado no existe en esta empresa."));
 
+        // 2. El código interno se normaliza (mayúsculas, sin espacios al borde); si no dan SKU, el SKU es el código.
         String codigo = normalizar(s.codigo());
         // Si no dan SKU, se usa el código. Es lo mismo que hizo la V10 con
         // las filas que ya existían cuando la columna pasó a obligatoria.
         String sku = (s.sku() == null || s.sku().isBlank()) ? codigo : normalizar(s.sku());
 
+        // 3. Ni el código, ni el SKU, ni el código de barras pueden estar ya en otro producto de la empresa.
         if (productos.existsByEmpresaIdAndCodigo(empresa, codigo)) {
             throw new NombreRepetidoException("Ya existe un producto con el código " + codigo + ".");
         }
@@ -166,18 +181,23 @@ public class ServicioProducto {
             throw codigoDeBarrasRepetido(barras,
                     productos.existsByEmpresaIdAndCodigoBarrasAndActivoFalse(empresa, barras));
         }
+        // 4. El alta exige el precio de contado: se valida antes de guardar para no dejar el producto a medias.
         precios.exigirPrecioDeAlta(s.costo(), s.contado(), s.credito());
 
+        // 5. Se arma el producto (existencia mínima 5 si no se indicó) y se guarda; un choque de código de barras
+        //    de última hora se traduce al mismo 409.
         Producto p = new Producto(empresa, s.categoriaId(), s.proveedorId(),
                 codigo, sku, s.nombre(), s.costo());
         p.describir(s.presentacion(), s.descripcion(), barras);
         p.fijarExistenciaMinima(s.existenciaMinima() == null ? 5 : s.existenciaMinima());
         Producto guardado = traduciendoElChoqueDelCodigoDeBarras(() -> productos.save(p));
+        // 6. Se escriben sus reglas de precio de contado y de crédito.
         precios.escribirPreciosDeAlta(empresa, guardado.getId(), s.costo(), s.contado(), s.credito());
 
         // El producto nace en cero y el kárdex lo sube, dentro de esta misma
         // transacción: si el movimiento falla, el alta se deshace entera
         // (RF-49: no hay existencia sin su movimiento).
+        // 7. La existencia inicial entra por el kárdex.
         int inicial = s.existencia() == null ? 0 : s.existencia();
         if (inicial > 0) {
             inventario.registrarSaldoInicial(guardado.getId(), inicial)
@@ -229,6 +249,7 @@ public class ServicioProducto {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public Optional<Producto> actualizar(Integer productoId, SolicitudEdicionProducto s) {
+        // 1. El producto debe ser de la empresa de la sesión (si no, vacío y el controlador responde 404).
         Integer empresa = ContextoEmpresa.empresaActual();
 
         Optional<Producto> encontrado = productos.findByEmpresaIdAndId(empresa, productoId);
@@ -236,10 +257,12 @@ public class ServicioProducto {
             return Optional.empty();
         }
         Producto p = encontrado.get();
+        // 2. Control de versión: si el producto cambió desde que el formulario se abrió, se rechaza con el 409 del bloqueo optimista.
         if (!Objects.equals(p.getVersion(), s.version())) {
             throw new ObjectOptimisticLockingFailureException(Producto.class, productoId);
         }
 
+        // 3. La categoría y el proveedor nuevos también deben ser de la empresa.
         categorias.findByEmpresaIdAndId(empresa, s.categoriaId())
                 .orElseThrow(() -> new ReferenciaAjenaException(
                         "La categoría indicada no existe en esta empresa."));
@@ -247,6 +270,7 @@ public class ServicioProducto {
                 .orElseThrow(() -> new ReferenciaAjenaException(
                         "El proveedor indicado no existe en esta empresa."));
 
+        // 4. Código, SKU y código de barras se normalizan y no pueden pertenecer a otro producto distinto de este.
         String codigo = normalizar(s.codigo());
         String sku = (s.sku() == null || s.sku().isBlank()) ? codigo : normalizar(s.sku());
 
@@ -262,6 +286,7 @@ public class ServicioProducto {
             throw codigoDeBarrasRepetido(barras,
                     productos.existsByEmpresaIdAndCodigoBarrasAndIdNotAndActivoFalse(empresa, barras, productoId));
         }
+        // 5. Se valida lo escrito de precios y se decide si cambió el costo.
         // Con los centavos de la columna, DECIMAL(14,2): un 3100.004 no es un cambio, y lo
         // que se comprueba, se escribe en el histórico y se guarda es lo mismo. Se compara
         // el valor y no la escritura: la base devuelve 3100.00 y el formulario puede mandar
@@ -272,6 +297,7 @@ public class ServicioProducto {
         LocalDate hoy = Hoy.de(reloj);
         boolean cambiaElCosto = p.getCosto().compareTo(costo) != 0;
 
+        // 6. Si el costo cambió, se deja rastro en el histórico de costos.
         if (cambiaElCosto) {
             // Igual que al aplicar una lista de precios: un cambio de costo no deja
             // rastro en el kárdex, y sin el histórico no habría forma de saber con
@@ -288,6 +314,7 @@ public class ServicioProducto {
             costos.registrarCambio(empresa, productoId, costo, hoy);
         }
 
+        // 7. Se reemplazan los datos del producto y se vuelcan a la base antes de escribir los precios.
         p.reemplazarDatos(s.categoriaId(), s.proveedorId(), codigo, sku, s.nombre(),
                 s.presentacion(), s.descripcion(), barras, costo,
                 s.existenciaMinima() == null ? p.getExistenciaMinima() : s.existenciaMinima());
@@ -297,6 +324,7 @@ public class ServicioProducto {
         traduciendoElChoqueDelCodigoDeBarras(() -> productos.saveAndFlush(p));
         // Sin tocar `version`: la regla es una fila aparte, y un cambio solo de
         // precio no le quita a nadie los datos del producto que tenía abiertos.
+        // 8. Se escriben los precios solo si alguien los tocó.
         precios.escribirPrecios(empresa, productoId, costo, s.contado(), s.credito(),
                 s.creditoIgualAlContado(), hoy);
         return Optional.of(p);
@@ -339,6 +367,7 @@ public class ServicioProducto {
         }
     }
 
+    /** Recorre la cadena de causas buscando el error «entrada duplicada» de MySQL que corresponde a la clave del código de barras. */
     private static boolean chocaConLaClaveDeBarras(Throwable e) {
         for (Throwable t = e; t != null; t = (t.getCause() == t ? null : t.getCause())) {
             if (t instanceof SQLException sql && sql.getErrorCode() == MYSQL_ENTRADA_DUPLICADA) {
@@ -365,6 +394,7 @@ public class ServicioProducto {
         return s.trim();
     }
 
+    /** El código en mayúsculas y sin espacios al borde; nulo si no hay. */
     private static String normalizar(String s) {
         return s == null ? null : s.trim().toUpperCase(Locale.ROOT);
     }
