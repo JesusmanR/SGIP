@@ -1,5 +1,6 @@
 import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 
+// Texto y tono de cada estado de cotización; también alimenta el filtro de la lista.
 const ESTADOS = {
   VIGENTE: { rotulo: 'Vigente', tono: 'exito' },
   VENCIDA: { rotulo: 'Vencida', tono: 'apagado' },

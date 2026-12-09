@@ -32,7 +32,9 @@ const columnas = [
  * Las cotizaciones de la empresa, la más reciente primero. El estado, el texto y la página viven en la
  * URL: recargar o compartir el enlace deja la misma lista.
  */
+/** Lista paginada de cotizaciones; el estado, la búsqueda y la página viven en la URL (se puede compartir o recargar). */
 export default function ListaCotizaciones() {
+  // Los filtros se leen de la URL: ?estado=&q=&pagina=
   const [params, setParams] = useSearchParams()
   const estado = params.get('estado') ?? ''
   const q = params.get('q') ?? ''
@@ -40,6 +42,7 @@ export default function ListaCotizaciones() {
   const [texto, setTexto] = useState(q)
   useEffect(() => setTexto(q), [q])
 
+  // Cualquier cambio en la URL vuelve a pedir la página al servidor.
   const lista = useDatos(() => api.cotizaciones({ estado, q, pagina }), [estado, q, pagina])
 
   // Una página que ya no existe (un enlace viejo, o se borraron filas) no es «no hay cotizaciones»:
@@ -53,6 +56,7 @@ export default function ListaCotizaciones() {
   }, [fueraDeRango])
 
   /** Cambia parámetros de la URL; lo vacío se quita. Salvo que se pida lo contrario, vuelve a la primera página. */
+  /** Actualiza la URL con los nuevos filtros (los vacíos se quitan) y, salvo que se pida lo contrario, vuelve a la primera página. */
   function cambiar(cambios, { conservarPagina = false } = {}) {
     const siguiente = new URLSearchParams(params)
     for (const [clave, valor] of Object.entries(cambios)) {
@@ -72,6 +76,7 @@ export default function ListaCotizaciones() {
   const filtrando = Boolean(estado || q)
   const sinNinguna = !lista.cargando && !lista.error && datos?.elementos.length === 0 && !filtrando
 
+  // Qué mostrar: cargando, sin permiso, error, vacío (con o sin filtro) o la tabla con su paginación.
   let cuerpo
   if (lista.cargando || fueraDeRango) cuerpo = <EstadoCarga mensaje="Cargando cotizaciones…" />
   else if (lista.sinPermiso) cuerpo = <EstadoSinPermiso />
