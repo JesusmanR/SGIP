@@ -16,7 +16,7 @@ las explicaciones en prosa están en [`../manual-tecnico.md`](../manual-tecnico.
 
 ### Casos de uso
 
-Los diagramas `01*` los mantiene la documentación de casos de uso; se listan aquí para tenerlos todos juntos.
+Los diagramas `01*` los mantiene la rama de documentación de usuario (casos de uso); se listan aquí para tenerlos todos juntos.
 
 | Fuente | Qué muestra | Figura |
 |---|---|---|
@@ -91,8 +91,3 @@ java -Djava.awt.headless=true -DPLANTUML_LIMIT_SIZE=16384 -jar plantuml.jar -Pla
 
 Los diagramas `08*` y `09*` los genera una herramienta a partir del esquema de una base creada con las
 migraciones; si cambia el esquema, hay que regenerarlos (y el diccionario de datos).
-
-## Los de caso de uso (`01*`)
-
-Pertenecen a otra rama de documentación y pueden no coincidir aún con lo construido; la fuente de verdad
-de lo que hace el sistema es [`../api.md`](../api.md).

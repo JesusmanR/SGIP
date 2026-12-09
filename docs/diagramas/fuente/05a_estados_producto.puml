@@ -20,7 +20,7 @@ ACT --> AGO : un egreso deja\nexistencia <= 0
 note right of CRI
   El estado no se guarda a mano: la base de datos
   lo calcula con la existencia y el umbral
-  existencia_minima de cada producto (V1).
+  existencia_minima de cada producto.
   El panel y la lista de reposición lo leen.
 end note
 

@@ -162,7 +162,7 @@ aislamiento va por columna.
   ([ADR-0015](decisiones/ADR-0015-suscripcion-y-estados-de-empresa.md),
   [ADR-0031](decisiones/ADR-0031-la-prueba-son-30-dias.md)).
 - **Comprobación automática:** `database/verificar_aislamiento.sh` crea una segunda empresa y comprueba en el esquema
-  que no se pueden cruzar datos entre ellas; las pruebas `*ConBaseTest` del back repiten esa idea sobre cada área.
+  que no se pueden cruzar datos entre ellas; varias pruebas `*ConBaseTest` del back crean una segunda empresa para repetir esa comprobación en su área.
 
 ## 6. Seguridad
 
@@ -176,7 +176,7 @@ aislamiento va por columna.
 | Recuperación de clave | Código de 6 dígitos enviado por correo, de un solo uso, con límite de intentos y de solicitudes ([ADR-0036](decisiones/ADR-0036-correo-saliente-y-recuperacion.md)). El correo tiene dos modos: SMTP real o «en registro» (el código se escribe en el log). | `ServicioRecuperacion`, `EnviadorDeCorreo` |
 | Roles | `SUPER_ADMIN`, `ADMINISTRADOR`, `VENDEDOR`, `CLIENTE`. Cada endpoint declara su rol; el front solo esconde lo que no corresponde. | [`api.md`](api.md) |
 | Cadena de filtros | `FiltroSesion` (valida el token) → `FiltroCambioClave` → `FiltroEmpresaActiva`. | `config/ConfiguracionSeguridad` |
-| Entradas | Validación con Bean Validation en los DTO; consultas parametrizadas (`JdbcClient`, JPA). Una prueba (`database/verificar_sql_del_backend.py`) revisa el SQL del back. | `api/dto`, `datos` |
+| Entradas | Validación con Bean Validation en los DTO; consultas parametrizadas (`JdbcClient`, JPA). `database/verificar_sql_del_backend.py` pasa por el analizador de MySQL todas las sentencias SQL escritas a mano en los repositorios. | `api/dto`, `datos` |
 | Secretos | Nada en el repositorio: `application.yml` no se versiona, se arma desde `application.yml.ejemplo` con variables de entorno (`SGIP_BD_USUARIO`, `SGIP_BD_CLAVE`...). | `backend/src/main/resources` |
 
 [Secuencia de la autenticación](diagramas/png/03a_sec_autenticacion.png).
