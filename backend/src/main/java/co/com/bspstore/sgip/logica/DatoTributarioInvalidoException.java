@@ -14,8 +14,13 @@ package co.com.bspstore.sgip.logica;
  * que llegan por la dirección en un filtro de consulta. Las dos acaban
  * en 400, y mezclarlas haría que el título del error mintiera sobre
  * dónde está el problema.
+ *
+ * La lanzan {@code ServicioTributario} y {@code ServicioConfiguracionTributaria}.
  */
 public class DatoTributarioInvalidoException extends RuntimeException {
+    /**
+     * @param mensaje la regla tributaria que no se cumple, redactada para quien configura
+     */
     public DatoTributarioInvalidoException(String mensaje) {
         super(mensaje);
     }
