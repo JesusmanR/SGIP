@@ -2,25 +2,37 @@
 !include comun.iuml
 left to right direction
 
-actor "Administrador" as ADM
-actor "Servicio de\nproveedor" as SPR
+actor "Administrador\nde empresa" as ADM
 
-rectangle "SGIP — Abastecimiento y precios" {
+rectangle "SGIP — Abastecimiento, precios e inventario" {
   usecase "CU-09\nGestionar proveedores" as CU09
-  usecase "CU-10\nConfigurar correspondencia\nde columnas" as CU10
   usecase "CU-11\nImportar lista de precios" as CU11
-  usecase "CU-12\nConfigurar reglas de margen" as CU12
-  usecase "Validar registros\nde la carga" as CUV
+  usecase "CU-12\nConfigurar reglas\nde ganancia" as CU12
+  usecase "CU-28\nConfigurar impuestos" as CU28
+  usecase "CU-34\nGestionar órdenes\nde compra" as CU34
+  usecase "CU-17\nRegistrar ingreso\nde mercancía" as CU17
+  usecase "CU-32\nConsultar movimientos\nde inventario" as CU32
+  usecase "Validar filas\nde la carga" as CUV
   usecase "Recalcular precios\nde venta" as CUR
 }
 
 ADM --> CU09
-ADM --> CU10
 ADM --> CU11
 ADM --> CU12
+ADM --> CU28
+ADM --> CU34
+ADM --> CU17
+ADM --> CU32
 CU11 ..> CUV : <<include>>
 CU11 ..> CUR : <<include>>
 CUR ..> CU12 : <<include>>
-CU11 ..> CU10 : <<include>>
-CU11 ..> SPR : <<consulta>>
+CUR ..> CU28 : <<include>>
+CU17 ..> CU34 : <<include>>
+CU17 ..> CU32 : <<include>>
+
+note bottom of CU11
+  La plantilla es única («Descargar plantilla
+  con mis productos»). No construido del
+  informe: CU-10 Correspondencia de columnas.
+end note
 @enduml

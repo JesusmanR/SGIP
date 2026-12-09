@@ -2,30 +2,54 @@
 !include comun.iuml
 left to right direction
 
-actor "Administrador" as ADM
+actor "Administrador\nde empresa" as ADM
 actor "Vendedor" as VEN
-actor "Proveedor tecnológico\nde facturación" as PTF
 
-rectangle "SGIP — Comercial, inventario y reportes" {
-  usecase "CU-13\nGenerar cotización" as CU13
-  usecase "CU-14\nConvertir cotización en pedido" as CU14
+rectangle "SGIP — Comercial, caja y reportes" {
+  usecase "CU-21\nAbrir turno de caja" as CU21
   usecase "CU-15\nRegistrar venta" as CU15
-  usecase "CU-16\nEmitir factura electrónica" as CU16
-  usecase "CU-17\nRegistrar ingreso de mercancía" as CU17
-  usecase "CU-18\nConsultar reportes" as CU18
-  usecase "Registrar movimiento\nde inventario" as CUM
+  usecase "CU-36\nAutorizar con PIN" as CU36
+  usecase "CU-24\nGestionar clientes" as CU24
+  usecase "CU-25\nGestionar domicilios" as CU25
+  usecase "CU-26\nGestionar encargos" as CU26
+  usecase "CU-23\nRegistrar devolución" as CU23
+  usecase "CU-22\nCerrar turno de caja" as CU22
+  usecase "CU-13\nGenerar cotización" as CU13
+  usecase "CU-14\nCobrar cotización\nen la caja" as CU14
+  usecase "CU-27\nConfigurar medios\nde pago" as CU27
+  usecase "CU-29\nAdministrar\nMi empresa" as CU29
+  usecase "CU-18\nConsultar informes" as CU18
+  usecase "CU-35\nConsultar el panel" as CU35
 }
 
-VEN --> CU13
-VEN --> CU14
+VEN --> CU21
 VEN --> CU15
+VEN --> CU23
+VEN --> CU22
+VEN --> CU13
+VEN --> CU25
+ADM --> CU21
 ADM --> CU15
-ADM --> CU16
-ADM --> CU17
+ADM --> CU23
+ADM --> CU22
+ADM --> CU13
+ADM --> CU26
+ADM --> CU27
+ADM --> CU29
 ADM --> CU18
-CU14 ..> CU13 : <<extend>>
-CU15 ..> CU16 : <<include>>
-CU15 ..> CUM : <<include>>
-CU17 ..> CUM : <<include>>
-CU16 ..> PTF : <<transmite>>
+ADM --> CU35
+CU15 ..> CU21 : <<include>>
+CU15 ..> CU24 : <<extend>>
+CU15 ..> CU36 : <<extend>>
+CU14 ..> CU15 : <<extend>>
+CU14 ..> CU13 : <<include>>
+CU25 ..> CU15 : <<extend>>
+CU26 ..> CU15 : <<extend>>
+CU23 ..> CU36 : <<extend>>
+
+note bottom of CU15
+  El recibo dice que no es factura electrónica.
+  No construido del informe: CU-16 Emitir
+  factura electrónica.
+end note
 @enduml
