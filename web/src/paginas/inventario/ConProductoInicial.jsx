@@ -36,7 +36,6 @@ function Cargado({ tipo, productoId }) {
  * Con `?producto=ID` el formulario parte con ese producto elegido: se pide
  * al servidor su nombre y su existencia. Sin él, se elige buscando.
  */
-/** Entrada del flujo de ingreso/ajuste: con `?producto=ID` válido lo precarga, sin él empieza con la búsqueda. */
 export default function ConProductoInicial({ tipo }) {
   const [params] = useSearchParams()
   const productoId = params.get('producto')

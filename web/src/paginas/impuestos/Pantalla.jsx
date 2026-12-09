@@ -16,7 +16,6 @@ import ReglasIva from './ReglasIva.jsx'
  * lo demás (reglas y catálogo) cuelga de ella y carga cada cosa por su lado,
  * de modo que si una falla, el resto sigue a la vista.
  */
-/** Pantalla principal de Impuestos: configuración, catálogo y reglas de IVA; recibe avisos de las pantallas hijas por el estado de la navegación. */
 export default function Pantalla() {
   const ubicacion = useLocation()
   const navegar = useNavigate()

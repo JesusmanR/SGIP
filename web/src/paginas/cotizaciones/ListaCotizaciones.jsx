@@ -32,7 +32,6 @@ const columnas = [
  * Las cotizaciones de la empresa, la más reciente primero. El estado, el texto y la página viven en la
  * URL: recargar o compartir el enlace deja la misma lista.
  */
-/** Lista paginada de cotizaciones; el estado, la búsqueda y la página viven en la URL (se puede compartir o recargar). */
 export default function ListaCotizaciones() {
   // Los filtros se leen de la URL: ?estado=&q=&pagina=
   const [params, setParams] = useSearchParams()
@@ -56,7 +55,6 @@ export default function ListaCotizaciones() {
   }, [fueraDeRango])
 
   /** Cambia parámetros de la URL; lo vacío se quita. Salvo que se pida lo contrario, vuelve a la primera página. */
-  /** Actualiza la URL con los nuevos filtros (los vacíos se quitan) y, salvo que se pida lo contrario, vuelve a la primera página. */
   function cambiar(cambios, { conservarPagina = false } = {}) {
     const siguiente = new URLSearchParams(params)
     for (const [clave, valor] of Object.entries(cambios)) {

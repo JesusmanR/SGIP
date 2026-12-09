@@ -22,12 +22,6 @@ import {
 } from './catalogo/ayudas.js'
 import '../estilos/catalogo.css'
 
-/**
- * Flujo de la pantalla: 1. carga los selectores (categorías y, para el administrador, proveedores),
- * 2. consulta el catálogo con los filtros (con espera de 300 ms al escribir), 3. dibuja la tabla
- * (o tarjetas en celular) y 4. abre los diálogos de galería, edición, alta y categorías, que al
- * guardar refrescan la lista. Costos y ganancias solo se piden y se pintan para el administrador.
- */
 /** Pantalla P-03 · Catálogo de productos. */
 
 export default function Catalogo() {

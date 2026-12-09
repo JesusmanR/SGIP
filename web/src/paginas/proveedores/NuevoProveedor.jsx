@@ -12,7 +12,6 @@ const VACIO = { razonSocial: '', nit: '', contacto: '', correo: '', telefono: ''
 const CORREO = /^[^\s@]+@[^\s@]+$/
 
 /** Los motivos por los que el formulario no se puede enviar; vacío si está bien. */
-/** Validación local de cada campo (largos máximos, correo y plazo 0-365); devuelve un objeto de errores por campo. */
 function validar(v) {
   const e = {}
   const razon = v.razonSocial.trim()

@@ -26,7 +26,6 @@ const MOTIVO_COSTO = 'Escribe un costo mayor que cero, sin puntos de miles y con
 const costoComoNumero = (texto) => Number(texto.trim().replace(',', '.'))
 
 /** Los motivos de una línea; vacío si está bien. */
-/** Errores de una línea (cantidad y costo); objeto vacío si está bien. */
 function motivosDeLinea(linea) {
   const m = {}
   const cantidad = linea.cantidad.trim()
@@ -41,7 +40,6 @@ function motivosDeLinea(linea) {
  * como 0,30000000000000004. Es solo para revisar al escribir: el total
  * oficial lo calcula el servidor al guardar.
  */
-/** Total de la orden como vista previa: suma en centavos de las líneas válidas (evita errores de coma flotante). */
 function sumaDeVistaPrevia(lineas) {
   let centavos = 0
   for (const l of lineas) {
@@ -59,7 +57,6 @@ function subtotalDeVistaPrevia(linea) {
 }
 
 /** Búsqueda de productos en el servidor: solo al pulsar o dar Enter, y se guarda lo mínimo. */
-/** Busca productos en el servidor (nunca trae todo el catálogo) y deja agregar los que aún no están en la orden. */
 function BuscadorDeProductos({ agregados, alAgregar, motivo, referencia }) {
   const [texto, setTexto] = useState('')
   const [resultados, setResultados] = useState(null)
@@ -294,7 +291,6 @@ function Formulario({ proveedores }) {
 }
 
 /** Un campo dentro de una fila: su motivo va debajo y enlazado al campo. */
-/** Campo numérico dentro de la tabla de líneas, con su mensaje de error asociado. */
 function CeldaDeLinea({ etiqueta, valor, motivo, alCambiar }) {
   // useId y no el nombre del producto: dos productos pueden llamarse igual.
   const idMotivo = `${useId()}-motivo`

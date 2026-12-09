@@ -24,7 +24,6 @@ const ALCANCES = [
 ]
 
 /** Por qué no se puede enviar lo escrito; cada campo con su mensaje, o `null`. */
-/** Errores de cada campo según el alcance elegido (todos, categoría o producto) y las fechas de vigencia. */
 function motivos(d) {
   return {
     categoria: d.alcance === 'categoria' && d.categoria === '' ? 'Elige una categoría.' : null,
@@ -188,7 +187,6 @@ function Formulario({ catalogo, categorias }) {
 }
 
 /** Trae el catálogo y las categorías para elegir: carga, error con reintento y sin permiso. */
-/** Carga el catálogo de impuestos y las categorías (en paralelo) antes de mostrar el formulario. */
 export default function FormularioReglaIva() {
   const { datos, error, sinPermiso, recargar } = useDatos(
     () => Promise.all([apiImpuestos.catalogo(), apiImpuestos.categorias()]),

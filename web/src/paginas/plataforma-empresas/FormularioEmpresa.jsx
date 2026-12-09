@@ -30,7 +30,6 @@ const CAMPO_POR_TIPO = {
 const largo = (texto, max, nombre) => (texto.length > max ? `${nombre} no puede pasar de ${max} caracteres.` : null)
 
 /** Por qué no se puede enviar lo escrito, campo por campo, en el orden de la pantalla. */
-/** Validación local de cada campo (guía; el servidor vuelve a validar). */
 function motivos(d) {
   const nit = d.nit.trim()
   const razon = d.razonSocial.trim()

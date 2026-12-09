@@ -20,7 +20,6 @@ function Fila({ rotulo, valor }) {
 }
 
 /** Los totales del turno: el cajón y lo cobrado por cada medio de pago. */
-/** Resumen de lo que debería haber: base, ventas por medio de pago y efectivo esperado en el cajón. */
 function ResumenDelTurno({ turno }) {
   const medios = Object.entries(turno.porMedio ?? {})
   return (

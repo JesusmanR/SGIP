@@ -21,13 +21,11 @@
 const ESCALA = 10000n
 
 /** Un número o texto con hasta 4 decimales, como entero escalado a 10 000. */
-/** Un número con hasta 4 decimales -> entero escalado. */
 function escalado(valor) {
   return BigInt(Math.round(Number(valor) * 10000))
 }
 
 /** a / b redondeado al entero, con la mitad hacia arriba (todo no negativo). */
-/** División entera que redondea la mitad hacia arriba (como el servidor). */
 function mitadArriba(a, b) {
   return (2n * a + b) / (2n * b)
 }
@@ -41,7 +39,6 @@ const MOTIVOS = {
 }
 
 /** Cuántos pesos descuenta `descuento` de `valor`; o `{ motivo }` si no vale. */
-/** Cuánto descuenta un descuento (porcentaje o pesos) sobre `valor`, o el motivo por el que no es válido. */
 function importeDelDescuento(descuento, valor) {
   if (!descuento || !(Number(descuento.valor) > 0)) return { importe: 0n }
   const pedido = escalado(descuento.valor)
@@ -59,7 +56,6 @@ function importeDelDescuento(descuento, valor) {
 }
 
 /** Reparte `total` entre las bases; el residuo va a la de mayor base y, si empatan, a la primera. */
-/** Reparte `total` entre las líneas en proporción a su base; el residuo de redondeo se asigna a las bases mayores, para que la suma cuadre exacta. */
 function repartir(bases, suma, total) {
   const partes = bases.map((b) => (suma === 0n ? 0n : mitadArriba(total * b, suma)))
   let residuo = total - partes.reduce((a, p) => a + p, 0n)

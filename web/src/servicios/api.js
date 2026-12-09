@@ -179,6 +179,7 @@ export async function pedir(ruta, opciones = {}) {
   if (sesion?.token && !publica) cabeceras.Authorization = `Bearer ${sesion.token}`
 
   // 1. Se manda la petición; el cuerpo, si existe, viaja como JSON.
+  // 2. Se revisa la respuesta: un 401 (fuera de las rutas públicas) cierra la sesión y cualquier otro estado no 2xx se traduce en ErrorApi.
   const respuesta = await fetch(`/api/v1${ruta}`, {
     ...opciones,
     headers: cabeceras,

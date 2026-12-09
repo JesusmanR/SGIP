@@ -17,7 +17,6 @@ import { textoDeAlcance } from './reglas.js'
  * Una regla que empieza hoy no se puede cerrar «ayer»: se cierra con la fecha
  * de hoy y rige hasta el final del día.
  */
-/** Confirmación de cierre de una regla: muestra cuántos productos dejarán de regirse por ella (alcance) y cuándo deja de aplicar. */
 export default function Cierre({ regla, hoy, alConfirmar, alCancelar, enviando, focoEstable }) {
   const [pulsado, setPulsado] = useState(false)
   const { datos: alcance } = useDatos(

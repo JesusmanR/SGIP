@@ -11,7 +11,6 @@ import '../../estilos/usuarios.css'
 const FORMA_DE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /** Por qué no se puede enviar lo escrito; cada campo con su mensaje, o `null`. */
-/** Errores de cada campo; al crear se validan además el correo y la contraseña inicial (el correo no se edita después). */
 function motivos(modo, d) {
   const nombre = d.nombre.trim()
   const correo = d.correo.trim()

@@ -10,7 +10,6 @@ import { fraccionAPorcentajeTexto, porcentajeTextoAFraccion } from './tributos.j
 const DIAS_MAXIMOS = 365
 
 /** Por qué no se puede enviar lo escrito; cada campo con su mensaje, o `null`. */
-/** Errores de validación de cada campo (null si está bien); se muestran tras el primer intento de guardar. */
 function motivos(d) {
   const dias = d.dias.trim()
   let motivoDias = null
@@ -30,7 +29,6 @@ function motivos(d) {
  * respuesta de IVA no debe perder, sin saberlo, su exclusión por tope ni su
  * ICA. El ICA solo se reconvierte si la persona lo tocó.
  */
-/** Del estado del formulario al cuerpo que espera la API (siempre los seis campos; la tarifa ICA solo si se practican retenciones). */
 function armarCuerpo(guardada, d, icaOriginal) {
   let tarifaIca = null
   if (d.retenciones) {

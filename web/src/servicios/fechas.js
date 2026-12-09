@@ -18,7 +18,6 @@
  * siguiente desde las 7 de la noche. Aquí un día se interpreta sin zona
  * (`sumarDias` opera en UTC puro sobre el día escrito).
  */
-/** Rellena con cero a la izquierda: 7 -> `07`. */
 const dos = (n) => String(n).padStart(2, '0')
 
 // Bogotá es UTC-5 todo el año (Colombia no usa horario de verano): cinco horas en milisegundos.

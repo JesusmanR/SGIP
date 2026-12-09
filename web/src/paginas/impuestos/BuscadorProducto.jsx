@@ -11,7 +11,6 @@ const AYUDA = 'Escribe el nombre o el código del producto y pulsa Buscar.'
  * Enter, no a cada tecla: es una petición por intención, y el catálogo nunca
  * entra entero a la pantalla. No es un formulario porque vive dentro de otro.
  */
-/** Buscador de un producto para una regla de IVA: busca en el servidor al pulsar «Buscar» y permite elegir uno o cambiarlo. */
 export default function BuscadorProducto({ elegido, alElegir, alCambiar, motivo }) {
   const id = useId()
   const [texto, setTexto] = useState('')

@@ -15,7 +15,6 @@ const VOLVER = <Link to="/usuarios">Volver a usuarios</Link>
  * sin permiso, no existe y error con reintento. Cuando lo hay, llama a
  * `hijos(usuario, recargar)`.
  */
-/** Carga el usuario por su id y entrega los datos a `hijos(usuario, recargar)`; maneja sin permiso, 404 y cargando. */
 export default function ConUsuario({ usuarioId, hijos }) {
   const { datos, cargando, error, sinPermiso, recargar } = useDatos(
     () => apiUsuarios.ver(usuarioId),

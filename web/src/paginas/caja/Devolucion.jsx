@@ -23,7 +23,6 @@ const ENTERO = /^\d{1,12}$/
 const MOTIVO_MAXIMO = 200 // el límite del servidor
 
 /** Lo escrito como pesos enteros: vacío es 0, y algo que no vale es NaN. */
-/** Texto de un campo de dinero -> pesos enteros: vacío es 0 y lo que no es entero válido da NaN (la pantalla lo marca). */
 function pesosDe(texto) {
   const t = String(texto ?? '').trim()
   if (t === '') return 0
@@ -34,7 +33,6 @@ const necesitaReferencia = (tipo) => tipo === 'TARJETA' || tipo === 'TRANSFERENC
 const textoReferencia = (tipo) => (tipo === 'TARJETA' ? 'N.º de aprobación' : 'Referencia')
 
 /** Los medios distintos, de tarjeta o transferencia, con que se pagó la venta: se devuelve por el mismo. */
-/** Los medios con referencia (tarjeta, transferencia) con que se pagó la venta: el dinero se devuelve por el mismo medio. */
 function mediosDeLaVenta(venta) {
   const vistos = new Map()
   for (const p of venta.pagos ?? []) {
@@ -200,7 +198,6 @@ export default function Devolucion() {
   }
 
   /** Lo que falta antes de enviar; null si todo está. */
-  /** Valida lo que el servidor exige (motivo, referencias, saldo disponible); devuelve true si se puede seguir. */
   function revisar() {
     const nuevos = {}
     if (motivo.trim() === '') nuevos.motivo = 'Escribe el motivo de la devolución.'
@@ -228,11 +225,6 @@ export default function Devolucion() {
   }
 
   /** Devuelve el texto del error, o null si quedó registrada (así lo espera `DialogoPin`). */
-  /**
-   * Registra la devolución: 1. arma el cuerpo, 2. reutiliza la clave de idempotencia si es el mismo cuerpo (reintento seguro),
-   * 3. envía, 4. ante un error distingue clave en uso, resultado ambiguo (5xx o sin respuesta) y fallos definitivos.
-   * Devuelve el mensaje de error (para el diálogo del PIN) o null si salió bien.
-   */
   async function enviar(autorizacion) {
     setEnviando(true)
     setFallo(null)

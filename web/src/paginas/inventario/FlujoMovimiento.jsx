@@ -59,7 +59,6 @@ const PASOS = { formulario: 'Datos', revision: 'Revisión', listo: 'Listo' }
 const NUMERO_DE_PASO = { formulario: 1, revision: 2, listo: 3 }
 
 /** Por qué no se puede revisar lo escrito; cada campo con su mensaje, o `null`. */
-/** Errores de validación del formulario según el tipo (el ajuste exige motivo; el ingreso, cantidad >= 1). */
 function motivos(tipo, d) {
   const n = d.numero.trim()
   const motivo = d.motivo.trim()

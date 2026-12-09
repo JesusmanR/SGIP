@@ -35,7 +35,6 @@ const NUEVA = <Link to="/plataforma/empresas/nueva" className="boton enlace-boto
  * Cuenta las empresas por estado. Es lo único que el panel puede decir con datos reales: no hay una
  * ruta de resumen, así que sale de la propia lista, que el servidor devuelve completa (sin tope ni páginas).
  */
-/** Cifras de arriba: cuántas empresas hay en cada estado. */
 function Resumen({ empresas }) {
   const de = (estado) => NUMERO.format(empresas.filter((e) => e.estado === estado).length)
   return (
@@ -52,7 +51,6 @@ function Resumen({ empresas }) {
 }
 
 /** Pantallas 70 y 71 · las empresas clientes de la plataforma. */
-/** Lista de todas las empresas de la plataforma, con acceso a su ficha y al alta. */
 export default function ListaEmpresas() {
   const { datos, cargando, error, sinPermiso, recargar } = useDatos(() => apiPlataformaEmpresas.listar(), [])
 

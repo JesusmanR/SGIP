@@ -90,7 +90,6 @@ export default function InformeInventario({ filtros, pagina, categorias, alCambi
 }
 
 /** Se busca al pulsar Enter o «Buscar», no en cada tecla: cada búsqueda es una consulta al servidor. */
-/** Campo de texto que aplica el filtro de búsqueda al pulsar Buscar (no en cada tecla). */
 function BuscadorDeProducto({ valor, alBuscar }) {
   const [texto, setTexto] = useState(valor)
   // La URL manda: si cambia desde fuera, el campo la sigue (sin remontarlo, para no perder el foco).

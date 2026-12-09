@@ -4,7 +4,6 @@
  * Acepta coma o punto como separador decimal y no acepta signo ni miles.
  * Devuelve null si no es un número escrito así.
  */
-/** Descompone un número escrito (coma o punto decimal) en valor, cifras enteras y decimales; null si no es un número simple. */
 export function numeroEscrito(texto) {
   const limpio = String(texto ?? '').trim().replace(',', '.')
   const partes = /^(\d+)(?:\.(\d+))?$/.exec(limpio)

@@ -21,7 +21,6 @@ const MAXIMO_DE_LINEAS = 200
 const MAXIMO_DE_OBSERVACIONES = 400
 
 /** Por qué todavía no se puede guardar, en palabras; null si nada lo impide. */
-/** Por qué todavía no se puede guardar (sin productos, demasiadas líneas, cantidad inválida); null si se puede. */
 function bloqueoDe(lineas) {
   if (lineas.length === 0) return 'Agrega al menos un producto.'
   if (lineas.length > MAXIMO_DE_LINEAS) return `Una cotización admite hasta ${MAXIMO_DE_LINEAS} productos.`

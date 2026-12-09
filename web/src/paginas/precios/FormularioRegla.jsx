@@ -28,7 +28,6 @@ const TITULOS = {
 const aNumero = (texto) => (texto === '' ? null : Number(texto))
 
 /** Por qué no se puede enviar lo escrito; cada campo con su mensaje, o `null`. */
-/** Errores de cada campo según el modo (porcentaje válido y fechas coherentes con la regla actual). */
 function motivos(modo, regla, d, hoy) {
   const m = { porcentaje: porcentajeAFactor(d.porcentaje, d.formaCalculo).error ?? null, desde: null, hasta: null }
   if (d.desde === '') m.desde = 'Elige desde qué día rige.'
@@ -46,7 +45,6 @@ function motivos(modo, regla, d, hoy) {
 }
 
 /** Lo que el backend recibe: con la regla ya creada, el alcance y la forma de pago no se mueven. */
-/** Del formulario al cuerpo de la API: al crear se eligen categoría/proveedor/pago; al corregir o reemplazar se conservan los de la regla. */
 function armarCuerpo(modo, regla, d) {
   const base = modo === 'crear'
     ? { categoriaId: aNumero(d.categoria), proveedorId: aNumero(d.proveedor), formaPago: d.formaPago }
@@ -322,7 +320,6 @@ function Formulario({ modo, regla, categorias = [], proveedores = [] }) {
 }
 
 /** Para elegir categoría y proveedor hay que traerlos: carga, error con reintento y sin permiso. */
-/** Al crear hacen falta las categorías y los proveedores para los selectores; se cargan antes de mostrar el formulario. */
 function ConCatalogos() {
   const { datos, error, sinPermiso, recargar } = useDatos(
     () => Promise.all([apiPrecios.categorias(), apiPrecios.proveedores()]),

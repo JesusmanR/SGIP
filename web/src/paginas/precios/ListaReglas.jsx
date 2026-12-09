@@ -23,7 +23,6 @@ import {
 const NUEVA = <Link to="/precios/nueva" className="boton enlace-boton">Nueva regla</Link>
 
 /** El estado va siempre en texto: los colores de estado se confunden en escala de grises (ADR-0009). */
-/** Insignia de vigencia: rige hoy, empieza en fecha futura o cerrada. */
 function EstadoRegla({ regla, hoy }) {
   const estado = estadoDeVigencia(regla, hoy)
   const texto = estado === 'rige' ? 'Rige hoy'
@@ -56,7 +55,6 @@ function Acciones({ regla, hoy, alCerrar }) {
 }
 
 /** Pantalla P-47 · las reglas generales de ganancia de la empresa. */
-/** Lista de reglas generales de ganancia (por categoría o proveedor), con resumen, cierre de reglas y aviso de las pantallas hijas. */
 export default function ListaReglas() {
   const ubicacion = useLocation()
   const navegar = useNavigate()

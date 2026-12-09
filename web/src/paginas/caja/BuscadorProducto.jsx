@@ -9,7 +9,6 @@ const FORMATOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39']
 const CADA_CUANTO_MIRA = 400
 
 /** La cámara se ofrece solo si el navegador sabe leer códigos de barras. */
-/** Si el navegador ofrece lector de códigos y acceso a la cámara. */
 function haySoporteDeCamara() {
   return typeof window !== 'undefined' && 'BarcodeDetector' in window
     && Boolean(navigator.mediaDevices?.getUserMedia)
@@ -19,7 +18,6 @@ function haySoporteDeCamara() {
  * La cámara en un diálogo: lee el primer código que vea con el `BarcodeDetector`
  * del navegador (sin librerías) y lo entrega. Al cerrarse apaga la cámara.
  */
-/** Diálogo con la cámara: lee el primer código que ve, avisa con `alLeer` y apaga la cámara al cerrarse. */
 function DialogoCamara({ alLeer, alCerrar }) {
   const video = useRef(null)
   const [fallo, setFallo] = useState(null)
@@ -140,14 +138,12 @@ export default function BuscadorProducto({
   const olvidar = (codigo) => setDesconocidos((lista) => lista.filter((c) => c !== codigo))
 
   /** Quita los resultados de un texto y hace que una búsqueda suya aún en vuelo no los traiga de vuelta. */
-  /** Cierra la lista de resultados de un texto y descarta las respuestas que aún lleguen para él. */
   function cerrarGrupo(codigo) {
     anulada.current[codigo] = orden.current
     setGrupos((lista) => lista.filter((g) => g.codigo !== codigo))
   }
 
   /** Muestra los resultados de la búsqueda `numero` si ni se descartaron ni hay una más nueva ya a la vista. */
-  /** Muestra los resultados de una búsqueda salvo que sea más vieja que otra ya mostrada o que se haya cerrado. */
   function mostrar(codigo, productos, deLoEscrito, numero) {
     if (numero <= (anulada.current[codigo] ?? 0) || numero <= (mostrada.current[codigo] ?? 0)) return
     mostrada.current[codigo] = numero
@@ -155,7 +151,6 @@ export default function BuscadorProducto({
   }
 
   /** Desde la lista de resultados: agrega y da por atendido el código que se buscó por nombre. */
-  /** Elige un producto de la lista de resultados: lo agrega al carrito y limpia el aviso de ese texto. */
   function agregarDeResultados(producto, codigo) {
     agregar.current(producto)
     olvidar(codigo)
@@ -169,7 +164,6 @@ export default function BuscadorProducto({
    * Va aparte de la cola de escaneos, para que una respuesta lenta no frene al lector, pero cuenta como
    * pendiente: no se cobra mientras siga en vuelo.
    */
-  /** El código no existe: se intenta como texto (nombre/código parcial); si tampoco hay coincidencias, se anota como desconocido. */
   async function buscarSinCodigo(codigo) {
     const numero = ++orden.current
     setPendientes((n) => n + 1)
@@ -216,7 +210,6 @@ export default function BuscadorProducto({
   }
 
   /** Lee el código y deja el campo vacío al instante; la búsqueda se hace en la cola. */
-  /** Pone un código en la cola de procesamiento y cuenta cuántos siguen pendientes (la pantalla no cobra mientras haya pendientes). */
   function encolar(codigo) {
     const limpio = codigo.trim()
     if (!limpio) return

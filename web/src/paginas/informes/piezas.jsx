@@ -106,7 +106,6 @@ export function BarraDeFiltros({ informe, filtrosDeDescarga, error, children }) 
 }
 
 /** Quién pinta qué mientras llega el informe: permiso, error (salvo el 400, que va con los filtros), carga o datos. */
-/** Decide qué mostrar de la consulta: sin permiso, error de filtro (400, lo muestran los campos), error, cargando o el contenido. */
 export function Resultado({ consulta, children }) {
   const { datos, error, sinPermiso, recargar, actualizando } = consulta
   if (sinPermiso) return <EstadoSinPermiso />
@@ -177,7 +176,6 @@ export function TablaPaginada({ etiqueta, columnas, datos, pagina, alCambiarPagi
 const AAAA_MM_DD = /^\d{4}-\d{2}-\d{2}$/
 
 /** Un día real del calendario, con año de cuatro cifras desde 1900: lo que aún se está tecleando no cuenta. */
-/** Si el texto es una fecha AAAA-MM-DD real (rechaza el 31 de febrero, por ejemplo). */
 export function fechaCompleta(valor) {
   if (!AAAA_MM_DD.test(valor ?? '')) return false
   const [a, m, d] = valor.split('-').map(Number)

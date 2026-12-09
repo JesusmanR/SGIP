@@ -15,7 +15,6 @@ import { TONO_DE_VIGENCIA, estadoDeVigencia, fechaDia, hoyISO, textoDeVigencia }
 import { descripcionDeImpuesto, textoDeAlcance } from './tributos.js'
 
 /** Lo que cada acción le dice a quien la va a hacer; todo en palabras de tienda. */
-/** Textos de la confirmación según la acción: «retirar» una regla que aún no empieza (se borra) o «cerrar» una vigente (se conserva en el historial). */
 function confirmacion(accion, regla, hoy) {
   const donde = textoDeAlcance(regla)
   if (accion === 'retirar') {

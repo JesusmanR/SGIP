@@ -13,7 +13,6 @@ import { UVT_PESOS } from './formato.js'
  * La única cifra que no repite lo que ya cuenta una tabla: la UVT del año mayor, de la lista ya
  * cargada (completa, sin tope ni páginas). Si la lista falló o está vacía, no se pinta.
  */
-/** Cifra de la UVT del año más reciente. */
 function Resumen({ uvt }) {
   if (!(uvt?.length > 0)) return null
   const reciente = uvt.reduce((a, b) => (b.anio > a.anio ? b : a))

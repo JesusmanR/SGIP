@@ -30,7 +30,6 @@ const COLUMNAS = [
 ]
 
 /** La orden ya cargada. Se separa para que cada orden tenga su propio estado. */
-/** Muestra una orden ya cargada y, si aún hay pendientes, el formulario para registrar una recepción. */
 function Orden({ inicial, creada }) {
   const [orden, setOrden] = useState(inicial)
   // Un objeto nuevo por recepción: dos mensajes iguales seguidos también llevan el foco.

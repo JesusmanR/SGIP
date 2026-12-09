@@ -17,7 +17,6 @@ import '../../estilos/caja.css'
 import { fechaHora, textoDeDiferencia } from './formatoCaja.js'
 
 /** La diferencia de un cierre como insignia con texto: el color nunca va solo (ADR-0009). */
-/** Insignia con el resultado del cierre: abierto, cuadra (verde), sobra (aviso) o falta (peligro). */
 function Diferencia({ turno }) {
   if (turno.cierre == null) return <InsigniaEstado>Abierto</InsigniaEstado>
   const n = Number(turno.diferencia)

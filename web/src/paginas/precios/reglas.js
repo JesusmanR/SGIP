@@ -42,7 +42,6 @@ const TRATAMIENTOS = {
 export const etiquetaDeTratamiento = (valor) => TRATAMIENTOS[valor] ?? 'Sin definir'
 
 /** A qué productos apunta una regla, tal como lo escribiría una persona. */
-/** A qué productos aplica la regla: categoría y/o proveedor, o todos. */
 export function textoDeAlcance(regla) {
   const partes = []
   if (regla.categoriaId != null) partes.push(`Categoría ${regla.categoria ?? regla.categoriaId}`)
@@ -86,7 +85,6 @@ export function porcentajeAFactor(texto, formaCalculo) {
 }
 
 /** Pasa el factor del backend (1,2) al texto que se edita («20,00»). */
-/** Factor del servidor -> porcentaje escrito (`1.2000` -> `20,00`). */
 export function factorAPorcentaje(factor) {
   const centesimas = Math.round((Number(factor) - 1) * 10000)
   return `${Math.floor(centesimas / 100)},${String(centesimas % 100).padStart(2, '0')}`

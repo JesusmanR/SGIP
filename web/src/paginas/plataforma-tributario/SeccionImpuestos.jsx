@@ -60,7 +60,6 @@ function motivos(d, conTope) {
  * tocan: el servidor no lo permite. Guardar pide confirmación, porque el
  * catálogo es de todas las tiendas y el cambio rige al instante.
  */
-/** Formulario de edición de un impuesto, con confirmación antes de guardar. */
 function EditarImpuesto({ impuesto, alGuardar, alCancelar }) {
   const conTope = impuesto.tratamiento === CON_TOPE
   const [form, setForm] = useState({

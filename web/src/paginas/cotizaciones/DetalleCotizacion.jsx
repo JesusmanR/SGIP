@@ -21,7 +21,6 @@ import EstadoCotizacion from './EstadoCotizacion.jsx'
 const MOTIVO_MAXIMO = 200 // el límite del servidor
 
 /** El administrador anula cualquiera; el vendedor, solo las que creó. El servidor lo vuelve a decidir. */
-/** Solo se anulan las vigentes o vencidas, y solo las puede anular un administrador o quien la creó. */
 function puedeAnular(cotizacion) {
   if (cotizacion.estado !== 'VIGENTE' && cotizacion.estado !== 'VENCIDA') return false
   return esAdministrador() || cotizacion.usuarioId === leerSesion()?.usuarioId

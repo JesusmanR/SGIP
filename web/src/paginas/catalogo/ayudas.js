@@ -8,7 +8,6 @@ import { leerSesion } from '../../servicios/sesion.js'
  * 2.520.000» debajo de «2.520.000» no informa: ocupa sitio y obliga a
  * comparar dos cifras para descubrir que son la misma.
  */
-/** Si el total con IVA difiere del precio (redondeado a pesos); si no, no hay nada que anotar. */
 function conImpuesto(precio, total) {
   if (precio == null || total == null) return false
   return Math.round(Number(total)) !== Math.round(Number(precio))

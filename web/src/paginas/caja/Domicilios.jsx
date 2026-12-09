@@ -42,7 +42,6 @@ export function antiguedad(dias) {
  * No ofrece «Saldo a favor»: el servidor rechaza el saldo en este cobro a propósito (400
  * SALDO_NO_ADMITIDO, `ValidadorDePagos` con `admiteSaldo=false`), así que ni se consulta.
  */
-/** Panel para registrar el cobro de un domicilio contra entrega: reutiliza el componente Cobro con el saldo por cobrar. */
 function PanelCobro({ venta, alTerminar, alCancelar }) {
   const enLinea = useEnLinea()
   const medios = useDatos(() => mediosDePago())

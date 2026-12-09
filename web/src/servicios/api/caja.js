@@ -6,7 +6,6 @@ import { ErrorApi, pedir } from '../api.js'
  */
 
 /** Un 404 quiere decir «no hay»; es una respuesta, no un fallo. */
-/** Convierte un 404 en `null` y deja pasar cualquier otro error; envuelve la promesa de una consulta. */
 async function olvidandoElNoEncontrado(promesa) {
   try {
     return await promesa
