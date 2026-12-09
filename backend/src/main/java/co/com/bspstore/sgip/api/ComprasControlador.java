@@ -63,6 +63,7 @@ public class ComprasControlador {
         return servicio.listar(filtro, acotar(limite));
     }
 
+    /** Una orden de compra con sus líneas; 404 si no es de la empresa. */
     @GetMapping("/{ordenId}")
     public ResponseEntity<OrdenDeCompra> ver(@PathVariable Long ordenId) {
         return servicio.buscar(ordenId)
@@ -101,6 +102,7 @@ public class ComprasControlador {
                 .orElseThrow(() -> new RecursoNoEncontradoException("La orden de compra no existe."));
     }
 
+    /** Normaliza el límite pedido: sin valor o no positivo usa el de por omisión, y nunca pasa del máximo. */
     private static int acotar(Integer limite) {
         if (limite == null || limite <= 0) {
             return LIMITE_POR_OMISION;

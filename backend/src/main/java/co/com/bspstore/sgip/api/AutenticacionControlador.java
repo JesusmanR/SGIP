@@ -21,6 +21,16 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Puerta HTTP de la cuenta: ingreso, salida, cambio de clave y recuperación de la contraseña ({@code /api/v1/auth}).
+ *
+ * Es una capa delgada del paquete {@code api}: recibe la petición, la valida con los DTO y delega en la lógica
+ * ({@code ServicioAutenticacion}, {@code ServicioSesion}, {@code ServicioRecuperacion}), que son las que deciden y
+ * hablan con los repositorios. Las rutas de ingreso y de recuperación son públicas (ver
+ * {@code ConfiguracionSeguridad}); el cambio de clave y la salida exigen la sesión, y {@code FiltroCambioClave} deja
+ * pasar a ambos aunque la clave inicial esté pendiente de cambiar. Los errores de negocio los convierte en respuestas
+ * {@code ManejadorErrores}.
+ */
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AutenticacionControlador {
@@ -42,11 +52,14 @@ public class AutenticacionControlador {
     @PostMapping("/login")
     public RespuestaLogin ingresar(@Valid @RequestBody SolicitudLogin solicitud,
                                    HttpServletRequest peticion) {
+        // 1. Anotar desde qué dirección llega el intento (queda en la bitácora de accesos).
         String origen = peticion.getRemoteAddr();
         // Comprobar la clave y abrir la sesión es una sola llamada, una sola transacción: abrirla
         // aparte dejaba un hueco por el que un ingreso con la clave vieja sobrevivía a su cambio.
+        // 2. Delegar en la lógica: comprueba la clave, aplica el bloqueo y abre la sesión.
         ServicioAutenticacion.Ingreso ingreso = servicio.ingresar(solicitud.correo(), solicitud.clave(),
                 origen, peticion.getHeader(HttpHeaders.USER_AGENT));
+        // 3. Responder con el token y los datos del usuario; el token solo se entrega aquí, en la base queda su hash.
         return RespuestaLogin.de(ingreso.usuario(), ingreso.token());
     }
 
@@ -60,9 +73,11 @@ public class AutenticacionControlador {
     @PostMapping("/logout")
     public ResponseEntity<Void> salir(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String cabecera) {
+        // 1. Si viene un token Bearer, cerrar esa sesión; si no viene o ya no valía, no se hace nada.
         if (cabecera != null && cabecera.startsWith(PREFIJO)) {
             sesiones.cerrar(cabecera.substring(PREFIJO.length()).trim());
         }
+        // 2. Siempre 204, para no revelar si el token existía.
         return ResponseEntity.noContent().build();
     }
 
@@ -85,11 +100,14 @@ public class AutenticacionControlador {
             @Valid @RequestBody SolicitudCambioClave solicitud,
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String cabecera,
             HttpServletRequest peticion) {
+        // 1. Saber quién es: el usuario de la sesión, nunca un identificador que mande el cliente.
         UsuarioAutenticado quien = ContextoEmpresa.actual().orElseThrow(() ->
                 new IllegalStateException("No hay usuario autenticado en el contexto."));
+        // 2. Sacar el token actual, que el servicio conserva abierto mientras cierra las demás sesiones del usuario.
         String token = (cabecera != null && cabecera.startsWith(PREFIJO))
                 ? cabecera.substring(PREFIJO.length()).trim()
                 : null;
+        // 3. Cambiar la clave (valida la actual y la nueva) y cerrar las otras sesiones en una sola transacción.
         servicio.cambiarClave(quien.usuarioId(), solicitud.claveActual(), solicitud.claveNueva(),
                 peticion.getRemoteAddr(), token);
         return ResponseEntity.noContent().build();

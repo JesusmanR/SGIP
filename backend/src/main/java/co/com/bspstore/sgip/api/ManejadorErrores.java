@@ -72,6 +72,15 @@ import java.sql.SQLException;
 import java.util.stream.Collectors;
 
 /**
+ * Traductor central de errores de la API: convierte cada excepción que sale de la lógica, de la validación o de la
+ * base de datos en una respuesta HTTP con el formato estándar {@code ProblemDetail} (RFC 9457).
+ *
+ * Los controladores y los servicios no arman respuestas de error: lanzan una excepción con nombre (por ejemplo
+ * {@code RecursoNoEncontradoException}) y este {@code @RestControllerAdvice} elige el código HTTP, el título y el
+ * texto. Así el cliente web recibe siempre la misma forma y nunca ve mensajes internos del motor ni trazas. Cada
+ * método {@code @ExceptionHandler} atiende una clase de excepción; Spring elige el de la clase más específica.
+ * Los filtros de seguridad ({@code config}) no pasan por aquí y escriben su propio cuerpo.
+ *
  * Con {@code spring.mvc.problemdetails.enabled=true} Spring registra su propio
  * manejador de las excepciones estándar, con orden 0 y con texto en inglés. Este
  * va por delante a propósito: los textos de la API son estos, y no dependen de
@@ -126,6 +135,7 @@ public class ManejadorErrores {
     private static final java.util.regex.Pattern CHECK_VIOLADO =
             java.util.regex.Pattern.compile("Check constraint '([^']+)'");
 
+    /** Traduce {@link CredencialesInvalidasException} a la respuesta HTTP 401 «Credenciales inválidas». */
     @ExceptionHandler(CredencialesInvalidasException.class)
     public ProblemDetail credencialesInvalidas(CredencialesInvalidasException e) {
         ProblemDetail p = ProblemDetail.forStatus(HttpStatus.UNAUTHORIZED);
@@ -137,6 +147,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link CuentaBloqueadaException} a la respuesta HTTP 423 «Cuenta bloqueada». */
     @ExceptionHandler(CuentaBloqueadaException.class)
     public ProblemDetail cuentaBloqueada(CuentaBloqueadaException e) {
         // 423 y no 401: el cliente trata todo 401 como «la sesión expiró» y
@@ -152,6 +163,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link ClaveActualIncorrectaException} a la respuesta HTTP 400 «Contraseña actual incorrecta». */
     @ExceptionHandler(ClaveActualIncorrectaException.class)
     public ProblemDetail claveActualIncorrecta(ClaveActualIncorrectaException e) {
         // 400 y no 401: el cliente trata todo 401 como «la sesión expiró»
@@ -166,6 +178,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link ClaveNuevaInvalidaException} a la respuesta HTTP 400 «Contraseña nueva no válida». */
     @ExceptionHandler(ClaveNuevaInvalidaException.class)
     public ProblemDetail claveNuevaInvalida(ClaveNuevaInvalidaException e) {
         ProblemDetail p = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
@@ -186,6 +199,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link PinNuevoInvalidoException} a la respuesta HTTP 400 «PIN nuevo no válido». */
     @ExceptionHandler(PinNuevoInvalidoException.class)
     public ProblemDetail pinNuevoInvalido(PinNuevoInvalidoException e) {
         // 400 como la contraseña nueva: es un dato del cuerpo. El texto es fijo y
@@ -196,6 +210,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link PinInvalidoException} a la respuesta HTTP 403 «PIN incorrecto». */
     @ExceptionHandler(PinInvalidoException.class)
     public ProblemDetail pinInvalido(PinInvalidoException e) {
         // 403 y no 401: el cliente trata todo 401 como «la sesión expiró». Un solo
@@ -212,6 +227,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link PinBloqueadoException} a la respuesta HTTP 403 «Autorización bloqueada». */
     @ExceptionHandler(PinBloqueadoException.class)
     public ProblemDetail pinBloqueado(PinBloqueadoException e) {
         // 403 por la misma razón que el PIN errado. No distingue quién está
@@ -226,6 +242,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link AutorizacionRequeridaException} a la respuesta HTTP 403 «Autorización requerida». */
     @ExceptionHandler(AutorizacionRequeridaException.class)
     public ProblemDetail autorizacionRequerida(AutorizacionRequeridaException e) {
         // 403: se sabe quién pide y aun así no puede. Texto fijo: no dice qué se
@@ -237,6 +254,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link SinEmpresaException} a la respuesta HTTP 403 «Operación propia de una empresa». */
     @ExceptionHandler(SinEmpresaException.class)
     public ProblemDetail sinEmpresa(SinEmpresaException e) {
         // 403 y no 401: sabemos quién es y aun así no puede.
@@ -267,6 +285,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link NombreRepetidoException} a la respuesta HTTP 409 «Nombre repetido». */
     @ExceptionHandler(NombreRepetidoException.class)
     public ProblemDetail nombreRepetido(NombreRepetidoException e) {
         ProblemDetail p = ProblemDetail.forStatus(HttpStatus.CONFLICT);
@@ -275,6 +294,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link DatoTributarioInvalidoException} a la respuesta HTTP 400 «Dato tributario inválido». */
     @ExceptionHandler(DatoTributarioInvalidoException.class)
     public ProblemDetail datoTributarioInvalido(DatoTributarioInvalidoException e) {
         // 400 y no 422: el cuerpo está bien formado, pero la regla que
@@ -286,6 +306,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link DocumentoEmpresaInvalidoException} a la respuesta HTTP 400 «Documento de la empresa inválido». */
     @ExceptionHandler(DocumentoEmpresaInvalidoException.class)
     public ProblemDetail documentoDeEmpresaInvalido(DocumentoEmpresaInvalidoException e) {
         // 400: el cuerpo está bien formado y el número no tiene el formato (solo dígitos, de 5 a 15). Tipo
@@ -297,6 +318,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link CampoNoPermitidoException} a la respuesta HTTP 400 «Campo no permitido». */
     @ExceptionHandler(CampoNoPermitidoException.class)
     public ProblemDetail campoNoPermitido(CampoNoPermitidoException e) {
         // 400: el cuerpo trae un campo que esta operación no acepta (por ejemplo el NIT en la edición de
@@ -308,6 +330,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link RolNoAsignableException} a la respuesta HTTP 403 «Rol fuera de tu alcance». */
     @ExceptionHandler(RolNoAsignableException.class)
     public ProblemDetail rolNoAsignable(RolNoAsignableException e) {
         // 403 y no 400: el cuerpo está bien y el rol existe. Lo que no
@@ -318,6 +341,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link UltimoAdministradorException} a la respuesta HTTP 409 «La empresa quedaría sin administrador». */
     @ExceptionHandler(UltimoAdministradorException.class)
     public ProblemDetail ultimoAdministrador(UltimoAdministradorException e) {
         // 409: la petición es válida y el estado actual es lo que impide
@@ -329,6 +353,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link UltimoMedioActivoException} a la respuesta HTTP 409 «La empresa quedaría sin medios de pago». */
     @ExceptionHandler(UltimoMedioActivoException.class)
     public ProblemDetail ultimoMedioActivo(UltimoMedioActivoException e) {
         // 409: la petición es válida y es el estado actual lo que impide
@@ -339,6 +364,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link MedioDePagoInvalidoException} a la respuesta HTTP 400 «Medio de pago no modificable». */
     @ExceptionHandler(MedioDePagoInvalidoException.class)
     public ProblemDetail medioDePagoInvalido(MedioDePagoInvalidoException e) {
         // 400: el medio de sistema lo gestiona el sistema; ninguna empresa
@@ -349,6 +375,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link DatoDeClienteInvalidoException} a la respuesta HTTP 400 «Datos del cliente inválidos». */
     @ExceptionHandler(DatoDeClienteInvalidoException.class)
     public ProblemDetail datoDeClienteInvalido(DatoDeClienteInvalidoException e) {
         // 400: el cuerpo está bien formado, pero el consentimiento y la ciudad
@@ -360,6 +387,9 @@ public class ManejadorErrores {
         return p;
     }
 
+    /**
+     * Traduce {@link DatosDeDomicilioIncompletosException} a la respuesta HTTP 400 «Datos de domicilio incompletos».
+     */
     @ExceptionHandler(DatosDeDomicilioIncompletosException.class)
     public ProblemDetail datosDeDomicilioIncompletos(DatosDeDomicilioIncompletosException e) {
         // 400: la venta a domicilio está mal armada para este cliente; con
@@ -370,6 +400,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link ClienteNoEditableException} a la respuesta HTTP 409 «Cliente no editable». */
     @ExceptionHandler(ClienteNoEditableException.class)
     public ProblemDetail clienteNoEditable(ClienteNoEditableException e) {
         // 409: la petición es válida y es la naturaleza del cliente genérico,
@@ -380,6 +411,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link DescuentoInvalidoException} a la respuesta HTTP 400 «Descuento no válido». */
     @ExceptionHandler(DescuentoInvalidoException.class)
     public ProblemDetail descuentoInvalido(DescuentoInvalidoException e) {
         // 400: el descuento pedido no cabe en la regla (negativo, más del 100 %, mayor que el
@@ -390,6 +422,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link EfectivoRecibidoInvalidoException} a la respuesta HTTP 400 «Efectivo recibido no válido». */
     @ExceptionHandler(EfectivoRecibidoInvalidoException.class)
     public ProblemDetail efectivoRecibidoInvalido(EfectivoRecibidoInvalidoException e) {
         // 400: el efectivo recibido no sirve para dar cambio. Texto fijo, sin eco del monto.
@@ -399,6 +432,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link DatoDeTurnoInvalidoException} a la respuesta HTTP 400 «Turno no válido». */
     @ExceptionHandler(DatoDeTurnoInvalidoException.class)
     public ProblemDetail datoDeTurnoInvalido(DatoDeTurnoInvalidoException e) {
         // 400: el cuerpo está bien formado, pero la base de efectivo no es un monto
@@ -409,6 +443,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link TurnoYaAbiertoException} a la respuesta HTTP 409 «Ya hay un turno abierto». */
     @ExceptionHandler(TurnoYaAbiertoException.class)
     public ProblemDetail turnoYaAbierto(TurnoYaAbiertoException e) {
         // 409: la petición es válida y es el estado del cajero, que ya tiene su turno
@@ -419,6 +454,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link SinTurnoAbiertoException} a la respuesta HTTP 409 «Sin turno abierto». */
     @ExceptionHandler(SinTurnoAbiertoException.class)
     public ProblemDetail sinTurnoAbierto(SinTurnoAbiertoException e) {
         // 409: la operación es válida y falta el turno abierto que la ampara, o se
@@ -429,6 +465,10 @@ public class ManejadorErrores {
         return p;
     }
 
+    /**
+     * Traduce {@link TurnoRequeridoParaEfectivoException} a la respuesta HTTP 409 «Se necesita un turno para devolver
+     * efectivo».
+     */
     @ExceptionHandler(TurnoRequeridoParaEfectivoException.class)
     public ProblemDetail turnoRequeridoParaEfectivo(TurnoRequeridoParaEfectivoException e) {
         // 409: el administrador puede devolver sin turno, pero no efectivo. Tipo propio para que la pantalla
@@ -467,6 +507,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link VentaInvalidaException} a la respuesta HTTP 400 «Venta no válida». */
     @ExceptionHandler(VentaInvalidaException.class)
     public ProblemDetail ventaInvalida(VentaInvalidaException e) {
         // 400: el cuerpo está bien formado, pero la regla que incumple depende de la base (el
@@ -477,6 +518,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link ExistenciaInsuficienteException} a la respuesta HTTP 409 «Existencia insuficiente». */
     @ExceptionHandler(ExistenciaInsuficienteException.class)
     public ProblemDetail existenciaInsuficiente(ExistenciaInsuficienteException e) {
         // 409: la venta es válida y es el estado del inventario lo que impide atenderla.
@@ -486,6 +528,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link ClaveDeIdempotenciaEnUsoException} a la respuesta HTTP 409 «Clave de idempotencia en uso». */
     @ExceptionHandler(ClaveDeIdempotenciaEnUsoException.class)
     public ProblemDetail claveDeIdempotenciaEnUso(ClaveDeIdempotenciaEnUsoException e) {
         // 409: la clave ya registró otra venta. Texto fijo, sin la clave.
@@ -496,6 +539,9 @@ public class ManejadorErrores {
         return p;
     }
 
+    /**
+     * Traduce {@link EstadoNoAdmiteLaOperacionException} a la respuesta HTTP 409 «Estado que no admite la operación».
+     */
     @ExceptionHandler(EstadoNoAdmiteLaOperacionException.class)
     public ProblemDetail estadoNoAdmiteLaOperacion(EstadoNoAdmiteLaOperacionException e) {
         // 409: la petición es válida y es el estado de lo que toca (una venta ya pagada, un domicilio ya
@@ -506,6 +552,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link CotizacionNoAnulableException} a la respuesta HTTP 409 «Cotización que no se puede anular». */
     @ExceptionHandler(CotizacionNoAnulableException.class)
     public ProblemDetail cotizacionNoAnulable(CotizacionNoAnulableException e) {
         // 409: la cotización ya está anulada o convertida en venta. Texto fijo, sin repetir lo enviado.
@@ -515,6 +562,10 @@ public class ManejadorErrores {
         return p;
     }
 
+    /**
+     * Traduce {@link CotizacionNoConvertibleException} a la respuesta HTTP 409 «Cotización que no se puede convertir
+     * en venta».
+     */
     @ExceptionHandler(CotizacionNoConvertibleException.class)
     public ProblemDetail cotizacionNoConvertible(CotizacionNoConvertibleException e) {
         // 409: la cotización ya se convirtió, está anulada o venció mientras se cobraba. El texto nombra la
@@ -525,6 +576,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link MovimientoInvalidoException} a la respuesta HTTP 400 «Movimiento de inventario inválido». */
     @ExceptionHandler(MovimientoInvalidoException.class)
     public ProblemDetail movimientoInvalido(MovimientoInvalidoException e) {
         // 400: el cuerpo está bien formado y la regla que incumple
@@ -536,6 +588,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link RecepcionInvalidaException} a la respuesta HTTP 400 «Recepción inválida». */
     @ExceptionHandler(RecepcionInvalidaException.class)
     public ProblemDetail recepcionInvalida(RecepcionInvalidaException e) {
         // 400, que es lo que el RF-23 pide para «recibir más de lo
@@ -548,6 +601,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link ReglaInvalidaException} a la respuesta HTTP 400 «Regla de ganancia inválida». */
     @ExceptionHandler(ReglaInvalidaException.class)
     public ProblemDetail reglaInvalida(ReglaInvalidaException e) {
         // 400: el cuerpo está bien formado y la regla que incumple
@@ -559,6 +613,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link RegistroRepetidoException} a la respuesta HTTP 409 «Dato ya registrado». */
     @ExceptionHandler(RegistroRepetidoException.class)
     public ProblemDetail registroRepetido(RegistroRepetidoException e) {
         // 409 igual que el nombre repetido, pero con otro título: «dato ya
@@ -582,11 +637,13 @@ public class ManejadorErrores {
         return conflictoDeDatoRepetido(e, TIPO_NIT_REPETIDO);
     }
 
+    /** Traduce {@link CorreoRepetidoException} a un 409 con el tipo {@code urn:sgip:correo-repetido}. */
     @ExceptionHandler(CorreoRepetidoException.class)
     public ProblemDetail correoRepetido(CorreoRepetidoException e) {
         return conflictoDeDatoRepetido(e, TIPO_CORREO_REPETIDO);
     }
 
+    /** Arma el 409 «Dato ya registrado» con el {@code type} dado, para que el formulario sepa qué campo marcar. */
     private static ProblemDetail conflictoDeDatoRepetido(RegistroRepetidoException e, URI tipo) {
         ProblemDetail p = ProblemDetail.forStatus(HttpStatus.CONFLICT);
         p.setType(tipo);
@@ -595,6 +652,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link ReferenciaAjenaException} a la respuesta HTTP 422 «Referencia de otra empresa». */
     @ExceptionHandler(ReferenciaAjenaException.class)
     public ProblemDetail referenciaAjena(ReferenciaAjenaException e) {
         // 422 y no 404: la petición está bien formada y el recurso puede
@@ -605,6 +663,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link ImpuestoNoDisponibleException} a la respuesta HTTP 422 «Impuesto no disponible». */
     @ExceptionHandler(ImpuestoNoDisponibleException.class)
     public ProblemDetail impuestoNoDisponible(ImpuestoNoDisponibleException e) {
         // 422 como la referencia ajena, y con su propio título: el catálogo
@@ -616,6 +675,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link RecursoNoEncontradoException} a la respuesta HTTP 404 «Recurso no encontrado». */
     @ExceptionHandler(RecursoNoEncontradoException.class)
     public ProblemDetail recursoNoEncontrado(RecursoNoEncontradoException e) {
         // 404: el identificador está en la ruta y no corresponde a nada
@@ -626,6 +686,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link EstadoDeCargaInvalidoException} a la respuesta HTTP 409 «La carga no admite esa operación». */
     @ExceptionHandler(EstadoDeCargaInvalidoException.class)
     public ProblemDetail estadoDeCargaInvalido(EstadoDeCargaInvalidoException e) {
         // 409: la petición es válida y es el estado actual de la carga lo
@@ -663,6 +724,7 @@ public class ManejadorErrores {
     public ProblemDetail integridad(DataIntegrityViolationException e) {
         // Hibernate envuelve el SQLException una o dos veces, así que
         // getCause() a secas no llega; se baja por la cadena entera.
+        // 1. Buscar el código de error de MySQL dentro de la cadena de causas de la excepción.
         Integer codigo = null;
         for (Throwable t = e; t != null && codigo == null; t = t.getCause() == t ? null : t.getCause()) {
             if (t instanceof SQLException sql) {
@@ -671,6 +733,7 @@ public class ManejadorErrores {
         }
         int motor = codigo == null ? 0 : codigo;
 
+        // 2. Elegir la respuesta según ese código. Siempre se envía un texto fijo; el detalle técnico solo va al log.
         ProblemDetail p;
         switch (motor) {
             case MYSQL_ENTRADA_DUPLICADA -> {
@@ -758,6 +821,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link CategoriaEnUsoException} a la respuesta HTTP 409 «Categoría en uso». */
     @ExceptionHandler(CategoriaEnUsoException.class)
     public ProblemDetail categoriaEnUso(CategoriaEnUsoException e) {
         // 409 y no 422: la referencia es propia y válida; lo que impide
@@ -768,6 +832,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link FiltroInvalidoException} a la respuesta HTTP 400 «Filtro no válido». */
     @ExceptionHandler(FiltroInvalidoException.class)
     public ProblemDetail filtroInvalido(FiltroInvalidoException e) {
         // Llega por la dirección y no por el cuerpo, de modo que la
@@ -778,6 +843,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link PeriodoInvalidoException} a la respuesta HTTP 400 «Período no válido». */
     @ExceptionHandler(PeriodoInvalidoException.class)
     public ProblemDetail periodoInvalido(PeriodoInvalidoException e) {
         // Las fechas de un informe llegan por la dirección, no por el cuerpo. El texto del mensaje ya
@@ -788,6 +854,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link ArchivoInvalidoException} a la respuesta HTTP 400 «Archivo no admitido». */
     @ExceptionHandler(ArchivoInvalidoException.class)
     public ProblemDetail archivoInvalido(ArchivoInvalidoException e) {
         ProblemDetail p = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
@@ -796,6 +863,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce {@link MaxUploadSizeExceededException} a la respuesta HTTP 413 «Archivo demasiado grande». */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ProblemDetail archivoDemasiadoGrande(MaxUploadSizeExceededException e) {
         // Este tope lo aplica el contenedor antes de que el controlador
@@ -807,11 +875,17 @@ public class ManejadorErrores {
         return p;
     }
 
+    /**
+     * Convierte los errores de validación del cuerpo ({@code @Valid}) en un 400 «Datos inválidos»; el detalle lista
+     * cada campo con su mensaje, separados por punto y coma.
+     */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail datosInvalidos(MethodArgumentNotValidException e) {
+        // 1. Juntar los errores de cada campo como «campo: mensaje».
         String mensajes = e.getBindingResult().getFieldErrors().stream()
                 .map(f -> f.getField() + ": " + f.getDefaultMessage())
                 .collect(Collectors.joining("; "));
+        // 2. Responder 400 con esa lista como detalle.
         ProblemDetail p = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
         p.setTitle("Datos inválidos");
         p.setDetail(mensajes);
@@ -844,6 +918,7 @@ public class ManejadorErrores {
         return p;
     }
 
+    /** Traduce un parámetro obligatorio de la dirección que no llegó a un 400 «Falta un dato». */
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ProblemDetail parametroAusente(MissingServletRequestParameterException e) {
         return datoAusente(e.getParameterName());
@@ -855,6 +930,7 @@ public class ManejadorErrores {
         return datoAusente(e.getRequestPartName());
     }
 
+    /** Arma el 400 «Falta un dato» nombrando el parámetro o la parte que faltó. */
     private static ProblemDetail datoAusente(String nombre) {
         ProblemDetail p = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
         p.setTitle("Falta un dato");

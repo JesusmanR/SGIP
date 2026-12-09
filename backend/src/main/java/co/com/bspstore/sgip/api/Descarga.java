@@ -36,6 +36,9 @@ final class Descarga extends OutputStream {
         this.nombre = nombre;
     }
 
+    /**
+     * Pone las cabeceras de adjunto (tipo, nombre, sin caché) y abre la salida de la respuesta, solo la primera vez.
+     */
     void aplicarCabeceras() throws IOException {
         if (destino == null) {
             respuesta.setContentType(XLSX);
@@ -45,18 +48,21 @@ final class Descarga extends OutputStream {
         }
     }
 
+    /** Escribe un byte; antes de lo primero que se escribe fija las cabeceras. */
     @Override
     public void write(int b) throws IOException {
         aplicarCabeceras();
         destino.write(b);
     }
 
+    /** Escribe un bloque de bytes; antes de lo primero que se escribe fija las cabeceras. */
     @Override
     public void write(byte[] b, int desde, int largo) throws IOException {
         aplicarCabeceras();
         destino.write(b, desde, largo);
     }
 
+    /** Vacía el búfer hacia el navegador, fijando las cabeceras si aún no se habían puesto. */
     @Override
     public void flush() throws IOException {
         aplicarCabeceras();

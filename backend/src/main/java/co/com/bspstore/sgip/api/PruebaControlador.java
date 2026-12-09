@@ -28,6 +28,7 @@ public class PruebaControlador {
         this.servicio = servicio;
     }
 
+    /** El estado actual de la prueba gratuita de la empresa (estado, fecha de vencimiento y segundos restantes). */
     @GetMapping
     public EstadoDePrueba ver() {
         return EstadoDePrueba.de(servicio.situacion());

@@ -174,6 +174,7 @@ public class InformesControlador {
         salida.aplicarCabeceras();
     }
 
+    /** Rechaza con 400 una búsqueda de más de 100 caracteres, antes de llegar a la base. */
     private static void buscarConLargoValido(String q) {
         if (q != null && q.length() > LARGO_MAXIMO_DE_LA_BUSQUEDA) {
             throw new FiltroInvalidoException(
