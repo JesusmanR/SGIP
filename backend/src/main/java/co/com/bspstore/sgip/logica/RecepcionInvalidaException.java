@@ -13,8 +13,13 @@ package co.com.bspstore.sgip.logica;
  * comprobarla»—. Esta excepción no la sustituye: la precede, para que el
  * usuario lea «pediste 100, ya recibiste 60 y ahora traes 50» en lugar de
  * un error de integridad.
+ *
+ * La lanza {@code ServicioCompras} al registrar la recepción; {@code ManejadorErrores} la responde con 400.
  */
 public class RecepcionInvalidaException extends RuntimeException {
+    /**
+     * @param mensaje las cifras de la orden que no cuadran, redactadas para quien recibe
+     */
     public RecepcionInvalidaException(String mensaje) {
         super(mensaje);
     }
