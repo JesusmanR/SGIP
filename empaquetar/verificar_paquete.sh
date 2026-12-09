@@ -146,7 +146,8 @@ unzip -Z1 "$PAQ/entrega/backend/sgip.jar" | grep -qE '(^|/)application(-[^/]*)?\
 # ---------------------------------------------------------------------------------------------------
 paso "4. Fin de línea CRLF en .cmd/.ps1 y BOM en el .ps1"
 for f in INICIAR-SGIP.cmd DETENER-SGIP.cmd herramientas/sgip.ps1; do
-  lineas=$(grep -c '' "$PAQ/$f"); crlf=$(grep -c $'\r$' "$PAQ/$f")
+  # -U: el grep de Git Bash quita los \r al leer en modo texto; así cuenta los de verdad.
+  lineas=$(grep -c '' "$PAQ/$f"); crlf=$(grep -Uc $'\r$' "$PAQ/$f")
   [[ "$lineas" -gt 0 && "$lineas" == "$crlf" ]] && ok "$f en CRLF ($lineas líneas)" || fallo "$f no está en CRLF ($crlf de $lineas)"
 done
 [[ "$(head -c3 "$PAQ/herramientas/sgip.ps1" | od -An -tx1 | tr -d ' \n')" == "efbbbf" ]] && ok "sgip.ps1 empieza con BOM UTF-8" || fallo "sgip.ps1 sin BOM"
