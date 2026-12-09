@@ -45,6 +45,7 @@ public class RepositorioPin {
         this.jdbc = jdbc;
     }
 
+    /** Convierte una fila de {@code usuarios} en un {@code UsuarioConPin} (hash del PIN, intentos y bloqueos). */
     private static UsuarioConPin fila(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
         return new UsuarioConPin(rs.getInt("usuario_id"), rs.getString("nombre"),
                 rs.getString("correo"), rs.getString("clave_hash"), rs.getString("pin_hash"),

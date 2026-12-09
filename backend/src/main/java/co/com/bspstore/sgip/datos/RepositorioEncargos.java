@@ -172,6 +172,7 @@ public class RepositorioEncargos {
                 .query((RowCallbackHandler) rs -> fila.accept(fila(rs)));
     }
 
+    /** Convierte una fila de la consulta de pendientes en el DTO del informe. */
     private static InformePendientes.Fila fila(ResultSet rs) throws SQLException {
         return new InformePendientes.Fila(rs.getLong("venta_id"), rs.getString("venta"),
                 rs.getObject("fecha", LocalDateTime.class), rs.getString("cliente"), rs.getString("codigo"),
@@ -224,6 +225,10 @@ public class RepositorioEncargos {
     /** Cómo está una línea de encargo: si ya se entregó y si su venta sigue vigente. Vacío si no es un encargo de la empresa. */
     public record EstadoDelEncargo(boolean entregado, boolean ventaVigente, boolean devuelto) {}
 
+    /**
+     * El estado de una línea de encargo de la empresa (entregada, venta vigente, devuelta); vacío si no es un encargo
+     * suyo.
+     */
     public Optional<EstadoDelEncargo> estadoDelEncargo(Integer empresaId, Long itemId) {
         return jdbc.sql("""
                         SELECT i.encargo_entregado_en IS NOT NULL AS entregado, v.estado <> 'ANULADA' AS venta_vigente,

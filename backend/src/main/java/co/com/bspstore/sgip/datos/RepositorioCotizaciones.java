@@ -281,6 +281,7 @@ public class RepositorioCotizaciones {
                 .list());
     }
 
+    /** Inserta la cabecera de una cotización VIGENTE con sus totales y devuelve su identificador. */
     public Long insertarCabecera(NuevaCotizacion c) {
         KeyHolder llaves = new GeneratedKeyHolder();
         jdbc.sql("""

@@ -56,7 +56,9 @@ public class RepositorioCostos {
      */
     public void registrarCambio(Integer empresaId, Integer productoId, BigDecimal costo,
                                 LocalDate hoy) {
+        // 1. Exigir la transacción READ COMMITTED de la edición del producto.
         LecturaConfirmada.exigirEnTransaccion("El cambio de costo");
+        // 2. Leer (sin bloqueo) los periodos de costo abiertos que empezaron antes de hoy.
         List<LocalDate> abiertos = jdbc.sql("""
                         SELECT vigente_desde FROM historico_costos
                          WHERE empresa_id = :empresa AND producto_id = :producto
@@ -68,6 +70,7 @@ public class RepositorioCostos {
                 .param("hoy", hoy)
                 .query(LocalDate.class)
                 .list();
+        // 3. Cerrar cada uno ayer, por su clave completa.
         for (LocalDate desde : abiertos) {
             jdbc.sql("""
                             UPDATE historico_costos
@@ -82,6 +85,7 @@ public class RepositorioCostos {
                     .param("ayer", hoy.minusDays(1))
                     .update();
         }
+        // 4. Retirar el periodo que empezó hoy, si lo hay: dos cambios el mismo día dejan un solo periodo.
         jdbc.sql("""
                         DELETE FROM historico_costos
                          WHERE empresa_id = :empresa AND producto_id = :producto
@@ -91,6 +95,7 @@ public class RepositorioCostos {
                 .param("producto", productoId)
                 .param("hoy", hoy)
                 .update();
+        // 5. Abrir el periodo de hoy con el costo nuevo.
         jdbc.sql("""
                         INSERT INTO historico_costos
                                (empresa_id, producto_id, costo, vigente_desde, carga_id)

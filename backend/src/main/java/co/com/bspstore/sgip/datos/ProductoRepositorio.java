@@ -14,10 +14,13 @@ import java.util.Optional;
  */
 public interface ProductoRepositorio extends JpaRepository<Producto, Integer> {
 
+    /** Un producto por id, solo si es de la empresa. */
     Optional<Producto> findByEmpresaIdAndId(Integer empresaId, Integer id);
 
+    /** Si ya hay un producto de la empresa con ese código (para rechazar el alta repetida). */
     boolean existsByEmpresaIdAndCodigo(Integer empresaId, String codigo);
 
+    /** Si ya hay un producto de la empresa con ese SKU. */
     boolean existsByEmpresaIdAndSku(Integer empresaId, String sku);
 
     /**
@@ -28,6 +31,7 @@ public interface ProductoRepositorio extends JpaRepository<Producto, Integer> {
      */
     boolean existsByEmpresaIdAndCodigoAndIdNot(Integer empresaId, String codigo, Integer id);
 
+    /** Si otro producto (no este) de la empresa ya usa ese SKU. */
     boolean existsByEmpresaIdAndSkuAndIdNot(Integer empresaId, String sku, Integer id);
 
     /**
@@ -37,10 +41,13 @@ public interface ProductoRepositorio extends JpaRepository<Producto, Integer> {
      */
     boolean existsByEmpresaIdAndCodigoBarras(Integer empresaId, String codigoBarras);
 
+    /** Si otro producto (no este) de la empresa ya usa ese código de barras. */
     boolean existsByEmpresaIdAndCodigoBarrasAndIdNot(Integer empresaId, String codigoBarras, Integer id);
 
+    /** Si el código de barras pertenece a un producto desactivado de la empresa (para avisar que está «oculto»). */
     boolean existsByEmpresaIdAndCodigoBarrasAndActivoFalse(Integer empresaId, String codigoBarras);
 
+    /** Lo mismo que la anterior, pero excluyendo al producto que se está editando. */
     boolean existsByEmpresaIdAndCodigoBarrasAndIdNotAndActivoFalse(Integer empresaId, String codigoBarras, Integer id);
 
     /**

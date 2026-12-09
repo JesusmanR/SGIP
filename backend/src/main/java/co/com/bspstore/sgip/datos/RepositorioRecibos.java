@@ -50,6 +50,10 @@ public class RepositorioRecibos {
     public record PagoDeVenta(String medio, TipoMedio tipo, BigDecimal monto, BigDecimal recibido,
                               String referencia) {}
 
+    /**
+     * La cabecera del recibo de una venta de la empresa: datos de la empresa, cajero, cliente y totales. Si la venta
+     * guardó una copia de los datos de la empresa se usa esa; si no, los de hoy.
+     */
     public Optional<CabeceraDeRecibo> cabecera(Integer empresaId, Long ventaId) {
         return jdbc.sql("""
                         SELECT CASE WHEN v.empresa_nit IS NULL THEN COALESCE(e.nombre_comercial, e.razon_social)

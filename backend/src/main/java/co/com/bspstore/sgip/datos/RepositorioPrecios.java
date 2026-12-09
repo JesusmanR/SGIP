@@ -97,6 +97,10 @@ public class RepositorioPrecios {
                AND r.producto_id IS NULL
             """;
 
+    /**
+     * Las reglas de margen de la empresa, por forma de pago, de la más específica a la más general y, a igual alcance,
+     * la más reciente primero.
+     */
     public List<ReglaDeMargen> listar(Integer empresaId, LocalDate hoy) {
         return jdbc.sql(SELECCION + """
                          ORDER BY r.forma_pago,
@@ -110,6 +114,7 @@ public class RepositorioPrecios {
                 .list();
     }
 
+    /** Una regla de margen de la empresa por su identificador; vacía si no existe o es de otra empresa. */
     public Optional<ReglaDeMargen> buscar(Integer empresaId, Integer reglaId, LocalDate hoy) {
         return jdbc.sql(SELECCION + " AND r.regla_id = :regla")
                 .param("empresa", empresaId)
@@ -184,6 +189,7 @@ public class RepositorioPrecios {
                 .single() > 0;
     }
 
+    /** Inserta una regla de margen con su alcance, forma de pago, fórmula y vigencia, y devuelve su identificador. */
     public Integer insertar(Integer empresaId, Integer categoriaId, Integer proveedorId,
                            String formaPago, String formaCalculo, BigDecimal factor,
                            LocalDate desde, LocalDate hasta) {
@@ -388,6 +394,7 @@ public class RepositorioPrecios {
      */
     public int cerrarReglaPropiaAyer(Integer empresaId, Integer productoId, String formaPago,
                                      LocalDate hoy) {
+        // 1. Leer, sin bloqueo, el comienzo de las reglas propias vigentes que empezaron antes de hoy.
         List<LocalDate> abiertas = jdbc.sql("""
                         SELECT vigente_desde FROM reglas_margen
                          WHERE empresa_id = :empresa AND producto_id = :producto
@@ -401,6 +408,7 @@ public class RepositorioPrecios {
                 .param("hoy", hoy)
                 .query(LocalDate.class)
                 .list();
+        // 2. Cerrar cada una ayer, por su clave completa, y contar cuántas se cerraron.
         int cerradas = 0;
         for (LocalDate desde : abiertas) {
             cerradas += jdbc.sql("""
@@ -457,6 +465,7 @@ public class RepositorioPrecios {
                 .single() > 0;
     }
 
+    /** Si el proveedor es de la empresa; un proveedor nulo (regla sin proveedor) se considera válido. */
     public boolean proveedorPropio(Integer empresaId, Integer proveedorId) {
         if (proveedorId == null) {
             return true;

@@ -139,6 +139,10 @@ public class ConsultaCatalogo {
                 .list();
     }
 
+    /**
+     * Un producto de la empresa con sus precios, leído de la vista; vacío si no existe, está inactivo o es de otra
+     * empresa.
+     */
     public Optional<ProductoEnCatalogo> buscar(Integer empresaId, Integer productoId) {
         return jdbc.sql("""
                         SELECT %s FROM v_precios_producto v

@@ -114,6 +114,7 @@ public class RepositorioTurnos {
                 .optional();
     }
 
+    /** Un turno (cierre de caja) de la empresa por su identificador; vacío si no existe o es de otra empresa. */
     public Optional<Turno> buscar(Integer empresa, Long id) {
         return jdbc.sql(TURNO + " WHERE c.empresa_id = :empresa AND c.cierre_id = :id")
                 .param("empresa", empresa)
@@ -351,10 +352,12 @@ public class RepositorioTurnos {
         return porTurno;
     }
 
+    /** Redondea a pesos enteros: la columna guarda dos decimales que siempre son cero. */
     private static BigDecimal enPesos(BigDecimal monto) {
         return monto.setScale(0, RoundingMode.HALF_UP);
     }
 
+    /** Convierte una fila de la consulta en un {@code Turno}, con las horas de Bogotá con su desplazamiento. */
     private static Turno turno(ResultSet fila, int numero) throws SQLException {
         return new Turno(fila.getLong("cierre_id"), fila.getInt("usuario_id"), fila.getString("nombre"),
                 conDesplazamiento(fila.getObject("apertura", LocalDateTime.class)),
@@ -363,6 +366,9 @@ public class RepositorioTurnos {
                 conDesplazamiento(fila.getObject("cierre", LocalDateTime.class)));
     }
 
+    /**
+     * Convierte una hora de pared de Bogotá, guardada sin zona en la base, en una fecha con desplazamiento (-05:00).
+     */
     private static OffsetDateTime conDesplazamiento(LocalDateTime horaDeBogota) {
         return horaDeBogota == null ? null : horaDeBogota.atZone(Hoy.ZONA).toOffsetDateTime();
     }

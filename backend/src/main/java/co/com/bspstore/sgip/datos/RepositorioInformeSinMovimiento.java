@@ -141,8 +141,11 @@ public class RepositorioInformeSinMovimiento {
 
     // ------------------------------------------------------------------------------ por dentro
 
+    /** Lee una página de productos sin movimiento en dos consultas, cuyo costo no depende del total de productos. */
     private List<Fila> leerPagina(Integer empresa, Periodo periodo, Integer categoriaId, int pagina,
                                   int tamano) {
+        // 1. La página de productos sin ventas en el período, con el capital inmovilizado, el orden y el
+        //    desplazamiento.
         List<Fila> sinVenta = jdbc.sql("""
                         SELECT p.producto_id, p.codigo, p.nombre, p.existencia, p.costo, %s AS capital
                           FROM productos p
@@ -163,6 +166,7 @@ public class RepositorioInformeSinMovimiento {
         }
 
         // La última venta solo de los ids de la página: una consulta más, del tamaño de la página.
+        // 2. La fecha de la última venta solo de los productos de esta página.
         List<Integer> ids = sinVenta.stream().map(Fila::productoId).toList();
         Map<Integer, LocalDateTime> ultimas = new HashMap<>();
         jdbc.sql("""
@@ -176,6 +180,7 @@ public class RepositorioInformeSinMovimiento {
                 .query((RowCallbackHandler) rs ->
                         ultimas.put(rs.getInt("producto_id"), rs.getObject("ultima_venta", LocalDateTime.class)));
 
+        // 3. Unir cada fila con su última venta (nula si nunca se vendió).
         List<Fila> filas = new ArrayList<>(sinVenta.size());
         for (Fila f : sinVenta) {
             filas.add(new Fila(f.productoId(), f.codigo(), f.nombre(), f.existencia(), f.costo(), f.capital(),
@@ -184,6 +189,7 @@ public class RepositorioInformeSinMovimiento {
         return filas;
     }
 
+    /** Convierte una fila de la consulta en un {@code Fila} del informe, con la fecha de la última venta dada. */
     private static Fila fila(ResultSet rs, LocalDateTime ultimaVenta) throws SQLException {
         return new Fila(rs.getInt("producto_id"), rs.getString("codigo"), rs.getString("nombre"),
                 rs.getInt("existencia"), rs.getBigDecimal("costo"), rs.getBigDecimal("capital"), ultimaVenta);
