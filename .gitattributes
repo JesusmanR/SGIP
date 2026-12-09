@@ -8,6 +8,10 @@
 *.iuml   text eol=lf
 *.sh     text eol=lf
 
+# Windows: los .cmd y el lanzador de PowerShell necesitan CRLF
+*.cmd    text eol=crlf
+*.ps1    text eol=crlf
+
 # Front en React
 *.js     text eol=lf
 *.jsx    text eol=lf

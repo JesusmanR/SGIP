@@ -1,0 +1,177 @@
+// @vitest-environment node
+//
+// Pruebas del servidor del front del paquete de entrega (servidor-entrega.mjs): sirve web/dist y
+// reenvía /api al back, sin dependencias. Cada prueba levanta servidores de verdad en puertos libres
+// de 127.0.0.1 (el puerto 0 lo elige el sistema), nunca en 5173 ni 8080.
+import http from 'node:http'
+import { createHash, randomBytes } from 'node:crypto'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { iniciarServidorEntrega } from './servidor-entrega.mjs'
+
+const INDEX = '<!doctype html><html><body>SGIP índice</body></html>'
+const SECRETO = 'esto no debe salir'
+
+let raiz
+let dist
+let back
+let front
+let ultimaPeticion
+
+/** Pide una ruta al front tal cual (sin normalizar los «..», como haría un atacante). */
+function pedir(ruta, { metodo = 'GET', cabeceras = {}, cuerpo } = {}) {
+  return new Promise((resolver, rechazar) => {
+    const peticion = http.request({
+      host: '127.0.0.1', port: front.address().port, path: ruta, method: metodo, headers: cabeceras,
+    }, (respuesta) => {
+      const trozos = []
+      respuesta.on('data', (t) => trozos.push(t))
+      respuesta.on('end', () => resolver({ estado: respuesta.statusCode, cabeceras: respuesta.headers, cuerpo: Buffer.concat(trozos) }))
+    })
+    peticion.on('error', rechazar)
+    if (cuerpo) peticion.write(cuerpo)
+    peticion.end()
+  })
+}
+
+function escuchar(servidor) {
+  return new Promise((resolver) => servidor.listen(0, '127.0.0.1', resolver))
+}
+
+beforeAll(async () => {
+  // Un dist de mentira y, al lado (fuera de dist), un archivo que nadie debe poder leer.
+  raiz = mkdtempSync(join(tmpdir(), 'sgip-servidor-'))
+  dist = join(raiz, 'dist')
+  mkdirSync(join(dist, 'assets'), { recursive: true })
+  writeFileSync(join(dist, 'index.html'), INDEX)
+  writeFileSync(join(dist, 'assets', 'app-123.js'), 'console.log("hola")')
+  writeFileSync(join(dist, 'assets', 'estilos-9.css'), 'body{}')
+  writeFileSync(join(raiz, 'secreto.txt'), SECRETO)
+
+  // Un back de mentira: guarda lo que recibe y responde según la ruta.
+  back = http.createServer((peticion, respuesta) => {
+    const trozos = []
+    peticion.on('data', (t) => trozos.push(t))
+    peticion.on('end', () => {
+      const cuerpo = Buffer.concat(trozos)
+      ultimaPeticion = { metodo: peticion.method, url: peticion.url, cabeceras: peticion.headers, cuerpo }
+      if (peticion.url.startsWith('/api/v1/descarga')) {
+        const bytes = Buffer.from(Array.from({ length: 256 }, (_, i) => i))
+        respuesta.writeHead(200, {
+          'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'Content-Disposition': 'attachment; filename="informe.xlsx"',
+        })
+        respuesta.end(bytes)
+        return
+      }
+      if (peticion.url.startsWith('/api/v1/eco-binario')) {
+        respuesta.writeHead(200, { 'Content-Type': 'text/plain' })
+        respuesta.end(createHash('sha256').update(cuerpo).digest('hex'))
+        return
+      }
+      respuesta.writeHead(201, { 'Content-Type': 'application/json', 'X-Del-Back': 'si' })
+      respuesta.end(JSON.stringify({ recibido: cuerpo.toString('utf8') }))
+    })
+  })
+  await escuchar(back)
+
+  front = await iniciarServidorEntrega({ dist, api: `http://127.0.0.1:${back.address().port}`, puerto: 0 })
+})
+
+afterAll(async () => {
+  await new Promise((r) => front.close(r))
+  await new Promise((r) => back.close(r))
+  rmSync(raiz, { recursive: true, force: true })
+})
+
+describe('servidor-entrega: archivos de la pantalla', () => {
+  it('escucha solo en 127.0.0.1', () => {
+    expect(front.address().address).toBe('127.0.0.1')
+  })
+
+  it('sirve index.html en la raíz como HTML', async () => {
+    const r = await pedir('/')
+    expect(r.estado).toBe(200)
+    expect(r.cabeceras['content-type']).toMatch(/^text\/html/)
+    expect(r.cuerpo.toString('utf8')).toBe(INDEX)
+  })
+
+  it('sirve los recursos de dist/assets con su tipo', async () => {
+    const js = await pedir('/assets/app-123.js')
+    expect(js.estado).toBe(200)
+    expect(js.cabeceras['content-type']).toMatch(/^text\/javascript/)
+    const css = await pedir('/assets/estilos-9.css')
+    expect(css.estado).toBe(200)
+    expect(css.cabeceras['content-type']).toMatch(/^text\/css/)
+  })
+
+  it('responde index.html a una ruta de la pantalla (SPA) sin extensión', async () => {
+    const r = await pedir('/caja/turnos?x=1')
+    expect(r.estado).toBe(200)
+    expect(r.cuerpo.toString('utf8')).toBe(INDEX)
+  })
+
+  it('un recurso con extensión que no existe es 404, no index.html', async () => {
+    const r = await pedir('/assets/no-existe.js')
+    expect(r.estado).toBe(404)
+  })
+
+  it.each(['/../secreto.txt', '/%2e%2e/secreto.txt', '/assets/..%2f..%2fsecreto.txt', '/..%5csecreto.txt'])(
+    'no deja salir de dist: %s', async (ruta) => {
+      const r = await pedir(ruta)
+      expect(r.cuerpo.toString('utf8')).not.toContain(SECRETO)
+      expect([400, 403, 404]).toContain(r.estado)
+    })
+})
+
+describe('servidor-entrega: reenvío de /api al back', () => {
+  it('conserva método, ruta, cabeceras, cuerpo y estado', async () => {
+    const r = await pedir('/api/v1/productos?pagina=2', {
+      metodo: 'PUT',
+      cabeceras: { 'Content-Type': 'application/json', Authorization: 'Bearer abc' },
+      cuerpo: JSON.stringify({ nombre: 'Tornillo ñandú' }),
+    })
+    expect(r.estado).toBe(201)
+    expect(r.cabeceras['x-del-back']).toBe('si')
+    expect(ultimaPeticion.metodo).toBe('PUT')
+    expect(ultimaPeticion.url).toBe('/api/v1/productos?pagina=2')
+    expect(ultimaPeticion.cabeceras.authorization).toBe('Bearer abc')
+    expect(ultimaPeticion.cuerpo.toString('utf8')).toBe('{"nombre":"Tornillo ñandú"}')
+  })
+
+  it('reenvía una descarga binaria byte a byte con sus cabeceras', async () => {
+    const r = await pedir('/api/v1/descarga')
+    expect(r.estado).toBe(200)
+    expect(r.cabeceras['content-type']).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    expect(r.cabeceras['content-disposition']).toBe('attachment; filename="informe.xlsx"')
+    expect(r.cuerpo.equals(Buffer.from(Array.from({ length: 256 }, (_, i) => i)))).toBe(true)
+  })
+
+  it('reenvía un cuerpo binario (una imagen subida) sin alterarlo', async () => {
+    const bytes = randomBytes(200_000)
+    const r = await pedir('/api/v1/eco-binario', {
+      metodo: 'POST', cabeceras: { 'Content-Type': 'multipart/form-data; boundary=x' }, cuerpo: bytes,
+    })
+    expect(r.estado).toBe(200)
+    expect(r.cuerpo.toString('utf8')).toBe(createHash('sha256').update(bytes).digest('hex'))
+  })
+
+  it('si el back no responde, contesta 502 con un mensaje en español', async () => {
+    const sinBack = await iniciarServidorEntrega({ dist, api: 'http://127.0.0.1:1', puerto: 0 })
+    try {
+      const r = await new Promise((resolver, rechazar) => {
+        http.get({ host: '127.0.0.1', port: sinBack.address().port, path: '/api/v1/productos' }, (respuesta) => {
+          const trozos = []
+          respuesta.on('data', (t) => trozos.push(t))
+          respuesta.on('end', () => resolver({ estado: respuesta.statusCode, cuerpo: Buffer.concat(trozos).toString('utf8') }))
+        }).on('error', rechazar)
+      })
+      expect(r.estado).toBe(502)
+      expect(r.cuerpo).toMatch(/servidor/i)
+    } finally {
+      await new Promise((r) => sinBack.close(r))
+    }
+  })
+})
