@@ -116,9 +116,9 @@ Cada paso escribe su registro en `datos-sgip\registros\` y el mensaje de error d
 
 ## Recuperar una clave olvidada
 
-La pantalla de ingreso tiene «¿Olvidaste tu clave?». En esta entrega no hay servidor de correo (SMTP): el
-código de recuperación **no llega al correo**; queda escrito en `datos-sgip\registros\backend.log`
-(busca la palabra «código»).
+La pantalla de ingreso tiene «¿Olvidaste tu contraseña?». En esta entrega no hay servidor de correo
+(SMTP): el código de recuperación **no llega al correo**; queda escrito en
+`datos-sgip\registros\backend.log`, en una línea que empieza por `[CORREO LOCAL]`.
 
 ## Sobre este paquete
 
