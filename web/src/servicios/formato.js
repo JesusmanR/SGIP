@@ -1,3 +1,4 @@
+// Formateadores de importes, porcentajes, cantidades y fechas cortas; todas las pantallas los usan para mostrar igual.
 import { MESES } from './fechas.js'
 
 /**
@@ -106,6 +107,7 @@ export function porcentaje(valor, { decimales = 2, conSigno = false } = {}) {
  */
 export const fraccionComoPorcentaje = (fraccion) => porcentaje(Math.round(Number(fraccion) * 1e6) / 1e4)
 
+/** Formato de pesos con dos decimales, solo para costos que traen centavos. */
 const CON_CENTAVOS = new Intl.NumberFormat('es-CO', {
   style: 'currency', currency: 'COP', minimumFractionDigits: 2, maximumFractionDigits: 2,
 })

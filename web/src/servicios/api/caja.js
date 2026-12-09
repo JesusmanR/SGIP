@@ -6,6 +6,7 @@ import { ErrorApi, pedir } from '../api.js'
  */
 
 /** Un 404 quiere decir «no hay»; es una respuesta, no un fallo. */
+/** Convierte un 404 en `null` y deja pasar cualquier otro error; envuelve la promesa de una consulta. */
 async function olvidandoElNoEncontrado(promesa) {
   try {
     return await promesa
@@ -15,6 +16,7 @@ async function olvidandoElNoEncontrado(promesa) {
   }
 }
 
+// --- Turnos de caja: abrir, ver el resumen, cerrar y listar ---
 export const turnoActual = () => pedir('/caja/turnos/actual')
 export const abrirTurno = (baseEfectivo) =>
   pedir('/caja/turnos', { method: 'POST', body: { baseEfectivo } })
@@ -25,12 +27,14 @@ export const cerrarTurno = (solicitud) =>
 export const listarTurnos = ({ desde, hasta }) =>
   pedir(`/caja/turnos?desde=${encodeURIComponent(desde)}&hasta=${encodeURIComponent(hasta)}`)
 
+// --- Domicilios: ventas con envío pendientes de entregar o cobrar ---
 export const listarDomicilios = (estado) => pedir(`/caja/domicilios?estado=${encodeURIComponent(estado)}`)
 export const entregarDomicilio = (ventaId) => pedir(`/caja/domicilios/${ventaId}/entrega`, { method: 'POST' })
 /** El cuerpo es la lista de pagos, por el saldo por cobrar actual de la venta. */
 export const cobrarDomicilio = (ventaId, pagos) =>
   pedir(`/caja/domicilios/${ventaId}/cobro`, { method: 'POST', body: pagos })
 
+// --- Encargos: productos vendidos sin existencia, pendientes de entregar ---
 export const listarEncargos = (estado) => pedir(`/caja/encargos?estado=${encodeURIComponent(estado)}`)
 export const entregarEncargo = (itemId) => pedir(`/caja/encargos/${itemId}/entrega`, { method: 'POST' })
 
@@ -50,6 +54,9 @@ export const PLAZO_DE_BUSQUEDA_MS = 10000
  * dejaría la cola de escaneos (y «Cobrar») esperando para siempre.
  */
 export async function productoPorCodigo(codigo) {
+  // 1. Se crea un AbortController y un temporizador: si el servidor no responde a tiempo, se aborta la petición.
+  // 2. Se consulta por código; un 404 significa «no existe» y se devuelve null.
+  // 3. Un aborto se traduce en BusquedaAgotada (distinto de «no existe»); siempre se limpia el temporizador.
   const control = new AbortController()
   const plazo = setTimeout(() => control.abort(), PLAZO_DE_BUSQUEDA_MS)
   try {
@@ -66,6 +73,7 @@ export async function productoPorCodigo(codigo) {
 export const productosPorTexto = (texto) =>
   pedir(`/caja/productos?q=${encodeURIComponent(texto)}`)
 
+// --- Clientes: búsqueda por documento, lista paginada, alta, edición y saldo ---
 export const clientePorIdentificacion = (tipo, identificacion) =>
   olvidandoElNoEncontrado(pedir(
     `/caja/clientes?tipo=${encodeURIComponent(tipo)}&identificacion=${encodeURIComponent(identificacion)}`,
@@ -78,6 +86,7 @@ export const actualizarCliente = (id, datos) =>
   pedir(`/caja/clientes/${id}`, { method: 'PUT', body: datos })
 export const saldoDeCliente = (id) => pedir(`/caja/clientes/${id}/saldo`)
 
+// --- Catálogos que la caja necesita para cobrar ---
 export const mediosDePago = () => pedir('/caja/medios-pago')
 export const administradores = () => pedir('/caja/administradores')
 export const datosDeLaEmpresa = () => pedir('/empresa')
@@ -91,6 +100,7 @@ export const registrarDevolucion = (solicitud) => pedir('/caja/devoluciones', { 
 export const listarMedios = () => pedir('/medios-pago')
 export const cambiarActivoMedio = (id, activo) => pedir(`/medios-pago/${id}`, { method: 'PATCH', body: { activo } })
 
+/** Registra la venta. El cuerpo lleva la clave de idempotencia, para que un reintento no duplique el cobro. */
 export const registrarVenta = (solicitud) => pedir('/caja/ventas', { method: 'POST', body: solicitud })
 
 /**

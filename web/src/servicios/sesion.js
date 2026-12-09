@@ -1,3 +1,5 @@
+// Sesión del usuario en el navegador: guarda, lee y borra el token y los datos del ingreso.
+// Lo consultan `api.js` (para la cabecera Authorization), el enrutador y la barra lateral.
 import { borrarVentaPendiente } from './ventaPendiente.js'
 
 /**
@@ -16,10 +18,12 @@ import { borrarVentaPendiente } from './ventaPendiente.js'
  */
 const CLAVE = 'sgip.sesion'
 
+/** Guarda lo que respondió el ingreso (token, rol, empresa, bandera de cambio de clave). */
 export function guardarSesion(sesion) {
   sessionStorage.setItem(CLAVE, JSON.stringify(sesion))
 }
 
+/** La sesión guardada, o `null` si no hay o el valor está corrupto. */
 export function leerSesion() {
   const crudo = sessionStorage.getItem(CLAVE)
   if (!crudo) return null
@@ -32,12 +36,14 @@ export function leerSesion() {
   }
 }
 
+/** Cierra la sesión local y descarta la venta pendiente de la caja. */
 export function borrarSesion() {
   sessionStorage.removeItem(CLAVE)
   // Una venta de la caja sin confirmar es de quien la hizo: no pasa a quien entre después.
   borrarVentaPendiente()
 }
 
+/** Si hay alguien con sesión abierta en esta pestaña. */
 export function haySesion() {
   return leerSesion() !== null
 }
