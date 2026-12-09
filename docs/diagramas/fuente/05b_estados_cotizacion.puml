@@ -13,7 +13,7 @@ VIG --> CON : se cobra en la caja\n(la venta guarda cotizacion_id)
 VIG --> ANU : anular con motivo\n(su dueño o un administrador)
 CON --> [*]
 ANU --> [*]
-VEN --> [*]
+VEN --> ANU : anular con motivo
 
 note right of VIG
   Los precios quedan congelados al crear: la caja
@@ -22,9 +22,9 @@ note right of VIG
 end note
 
 note bottom of VEN
-  VENCIDA se deduce al leer (estado VIGENTE y fecha de
+  VENCIDA se deduce al leer (estado guardado VIGENTE y fecha de
   vencimiento anterior a hoy en Bogotá). Una vencida no se
-  cobra ni se anula; la caja responde 409.
+  cobra (la caja responde 409) pero sí se puede anular.
 end note
 
 note as N1

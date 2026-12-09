@@ -62,7 +62,7 @@ Los diagramas `01*` los mantiene la rama de documentación de usuario (casos de 
 |---|---|---|
 | [`06_componentes`](png/06_componentes.png) | Componentes: navegador, servidor del front, back, MySQL, archivos y correo | 17 |
 | [`06b_componentes_web`](png/06b_componentes_web.png) | Estructura del front (`paginas`, `componentes`, `servicios`, `hooks`, `estilos`) | 17b |
-| [`07_despliegue`](png/07_despliegue.png) | Paquete de entrega en un PC: `mysqld` 3307, `java` 8080 y `node` 5173 (según su diseño, rama `feat/paquete-entrega`) | 18 |
+| [`07_despliegue`](png/07_despliegue.png) | Paquete de entrega en un PC: `mysqld` 3307, `java` 8080 y `node` 5173 (según su diseño; el paquete está en la rama `feat/paquete-entrega`, no en esta) | 18 |
 | [`07b_despliegue_desarrollo`](png/07b_despliegue_desarrollo.png) | Desarrollo (Vite 5173, Spring Boot 8080, MySQL 3306) y muestra local (puertos al azar) | 18b |
 
 ### Entidad-relación (generados del esquema real: 50 tablas, 6 vistas, 4 funciones)

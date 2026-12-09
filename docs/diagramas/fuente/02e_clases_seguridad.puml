@@ -28,7 +28,7 @@ package "api" {
 package "logica" {
   class ServicioAutenticacion {
     + ingresar(correo, clave, origen, dispositivo)
-    + cambiarClave(usuarioId, actual, nueva, origen)
+    + cambiarClave(usuarioId, actual, nueva, origen, tokenActual)
     + desbloquear(usuarioId)
   }
   class ServicioSesion {

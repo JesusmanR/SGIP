@@ -27,7 +27,8 @@ note bottom of REC
 end note
 note as NC
   Este diagrama describe lo planeado. El código no tiene
-  clases, endpoints ni tablas de factura electrónica:
-  la venta de la caja termina en su recibo (PDF).
+  clases ni endpoints de factura electrónica. Solo existe
+  la tabla facturas_electronicas, prevista en el esquema (V4)
+  y sin uso. La venta de la caja termina en su recibo (PDF).
 end note
 @enduml

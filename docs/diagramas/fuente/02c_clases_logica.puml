@@ -100,7 +100,7 @@ ServicioProducto --> ServicioPrecios : precios al crear el producto
 ServicioProducto --> RepositorioCostos
 
 note bottom of ServicioImportacion
-  Estados de la carga: VALIDADA, APLICADA, RECHAZADA.
+  Estados de la carga: CARGADA, VALIDADA, APLICADA, RECHAZADA.
   Solo se aplica una carga validada; aplicar cierra el costo
   vigente, abre el de hoy y actualiza los productos
   en una sola transacción.

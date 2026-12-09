@@ -26,8 +26,8 @@ UR --> SA : Usuario
 
 alt no existe, inactivo o bloqueado vigente
   SA -> AUD : save(AuditoriaAcceso rechazado)
-  SA --> C : CredencialesInvalidas o CuentaBloqueada
-  C --> WEB : 401, o 423 si está bloqueado
+  SA --> C : CredencialesInvalidasException
+  C --> WEB : 401 (también con la cuenta bloqueada; el texto avisa)
 else existe
   SA -> SEG : verificar(clave, claveHash) PBKDF2
   alt clave incorrecta
@@ -43,7 +43,7 @@ else existe
     SS -> BD : INSERT sesiones (solo el hash)
     SS --> SA : token en claro (una sola vez)
     SA --> C : Ingreso(usuario, token)
-    C --> WEB : 200 {token, rol, empresaId, debeCambiarClave...}
+    C --> WEB : 200 {token, usuarioId, nombre, correo, rol, debeCambiarClave}
     WEB -> WEB : guarda la sesión en sessionStorage
   end
 end

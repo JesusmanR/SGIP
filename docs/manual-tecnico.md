@@ -67,13 +67,15 @@ empresa).
 - **Proxy en desarrollo:** el front corre en `localhost:5173` y el back en `localhost:8080`. Vite reenvía `/api/*` al
   back (`web/vite.config.js`), así el navegador ve un solo origen y no hace falta CORS. La variable `SGIP_API_URL`
   cambia el destino (la muestra la usa).
-- **Proxy en el paquete de entrega:** el mismo reenvío lo hace `web/servidor-entrega.mjs`, un servidor de Node sin
-  dependencias que sirve `web/dist` y reenvía `/api/*` a `127.0.0.1:8080` (ver §9).
+- **Proxy en el paquete de entrega:** según su diseño, el mismo reenvío lo hace `web/servidor-entrega.mjs`, un servidor
+  de Node sin dependencias que sirve `web/dist` y reenvía `/api/*` al back. Ese paquete no existe todavía en esta rama
+  (ver §9).
 
 ## 3. El back por capas
 
-El código vive en `backend/src/main/java/co/com/bspstore/sgip`. Cada capa es un paquete, y las dependencias van en un
-solo sentido: `api` usa `logica`, `logica` usa `datos` y `modelo`.
+El código vive en `backend/src/main/java/co/com/bspstore/sgip`. Cada capa es un paquete. La dirección general es `api` -> `logica` -> `datos` y `modelo`, con estas
+excepciones que conviene conocer: los DTO viven en `api.dto`, y `logica`, `datos` y `config` los importan (para devolver
+lo que el controlador entrega); y `ImagenControlador` (en `api`) usa directamente los repositorios de `datos`.
 
 | Paquete | Qué contiene | Clases |
 |---|---|---|
@@ -203,22 +205,25 @@ posterior. Las cadenas no se mezclan: no hay migración nueva en `database/migra
 La **V51 no existe a propósito**: su número quedó reservado para otra rama de trabajo, y Flyway admite huecos en la
 numeración.
 
-Scripts de verificación en `database/`: `verificar_aislamiento.sh`, `verificar_caja.sh`, `verificar_codificacion.sh`,
+Scripts de verificación en `database/`: `verificar_aislamiento.sh`, `verificar_caja.sh`, `verificar_caja_guardas.sh`, `verificar_codificacion.sh`,
 `verificar_importacion.sh`, `verificar_kardex.sh`, `verificar_panel.sh`, `verificar_precios.sh`,
 `verificar_puesta_a_punto.sh` y `verificar_tributacion.sh` (todos con `bash`, contra una base desechable).
 
-### Cómo carga la base el paquete de entrega
+### Cómo carga la base el paquete de entrega (según su diseño)
 
-El paquete de entrega (zip con doble clic para otro PC) **no ejecuta `aplicar.sh`**. Según su diseño
-(`docs/superpowers/specs/2026-12-09-paquete-entrega-design.md`, en la rama
-`feat/paquete-entrega`):
+> **El paquete de entrega no está en esta rama.** Se está construyendo en la rama `feat/paquete-entrega`; lo que sigue
+> es lo que fija su diseño (`docs/superpowers/specs/2026-12-09-paquete-entrega-design.md`, en esa rama). Los nombres de
+> archivo son los del diseño: `INICIAR-SGIP.cmd`, `DETENER-SGIP.cmd`, `herramientas/sgip.ps1`,
+> `web/servidor-entrega.mjs`, `database/entrega/sgip_entrega.sql` y `LEEME-INSTRUCTOR.md`.
+
+El paquete (un zip con doble clic para otro PC) **no ejecuta `aplicar.sh`**:
 
 1. Al armar el zip, en la máquina del autor, se construye una base limpia con la cadena real (`aplicar.sh --demo`, el
    back con Flyway y los usuarios de ejemplo) y se vuelca con `mysqldump` en un **único archivo**,
    `database/entrega/sgip_entrega.sql`, que incluye el esquema, los datos y la tabla `flyway_schema_history`.
-2. En el PC del instructor, la primera vez, el lanzador crea una base propia en `datos-sgip/mysql` (puerto **3307**, solo
-   en `127.0.0.1`, sin tocar el MySQL ni el puerto 3306 del instructor) y carga ese volcado con `mysql.exe`. El back
-   arranca sin migraciones pendientes.
+2. En el PC del instructor, la primera vez, `INICIAR-SGIP.cmd` (que llama a `herramientas/sgip.ps1`) crea una base
+   propia en `datos-sgip/mysql` (puerto **3307**, solo en `127.0.0.1`, sin tocar el MySQL ni el puerto 3306 del
+   instructor) y carga ese volcado. El back arranca sin migraciones pendientes.
 3. Las veces siguientes reutiliza los datos.
 
 Es una sola fuente de verdad: el volcado sale de la cadena de migraciones verdadera.
@@ -242,8 +247,8 @@ Notas para correrlas:
   tomó la V31 como línea base.
 - Las pruebas e2e necesitan la aplicación ya en marcha (por ejemplo la muestra) y no deben apuntarse a datos que se
   quieran conservar.
-- La muestra y las pruebas `bash` requieren Git Bash en Windows. El paquete de entrega, en cambio, usa solo
-  PowerShell y archivos `.cmd`.
+- La muestra y las pruebas `bash` requieren Git Bash en Windows. El paquete de entrega, según su diseño,
+  usa solo PowerShell y archivos `.cmd`.
 
 La política del proyecto es escribir primero la prueba (rojo), luego el código mínimo (verde) y limpiar después.
 
@@ -253,16 +258,16 @@ La política del proyecto es escribir primero la prueba (rojo), luego el código
 |---|---|---|---|---|
 | **Desarrollo** | MySQL 3306, base `sgip`, esquema con `database/aplicar.sh` | `./mvnw spring-boot:run` en 8080 | `npm run dev` (Vite) en 5173 con proxy a 8080 | Programar. |
 | **Muestra** (`muestra/`) | `mysqld` propio en puerto al azar (34000 a 34999) | Spring Boot en puerto al azar | Vite en el 5173 si está libre; si no, al azar | Enseñar el sistema con datos de ejemplo; arranque con doble clic (usa bash). Guía en [`muestra/LEEME.md`](../muestra/LEEME.md). |
-| **Paquete de entrega** (según su diseño) | `mysqld` 3307 | `java` 8080 (Java mínimo del paquete, hecho con `jlink`) | `node` 5173 (`web/servidor-entrega.mjs` sirve `web/dist` y reenvía `/api`) | Llevar el sistema a otro PC y usarlo con doble clic, sin internet ni instalar nada más que lo ya instalado. |
+| **Paquete de entrega** (según su diseño; no está en esta rama) | `mysqld` 3307 | `java` 8080 (Java mínimo del paquete, hecho con `jlink`) | `node` 5173 (`web/servidor-entrega.mjs` sirve `web/dist` y reenvía `/api`) | Llevar el sistema a otro PC y usarlo con doble clic, sin internet ni instalar nada más que lo ya instalado. |
 
 ![Despliegue del paquete de entrega](diagramas/png/07_despliegue.png)
 
 ![Despliegue en desarrollo y en la muestra](diagramas/png/07b_despliegue_desarrollo.png)
 
-El paquete de entrega se describe aquí según su diseño; el lanzador (`herramientas/sgip.ps1`), los `.cmd` y el
-empaquetador viven en la rama `feat/paquete-entrega` y no forman parte de esta documentación como código leído. Sus
-reglas centrales: puertos fijos 3307, 8080 y 5173; todo en `127.0.0.1`; `DETENER-SGIP.cmd` apaga solo lo que el
-lanzador encendió; sin compilar ni descargar nada en el PC del instructor.
+El paquete de entrega se describe aquí solo según su diseño, porque el lanzador (`herramientas/sgip.ps1`), los
+`INICIAR-SGIP.cmd` y `DETENER-SGIP.cmd` y el empaquetador viven en la rama `feat/paquete-entrega`. Lo que el diseño fija:
+puertos 3307, 8080 y 5173; todo en `127.0.0.1`; `DETENER-SGIP.cmd` apaga solo lo que el lanzador encendió; sin compilar
+ni descargar nada en el PC del instructor; una guía para el instructor en `LEEME-INSTRUCTOR.md`.
 
 ## 10. Estructura de carpetas
 
@@ -303,7 +308,7 @@ Cada decisión de arquitectura tiene su archivo en [`decisiones/`](decisiones/RE
 | [0002](decisiones/ADR-0002-derivacion-de-contrasenas.md) | Claves con PBKDF2 (no bcrypt). | Construido. |
 | [0003](decisiones/ADR-0003-precios-en-vista.md) | Los precios de venta se calculan en la vista `v_precios_producto`. | Construido. |
 | [0004](decisiones/ADR-0004-umbrales-en-uvt.md) | Los umbrales tributarios se guardan en UVT. | Construido. |
-| [0005](decisiones/ADR-0005-factura-fuera-de-la-transaccion.md) | La factura electrónica se emite fuera de la transacción de venta. | **No construido** (no hay factura electrónica). |
+| [0005](decisiones/ADR-0005-factura-fuera-de-la-transaccion.md) | La factura electrónica se emite fuera de la transacción de venta. | **No construido**: la tabla `facturas_electronicas` está prevista en el esquema (V4), sin clases ni endpoints. |
 | [0006](decisiones/ADR-0006-umbral-de-envio-sobre-el-subtotal.md) | El envío sin costo se mide sobre el subtotal. | **No construido** (el envío, RF-38, queda para la fase siguiente). |
 | [0007](decisiones/ADR-0007-lector-de-listas-de-precios.md) | La lectura de listas de precios va tras la interfaz `LectorListaPrecios`. | Construido (lector de hojas de cálculo; servicios web: no construido). |
 | [0008](decisiones/ADR-0008-version-del-motor-de-base-de-datos.md) | MySQL 9.7 LTS. | Construido. |
@@ -315,7 +320,7 @@ Cada decisión de arquitectura tiene su archivo en [`decisiones/`](decisiones/RE
 | [0014](decisiones/ADR-0014-venta-sin-existencia.md) | La existencia negativa es la deuda de reposición. | Construido. |
 | [0015](decisiones/ADR-0015-suscripcion-y-estados-de-empresa.md) | Un mes gratis y tres estados de empresa. | Construido. |
 | [0016](decisiones/ADR-0016-tributacion-en-dos-capas.md) | La tributación se reparte en dos capas (global y por empresa). | Construido. |
-| [0017](decisiones/ADR-0017-imagenes-normalizadas-y-direcciones-inmutables.md) | Imágenes normalizadas al subirlas y servidas por direcciones inmutables. | Construido (el logo se guarda; ni el recibo ni la cotización lo imprimen todavía). |
+| [0017](decisiones/ADR-0017-imagenes-normalizadas-y-direcciones-inmutables.md) | Imágenes normalizadas al subirlas y servidas por direcciones inmutables. | Construido (el logo se sube desde «Mi empresa»; el recibo y la cotización aún no lo imprimen). |
 | [0018](decisiones/ADR-0018-versiones-de-java-y-spring-boot.md) | Java 25 y Spring Boot 4.1. | Construido. |
 | [0019](decisiones/ADR-0019-la-deuda-de-reposicion-no-se-resta-del-inventario.md) | La deuda de reposición se declara aparte, no se resta del inventario. | Construido. |
 | [0020](decisiones/ADR-0020-la-plataforma-no-entra-en-las-empresas.md) | La plataforma administra las empresas desde fuera. | Construido. |
@@ -340,10 +345,10 @@ Cada decisión de arquitectura tiene su archivo en [`decisiones/`](decisiones/RE
 
 | Qué | Estado |
 |---|---|
-| Factura electrónica (ADR-0005; diagrama [`05c`](diagramas/png/05c_estados_factura.png)) | No hay clases, endpoints ni tablas. La venta termina en su recibo. Quedan solo las propiedades `sgip.facturacion.*` en el ejemplo de configuración. |
+| Factura electrónica (ADR-0005; diagrama [`05c`](diagramas/png/05c_estados_factura.png)) | La tabla `facturas_electronicas` está prevista en el esquema (V4), sin clases ni endpoints. La venta termina en su recibo. Quedan solo las propiedades `sgip.facturacion.*` en el ejemplo de configuración. |
 | Envío y su umbral (RF-38, ADR-0006) | No construido. |
 | Compras automáticas por proveedor (RF-60) | No construido. Sí existen las órdenes de compra y su recepción (`ServicioCompras`). |
-| Logo en el recibo y la cotización (RF-64) | El logo se sube y se sirve; ninguna impresión lo usa todavía. |
+| Logo en el recibo y la cotización (RF-64) | «Mi empresa» sube el logo (`POST /empresa/logo`) y la API lo sirve; falta imprimirlo en el recibo y en el PDF de la cotización. |
 | Retenciones | Existe la tabla `venta_retenciones`; ningún código del back la usa. |
 | Operación sin conexión (ADR-0012) | Existen las tablas `cola_sincronizacion` y `descuadres_existencia`, que ningún código del back usa; no hay servicio de sincronización ni cola en el cliente. La idempotencia de venta y devolución sí está. |
 | Clientes de escritorio y móvil (React Native) | Solo una carpeta con un README. |

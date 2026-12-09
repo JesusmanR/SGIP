@@ -17,7 +17,7 @@ database "MySQL" as BD
 == Antes de vender ==
 U -> WEB : abre la caja
 WEB -> C : GET /api/v1/caja/turnos/actual
-C --> WEB : turno abierto, o 404
+C --> WEB : 200 con el turno, o 204 sin contenido
 opt no hay turno
   U -> WEB : base de efectivo
   WEB -> C : POST /api/v1/caja/turnos

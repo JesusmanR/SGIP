@@ -1,7 +1,7 @@
 @startuml
 !pragma layout smetana
 !include comun.iuml
-title Despliegue del paquete de entrega (un solo PC con Windows)
+title Despliegue del paquete de entrega (según su diseño; no está en esta rama)
 
 node "PC del instructor (Windows 10 u 11)" as PC {
   node "Navegador Chrome" as NAV {
@@ -10,10 +10,10 @@ node "PC del instructor (Windows 10 u 11)" as PC {
   node "Proceso node\npuerto 5173\nweb/servidor-entrega.mjs" as NODE
   node "Proceso java\npuerto 8080\nentrega/backend/sgip.jar\nJava mínimo en entrega/java/" as JAVA
   node "Proceso mysqld\npuerto 3307\n(MySQL instalado en el PC,\nbase propia)" as MYSQL {
-    database "sgip\n(sgip_entrega.sql)" as BD
+    database "sgip\ncargada desde\ndatabase/entrega/sgip_entrega.sql" as BD
   }
   folder "datos-sgip/\nmysql · archivos · registros\nestado.json" as DATOS
-  artifact "INICIAR-SGIP.cmd\nDETENER-SGIP.cmd\nherramientas/sgip.ps1" as LANZ
+  artifact "INICIAR-SGIP.cmd\nDETENER-SGIP.cmd\nherramientas/sgip.ps1\nLEEME-INSTRUCTOR.md" as LANZ
 }
 node "MySQL Workbench\n(opcional, del instructor)" as WB
 

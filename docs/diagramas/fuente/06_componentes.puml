@@ -8,7 +8,7 @@ package "Navegador (Chrome)" {
 }
 
 package "Servidor web del front" {
-  component "Vite (desarrollo)\no servidor-entrega.mjs\n(paquete de entrega)" as SRV
+  component "Vite (desarrollo)\no web/servidor-entrega.mjs\n(paquete de entrega, según su diseño)" as SRV
 }
 
 package "Back: Spring Boot 4 · Java 25 (backend/src/main/java)" {
@@ -57,6 +57,7 @@ note as NC
   No construido (fase siguiente): clientes de escritorio y móvil
   en React Native, cola de sincronización sin conexión
   (existe la tabla, no el servicio), proveedor de factura
-  electrónica y consulta de listas de precios por servicio web.
+  electrónica (la tabla facturas_electronicas está prevista, sin código)
+  y consulta de listas de precios por servicio web.
 end note
 @enduml

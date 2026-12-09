@@ -8,7 +8,7 @@ Todo se lee en VS Code con la vista previa de Markdown (`Ctrl+Mayús+V`): solo h
 |---|---|
 | Saber **qué hace el sistema y cómo se usa** | [Manual de usuario](manual-de-usuario/README.md) |
 | Saber **qué casos de uso cubre** | [Casos de uso](casos-de-uso/README.md) |
-| Ver **cómo se ve** cada pantalla | [Mockups y pantallas actuales](mockups/README.md) |
+| Ver **cómo se ve** cada pantalla | [Pantallas actuales y mockups](mockups/pantallas-actuales/README.md) |
 | Entender **cómo está construido** | [Manual técnico](manual-tecnico.md) |
 | Consultar **cada ruta de la API** | [API](api.md) |
 | Consultar **cada tabla de la base** | [Diccionario de datos](diccionario-de-datos.md) |
@@ -27,11 +27,15 @@ Todo se lee en VS Code con la vista previa de Markdown (`Ctrl+Mayús+V`): solo h
 
 ## Documentación de usuario
 
+> Estas tres secciones las escribe la rama `docs/documentacion-usuario` y llegan al unirse con esta rama: hasta entonces
+> los enlaces de esta tabla no abren nada. Los nombres exactos son `manual-de-usuario/README.md`,
+> `casos-de-uso/README.md` y `mockups/pantallas-actuales/README.md`.
+
 | Documento | Contenido |
 |---|---|
 | [`manual-de-usuario/`](manual-de-usuario/README.md) | Un capítulo por rol (plataforma, administrador de empresa, vendedor), tareas paso a paso con capturas y preguntas frecuentes. |
 | [`casos-de-uso/`](casos-de-uso/README.md) | Catálogo de casos de uso con su especificación (actor, flujo básico, flujos alternos, reglas). |
-| [`mockups/`](mockups/README.md) | Los mockups de diseño originales y una captura por cada pantalla construida. |
+| [`mockups/`](mockups/pantallas-actuales/README.md) | Los mockups de diseño originales (`mockups/png`, ver `mockups/README.txt`) y una captura por cada pantalla construida. |
 
 ## Historia del proyecto
 

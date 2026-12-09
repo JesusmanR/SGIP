@@ -581,7 +581,7 @@ El costo no se sobrescribe: se cierra el periodo vigente y se abre otro. Permite
 
 Correspondencia entre las columnas del archivo del proveedor y los campos del sistema (hoja, fila de encabezado, obligatoriedad). Es lo que permite absorber formatos heterogéneos sin código por proveedor.
 
-*Uso en el back construido:* en uso.
+*Uso en el back construido:* esquema previsto, sin uso en el back (ningún código la lee; solo la escribe `database/verificar_importacion.sh`). El lector actual toma las columnas por su nombre, sin mapeo por proveedor.
 
 | Columna | Tipo | Nulo | Por defecto | Clave | Notas |
 |---|---|---|---|---|---|

@@ -57,7 +57,7 @@ Toda respuesta de error es un `ProblemDetail` (RFC 9457) con `Content-Type: appl
 - **Autorización con PIN** (ADR-0032): lo que un vendedor no puede hacer solo (descuento de la compra, venta sin existencia, encargo, devolución) lleva en el cuerpo una `autorizacion` con el administrador y su PIN; el administrador no la necesita.
 - **Archivos**: las subidas son `multipart/form-data` con el campo `archivo`. Los PDF (`recibo.pdf`, `cotizaciones/{id}/pdf`) y los Excel (`/informes/*/excel`) se descargan con el token en la cabecera, no en la URL.
 - **Imágenes**: una etiqueta `<img>` no manda cabeceras, así que el front las pide con `fetch` y las muestra desde una URL de objeto.
-- No hay CORS: en desarrollo el proxy de Vite (`/api` → `http://localhost:8080`) y en el paquete de entrega el servidor Node de `web/servidor-entrega.mjs` mantienen un solo origen.
+- No hay CORS: en desarrollo el proxy de Vite (`/api` → `http://localhost:8080`) y, en el paquete de entrega (ver el [manual técnico](manual-tecnico.md#9-cómo-se-ejecuta-el-sistema)), un servidor Node con el mismo reenvío mantienen un solo origen.
 
 ### Roles
 
@@ -87,11 +87,11 @@ Toda respuesta de error es un `ProblemDetail` (RFC 9457) con `Content-Type: appl
 
 | Método | Ruta | Rol | Qué hace | Entrada | Respuesta |
 |---|---|---|---|---|---|
-| `POST` | `/api/v1/auth/login` | cualquier usuario de empresa | Inicia sesión con correo y contraseña. Devuelve el token Bearer y los datos del usuario (`rol`, `debeCambiarClave`). 401 si las credenciales no valen; 423 si la cuenta está bloqueada por intentos fallidos. Pública. | cuerpo `SolicitudLogin` | `RespuestaLogin` |
+| `POST` | `/api/v1/auth/login` | pública (sin sesión) | Inicia sesión con correo y contraseña. Devuelve el token Bearer y los datos del usuario (`rol`, `debeCambiarClave`). 401 si las credenciales no valen y también si la cuenta está bloqueada (el texto avisa del bloqueo; el ingreso nunca responde 423). Pública. | cuerpo `SolicitudLogin` | `RespuestaLogin` |
 | `POST` | `/api/v1/auth/logout` | cualquier usuario de empresa | Cierra la sesión del token. Siempre 204, también si el token ya no valía (no revela si existe). | — | sin cuerpo |
-| `POST` | `/api/v1/auth/clave` | cualquier usuario de empresa | Cambia la propia contraseña (la de la sesión) y cierra las demás sesiones del usuario, conservando esta. Es lo único, además de salir, que puede hacer quien aún tiene la clave inicial. Los errores de contraseña son 400, no 401. | cuerpo `SolicitudCambioClave` | sin cuerpo |
-| `POST` | `/api/v1/auth/recuperacion` | cualquier usuario de empresa | Pide el código de recuperación de la contraseña (RF-65). Pública. Responde siempre 200 y el mismo texto, exista el correo o no; el envío corre en otro hilo (ADR-0036). | cuerpo `SolicitudRecuperacion` | `MensajeRecuperacion` |
-| `POST` | `/api/v1/auth/recuperacion/confirmar` | cualquier usuario de empresa | Confirma el código y fija la contraseña nueva (RF-65). Pública. No inicia sesión. Un código que no sirve da siempre el mismo 400. | cuerpo `ConfirmacionRecuperacion` | `MensajeRecuperacion` |
+| `POST` | `/api/v1/auth/clave` | cualquier usuario de empresa | Cambia la propia contraseña (la de la sesión) y cierra las demás sesiones del usuario, conservando esta. Es lo único, además de salir, que puede hacer quien aún tiene la clave inicial. Los errores de contraseña son 400, no 401; con la cuenta bloqueada responde 423. | cuerpo `SolicitudCambioClave` | sin cuerpo |
+| `POST` | `/api/v1/auth/recuperacion` | pública (sin sesión) | Pide el código de recuperación de la contraseña (RF-65). Pública. Responde siempre 200 y el mismo texto, exista el correo o no; el envío corre en otro hilo (ADR-0036). | cuerpo `SolicitudRecuperacion` | `MensajeRecuperacion` |
+| `POST` | `/api/v1/auth/recuperacion/confirmar` | pública (sin sesión) | Confirma el código y fija la contraseña nueva (RF-65). Pública. No inicia sesión. Un código que no sirve da siempre el mismo 400. | cuerpo `ConfirmacionRecuperacion` | `MensajeRecuperacion` |
 
 ### `/api/v1` (PinControlador)
 
@@ -262,7 +262,7 @@ Importación de listas de precios (RF-24, RF-26, RF-27).
 
 | Método | Ruta | Rol | Qué hace | Entrada | Respuesta |
 |---|---|---|---|---|---|
-| `POST` | `/api/v1/importaciones` | ADMINISTRADOR | Sube una lista de precios (multipart: `proveedorId` y `archivo`), la lee, la valida y la deja registrada **sin aplicar**. Devuelve el resumen con la muestra para la vista previa. | query `proveedorId`; multipart `archivo` | `ResumenCarga` |
+| `POST` | `/api/v1/importaciones` | ADMINISTRADOR | Sube una lista de precios (multipart: `proveedor` y `archivo`), la lee, la valida y la deja registrada **sin aplicar**. Devuelve el resumen con la muestra para la vista previa. | multipart `proveedor` y `archivo` | `ResumenCarga` |
 | `GET` | `/api/v1/importaciones/plantilla` | ADMINISTRADOR | Descarga un .xlsx de plantilla con los productos activos del proveedor y su costo actual (`proveedorId`). | query `proveedorId` | sin cuerpo |
 | `GET` | `/api/v1/importaciones/{cargaId}` | ADMINISTRADOR | Resumen de una carga con su muestra de filas. | ruta `{cargaId}` | `ResumenCarga` |
 | `POST` | `/api/v1/importaciones/{cargaId}/rechazar` | ADMINISTRADOR | Descarta una carga validada sin aplicarla. | ruta `{cargaId}` | `ResumenCarga` |
@@ -524,6 +524,6 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **Factura electrónica** (RF de facturación, ADR-0005): ninguna ruta la emite. La tabla `facturas_electronicas` existe en el esquema sin uso; el recibo lleva la frase «Este recibo no es una factura electrónica».
 - **Envío** (RF-38): no hay ruta para cotizar ni cobrar envío; `ventas.envio` queda en 0. Los **domicilios** sí existen (entrega y cobro contra entrega), pero los hace un tercero.
 - **Compras por proveedor** (RF-60): no hay informe; sí hay órdenes de compra y recepciones.
-- **Logo en documentos** (RF-64): el logo se sube y se sirve (`/empresa/logo`), pero no hay pantalla que lo suba ni lo imprimen el recibo o la cotización.
+- **Logo en documentos** (RF-64): el logo se sube desde «Mi empresa» y se sirve (`/empresa/logo`), pero ni el recibo ni el PDF de la cotización lo imprimen todavía.
 - **Retenciones**, **sincronización sin conexión** (`cola_sincronizacion`) y **listas de precios por servicio web**: previstas en el esquema, sin rutas.
 
