@@ -1,6 +1,6 @@
 # SGIP — guía para el instructor
 
-SGIP (Sistema de Gestión de Inventario y Punto de venta) es el proyecto final del programa Tecnología en
+SGIP (Sistema de Gestión de Inventario de Productos) es el proyecto final del programa Tecnología en
 Análisis y Desarrollo de Software (SENA). Esta carpeta trae el sistema completo, listo para encender con
 doble clic, y todo su código para abrirlo en VS Code.
 

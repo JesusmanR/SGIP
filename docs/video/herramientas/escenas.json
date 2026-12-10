@@ -1,7 +1,7 @@
 {
   "titulo": "SGIP · Video explicativo: cómo funciona y cómo está hecho",
   "notas": [
-    "Fuente única del video: de aquí salen la voz (voz.ps1), las láminas (laminas.mjs), el guion (guion.mjs), los subtítulos y el armado (armar.mjs).",
+    "Fuente única del video: de aquí salen la voz (voz.py; sin internet, voz.ps1), las láminas (laminas.mjs), el guion (guion.mjs), los subtítulos y el armado (armar.mjs).",
     "texto: lo que se dice y lo que sale en el subtítulo. voz: solo si la voz debe leer otra cosa (números, siglas).",
     "pronunciacion: reemplazos de palabra completa que se aplican a la voz cuando la frase no trae su propio campo voz.",
     "pantalla: captura que se ve desde esa frase en adelante (Fase A). toma: grabación en vivo de la Fase B que reemplaza las capturas de la escena."
@@ -18,7 +18,7 @@
     "API": "a pe i",
     "REST": "rest",
     "PDF": "pe de efe",
-    "CSV": "ce ese uve",
+    "CSV": "ce ese ve",
     "Playwright": "Pléirait",
     "Vitest": "Vaitest",
     "JUnit": "yei iunit",
@@ -397,7 +397,7 @@
         { "texto": "La base de datos se construye con migraciones versionadas. Desde la versión 32, Flyway las aplica solas cuando arranca el back.",
           "voz": "La base de datos se construye con migraciones versionadas. Desde la versión treinta y dos, Flaiguei las aplica solas cuando arranca el bak." },
         { "texto": "Esta es la V44, la que preparó la venta en la caja. Su cabecera explica qué cambia y por qué: por ejemplo, la clave de idempotencia que impide duplicar una venta.",
-          "voz": "Esta es la uve cuarenta y cuatro, la que preparó la venta en la caja. Su cabecera explica qué cambia y por qué: por ejemplo, la clave de idempotencia que impide duplicar una venta." },
+          "voz": "Esta es la ve cuarenta y cuatro, la que preparó la venta en la caja. Su cabecera explica qué cambia y por qué: por ejemplo, la clave de idempotencia que impide duplicar una venta." },
         { "texto": "El diccionario de datos documenta las 50 tablas, con sus columnas y sus llaves.",
           "voz": "El diccionario de datos documenta las cincuenta tablas, con sus columnas y sus llaves." }
       ]

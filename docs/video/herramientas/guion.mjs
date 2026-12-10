@@ -68,7 +68,7 @@ const parte2 = cuerpo.filter((_, k) => guion.escenas[k].parte === 2)
 const md = `# Guion del video explicativo
 
 Video de unos ${total ? `${mmss(total)} minutos de narración` : '8 a 10 minutos'} (las grabaciones lo alargan unos segundos) para el instructor del SENA: cómo funciona SGIP (parte 1) y cómo está hecho
-su código (parte 2), con voz (Microsoft Helena, es-ES) y subtítulos en español.
+su código (parte 2), con voz (Microsoft Gonzalo, es-CO) y subtítulos en español.
 
 Este archivo se genera con \`node herramientas/guion.mjs\` a partir de [\`herramientas/escenas.json\`](herramientas/escenas.json),
 que es la fuente única: de ella salen también la voz, las láminas, los subtítulos y el armado. Para cambiar el video
