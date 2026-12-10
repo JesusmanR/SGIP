@@ -31,7 +31,8 @@ export default defineConfig({
   test: {
     // Las pruebas se llaman *.prueba.js, no *.test.js: el resto del
     // proyecto está en español y el nombre del archivo también.
-    include: ['src/**/*.prueba.{js,jsx}'],
+    // servidor-entrega.prueba.js: el servidor del front del paquete de entrega (corre en Node).
+    include: ['src/**/*.prueba.{js,jsx}', 'servidor-entrega.prueba.js'],
     environment: 'jsdom',
     globals: true,
     setupFiles: './src/prueba/preparar.js',

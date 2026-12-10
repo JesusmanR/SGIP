@@ -5,7 +5,7 @@ import react from 'eslint-plugin-react'
 export default [
   { ignores: ['dist/**', 'test-results/**', 'playwright-report/**'] },
   {
-    files: ['**/*.{js,jsx}'],
+    files: ['**/*.{js,jsx,mjs}'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',
