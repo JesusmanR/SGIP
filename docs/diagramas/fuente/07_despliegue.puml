@@ -1,7 +1,7 @@
 @startuml
 !pragma layout smetana
 !include comun.iuml
-title Despliegue del paquete de entrega (según su diseño; no está en esta rama)
+title Despliegue del paquete de entrega (zip con doble clic)
 
 node "PC del instructor (Windows 10 u 11)" as PC {
   node "Navegador Chrome" as NAV {
@@ -28,9 +28,8 @@ LANZ ..> NODE : lo enciende y abre Chrome
 WB ..> MYSQL : ver tablas en 127.0.0.1:3307
 
 note bottom of PC
-  Según su diseño (docs/superpowers/specs/2026-12-09-paquete-entrega-design.md,
-  rama feat/paquete-entrega): no necesita internet, no compila y no usa el
-  puerto 3306 ni las bases del MySQL del instructor.
+  No necesita internet, no compila y no usa el puerto 3306
+  ni las bases del MySQL del instructor (ver LEEME-INSTRUCTOR.md).
   El Java del paquete se arma con jlink al empaquetar.
 end note
 @enduml

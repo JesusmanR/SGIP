@@ -56,7 +56,9 @@ Pods/
 # ── Entornos de desarrollo ───────────────────────────────────────────
 .idea/
 *.iml
-.vscode/
+.vscode/*
+# Las tareas de VS Code del paquete de entrega sí se versionan (Iniciar/Detener SGIP).
+!.vscode/tasks.json
 .settings/
 .project
 .classpath
@@ -90,3 +92,6 @@ archivos/
 
 # Datos de la muestra local (base propia, registros, estado)
 .muestra-datos/
+
+# Datos del paquete de entrega (base propia en el 3307, imágenes, registros, estado)
+datos-sgip/
