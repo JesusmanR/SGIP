@@ -106,12 +106,14 @@ public class RepositorioPlataforma {
 
     // ---------------------------------------------------------------- lectura
 
+    /** Todas las empresas con su estado y su suscripción, ordenadas por razón social. */
     public List<EmpresaEnPlataforma> listar() {
         return jdbc.sql(SELECCION + " ORDER BY e.razon_social")
                 .query(EmpresaEnPlataforma.class)
                 .list();
     }
 
+    /** Una empresa con su estado y su suscripción; vacía si no existe. */
     public Optional<EmpresaEnPlataforma> buscar(Integer empresaId) {
         return jdbc.sql(SELECCION + " WHERE e.empresa_id = :empresa")
                 .param("empresa", empresaId)
@@ -271,6 +273,7 @@ public class RepositorioPlataforma {
         return clave.intValue();
     }
 
+    /** Inserta la suscripción de una empresa nueva en estado PRUEBA, con las fechas de inicio y fin de la prueba. */
     public void insertarSuscripcion(Integer empresaId, String plan,
                                     LocalDate inicioPrueba, LocalDate finPrueba) {
         jdbc.sql("""
@@ -374,6 +377,7 @@ public class RepositorioPlataforma {
      * recibe una nueva.
      */
     public void sembrarSinProveedorYSinCategoria(Integer empresaId) {
+        // 1. Crear el proveedor «Sin proveedor» solo si la empresa aún no tiene uno con ese NIT reservado.
         jdbc.sql("""
                         INSERT INTO proveedores (empresa_id, razon_social, nit)
                         SELECT :empresa, :nombre, :nit
@@ -385,6 +389,7 @@ public class RepositorioPlataforma {
                 .param("nombre", NOMBRE_SIN_PROVEEDOR)
                 .param("nit", NIT_SIN_PROVEEDOR)
                 .update();
+        // 2. Si ya había una categoría con el nombre «Sin categoría», marcarla como genérica.
         jdbc.sql("""
                         UPDATE categorias SET generica = TRUE
                          WHERE empresa_id = :empresa AND nombre = :nombre
@@ -392,6 +397,7 @@ public class RepositorioPlataforma {
                 .param("empresa", empresaId)
                 .param("nombre", NOMBRE_SIN_CATEGORIA)
                 .update();
+        // 3. Si la empresa sigue sin ninguna categoría genérica, crearla.
         jdbc.sql("""
                         INSERT INTO categorias (empresa_id, nombre, generica)
                         SELECT :empresa, :nombre, TRUE

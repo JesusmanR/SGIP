@@ -55,21 +55,28 @@ public class FiltroCambioClave extends OncePerRequestFilter {
     private static final String RUTA_RECUPERACION = "/api/v1/auth/recuperacion";
     private static final String RUTA_CONFIRMACION = "/api/v1/auth/recuperacion/confirmar";
 
+    /**
+     * Deja pasar la petición salvo que el usuario tenga el cambio de clave pendiente y pida otra cosa que las rutas de
+     * la cuenta; en ese caso responde 403 sin llegar al controlador.
+     */
     @Override
     protected void doFilterInternal(HttpServletRequest peticion,
                                     HttpServletResponse respuesta,
                                     FilterChain cadena)
             throws ServletException, IOException {
 
+        // 1. Leer si el usuario autenticado (puesto por FiltroSesion) tiene el cambio de clave pendiente.
         boolean pendiente = ContextoEmpresa.actual()
                 .map(UsuarioAutenticado::debeCambiarClave)
                 .orElse(false);
 
+        // 2. Sin cambio pendiente, o si pide cambiar clave / salir / recuperar, la petición sigue su camino.
         if (!pendiente || esRutaDeLaCuenta(peticion)) {
             cadena.doFilter(peticion, respuesta);
             return;
         }
 
+        // 3. En cualquier otro caso se corta aquí con el 403 CAMBIO_CLAVE_REQUERIDO.
         rechazar(respuesta);
     }
 

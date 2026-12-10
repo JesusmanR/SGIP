@@ -1,5 +1,12 @@
 package co.com.bspstore.sgip.modelo;
 
+/**
+ * Por qué quedó una fila en la bitácora de accesos como rechazo (o, en la recuperación de clave, qué hecho se
+ * anotó).
+ *
+ * Se guarda por su nombre en {@code auditoria_accesos.motivo} (ver {@link AuditoriaAcceso}). Agrupa tres familias:
+ * el ingreso con clave, la autorización con PIN y la recuperación de contraseña por correo.
+ */
 public enum MotivoRechazo {
     USUARIO_INEXISTENTE,
     CLAVE_INCORRECTA,

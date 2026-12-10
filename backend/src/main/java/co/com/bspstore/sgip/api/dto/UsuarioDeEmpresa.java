@@ -29,6 +29,7 @@ public record UsuarioDeEmpresa(
         LocalDateTime creadoEn
 ) {
 
+    /** Copia al DTO los datos de un usuario, sin la clave ni su hash. */
     public static UsuarioDeEmpresa de(Usuario u) {
         return new UsuarioDeEmpresa(u.getId(), u.getNombre(), u.getCorreo(),
                 u.getRol().getNombre(), u.isActivo(), u.isBloqueado(),

@@ -49,11 +49,13 @@ public class PlataformaControlador {
         this.servicio = servicio;
     }
 
+    /** Todas las empresas de la plataforma con su estado. */
     @GetMapping
     public List<EmpresaEnPlataforma> listar() {
         return servicio.listar();
     }
 
+    /** Una empresa por identificador; 404 si no existe. */
     @GetMapping("/{empresaId}")
     public ResponseEntity<EmpresaEnPlataforma> ver(@PathVariable Integer empresaId) {
         return servicio.buscar(empresaId)
@@ -130,6 +132,10 @@ public class PlataformaControlador {
         return ResponseEntity.noContent().build();
     }
 
+    /**
+     * Pasa la empresa a DESACTIVADA (modo de consulta, RF-03), con un motivo opcional para la bitácora; 404 si no
+     * existe.
+     */
     @PostMapping("/{empresaId}/desactivar")
     public ResponseEntity<EmpresaEnPlataforma> desactivar(
             @PathVariable Integer empresaId,

@@ -8,8 +8,13 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 
+/**
+ * Acceso a las sesiones abiertas ({@code sesiones}): una fila por cada token entregado en el ingreso.
+ * {@code ServicioSesion} y {@code ServicioAutenticacion} la usan para validar, renovar y cerrar sesiones.
+ */
 public interface SesionRepositorio extends JpaRepository<Sesion, Long> {
 
+    /** La sesión de un token, buscada por su hash SHA-256 (el token en claro nunca se guarda). */
     Optional<Sesion> findByTokenHash(String tokenHash);
 
     /**

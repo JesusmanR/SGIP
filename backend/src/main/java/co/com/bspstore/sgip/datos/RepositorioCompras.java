@@ -36,6 +36,7 @@ public class RepositorioCompras {
 
     // ------------------------------------------------------------ órdenes
 
+    /** Si la empresa ya tiene una orden de compra con ese consecutivo. */
     public boolean existeConsecutivo(Integer empresaId, String consecutivo) {
         return jdbc.sql("""
                         SELECT COUNT(*) FROM ordenes_compra
@@ -47,6 +48,7 @@ public class RepositorioCompras {
                 .single() > 0;
     }
 
+    /** Inserta una orden de compra en estado ABIERTA y devuelve su identificador. */
     public Long insertarOrden(Integer empresaId, Integer proveedorId, Integer usuarioId,
                               String consecutivo, String observacion) {
         jdbc.sql("""
@@ -65,6 +67,7 @@ public class RepositorioCompras {
         return jdbc.sql("SELECT LAST_INSERT_ID()").query(Long.class).single();
     }
 
+    /** Inserta una línea de la orden: producto, cantidad pedida y costo unitario acordado. */
     public void insertarItem(Integer empresaId, Long ordenId, Integer productoId,
                              int cantidad, BigDecimal costoUnitario) {
         jdbc.sql("""
@@ -80,6 +83,7 @@ public class RepositorioCompras {
                 .update();
     }
 
+    /** Cambia el estado de la orden (ABIERTA, PARCIAL, RECIBIDA...) de una orden de la empresa. */
     public void fijarEstado(Integer empresaId, Long ordenId, String estado) {
         jdbc.sql("""
                         UPDATE ordenes_compra SET estado = :estado
@@ -136,6 +140,7 @@ public class RepositorioCompras {
                 .optional();
     }
 
+    /** Las cabeceras de orden, la más reciente primero, con filtro opcional de estado y un tope de filas. */
     public List<Cabecera> listarCabeceras(Integer empresaId, String estado, int limite) {
         return jdbc.sql(CABECERA + """
                            AND (:estado IS NULL OR o.estado = :estado)
@@ -164,6 +169,7 @@ public class RepositorioCompras {
              ORDER BY p.nombre
             """;
 
+    /** Las líneas de una orden de la empresa, ordenadas por nombre de producto. */
     public List<OrdenDeCompra.LineaDeOrden> lineasDe(Integer empresaId, Long ordenId) {
         return jdbc.sql(LINEAS)
                 .param("empresa", empresaId)
@@ -304,6 +310,7 @@ public class RepositorioCompras {
                FOR UPDATE
             """;
 
+    /** Suma {@code cantidad} a lo ya recibido de una línea de orden. */
     public void sumarRecibido(Integer empresaId, Long itemId, int cantidad) {
         jdbc.sql("""
                         UPDATE orden_compra_items
@@ -318,6 +325,7 @@ public class RepositorioCompras {
 
     // -------------------------------------------------------- recepciones
 
+    /** Inserta la cabecera de una recepción de mercancía y devuelve su identificador. */
     public Long insertarRecepcion(Integer empresaId, Long ordenId, Integer usuarioId,
                                   String observacion) {
         jdbc.sql("""

@@ -87,6 +87,10 @@ public class Usuario {
         // Requerido por JPA
     }
 
+    /**
+     * Crea un usuario nuevo: el correo se guarda en minúsculas y sin espacios, y la clave llega ya convertida en
+     * hash.
+     */
     public Usuario(Rol rol, String nombre, String correo, String claveHash) {
         this.rol = rol;
         this.nombre = nombre;
@@ -111,21 +115,25 @@ public class Usuario {
         }
     }
 
+    /** Un ingreso correcto reinicia el contador de intentos fallidos. */
     public void registrarIngresoExitoso() {
         intentosFallidos = 0;
     }
 
+    /** Quita el bloqueo y reinicia el contador (al vencer el plazo, al desbloquear un administrador o al recuperar la clave). */
     public void desbloquear() {
         bloqueado = false;
         bloqueadoEn = null;
         intentosFallidos = 0;
     }
 
+    /** Guarda el hash de la nueva clave y apaga la obligación de cambiarla en el primer ingreso. */
     public void cambiarClave(String nuevoHash) {
         this.claveHash = nuevoHash;
         this.cambioClaveRequerido = false;
     }
 
+    /** Desactiva la cuenta: ya no puede ingresar, pero su historial se conserva. */
     public void desactivar() {
         this.activo = false;
     }

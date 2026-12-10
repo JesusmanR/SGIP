@@ -10,8 +10,14 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Acceso a los usuarios ({@code usuarios}). Los métodos de consulta llevan la empresa para que un administrador no
+ * pueda tocar usuarios de otro comercio; los que bloquean la fila se usan en las puertas que cambian o adivinan una
+ * clave (ingreso, cambio y recuperación).
+ */
 public interface UsuarioRepositorio extends JpaRepository<Usuario, Integer> {
 
+    /** Si ya hay un usuario con ese correo en toda la plataforma (el correo es único global). */
     boolean existsByCorreo(String correo);
 
     /**

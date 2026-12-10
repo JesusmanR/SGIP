@@ -90,6 +90,7 @@ public class RepositorioClientes {
                 .single();
     }
 
+    /** Un cliente de la empresa por su identificador interno; vacío si no existe o es de otra empresa. */
     public Optional<Cliente> buscar(Integer empresa, Integer id) {
         return jdbc.sql("""
                         SELECT cliente_id AS id, razon_social AS nombre, tipo_documento AS tipoDocumento,
@@ -104,6 +105,7 @@ public class RepositorioClientes {
                 .optional();
     }
 
+    /** El cliente de la empresa con ese tipo y número de documento; vacío si no hay. */
     public Optional<Cliente> buscarPorIdentificacion(Integer empresa, TipoDocumento tipo,
                                                      String identificacion) {
         return jdbc.sql("""
@@ -121,6 +123,7 @@ public class RepositorioClientes {
                 .optional();
     }
 
+    /** El cliente genérico «Consumidor final» de la empresa, que la caja usa cuando no se identifica al comprador. */
     public Optional<Cliente> buscarConsumidorFinal(Integer empresa) {
         return jdbc.sql("""
                         SELECT cliente_id AS id, razon_social AS nombre, tipo_documento AS tipoDocumento,

@@ -25,6 +25,7 @@ public record SolicitudCambioClave(
         @Size(min = 8, max = 100, message = "La contraseña debe tener al menos 8 caracteres")
         String claveNueva
 ) {
+    /** Texto con las claves ocultas. */
     @Override
     public String toString() {
         return "SolicitudCambioClave[***]";

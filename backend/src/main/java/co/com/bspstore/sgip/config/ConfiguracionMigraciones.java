@@ -36,6 +36,7 @@ public class ConfiguracionMigraciones {
      */
     static final String UBICACION = "classpath:db/migration";
 
+    /** Ajusta Flyway después de leer las propiedades: línea base en la V31 y migraciones en {@code db/migration}. */
     @Bean
     FlywayConfigurationCustomizer personalizacionDeFlyway() {
         return configuracion -> configuracion

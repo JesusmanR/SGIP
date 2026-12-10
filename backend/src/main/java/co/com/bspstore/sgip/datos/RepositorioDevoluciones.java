@@ -213,6 +213,7 @@ public class RepositorioDevoluciones {
      */
     public record DineroSinSaldo(BigDecimal pagado, BigDecimal reembolsado) {}
 
+    /** Calcula con una consulta lo pagado y lo ya reembolsado de la venta por medios distintos del saldo a favor. */
     public DineroSinSaldo dineroSinSaldo(Integer empresaId, Long ventaId) {
         return jdbc.sql("""
                         SELECT COALESCE((SELECT SUM(p.monto)
@@ -401,6 +402,7 @@ public class RepositorioDevoluciones {
         insertarMovimiento(empresaId, clienteId, "USO", monto, null, ventaId, creadoEn);
     }
 
+    /** Anota un movimiento del saldo a favor del cliente (por una devolución o por el uso del saldo en una venta). */
     private void insertarMovimiento(Integer empresaId, Integer clienteId, String tipo, BigDecimal monto,
                                     Long devolucionId, Long ventaId, LocalDateTime creadoEn) {
         jdbc.sql("""

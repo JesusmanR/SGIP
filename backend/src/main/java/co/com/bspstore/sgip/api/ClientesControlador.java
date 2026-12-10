@@ -63,6 +63,7 @@ public class ClientesControlador {
         return ResponseEntity.status(HttpStatus.CREATED).body(servicio.crear(solicitud));
     }
 
+    /** Edita un cliente de la empresa con los mismos datos que al crearlo; 404 si no es de la empresa de la sesión. */
     @PutMapping("/{id}")
     public Cliente actualizar(@PathVariable Integer id, @Valid @RequestBody SolicitudCliente solicitud) {
         return servicio.actualizar(id, solicitud);

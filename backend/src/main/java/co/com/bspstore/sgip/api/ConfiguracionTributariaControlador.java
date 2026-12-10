@@ -53,6 +53,7 @@ public class ConfiguracionTributariaControlador {
         this.servicio = servicio;
     }
 
+    /** La configuración tributaria vigente de la empresa de la sesión. */
     @GetMapping
     public ConfiguracionTributaria configuracion() {
         return servicio.configuracion();
@@ -74,6 +75,7 @@ public class ConfiguracionTributariaControlador {
         return servicio.impuestos();
     }
 
+    /** Las reglas de IVA de la empresa (vigentes, futuras y cerradas). */
     @GetMapping("/reglas")
     public List<ReglaDeIva> reglas() {
         return servicio.reglas();

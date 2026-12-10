@@ -72,6 +72,10 @@ public class Sesion {
         // Requerido por JPA
     }
 
+    /**
+     * Abre una sesión: la actividad inicial es el inicio y {@code expira} es el primer vencimiento.
+     * @param tokenHash hash SHA-256 del token que recibió el navegador (el token en claro nunca se guarda)
+     */
     public Sesion(Usuario usuario, String tokenHash, LocalDateTime inicio,
                   LocalDateTime expira, String origen, String dispositivo) {
         this.usuario = usuario;
@@ -83,6 +87,7 @@ public class Sesion {
         this.dispositivo = dispositivo;
     }
 
+    /** Una sesión vale si no se cerró y aún no llegó su hora de expiración. */
     public boolean estaVigente(LocalDateTime ahora) {
         return !cerrada && ahora.isBefore(expira);
     }
@@ -97,6 +102,7 @@ public class Sesion {
         this.expira = ahora.plusMinutes(minutos);
     }
 
+    /** Cierra la sesión (cuando la persona sale); no se borra, queda como historial. */
     public void cerrar() {
         this.cerrada = true;
     }

@@ -73,6 +73,7 @@ public class Empresa {
         // Requerido por JPA
     }
 
+    /** Guarda la ruta relativa del logo ya almacenado en disco (no los bytes). */
     public void cambiarLogo(String rutaRelativa) {
         this.logoRuta = rutaRelativa;
     }

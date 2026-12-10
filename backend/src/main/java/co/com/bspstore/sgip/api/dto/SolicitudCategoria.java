@@ -3,6 +3,10 @@ package co.com.bspstore.sgip.api.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+/**
+ * Cuerpo de la creación y la edición de una categoría: nombre obligatorio y descripción opcional. Las anotaciones de
+ * validación hacen que un dato inválido responda 400 antes de llegar a la lógica.
+ */
 public record SolicitudCategoria(
 
         @NotBlank(message = "El nombre es obligatorio")

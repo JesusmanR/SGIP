@@ -50,6 +50,7 @@ public class RepositorioImportacion {
         this.plantilla = plantilla;
     }
 
+    /** Si el proveedor existe y es de la empresa. */
     public boolean proveedorPropio(Integer empresaId, Integer proveedorId) {
         return jdbc.sql("""
                         SELECT COUNT(*) FROM proveedores
@@ -145,6 +146,7 @@ public class RepositorioImportacion {
         return referencia == null ? "" : referencia.trim().toUpperCase(Locale.ROOT);
     }
 
+    /** Inserta la cabecera de una carga de precios (origen ARCHIVO) con sus conteos y devuelve su identificador. */
     public Long insertarCarga(Integer empresaId, Integer proveedorId, Integer usuarioId,
                               String nombreArchivo, int leidos, int aceptados, int rechazados) {
         jdbc.sql("""
@@ -209,6 +211,7 @@ public class RepositorioImportacion {
         }
     }
 
+    /** La cabecera de una carga de la empresa con el nombre del proveedor; vacía si no existe o es de otra empresa. */
     public Optional<CabeceraCarga> buscarCarga(Integer empresaId, Long cargaId) {
         return jdbc.sql("""
                         SELECT c.carga_id, c.proveedor_id, p.razon_social AS proveedor,
@@ -252,6 +255,7 @@ public class RepositorioImportacion {
                 .list();
     }
 
+    /** Las filas aceptadas de una carga (las que se aplicarán), en el orden del archivo. */
     public List<FilaDeCarga> aceptadosDe(Integer empresaId, Long cargaId) {
         return jdbc.sql("""
                         SELECT numero_fila, producto_id, referencia_origen AS referencia,
@@ -484,6 +488,7 @@ public class RepositorioImportacion {
                 .update();
     }
 
+    /** Pasa la carga a APLICADA y anota la fecha de aplicación. */
     public void marcarAplicada(Integer empresaId, Long cargaId) {
         jdbc.sql("""
                  UPDATE cargas_precios
@@ -583,6 +588,7 @@ public class RepositorioImportacion {
                 .update();
     }
 
+    /** El costo vigente de un producto de la empresa. */
     public BigDecimal costoActual(Integer empresaId, Integer productoId) {
         return jdbc.sql("""
                         SELECT costo FROM productos

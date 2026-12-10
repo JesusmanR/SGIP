@@ -35,12 +35,14 @@ public class RepositorioTributario {
 
     // ------------------------------------------------------------------ UVT
 
+    /** Todos los valores de UVT cargados, del año más reciente al más antiguo. */
     public List<ValorUvt> listarUvt() {
         return jdbc.sql("SELECT anio, valor, resolucion FROM uvt_anual ORDER BY anio DESC")
                 .query(ValorUvt.class)
                 .list();
     }
 
+    /** La UVT de un año; vacía si no está cargada. */
     public Optional<ValorUvt> buscarUvt(Integer anio) {
         return jdbc.sql("SELECT anio, valor, resolucion FROM uvt_anual WHERE anio = :anio")
                 .param("anio", anio)
@@ -48,6 +50,7 @@ public class RepositorioTributario {
                 .optional();
     }
 
+    /** Inserta la UVT de un año con su resolución. */
     public void insertarUvt(Integer anio, BigDecimal valor, String resolucion) {
         jdbc.sql("INSERT INTO uvt_anual (anio, valor, resolucion) "
                         + "VALUES (:anio, :valor, :resolucion)")
@@ -57,6 +60,7 @@ public class RepositorioTributario {
                 .update();
     }
 
+    /** Cambia el valor y la resolución de la UVT de un año ya cargado. */
     public void actualizarUvt(Integer anio, BigDecimal valor, String resolucion) {
         jdbc.sql("UPDATE uvt_anual SET valor = :valor, resolucion = :resolucion "
                         + "WHERE anio = :anio")
@@ -74,12 +78,14 @@ public class RepositorioTributario {
               FROM tipos_impuesto
             """;
 
+    /** El catálogo nacional de tipos de impuesto, ordenado por código. */
     public List<TipoImpuestoNacional> listarImpuestos() {
         return jdbc.sql(SELECCION_IMPUESTO + " ORDER BY codigo")
                 .query(TipoImpuestoNacional.class)
                 .list();
     }
 
+    /** Un tipo de impuesto por su código; vacío si no existe. */
     public Optional<TipoImpuestoNacional> buscarImpuesto(String codigo) {
         return jdbc.sql(SELECCION_IMPUESTO + " WHERE codigo = :codigo")
                 .param("codigo", codigo)

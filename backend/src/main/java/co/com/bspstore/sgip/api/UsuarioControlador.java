@@ -57,6 +57,7 @@ public class UsuarioControlador {
         return servicio.listar().stream().map(UsuarioDeEmpresa::de).toList();
     }
 
+    /** Un usuario de la empresa por identificador; 404 si no existe en ella. */
     @GetMapping("/{usuarioId}")
     public ResponseEntity<UsuarioDeEmpresa> ver(@PathVariable Integer usuarioId) {
         return servicio.buscar(usuarioId)
@@ -74,6 +75,7 @@ public class UsuarioControlador {
                 .body(creado);
     }
 
+    /** Cambia el nombre y el rol de un usuario de la empresa (no el correo, la clave ni la empresa). */
     @PutMapping("/{usuarioId}")
     public ResponseEntity<UsuarioDeEmpresa> editar(
             @PathVariable Integer usuarioId,
@@ -98,6 +100,7 @@ public class UsuarioControlador {
                 .orElseThrow(() -> new RecursoNoEncontradoException("El usuario no existe."));
     }
 
+    /** Vuelve a habilitar a un usuario desactivado. */
     @PostMapping("/{usuarioId}/activar")
     public ResponseEntity<UsuarioDeEmpresa> activar(@PathVariable Integer usuarioId) {
         return servicio.activar(usuarioId)
@@ -123,6 +126,7 @@ public class UsuarioControlador {
      */
     @PostMapping("/{usuarioId}/desbloquear")
     public ResponseEntity<Void> desbloquear(@PathVariable Integer usuarioId) {
+        // La lógica busca al usuario dentro de la empresa de la sesión; si no es suya, no existe.
         if (!autenticacion.desbloquear(usuarioId)) {
             throw new RecursoNoEncontradoException("El usuario no existe.");
         }

@@ -28,12 +28,23 @@ public final class LecturaConfirmada {
         // Clase de utilidad: no se instancia
     }
 
+    /**
+     * Comprueba el aislamiento solo si ya hay una transacción abierta; si no la hay, no hace nada.
+     * @param operacion nombre de la operación, para que el mensaje de error diga quién lo exigió
+     * @throws IllegalStateException si hay transacción y no es READ COMMITTED
+     */
     public static void exigir(String operacion) {
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             exigirAislamiento(operacion);
         }
     }
 
+    /**
+     * Como {@link #exigir}, pero además falla si no hay ninguna transacción abierta (es lo que necesita el
+     * repositorio).
+     * @param operacion nombre de la operación, para el mensaje de error
+     * @throws IllegalStateException si no hay transacción o su aislamiento no es READ COMMITTED
+     */
     public static void exigirEnTransaccion(String operacion) {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException(operacion + " debe ir dentro de una transacción READ COMMITTED"
@@ -42,6 +53,10 @@ public final class LecturaConfirmada {
         exigirAislamiento(operacion);
     }
 
+    /**
+     * Lee el nivel de aislamiento de la transacción actual y lanza si no es READ COMMITTED (o si es el del motor
+     * por omisión).
+     */
     private static void exigirAislamiento(String operacion) {
         Integer aislamiento = TransactionSynchronizationManager.getCurrentTransactionIsolationLevel();
         if (aislamiento == null || aislamiento != TransactionDefinition.ISOLATION_READ_COMMITTED) {

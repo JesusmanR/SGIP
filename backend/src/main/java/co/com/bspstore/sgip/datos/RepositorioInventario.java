@@ -156,6 +156,7 @@ public class RepositorioInventario {
      * una fila que no cuadre.
      */
     public void registrarEgresos(Integer empresaId, Integer usuarioId, String documento, List<Egreso> egresos) {
+        // 1. Armar, por cada egreso, los parámetros del movimiento del kárdex y los del nuevo saldo del producto.
         List<Object[]> movimientos = new ArrayList<>(egresos.size());
         List<Object[]> saldos = new ArrayList<>(egresos.size());
         for (Egreso e : egresos) {
@@ -163,6 +164,7 @@ public class RepositorioInventario {
                     e.posterior(), documento, e.autorizadoPor()});
             saldos.add(new Object[]{e.posterior(), empresaId, e.productoId()});
         }
+        // 2. Escribir todos los movimientos en un solo lote y después todos los saldos en otro.
         plantilla.batchUpdate(INSERTAR_EGRESO, movimientos);
         plantilla.batchUpdate(FIJAR_SALDO, saldos);
     }
@@ -184,6 +186,7 @@ public class RepositorioInventario {
      * {@code anterior} y {@code posterior}; {@code ck_movimientos_coherencia} rechaza una fila que no cuadre.
      */
     public void registrarReingresos(Integer empresaId, Integer usuarioId, String documento, List<Reingreso> reingresos) {
+        // 1. Armar, por cada reingreso, los parámetros del movimiento del kárdex y los del nuevo saldo del producto.
         List<Object[]> movimientos = new ArrayList<>(reingresos.size());
         List<Object[]> saldos = new ArrayList<>(reingresos.size());
         for (Reingreso r : reingresos) {
@@ -191,6 +194,7 @@ public class RepositorioInventario {
                     r.posterior(), documento});
             saldos.add(new Object[]{r.posterior(), empresaId, r.productoId()});
         }
+        // 2. Escribir todos los movimientos en un solo lote y después todos los saldos en otro.
         plantilla.batchUpdate(INSERTAR_DEVOLUCION, movimientos);
         plantilla.batchUpdate(FIJAR_SALDO, saldos);
     }

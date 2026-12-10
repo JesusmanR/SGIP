@@ -74,14 +74,17 @@ public class ImportacionControlador {
     @GetMapping("/plantilla")
     public void plantilla(@RequestParam("proveedorId") Integer proveedorId,
                           HttpServletResponse respuesta) throws IOException {
+        // 1. Empresa de la sesión y nombre del archivo; el proveedor se valida aquí, antes de tocar la respuesta.
         Integer empresa = ContextoEmpresa.empresaActual();
         String nombre = plantillas.nombreDeArchivo(empresa, proveedorId);
 
         // Las cabeceras de descarga se ponen con el primer byte y no antes: si la lectura de la base
         // falla a medias, el manejador de errores contesta su problema normal y no un «adjunto». No se
         // usa `reset()` para deshacerlas: borraría también las cabeceras de seguridad.
+        // 2. Escribir el .xlsx directamente en la respuesta (las cabeceras salen con el primer byte).
         Descarga salida = new Descarga(respuesta, nombre);
         plantillas.escribir(empresa, proveedorId, salida);
+        // 3. Si la plantilla quedó vacía, asegurar igualmente las cabeceras de adjunto.
         salida.aplicarCabeceras();
     }
 

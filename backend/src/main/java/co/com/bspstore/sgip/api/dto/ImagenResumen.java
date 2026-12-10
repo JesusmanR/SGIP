@@ -11,6 +11,7 @@ import co.com.bspstore.sgip.modelo.ProductoImagen;
 public record ImagenResumen(Integer id, String url, String urlMiniatura,
                             int orden, boolean principal, Integer bytes) {
 
+    /** Copia al DTO los datos de la imagen y arma las direcciones de la API para el archivo y su miniatura. */
     public static ImagenResumen de(ProductoImagen i) {
         return new ImagenResumen(i.getId(),
                 "/api/v1/imagenes/" + i.getId(),

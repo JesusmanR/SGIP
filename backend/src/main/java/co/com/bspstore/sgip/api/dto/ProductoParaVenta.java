@@ -44,6 +44,7 @@ public record ProductoParaVenta(
         Integer tieneImagen
 ) implements VistaDeProducto {
 
+    /** Recorta un producto del catálogo a la forma de venta: copia solo los campos que un vendedor puede ver. */
     public static ProductoParaVenta de(ProductoEnCatalogo p) {
         return new ProductoParaVenta(
                 p.productoId(),

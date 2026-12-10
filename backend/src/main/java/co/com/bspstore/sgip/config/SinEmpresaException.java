@@ -9,6 +9,7 @@ package co.com.bspstore.sgip.config;
  */
 public class SinEmpresaException extends RuntimeException {
 
+    /** Mensaje fijo; {@code ManejadorErrores} la traduce a 403. */
     public SinEmpresaException() {
         super("El usuario de plataforma no opera dentro de una empresa.");
     }

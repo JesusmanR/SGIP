@@ -53,6 +53,7 @@ public class TributarioControlador {
         this.servicio = servicio;
     }
 
+    /** Todos los valores de UVT cargados, año por año. */
     @GetMapping("/uvt")
     public List<ValorUvt> listarUvt() {
         return servicio.listarUvt();
@@ -79,6 +80,7 @@ public class TributarioControlador {
         return servicio.fijarUvt(anio, solicitud);
     }
 
+    /** El catálogo nacional de tipos de impuesto con su tarifa y umbral. */
     @GetMapping("/impuestos")
     public List<TipoImpuestoNacional> listarImpuestos() {
         return servicio.listarImpuestos();

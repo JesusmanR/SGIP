@@ -10,6 +10,17 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
 
+/**
+ * Utilidades de seguridad de la capa de Java: hash de contraseñas y generación de tokens de sesión.
+ *
+ * Es una clase sin estado que usan la lógica de autenticación ({@code ServicioAutenticacion}, recuperación de
+ * clave) y el filtro de sesión. Aquí no hay acceso a la base: solo criptografía de la JDK.
+ * <ul>
+ *   <li>Contraseñas: PBKDF2 con HMAC-SHA256, sal aleatoria y 120 000 iteraciones; se guardan como
+ *       {@code pbkdf2$iteraciones$sal$hash} para poder subir el costo sin romper las claves viejas.</li>
+ *   <li>Tokens de sesión: azar puro de 256 bits; en la base solo se guarda su SHA-256.</li>
+ * </ul>
+ */
 public final class Seguridad {
 
     private static final String ALGORITMO = "PBKDF2WithHmacSHA256";
@@ -33,23 +44,41 @@ public final class Seguridad {
         // Clase de utilidad: no se instancia
     }
 
+    /**
+     * Convierte una clave en el texto que se guarda en la base, con sal propia y el costo vigente.
+     * @param clave la clave en claro
+     * @return {@code pbkdf2$iteraciones$sal$hash}, con sal y hash en Base64 sin relleno
+     */
     public static String derivar(String clave) {
+        // 1. Sal aleatoria propia de esta clave: dos usuarios con la misma clave no comparten hash.
         byte[] sal = new byte[BYTES_SAL];
         ALEATORIO.nextBytes(sal);
         byte[] hash = pbkdf2(clave.toCharArray(), sal, ITERACIONES);
+        // 2. Se empaquetan prefijo, costo, sal y hash para que verificar() sepa cómo repetir el cálculo.
         Base64.Encoder b64 = Base64.getEncoder().withoutPadding();
         return PREFIJO + "$" + ITERACIONES + "$"
                 + b64.encodeToString(sal) + "$" + b64.encodeToString(hash);
     }
 
+    /**
+     * Comprueba una clave contra lo que hay guardado.
+     * @param clave la clave que escribió la persona (puede ser nula)
+     * @param almacenado el texto producido por {@link #derivar}
+     * @return {@code true} solo si la clave deriva exactamente al mismo hash; cualquier dato mal formado da
+     *   {@code false}
+     */
     public static boolean verificar(String clave, String almacenado) {
+        // 1. Sin clave o sin hash guardado no hay nada que comparar.
         if (clave == null || almacenado == null) {
             return false;
         }
+        // 2. El formato debe ser exactamente prefijo$iteraciones$sal$hash; cualquier otra cosa se rechaza.
         String[] partes = almacenado.split("\\$");
         if (partes.length != 4 || !PREFIJO.equals(partes[0])) {
             return false;
         }
+        // 3. Se recalcula el hash con la sal y las iteraciones guardadas (no las de ahora) y se compara en tiempo
+        // constante, para que lo que tarda la comparación no revele en qué byte difieren.
         try {
             int iteraciones = Integer.parseInt(partes[1]);
             byte[] sal = Base64.getDecoder().decode(partes[2]);
@@ -93,6 +122,11 @@ public final class Seguridad {
         }
     }
 
+    /**
+     * Deriva el hash PBKDF2 de una clave con la sal y las iteraciones dadas.
+     * @return {@code BITS_HASH / 8} bytes derivados
+     * @throws IllegalStateException si la JVM no trae PBKDF2WithHmacSHA256
+     */
     private static byte[] pbkdf2(char[] clave, byte[] sal, int iteraciones) {
         PBEKeySpec spec = new PBEKeySpec(clave, sal, iteraciones, BITS_HASH);
         try {

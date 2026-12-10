@@ -14,10 +14,13 @@ import java.util.Optional;
  */
 public interface CategoriaRepositorio extends JpaRepository<Categoria, Integer> {
 
+    /** Las categorías activas de la empresa, por nombre. */
     List<Categoria> findByEmpresaIdAndActivaTrueOrderByNombre(Integer empresaId);
 
+    /** Una categoría por id, solo si es de la empresa. */
     Optional<Categoria> findByEmpresaIdAndId(Integer empresaId, Integer id);
 
+    /** Si la empresa ya tiene una categoría con ese nombre, sin distinguir mayúsculas. */
     boolean existsByEmpresaIdAndNombreIgnoreCase(Integer empresaId, String nombre);
 
     /**

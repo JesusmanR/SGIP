@@ -7,6 +7,12 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+/**
+ * Rol de un usuario (tabla {@code roles}): ADMINISTRADOR, VENDEDOR, SUPER_ADMIN.
+ *
+ * Entidad JPA de catálogo. {@link Usuario} apunta a un rol, y el filtro de sesión lo convierte en la autoridad
+ * con que Spring Security autoriza cada endpoint.
+ */
 @Entity
 @Table(name = "roles")
 public class Rol {
@@ -29,6 +35,7 @@ public class Rol {
         // Requerido por JPA
     }
 
+    /** Crea un rol activo con nombre y descripción. */
     public Rol(String nombre, String descripcion) {
         this.nombre = nombre;
         this.descripcion = descripcion;
@@ -39,6 +46,7 @@ public class Rol {
     public String getDescripcion() { return descripcion; }
     public boolean isActivo() { return activo; }
 
+    /** Marca el rol como inactivo. */
     public void desactivar() {
         this.activo = false;
     }

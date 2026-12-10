@@ -44,12 +44,14 @@ public class MediosPagoControlador {
         return servicio.activos();
     }
 
+    /** Todos los medios de pago de la empresa, activos o no, para su administración. */
     @PreAuthorize("hasRole('ADMINISTRADOR')")
     @GetMapping("/medios-pago")
     public List<MedioDePago> todos() {
         return servicio.todos();
     }
 
+    /** Crea un medio de pago; 201 con el medio creado. */
     @PreAuthorize("hasRole('ADMINISTRADOR')")
     @PostMapping("/medios-pago")
     public ResponseEntity<MedioDePago> crear(@Valid @RequestBody SolicitudMedioPago solicitud) {
@@ -57,6 +59,7 @@ public class MediosPagoControlador {
         return ResponseEntity.created(URI.create("/api/v1/medios-pago/" + creado.id())).body(creado);
     }
 
+    /** Activa o desactiva un medio de pago (el cuerpo trae solo el campo {@code activo}). */
     @PreAuthorize("hasRole('ADMINISTRADOR')")
     @PatchMapping("/medios-pago/{medioId}")
     public MedioDePago cambiarActivo(@PathVariable Integer medioId,
