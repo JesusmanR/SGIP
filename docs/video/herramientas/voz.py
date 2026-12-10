@@ -7,7 +7,7 @@
 # con «texto» pasado por los reemplazos de «pronunciacion». Una frase cuyo texto no cambió no se vuelve a pedir:
 # junto a cada .wav queda un .txt con la voz, la velocidad y lo que se dijo.
 #
-# Uso: python voz.py --escenas escenas.json --salida <carpeta> [--voz es-CO-GonzaloNeural] [--velocidad +0%]
+# Uso: python voz.py --escenas escenas.json --salida <carpeta> [--voz es-CO-GonzaloNeural] [--velocidad=-5%]  (con signo menos, pegado con «=»)
 # ffmpeg convierte el mp3 recibido a .wav: FFMPEG_BIN = carpeta bin de ffmpeg; sin ella se usa ffmpeg del PATH.
 import argparse
 import asyncio
@@ -18,13 +18,16 @@ import subprocess
 import sys
 import tempfile
 
-import edge_tts
+try:
+    import edge_tts
+except ImportError:
+    sys.exit('Falta el paquete edge-tts: pip install edge-tts')
 
 parser = argparse.ArgumentParser(description='Narración del video con una voz en línea de Microsoft.')
 parser.add_argument('--escenas', required=True)
 parser.add_argument('--salida', required=True)
 parser.add_argument('--voz', default='es-CO-GonzaloNeural')
-parser.add_argument('--velocidad', default='+0%', help='p. ej. -5%% o +10%%')
+parser.add_argument('--velocidad', default='+0%', help='p. ej. --velocidad=-5%% o --velocidad=+10%%')
 args = parser.parse_args()
 
 BIN = os.environ.get('FFMPEG_BIN')

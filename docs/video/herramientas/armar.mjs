@@ -1,4 +1,4 @@
-// Arma el video con ffmpeg a partir de escenas.json, la voz (voz.ps1), las láminas (laminas.mjs) y, si existen,
+// Arma el video con ffmpeg a partir de escenas.json, la voz (voz.py o voz.ps1), las láminas (laminas.mjs) y, si existen,
 // las grabaciones de la Fase B (grabar.mjs).
 //
 // Uso:
