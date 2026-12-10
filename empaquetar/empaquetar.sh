@@ -18,7 +18,8 @@
 #      -> mysqldump a database/entrega/sgip_entrega.sql (+ database/entrega/usuarios_entrega.sql);
 #   4. front: npm ci + npm run build en la copia limpia -> web/dist (sin node_modules en el zip);
 #   5. Java mínimo con jlink (desde el JDK 25 local, sin descargar nada) -> entrega/java;
-#   6. zip con una carpeta raíz SGIP\ (tar.exe de Windows, formato zip).
+#   6. zip con una carpeta raíz SGIP\ (tar.exe de Windows, formato zip);
+#   7. revisión de la lista del zip (lib/revisar_zip.sh): si lleva algo prohibido o desconocido, se borra.
 set -uo pipefail
 
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -191,6 +192,22 @@ rm -f "$ZIP"
 # tar.exe de Windows (bsdtar) escribe zip con -a según la extensión; los nombres van en UTF-8.
 /c/Windows/System32/tar.exe -a -c -f "$(winpath "$ZIP")" -C "$(winpath "$TRABAJO")" SGIP >"$REG/zip.log" 2>&1 \
   || morir "no se pudo crear el zip (mira registros-empaquetado/zip.log)"
+
+# ---------------------------------------------------------------------------------------------------
+paso "8. Revisión del zip (lista blanca y lista negra)"
+# Siempre, antes de dar el zip por bueno: todo lo que lleva está versionado en el commit o es lo generado
+# conocido (entrega/, web/dist/, database/entrega/ y, con --informe-desde, docs/informe/), lleva todos los
+# archivos versionados y no lleva ningún secreto ni dato local. Si algo falla, el zip se borra.
+# shellcheck source=lib/revisar_zip.sh
+source "$AQUI/lib/revisar_zip.sh"
+unzip -Z1 "$ZIP" >"$REG/lista-zip.txt" 2>>"$REG/zip.log" || { rm -f "$ZIP"; morir "no pude leer la lista del zip"; }
+if ! revisar_lista_zip "$REG/lista-zip.txt" "$REPO" "$COMMIT" "$([[ -n "$INFORME_DESDE" ]] && echo si || echo no)" --completo \
+     >"$REG/revision-zip.log" 2>&1; then
+  cat "$REG/revision-zip.log" >&2
+  rm -f "$ZIP"
+  morir "el zip no pasó la revisión (lo borré). Detalle en registros-empaquetado/revision-zip.log"
+fi
+decir "Revisión: $(grep -c '' "$REG/lista-zip.txt") entradas, todas versionadas o generadas, sin secretos"
 decir "Zip: $ZIP"
 decir "Tamaño: $(( $(stat -c %s "$ZIP") / 1048576 )) MB · commit $COMMIT"
 decir "SHA-256: $(sha256sum "$ZIP" | cut -d' ' -f1)"

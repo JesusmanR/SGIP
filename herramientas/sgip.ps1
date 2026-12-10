@@ -218,39 +218,75 @@ function Buscar-Node {
     return $node
 }
 
-# MySQL: se usa el mysqld instalado (sin tocar su servicio). Se busca en el PATH y luego en las carpetas
-# normales de instalación, de la versión más nueva a la más vieja. Hacen falta mysqld.exe y mysql.exe.
-function Buscar-MySQL {
-    $carpetas = @()
-    $comando = Get-Command mysqld.exe -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($comando) { $carpetas += Split-Path -Parent $comando.Source }
-    foreach ($base in @($env:ProgramFiles, ${env:ProgramFiles(x86)})) {
-        if (-not $base) { continue }
-        $carpetas += Get-ChildItem -LiteralPath (Join-Path $base 'MySQL') -Directory -Filter 'MySQL Server *' -ErrorAction SilentlyContinue |
-            Sort-Object { [version](($_.Name -replace '^MySQL Server ', '') + '.0') } -Descending |
-            ForEach-Object { Join-Path $_.FullName 'bin' }
+# Lee la salida de «mysqld --version» y dice si sirve. Sirve MySQL Server 8.0.16 o superior; MariaDB (la
+# que trae XAMPP) no, aunque su número (10.x) sea mayor: su SQL y su volcado no son los de MySQL 8.
+#   «... Ver 9.7.2 for Win64 ... (MySQL Community Server - GPL)»     -> 9.7.2, apta
+#   «... Ver 10.4.32-MariaDB for Win64 ... (mariadb.org ...)»         -> 10.4.32, MariaDB, no apta
+function Clasificar-Version-MySQL([string]$Texto) {
+    $resultado = [pscustomobject]@{ version = $null; mariadb = $false; apta = $false }
+    if ($Texto -match 'Ver (\d+)\.(\d+)\.(\d+)') {
+        $resultado.version = [version]"$($Matches[1]).$($Matches[2]).$($Matches[3])"
     }
-    foreach ($carpeta in $carpetas) {
-        $mysqld = Join-Path $carpeta 'mysqld.exe'
-        $mysql = Join-Path $carpeta 'mysql.exe'
-        if ((Test-Path -LiteralPath $mysqld) -and (Test-Path -LiteralPath $mysql)) {
-            return @{ mysqld = $mysqld; mysql = $mysql; mysqladmin = (Join-Path $carpeta 'mysqladmin.exe') }
-        }
-    }
-    Fallar 'Falta MySQL Server (el programa mysqld.exe, versión 8.0.16 o superior). SGIP usa el MySQL instalado con su propia carpeta de datos; no toca tus bases.'
+    $resultado.mariadb = $Texto -match 'MariaDB'
+    $resultado.apta = ($null -ne $resultado.version) -and (-not $resultado.mariadb) -and ($resultado.version -ge $MysqlMinimo)
+    return $resultado
 }
 
-# Versión de mysqld («Ver 9.7.2»): se exige 8.0.16 o superior antes de tocar nada.
-function Comprobar-Version-MySQL($Mysql) {
-    $registro = Join-Path $DirRegistros 'version-mysql.log'
-    Ejecutar-Y-Esperar $Mysql.mysqld '--no-defaults --version' $registro | Out-Null
-    $texto = (Get-Content -LiteralPath $registro -Raw -ErrorAction SilentlyContinue)
-    if ($texto -notmatch 'Ver (\d+)\.(\d+)\.(\d+)') { Fallar "No pude leer la versión de MySQL ($($Mysql.mysqld))." }
-    $version = [version]"$($Matches[1]).$($Matches[2]).$($Matches[3])"
-    if ($version -lt $MysqlMinimo) {
-        Fallar "Tu MySQL es la versión $version; SGIP necesita MySQL $MysqlMinimo o superior. Instala una versión más nueva y vuelve a intentarlo."
+# MySQL: se usa un mysqld instalado (sin tocar su servicio). Se revisan TODAS las candidatas: las del PATH,
+# las de Program Files (de la versión más nueva a la más vieja) y la de XAMPP, y se usa la primera que sea
+# MySQL 8.0.16 o superior. Si no hay ninguna, el mensaje dice qué se encontró y por qué no sirve.
+function Buscar-MySQL {
+    $carpetas = New-Object System.Collections.Generic.List[string]
+    foreach ($comando in @(Get-Command mysqld.exe -All -ErrorAction SilentlyContinue)) {
+        $carpetas.Add((Split-Path -Parent $comando.Source))
     }
-    return $version
+    foreach ($base in @($env:ProgramFiles, ${env:ProgramFiles(x86)})) {
+        if (-not $base) { continue }
+        Get-ChildItem -LiteralPath (Join-Path $base 'MySQL') -Directory -Filter 'MySQL Server *' -ErrorAction SilentlyContinue |
+            Sort-Object { try { [version](($_.Name -replace '^MySQL Server ', '') + '.0') } catch { [version]'0.0' } } -Descending |
+            ForEach-Object { $carpetas.Add((Join-Path $_.FullName 'bin')) }
+    }
+    $carpetas.Add('C:\xampp\mysql\bin')
+
+    $vistas = @{}
+    $descartadas = @()
+    foreach ($carpeta in $carpetas) {
+        if ($vistas.ContainsKey($carpeta.ToLowerInvariant())) { continue }
+        $vistas[$carpeta.ToLowerInvariant()] = $true
+        $mysqld = Join-Path $carpeta 'mysqld.exe'
+        $mysql = Join-Path $carpeta 'mysql.exe'
+        if (-not ((Test-Path -LiteralPath $mysqld) -and (Test-Path -LiteralPath $mysql))) { continue }
+        $registro = Join-Path $DirRegistros 'version-mysql.log'
+        Ejecutar-Y-Esperar $mysqld '--no-defaults --version' $registro | Out-Null
+        $clase = Clasificar-Version-MySQL ([string](Get-Content -LiteralPath $registro -Raw -ErrorAction SilentlyContinue))
+        if ($clase.apta) {
+            return @{ mysqld = $mysqld; mysql = $mysql; mysqladmin = (Join-Path $carpeta 'mysqladmin.exe'); version = $clase.version }
+        }
+        if ($clase.mariadb) { $descartadas += "  - MariaDB $($clase.version) en $carpeta (probablemente de XAMPP)" }
+        elseif ($clase.version) { $descartadas += "  - MySQL $($clase.version) en $carpeta (demasiado viejo)" }
+        else { $descartadas += "  - un mysqld de versión desconocida en $carpeta" }
+    }
+    if ($descartadas.Count -gt 0) {
+        Fallar ("Encontré estos MySQL, pero ninguno sirve:`n" + ($descartadas -join "`n") +
+            "`nSGIP necesita MySQL Server $MysqlMinimo o superior (el de Oracle, https://dev.mysql.com/downloads/mysql/; MariaDB no sirve). " +
+            'Instálalo (puede convivir con XAMPP) y vuelve a abrir INICIAR-SGIP.cmd.')
+    }
+    Fallar ("Falta MySQL Server (el programa mysqld.exe, versión $MysqlMinimo o superior). SGIP usa el MySQL instalado con su " +
+        'propia carpeta de datos; no toca tus bases. Si ya está instalado en otra carpeta, añade su carpeta bin (la que tiene ' +
+        'mysqld.exe) al PATH de Windows y vuelve a abrir INICIAR-SGIP.cmd.')
+}
+
+# OneDrive (y otras carpetas sincronizadas) sube y bloquea archivos mientras la base escribe: puede dañarla.
+function Esta-En-OneDrive([string]$Ruta) {
+    return $Ruta -match '\\OneDrive( - [^\\]+)?(\\|$)'
+}
+
+# mysqld recibe sus rutas en la página de códigos ANSI de Windows (en español, la 1252: tildes y eñes sí).
+# Una ruta con caracteres fuera de esa página (por ejemplo, chinos) no la puede abrir.
+function Ruta-Cabe-En-ANSI([string]$Ruta) {
+    $pagina = [Globalization.CultureInfo]::CurrentCulture.TextInfo.ANSICodePage
+    $codificacion = [Text.Encoding]::GetEncoding($pagina, [Text.EncoderFallback]::ExceptionFallback, [Text.DecoderFallback]::ExceptionFallback)
+    try { [void]$codificacion.GetBytes($Ruta); return $true } catch { return $false }
 }
 
 # Lo que trae el paquete: si falta algo, el zip está incompleto.
@@ -297,7 +333,7 @@ function Iniciar-Base($Mysql) {
     Anunciar-Paso "Encendiendo la base de datos (mysqld, puerto $PuertoBase)..."
     $argumentos = "--no-defaults `"--datadir=$DirMysql`" --port=$PuertoBase --bind-address=127.0.0.1 --mysqlx=OFF " +
         "`"--log-error=$(Join-Path $DirRegistros 'mysql.log')`" --character-set-server=utf8mb4 " +
-        '--collation-server=utf8mb4_0900_ai_ci --innodb-buffer-pool-size=128M'
+        '--collation-server=utf8mb4_0900_ai_ci --innodb-buffer-pool-size=128M --skip-log-bin'
     $script:Lanzados['base'] = Lanzar-Oculto $Mysql.mysqld $argumentos $Datos (Join-Path $DirRegistros 'mysql-salida.log')
     Guardar-Estado
 
@@ -388,14 +424,33 @@ function Iniciar {
     Decir 'SGIP: encendiendo el sistema.'
     New-Item -ItemType Directory -Force -Path $DirRegistros | Out-Null
 
+    # Cerrojo con nombre (uno por carpeta del paquete): si se hace doble clic dos veces seguidas, la segunda
+    # ventana no enciende nada a la vez que la primera. Windows lo suelta solo al terminar esta ventana.
+    $huella = [BitConverter]::ToString([Security.Cryptography.SHA1]::Create().ComputeHash(
+        [Text.Encoding]::UTF8.GetBytes($Raiz.ToLowerInvariant()))).Replace('-', '').Substring(0, 16)
+    $script:Cerrojo = New-Object Threading.Mutex($false, "Local\SGIP-iniciar-$huella")
+    $tengoElCerrojo = $false
+    try { $tengoElCerrojo = $script:Cerrojo.WaitOne(0) } catch [Threading.AbandonedMutexException] { $tengoElCerrojo = $true }
+    if (-not $tengoElCerrojo) {
+        Decir 'SGIP ya se está encendiendo en otra ventana; espera a que esa diga «Listo».'
+        return
+    }
+
     # 1. Herramientas del computador y archivos del paquete.
     Anunciar-Paso 'Revisando Node, MySQL y los archivos del paquete...'
     Comprobar-Paquete
     $node = Buscar-Node
     $mysql = Buscar-MySQL
-    $version = Comprobar-Version-MySQL $mysql
     Decir "  Node: $node"
-    Decir "  MySQL $($version): $($mysql.mysqld)"
+    Decir "  MySQL $($mysql.version): $($mysql.mysqld)"
+    if (Esta-En-OneDrive $Raiz) {
+        Write-Host ("  Aviso: SGIP está dentro de OneDrive ($Raiz). OneDrive sincroniza los archivos de la base mientras " +
+            'se usan y puede dañarla. Mejor descomprime el zip en una carpeta fuera de OneDrive, por ejemplo C:\SGIP.') -ForegroundColor Yellow
+    }
+    if (-not (Ruta-Cabe-En-ANSI $Raiz)) {
+        Write-Host ("  Aviso: la ruta $Raiz tiene caracteres que MySQL no puede usar en este Windows. Si la base no " +
+            'arranca, mueve la carpeta a una ruta sencilla, por ejemplo C:\SGIP.') -ForegroundColor Yellow
+    }
 
     # 2. ¿Ya está encendido? Entonces solo se abre el navegador.
     $estado = Leer-Estado
@@ -427,11 +482,6 @@ function Iniciar {
 # Apaga solo los PID guardados en estado.json, y solo si siguen siendo de este paquete.
 function Detener {
     $estado = Leer-Estado
-    if (-not $estado) {
-        Decir 'SGIP no estaba en marcha.'
-        return $true
-    }
-    Decir 'Apagando SGIP...'
     $nombres = @{ front = 'el front'; back = 'el back'; base = 'la base de datos' }
     $apagar = @{}
     foreach ($parte in 'front', 'back', 'base') {
@@ -440,6 +490,19 @@ function Detener {
         if (Es-Nuestro $id $parte) { $apagar[$parte] = $id }
         else { Decir "El registro apuntaba a $($nombres[$parte]) (PID $id), pero ese programa no es de SGIP; no lo toco." }
     }
+    # Además, quien escuche en 3307, 8080 o 5173 y sea de ESTE paquete (por su línea de comandos) también se
+    # apaga: así DETENER funciona aunque estado.json se haya perdido o esté viejo.
+    foreach ($par in @(@('base', $PuertoBase), @('back', $PuertoBack), @('front', $PuertoFront))) {
+        if ($apagar.ContainsKey($par[0])) { continue }
+        $duenio = Duenio-Del-Puerto $par[1]
+        if ($duenio -and (Es-Nuestro $duenio $par[0])) { $apagar[$par[0]] = $duenio }
+    }
+    if ($apagar.Count -eq 0) {
+        Remove-Item -LiteralPath $ArchivoEstado -Force -ErrorAction SilentlyContinue
+        Decir 'SGIP no estaba en marcha.'
+        return $true
+    }
+    Decir 'Apagando SGIP...'
 
     foreach ($parte in 'front', 'back') {
         if ($apagar.ContainsKey($parte)) {
@@ -452,10 +515,11 @@ function Detener {
         # La base se apaga de forma ordenada (mysqladmin shutdown) para no dejarla a medias; solo si no
         # responde en un minuto se fuerza.
         Decir "  Apagando la base de datos de forma ordenada (mysqladmin shutdown, PID $($apagar['base']))..."
+        # mysqladmin se toma de la misma carpeta que el mysqld encendido.
         try {
-            $mysql = Buscar-MySQL
-            if (Test-Path -LiteralPath $mysql.mysqladmin) {
-                Ejecutar-Y-Esperar $mysql.mysqladmin "$(Argumentos-Cliente) shutdown" (Join-Path $DirRegistros 'apagado-base.log') | Out-Null
+            $mysqladmin = Join-Path (Split-Path -Parent (Get-Process -Id $apagar['base']).Path) 'mysqladmin.exe'
+            if (Test-Path -LiteralPath $mysqladmin) {
+                Ejecutar-Y-Esperar $mysqladmin "$(Argumentos-Cliente) shutdown" (Join-Path $DirRegistros 'apagado-base.log') | Out-Null
             }
         } catch { }
         for ($i = 0; $i -lt 60 -and (Proceso-Vivo $apagar['base']); $i++) { Start-Sleep -Seconds 1 }
@@ -488,6 +552,9 @@ function Detener {
 }
 
 # ---- Programa principal ------------------------------------------------------------------------------
+# Cargado con «.» (las pruebas de verificar_piezas.sh) solo define las funciones: no enciende ni apaga nada.
+if ($MyInvocation.InvocationName -eq '.') { return }
+
 try {
     if ($Orden -eq 'detener') {
         if (Detener) { exit 0 } else { exit 1 }

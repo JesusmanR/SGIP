@@ -96,6 +96,13 @@ done
 [[ $OCUPADO -eq 0 ]] || { echo "RESULTADO: no se probó (puertos ocupados)"; exit 2; }
 ok "3307, 8080 y 5173 libres"
 
+paso "0b. Piezas sueltas (tasks.json, versión de MySQL, rutas, revisión del zip)"
+if bash "$AQUI/verificar_piezas.sh" >"$REG/piezas.log" 2>&1; then
+  ok "verificar_piezas.sh: $(grep -c '^  OK' "$REG/piezas.log") comprobaciones en verde"
+else
+  fallo "verificar_piezas.sh:"; grep 'FALLO' "$REG/piezas.log" | sed 's/^/      /'
+fi
+
 # ---------------------------------------------------------------------------------------------------
 paso "1. El zip"
 if [[ -z "$ZIP" ]]; then
@@ -127,9 +134,15 @@ for e in SGIP/INICIAR-SGIP.cmd SGIP/DETENER-SGIP.cmd SGIP/herramientas/sgip.ps1 
 done
 grep -qE '^SGIP/backend/src/main/resources/db/migration/V[0-9]+__.*\.sql$' "$LISTA" && ok "lleva las migraciones de Flyway" || fallo "faltan las migraciones de Flyway"
 grep -qE '^SGIP/database/migrations/.*\.sql$' "$LISTA" && ok "lleva las migraciones de database/migrations" || fallo "faltan database/migrations"
-PROHIBIDO=$(grep -E '(^|/)application(-[^/]*)?\.ya?ml$|(^|/)\.env(\.[^/]*)?$|(^|/)\.muestra-datos/|(^|/)datos-sgip/|(^|/)node_modules/|(^|/)target/|\.(pem|p12|jks|keystore)$|(^|/)credenciales[^/]*\.json$|(^|/)~\$' "$LISTA" | grep -vE '\.env\.ejemplo$|application\.yml\.ejemplo$' || true)
-[[ -z "$PROHIBIDO" ]] && ok "sin application.yml, .env, .muestra-datos, datos-sgip, node_modules, target ni claves" \
-  || { fallo "lleva archivos prohibidos:"; echo "$PROHIBIDO" | head -10 | sed 's/^/        /'; }
+# La misma revisión que hace empaquetar.sh (lista blanca, lista negra y todo lo versionado presente).
+# shellcheck source=lib/revisar_zip.sh
+source "$AQUI/lib/revisar_zip.sh"
+COMMIT_ZIP=$(grep -m1 '^Commit: ' "$REG/empaquetar.log" 2>/dev/null | awk '{print $2}')
+if revisar_lista_zip "$LISTA" "$REPO" "${COMMIT_ZIP:-HEAD}" "$([[ -n "$INFORME_DESDE" ]] && echo si || echo no)" --completo >"$REG/revision-zip.log" 2>&1; then
+  ok "revisión del zip: todo versionado o generado, todo el código presente, sin secretos (commit ${COMMIT_ZIP:-HEAD})"
+else
+  fallo "revisión del zip:"; head -15 "$REG/revision-zip.log" | sed 's/^/      /'
+fi
 [[ "$(grep -c '^' "$LISTA")" == "$(grep -c '^SGIP/' "$LISTA")" ]] && ok "todo cuelga de la carpeta raíz SGIP/" || fallo "hay entradas fuera de SGIP/"
 # Documentos del informe: con --informe-desde, los de esa carpeta (sin temporales ~$ de Word); sin la
 # opción, docs/informe solo trae lo versionado en el commit.
@@ -319,14 +332,37 @@ grep -q "Cargando" "$REG/iniciar-2.log" && fallo "el segundo INICIAR volvió a c
 [[ -n "$(ingresar "$CORREO_ADMIN" "$CLAVE_ADMIN")" ]] && ok "el administrador entra tras reiniciar" || fallo "el administrador no entra tras reiniciar"
 
 # ---------------------------------------------------------------------------------------------------
+paso "8b. Primera carga cortada: el siguiente INICIAR recrea la base (y dos INICIAR a la vez no chocan)"
+# Sin la marca base.cargada es como si la primera carga se hubiera cortado a medias.
+ejecutar_cmd DETENER-SGIP.cmd "$REG/detener-corte.log"
+rm -f "$PAQ/datos-sgip/base.cargada"
+( ejecutar_cmd INICIAR-SGIP.cmd "$REG/iniciar-recrea.log"; echo "rc=$?" >>"$REG/iniciar-recrea.log" ) &
+PRIMERO=$!
+sleep 6
+ejecutar_cmd INICIAR-SGIP.cmd "$REG/iniciar-a-la-vez.log"; RC=$?
+grep -q "ya se está encendiendo" "$REG/iniciar-a-la-vez.log" && ok "un segundo INICIAR a la vez espera su turno («ya se está encendiendo»)" \
+  || fallo "el segundo INICIAR a la vez no vio el cerrojo (rc=$RC): $(tr -d '\r' <"$REG/iniciar-a-la-vez.log" | tail -3)"
+wait "$PRIMERO"
+grep -q "rc=0" "$REG/iniciar-recrea.log" && ok "INICIAR sin la marca terminó bien" || { fallo "INICIAR sin la marca falló"; tail -12 "$REG/iniciar-recrea.log" | sed 's/^/        /'; }
+grep -q "Creando la base" "$REG/iniciar-recrea.log" && grep -q "Cargando" "$REG/iniciar-recrea.log" \
+  && ok "recreó la base y la volvió a cargar" || fallo "no recreó la base"
+[[ -f "$PAQ/datos-sgip/base.cargada" ]] && ok "dejó otra vez la marca base.cargada" || fallo "no dejó la marca base.cargada"
+[[ "$(printf "SELECT COUNT(*) FROM sgip.categorias WHERE nombre='%s';" "$CENTINELA" | sql)" == "0" ]] && ok "la base es nueva (la categoría centinela ya no está)" || fallo "la base no se recreó (sigue la centinela)"
+[[ -n "$(ingresar "$CORREO_ADMIN" "$CLAVE_ADMIN")" ]] && ok "el administrador entra en la base recreada" || fallo "el administrador no entra en la base recreada"
+
+# ---------------------------------------------------------------------------------------------------
 paso "9. Casos de borde"
 P1=$(estado_pid back)
 ejecutar_cmd INICIAR-SGIP.cmd "$REG/iniciar-doble.log"; RC=$?
 [[ $RC -eq 0 ]] && grep -q "ya está en marcha" "$REG/iniciar-doble.log" && ok "un INICIAR con todo encendido avisa que ya está en marcha" || fallo "el INICIAR doble no lo detectó (rc=$RC)"
 [[ "$(estado_pid back)" == "$P1" ]] && ok "no duplicó procesos" || fallo "cambió el PID del back"
 
-ejecutar_cmd DETENER-SGIP.cmd "$REG/detener-2.log"
+# Sin estado.json (se perdió): DETENER reconoce por su línea de comandos a quien escucha en los puertos.
+rm -f "$PAQ/datos-sgip/estado.json"
+ejecutar_cmd DETENER-SGIP.cmd "$REG/detener-2.log"; RC=$?
 sleep 2
+[[ $RC -eq 0 && -z "$(puerto_pid 3307)" && -z "$(puerto_pid 8080)" && -z "$(puerto_pid 5173)" ]] \
+  && ok "sin estado.json, DETENER apaga lo que escucha en 3307/8080/5173 y es de SGIP" || fallo "sin estado.json, DETENER no apagó todo (rc=$RC)"
 # Un estado viejo que apunta a un proceso ajeno: DETENER no lo toca.
 node -e 'setTimeout(()=>{},120000)' &
 AJENO=$!; sleep 1

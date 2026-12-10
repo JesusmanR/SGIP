@@ -8,7 +8,7 @@
       "label": "Iniciar SGIP",
       "type": "process",
       "command": "cmd.exe",
-      "args": ["/c", "${workspaceFolder}\INICIAR-SGIP.cmd"],
+      "args": ["/c", "${workspaceFolder}\\INICIAR-SGIP.cmd"],
       "options": { "cwd": "${workspaceFolder}", "env": { "SGIP_SIN_PAUSA": "1" } },
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "dedicated" }
@@ -17,7 +17,7 @@
       "label": "Detener SGIP",
       "type": "process",
       "command": "cmd.exe",
-      "args": ["/c", "${workspaceFolder}\DETENER-SGIP.cmd"],
+      "args": ["/c", "${workspaceFolder}\\DETENER-SGIP.cmd"],
       "options": { "cwd": "${workspaceFolder}", "env": { "SGIP_SIN_PAUSA": "1" } },
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "dedicated" }

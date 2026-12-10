@@ -7,7 +7,8 @@ doble clic, y todo su código para abrirlo en VS Code.
 ## Qué necesita el computador
 
 - Windows 10 u 11.
-- **MySQL Server 8.0.16 o superior** instalado (probado con 9.7). Solo se usa el programa `mysqld`: SGIP
+- **MySQL Server 8.0.16 o superior** instalado (probado con 9.7). **MariaDB no sirve** (es la que trae XAMPP):
+  si el computador solo tiene XAMPP, hay que instalar MySQL Server aparte; los dos pueden convivir. Solo se usa el programa `mysqld`: SGIP
   crea **su propia base aparte**, en el puerto **3307**. No pide tu contraseña de MySQL, no usa tu
   servicio ni tu puerto 3306 y no toca tus bases.
 - **Node.js 18 o superior** (solo para servir la pantalla; no se instala nada con npm).
@@ -18,8 +19,10 @@ doble clic, y todo su código para abrirlo en VS Code.
 
 Si el zip llegó por correo o por internet, Windows lo marca como «de otro equipo». Para evitar avisos:
 clic derecho sobre el `.zip` > **Propiedades** > marca **Desbloquear** > Aceptar. Después, clic derecho >
-**Extraer todo**. La carpeta puede ir donde quieras (también con espacios o tildes en la ruta, por ejemplo
-`Escritorio\Proyecto Final`).
+**Extraer todo**. La carpeta puede llevar espacios o tildes en la ruta (por ejemplo `Escritorio\Proyecto Final`),
+pero **mejor fuera de OneDrive** u otra carpeta sincronizada (en muchos equipos el Escritorio y Documentos están en
+OneDrive): la sincronización puede dañar la base mientras se usa. Lo más seguro es una carpeta como `C:\SGIP`. Si
+el lanzador detecta OneDrive, lo avisa en amarillo.
 
 ## Encender y apagar
 
@@ -30,7 +33,8 @@ clic derecho sobre el `.zip` > **Propiedades** > marca **Desbloquear** > Aceptar
 
 - La ventana negra muestra cada paso y termina con «Listo». Se puede cerrar: SGIP sigue encendido.
 - Las veces siguientes, `INICIAR-SGIP.cmd` reutiliza los datos (no vuelve a cargar nada) y tarda menos.
-- Si se abre dos veces, la segunda solo abre el navegador.
+- Si se abre dos veces, la segunda solo abre el navegador (o, si la primera aún está encendiendo, espera a que
+  esa termine).
 - Desde VS Code: **Terminal > Ejecutar tarea > «Iniciar SGIP»** o **«Detener SGIP»** (hacen lo mismo).
 
 ## Usuarios de ejemplo
@@ -104,12 +108,16 @@ Cada paso escribe su registro en `datos-sgip\registros\` y el mensaje de error d
 | Mensaje | Qué hacer |
 |---|---|
 | «Falta Node.js» / «Falta MySQL Server» | Instala lo que falta (ver «Qué necesita el computador») y vuelve a abrir `INICIAR-SGIP.cmd`. |
-| «Tu MySQL es la versión …» | Hace falta MySQL 8.0.16 o superior. |
+| «Encontré estos MySQL, pero ninguno sirve» | El mensaje dice cuáles encontró (por ejemplo MariaDB de XAMPP o un MySQL 5.7). Instala MySQL Server 8.0.16 o superior. |
+| «Falta MySQL Server» y sí está instalado | Está en una carpeta poco común: añade su carpeta `bin` (la que tiene `mysqld.exe`) al PATH de Windows y vuelve a encender. |
 | «SGIP necesita los puertos 3307, 8080 y 5173…» | El mensaje nombra el programa que ocupa cada puerto. Ciérralo (o termínalo desde el Administrador de tareas) y vuelve a encender. |
 | «La carga de la base falló» | Mira `datos-sgip\registros\carga.log.err`. Al volver a encender, la base se crea de cero. |
 | «El back se cerró solo» / «no respondió a tiempo» | Mira `datos-sgip\registros\backend.log`. |
 | Windows pregunta si quieres ejecutar el archivo | Es la marca del zip descargado: responde «Ejecutar» o desbloquea el zip (ver arriba) y vuelve a extraerlo. |
+| La ventana dice que «la ejecución de scripts está deshabilitada» | El equipo tiene una directiva (de la institución) que obliga a una política de ejecución de PowerShell y anula el permiso que da `INICIAR-SGIP.cmd`. Compruébalo en PowerShell con `Get-ExecutionPolicy -List` (filas `MachinePolicy` o `UserPolicy`). Pide permiso al administrador del equipo o usa otro computador. |
+| Aviso amarillo de OneDrive o de caracteres en la ruta | Apaga SGIP, mueve la carpeta a `C:\SGIP` (o descomprime ahí el zip) y vuelve a encender. |
 | La pantalla no abre | Abre tú <http://127.0.0.1:5173> en Chrome. |
+| «Prohibido: abre SGIP en http://127.0.0.1» | Escribe la dirección como `http://127.0.0.1:5173` o `http://localhost:5173` (otros nombres se rechazan por seguridad). |
 
 **Empezar de cero** (la tienda de ejemplo como recién instalada): `DETENER-SGIP.cmd`, borra la carpeta
 `datos-sgip` y vuelve a abrir `INICIAR-SGIP.cmd`. Se pierden las ventas y los cambios hechos.
