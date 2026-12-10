@@ -1,6 +1,6 @@
 # Guion del video explicativo
 
-Video de 9:34 minutos para el instructor del SENA: cómo funciona SGIP (parte 1) y cómo está hecho
+Video de unos 9:34 minutos de narración (las grabaciones lo alargan unos segundos) para el instructor del SENA: cómo funciona SGIP (parte 1) y cómo está hecho
 su código (parte 2), con voz (Microsoft Helena, es-ES) y subtítulos en español.
 
 Este archivo se genera con `node herramientas/guion.mjs` a partir de [`herramientas/escenas.json`](herramientas/escenas.json),
