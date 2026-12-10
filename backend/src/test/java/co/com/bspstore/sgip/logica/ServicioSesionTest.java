@@ -102,6 +102,13 @@ class ServicioSesionTest {
     }
 
     @Test
+    void elRecorteDelDispositivoNoPartePorLaMitadUnParSustituto() {
+        servicioEn(ARRANQUE).abrir(usuario, "127.0.0.1", "D".repeat(119) + "😀" + "zzz");
+
+        assertEquals("D".repeat(119), capturarGuardada().getDispositivo());
+    }
+
+    @Test
     void cadaIngresoAbreUnaSesionDistinta() {
         assertNotEquals(servicioEn(ARRANQUE).abrir(usuario, null, null),
                 servicioEn(ARRANQUE).abrir(usuario, null, null));

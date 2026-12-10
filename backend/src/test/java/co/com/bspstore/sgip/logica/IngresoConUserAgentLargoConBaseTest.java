@@ -9,9 +9,16 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -23,6 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @Tag("conBase")
 @SpringBootTest
+@AutoConfigureMockMvc
 class IngresoConUserAgentLargoConBaseTest {
 
     private static final String CLAVE = "ClaveLarga2026";
@@ -30,6 +38,7 @@ class IngresoConUserAgentLargoConBaseTest {
     @Autowired ServicioAutenticacion autenticacion;
     @Autowired RepositorioPlataforma plataforma;
     @Autowired JdbcClient jdbc;
+    @Autowired MockMvc mvc;
 
     private String marca;
     private Integer empresaId;
@@ -56,8 +65,8 @@ class IngresoConUserAgentLargoConBaseTest {
         if (empresaId == null) {
             return;
         }
-        jdbc.sql("DELETE FROM auditoria_accesos WHERE correo LIKE :patron")
-                .param("patron", "%" + marca + "%").update();
+        jdbc.sql("DELETE FROM auditoria_accesos WHERE correo LIKE :patron OR origen = :origen")
+                .param("patron", "%" + marca + "%").param("origen", "ua-" + marca).update();
         jdbc.sql("DELETE FROM sesiones WHERE usuario_id IN (SELECT usuario_id FROM usuarios WHERE empresa_id = :empresa)")
                 .param("empresa", empresaId).update();
         jdbc.sql("DELETE FROM usuarios WHERE empresa_id = :empresa").param("empresa", empresaId).update();
@@ -76,5 +85,27 @@ class IngresoConUserAgentLargoConBaseTest {
                 WHERE usuario_id = (SELECT usuario_id FROM usuarios WHERE correo = :correo)
                 """).param("correo", correo).query(String.class).single();
         assertThat(guardado).isEqualTo(agente.substring(0, 120));
+    }
+
+    @Test
+    void elLoginPorHttpConUnUserAgentDe300CaracteresResponde200() throws Exception {
+        mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .header("User-Agent", "Mozilla/5.0 " + "x".repeat(288))
+                        .content("{\"correo\":\"" + correo + "\",\"clave\":\"" + CLAVE + "\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void unCorreoQueAlBajarAMinusculasPasaDe120SeRechazaYQuedaAuditado() {
+        // «İ» (U+0130) se alarga a dos caracteres al pasar a minúsculas: 70 de ellas son 140 y la columna admite 120.
+        String largo = "İ".repeat(70) + "@ejemplo.co";
+        String origen = "ua-" + marca;
+
+        assertThrows(CredencialesInvalidasException.class,
+                () -> autenticacion.ingresar(largo, CLAVE, origen, "JUnit"));
+
+        Integer anotados = jdbc.sql("SELECT COUNT(*) FROM auditoria_accesos WHERE exitoso = 0 AND origen = :o AND motivo = 'USUARIO_INEXISTENTE'")
+                .param("o", origen).query(Integer.class).single();
+        assertThat(anotados).isEqualTo(1);
     }
 }

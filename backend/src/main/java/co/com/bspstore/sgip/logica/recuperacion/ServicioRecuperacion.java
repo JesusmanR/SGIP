@@ -14,6 +14,7 @@ import co.com.bspstore.sgip.modelo.MotivoRechazo;
 import co.com.bspstore.sgip.modelo.Usuario;
 import co.com.bspstore.sgip.util.Hoy;
 import co.com.bspstore.sgip.util.Seguridad;
+import co.com.bspstore.sgip.util.Texto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -246,7 +247,7 @@ public class ServicioRecuperacion {
         if (normalizado.isEmpty()) {
             return CORREO_VACIO;
         }
-        return normalizado.length() <= CORREO_MAXIMO ? normalizado : normalizado.substring(0, CORREO_MAXIMO);
+        return Texto.recortar(normalizado, CORREO_MAXIMO);
     }
 
     /**
@@ -258,6 +259,6 @@ public class ServicioRecuperacion {
         if (origen == null || origen.isBlank()) {
             return ORIGEN_DESCONOCIDO;
         }
-        return origen.length() <= ORIGEN_MAXIMO ? origen : origen.substring(0, ORIGEN_MAXIMO);
+        return Texto.recortar(origen, ORIGEN_MAXIMO);
     }
 }

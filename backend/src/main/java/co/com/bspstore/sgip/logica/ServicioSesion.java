@@ -4,6 +4,7 @@ import co.com.bspstore.sgip.datos.SesionRepositorio;
 import co.com.bspstore.sgip.modelo.Sesion;
 import co.com.bspstore.sgip.modelo.Usuario;
 import co.com.bspstore.sgip.util.Seguridad;
+import co.com.bspstore.sgip.util.Texto;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,7 +46,7 @@ public class ServicioSesion {
         LocalDateTime ahora = LocalDateTime.now(reloj);
         sesiones.save(new Sesion(usuario, Seguridad.hashToken(token),
                 ahora, ahora.plusMinutes(minutos),
-                recortar(origen, ORIGEN_MAXIMO), recortar(dispositivo, DISPOSITIVO_MAXIMO)));
+                Texto.recortar(origen, ORIGEN_MAXIMO), Texto.recortar(dispositivo, DISPOSITIVO_MAXIMO)));
         return token;
     }
 
@@ -53,9 +54,6 @@ public class ServicioSesion {
      * Origen y dispositivo son datos informativos que vienen del cliente (el User-Agent de un
      * Edge pasa de 120 caracteres): se recortan al largo de la columna en vez de rechazar el ingreso.
      */
-    private static String recortar(String texto, int maximo) {
-        return texto == null || texto.length() <= maximo ? texto : texto.substring(0, maximo);
-    }
 
     /**
      * Resuelve el token a su sesión y, si sigue viva, le corre la

@@ -10,6 +10,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+import co.com.bspstore.sgip.util.Texto;
+
 import java.time.LocalDateTime;
 
 @Entity
@@ -47,10 +49,12 @@ public class AuditoriaAcceso {
     private AuditoriaAcceso(Usuario usuario, String correo, boolean exitoso,
                             MotivoRechazo motivo, String origen) {
         this.usuario = usuario;
-        this.correo = correo;
+        // Correo y origen vienen de quien llama a la API, y la bitácora tiene que poder anotar siempre:
+        // si la columna los rechazara por largos, el ingreso daría 400 en vez de 401 y quedaría sin auditar.
+        this.correo = Texto.recortar(correo, 120);
         this.exitoso = exitoso;
         this.motivo = motivo == null ? null : motivo.name();
-        this.origen = origen;
+        this.origen = Texto.recortar(origen, 60);
     }
 
     public static AuditoriaAcceso exitoso(Usuario usuario, String origen) {
@@ -67,17 +71,12 @@ public class AuditoriaAcceso {
      * la contraseña. A diferencia de las otras dos fábricas acepta que no haya
      * usuario (el correo pedido puede no existir) y deja que el motivo diga si fue
      * un éxito o un rechazo. El correo y el origen vienen de quien llama a la API
-     * y la columna no los admite más largos: se recortan aquí, para que un correo
+     * y la columna no los admite más largos: el constructor los recorta, para que un correo
      * escrito a propósito muy largo no haga fallar la inserción de la auditoría.
      */
     public static AuditoriaAcceso evento(Usuario usuarioONull, String correo, boolean exitoso,
                                          MotivoRechazo motivo, String origen) {
-        return new AuditoriaAcceso(usuarioONull, recortar(correo, 120), exitoso, motivo,
-                recortar(origen, 60));
-    }
-
-    private static String recortar(String texto, int maximo) {
-        return texto == null || texto.length() <= maximo ? texto : texto.substring(0, maximo);
+        return new AuditoriaAcceso(usuarioONull, correo, exitoso, motivo, origen);
     }
 
     public Long getId() { return id; }
