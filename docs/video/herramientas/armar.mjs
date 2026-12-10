@@ -48,7 +48,7 @@ function medir() {
     let t = INICIO
     const frases = e.frases.map((f, k) => {
       const wav = join(TRABAJO, 'voz', `${e.id}-${String(k + 1).padStart(2, '0')}.wav`)
-      if (!existsSync(wav)) fail(`Falta la voz ${wav}: ejecuta voz.ps1`)
+      if (!existsSync(wav)) fail(`Falta la voz ${wav}: ejecuta voz.py (o voz.ps1)`)
       const d = duracion(wav)
       const frase = { wav, inicio: t, duracion: d }
       t += d + ENTRE
