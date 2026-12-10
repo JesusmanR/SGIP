@@ -148,502 +148,502 @@ vende, cotiza y atiende devoluciones.
 No ve costos ni compras.
 
 32
-00:02:17,000 --> 00:02:22,746
+00:02:18,167 --> 00:02:23,912
 El catálogo muestra cada producto con su
 imagen, su precio de venta y su existencia,
 
 33
-00:02:22,746 --> 00:02:26,416
+00:02:23,912 --> 00:02:27,582
 con filtros por categoría,
 proveedor y existencia.
 
 34
-00:02:26,516 --> 00:02:31,483
+00:02:27,682 --> 00:02:32,650
 Cada producto puede tener hasta
 cinco imágenes; una es la principal.
 
 35
-00:02:31,583 --> 00:02:35,008
+00:02:32,750 --> 00:02:36,175
 Al crear un producto, el
 administrador escribe el costo
 
 36
-00:02:35,008 --> 00:02:40,364
+00:02:36,175 --> 00:02:41,531
 y el porcentaje de ganancia o el precio de
 venta, y el otro valor se calcula solo.
 
 37
-00:02:41,233 --> 00:02:44,016
+00:02:43,633 --> 00:02:46,416
 Los costos también se actualizan en bloque,
 
 38
-00:02:44,016 --> 00:02:48,020
+00:02:46,416 --> 00:02:50,420
 subiendo la lista de precios
 del proveedor en Excel o CSV.
 
 39
-00:02:48,120 --> 00:02:53,148
+00:02:50,520 --> 00:02:55,548
 Antes de cambiar nada, el sistema
 muestra una vista previa fila por fila,
 
 40
-00:02:53,148 --> 00:02:59,115
+00:02:55,548 --> 00:03:01,515
 con el costo actual, el nuevo y la variación.
 Solo al aplicarla cambia el catálogo.
 
 41
-00:02:59,967 --> 00:03:03,791
+00:03:02,367 --> 00:03:06,191
 La caja es el corazón del
 sistema. Con el turno abierto,
 
 42
-00:03:03,791 --> 00:03:08,548
+00:03:06,191 --> 00:03:10,948
 el vendedor busca o escanea los
 productos y los agrega al carrito.
 
 43
-00:03:08,648 --> 00:03:12,922
+00:03:11,048 --> 00:03:15,322
 Aquí se aplica un descuento de
 50.000 pesos a toda la compra.
 
 44
-00:03:12,922 --> 00:03:15,695
+00:03:15,322 --> 00:03:18,095
 El descuento se resta antes del IVA.
 
 45
-00:03:15,795 --> 00:03:19,808
+00:03:18,195 --> 00:03:22,208
 El medio de pago puede ser
 efectivo, transferencia o tarjeta,
 
 46
-00:03:19,808 --> 00:03:23,676
+00:03:22,208 --> 00:03:26,076
 y un mismo cobro se puede
 repartir entre varios medios.
 
 47
-00:03:23,776 --> 00:03:26,586
+00:03:26,176 --> 00:03:28,986
 Al cobrar, como quien vende es un vendedor,
 
 48
-00:03:26,586 --> 00:03:30,310
+00:03:28,986 --> 00:03:32,710
 el descuento necesita la
 autorización de un administrador
 
 49
-00:03:30,310 --> 00:03:32,912
+00:03:32,710 --> 00:03:35,312
 con su PIN, que se usa una sola vez.
 
 50
-00:03:33,767 --> 00:03:39,499
+00:03:36,200 --> 00:03:41,932
 Ya autorizada, la venta queda registrada
 con su consecutivo y aparece el recibo.
 
 51
-00:03:39,599 --> 00:03:47,551
+00:03:42,032 --> 00:03:49,985
 El monitor vale $1.200.000; menos
 el descuento quedan $1.150.000,
 
 52
-00:03:47,551 --> 00:03:55,632
+00:03:49,985 --> 00:03:58,065
 y el IVA del 19 % sobre esa base
 da $218.500. Total: $1.368.500.
 
 53
-00:03:55,732 --> 00:04:01,219
+00:03:58,165 --> 00:04:03,652
 El cliente entregó $1.400.000 y
 el sistema calcula el cambio:
 
 54
-00:04:01,219 --> 00:04:06,057
+00:04:03,652 --> 00:04:08,490
 $31.500. El recibo se imprime
 o se descarga en PDF.
 
 55
-00:04:06,933 --> 00:04:11,401
+00:04:09,367 --> 00:04:13,834
 Una cotización congela los precios
 por unos días. Tiene su número,
 
 56
-00:04:11,401 --> 00:04:16,389
+00:04:13,834 --> 00:04:18,822
 su fecha de vencimiento y se descarga
 en PDF para enviarla al cliente.
 
 57
-00:04:16,489 --> 00:04:20,828
+00:04:18,922 --> 00:04:23,261
 Cuando el cliente vuelve, en la caja
 se carga la cotización por su número
 
 58
-00:04:20,828 --> 00:04:23,990
+00:04:23,261 --> 00:04:26,423
 y los productos llegan con
 los precios cotizados.
 
 59
-00:04:24,090 --> 00:04:26,066
+00:04:26,523 --> 00:04:28,499
 Se cobra como cualquier venta,
 
 60
-00:04:26,066 --> 00:04:29,872
+00:04:28,499 --> 00:04:32,305
 y una cotización cobrada ya
 no se puede usar otra vez.
 
 61
-00:04:30,733 --> 00:04:34,879
+00:04:34,633 --> 00:04:38,779
 Para una devolución se busca la
 venta por el consecutivo del recibo,
 
 62
-00:04:34,879 --> 00:04:37,995
+00:04:38,779 --> 00:04:41,895
 se indica cuántas unidades
 vuelven y el motivo.
 
 63
-00:04:38,095 --> 00:04:41,292
+00:04:41,995 --> 00:04:45,192
 El dinero se reparte entre
 las formas de devolverlo,
 
 64
-00:04:41,292 --> 00:04:44,306
+00:04:45,192 --> 00:04:48,206
 por ejemplo efectivo o
 saldo a favor del cliente,
 
 65
-00:04:44,306 --> 00:04:46,831
+00:04:48,206 --> 00:04:50,731
 y las unidades vuelven al inventario.
 
 66
-00:04:47,700 --> 00:04:50,674
+00:04:52,700 --> 00:04:55,674
 Los informes muestran el
 inventario valorizado,
 
 67
-00:04:50,674 --> 00:04:55,606
+00:04:55,674 --> 00:05:00,606
 los productos sin movimiento, las ventas
 netas y lo que falta por reponer.
 
 68
-00:04:55,706 --> 00:05:00,204
+00:05:00,706 --> 00:05:05,204
 Cada informe se filtra en pantalla
 y se descarga completo en Excel.
 
 69
-00:05:01,067 --> 00:05:06,023
+00:05:07,000 --> 00:05:11,957
 En Mi empresa, el administrador edita
 los datos que salen en el recibo:
 
 70
-00:05:06,023 --> 00:05:10,253
+00:05:11,957 --> 00:05:16,186
 el nombre comercial, la
 dirección, el teléfono y el logo.
 
 71
-00:05:10,353 --> 00:05:14,281
+00:05:16,286 --> 00:05:20,214
 El NIT y la razón social solo
 los cambia la plataforma.
 
 72
-00:05:15,133 --> 00:05:19,697
+00:05:21,067 --> 00:05:25,630
 Ahora, el código, empezando
 por sus componentes.
 
 73
-00:05:19,797 --> 00:05:21,731
+00:05:25,730 --> 00:05:27,664
 El front está hecho en React.
 
 74
-00:05:21,731 --> 00:05:25,533
+00:05:27,664 --> 00:05:31,466
 Cada pantalla habla con el
 back por una API REST en JSON,
 
 75
-00:05:25,533 --> 00:05:28,717
+00:05:31,466 --> 00:05:34,651
 y cada petición lleva el token de la sesión.
 
 76
-00:05:28,817 --> 00:05:31,596
+00:05:34,751 --> 00:05:37,529
 El back, en Java 25 con Spring Boot 4,
 
 77
-00:05:31,596 --> 00:05:35,032
+00:05:37,529 --> 00:05:40,965
 está ordenado en capas:
 api recibe la petición,
 
 78
-00:05:35,032 --> 00:05:37,737
+00:05:40,965 --> 00:05:43,670
 logica aplica las reglas del negocio,
 
 79
-00:05:37,737 --> 00:05:41,862
+00:05:43,670 --> 00:05:47,795
 datos habla con la base y
 modelo tiene las entidades.
 
 80
-00:05:41,962 --> 00:05:44,313
+00:05:47,895 --> 00:05:50,246
 Debajo está MySQL, con 50 tablas.
 
 81
-00:05:44,313 --> 00:05:48,232
+00:05:50,246 --> 00:05:54,165
 La empresa de cada operación
 sale siempre de la sesión,
 
 82
-00:05:48,232 --> 00:05:54,396
+00:05:54,165 --> 00:06:00,329
 nunca de lo que manda el navegador: así una
 empresa no puede ver los datos de otra.
 
 83
-00:05:54,496 --> 00:05:57,494
+00:06:00,429 --> 00:06:03,428
 Sigamos una venta de principio a fin.
 
 84
-00:05:58,367 --> 00:06:04,589
+00:06:04,300 --> 00:06:10,522
 Empieza en la pantalla de la Caja, en
 la función enviar del archivo Caja.jsx.
 
 85
-00:06:04,689 --> 00:06:10,027
+00:06:10,622 --> 00:06:15,961
 Cada paso está comentado en español: se
 arma la solicitud con una clave única,
 
 86
-00:06:10,027 --> 00:06:14,794
+00:06:15,961 --> 00:06:20,728
 se envía y, si sale bien, se arma
 el recibo y la caja queda vacía.
 
 87
-00:06:14,894 --> 00:06:19,452
+00:06:20,828 --> 00:06:25,385
 Esa clave única evita que un doble
 clic registre la venta dos veces.
 
 88
-00:06:20,333 --> 00:06:22,689
+00:06:26,267 --> 00:06:28,623
 La solicitud sale por registrarVenta,
 
 89
-00:06:22,689 --> 00:06:26,251
+00:06:28,623 --> 00:06:32,184
 que hace un POST a la ruta
 de las ventas de la caja.
 
 90
-00:06:26,351 --> 00:06:30,215
+00:06:32,284 --> 00:06:36,148
 Todas las llamadas pasan por la
 función pedir: agrega el token,
 
 91
-00:06:30,215 --> 00:06:32,975
+00:06:36,148 --> 00:06:38,909
 envía el cuerpo en JSON y convierte cualquier
 
 92
-00:06:32,975 --> 00:06:36,231
+00:06:38,909 --> 00:06:42,165
 error del servidor en un
 mensaje para el usuario.
 
 93
-00:06:37,100 --> 00:06:39,704
+00:06:43,033 --> 00:06:45,637
 En el back la recibe VentasControlador.
 
 94
-00:06:39,704 --> 00:06:43,827
+00:06:45,637 --> 00:06:49,760
 Solo el administrador y el
 vendedor pueden usar esta ruta.
 
 95
-00:06:43,927 --> 00:06:46,003
+00:06:49,860 --> 00:06:51,936
 El controlador no decide nada:
 
 96
-00:06:46,003 --> 00:06:49,948
+00:06:51,936 --> 00:06:55,882
 valida la forma de la solicitud
 y se la pasa a la lógica.
 
 97
-00:06:49,948 --> 00:06:52,302
+00:06:55,882 --> 00:06:58,235
 Responde 201 si la venta es nueva,
 
 98
-00:06:52,302 --> 00:06:56,151
+00:06:58,235 --> 00:07:02,084
 o 200 si es el reintento de
 una venta ya registrada.
 
 99
-00:06:57,033 --> 00:07:02,296
+00:07:02,967 --> 00:07:08,229
 El trabajo de verdad lo hace
 RegistradorDeVenta, en una sola transacción.
 
 100
-00:07:02,396 --> 00:07:05,220
+00:07:08,329 --> 00:07:11,153
 Sus pasos están numerados en los comentarios:
 
 101
-00:07:05,220 --> 00:07:07,855
+00:07:11,153 --> 00:07:13,789
 la empresa y el cajero salen de la sesión,
 
 102
-00:07:07,855 --> 00:07:11,119
+00:07:13,789 --> 00:07:17,052
 se exige un turno abierto,
 se bloquean los productos
 
 103
-00:07:11,119 --> 00:07:13,691
+00:07:17,052 --> 00:07:19,624
 y se revisa la clave de idempotencia.
 
 104
-00:07:13,791 --> 00:07:16,327
+00:07:19,724 --> 00:07:22,260
 Luego se toma el precio de la base,
 
 105
-00:07:16,327 --> 00:07:20,708
+00:07:22,260 --> 00:07:26,641
 se calcula la venta y, si hay
 descuento, se exige el PIN.
 
 106
-00:07:20,808 --> 00:07:26,009
+00:07:26,741 --> 00:07:31,942
 Al final se toma el siguiente consecutivo
 y se guardan la venta, sus líneas,
 
 107
-00:07:26,009 --> 00:07:29,362
+00:07:31,942 --> 00:07:35,296
 sus pagos y la salida de
 inventario en el kárdex.
 
 108
-00:07:29,362 --> 00:07:32,213
+00:07:35,296 --> 00:07:38,146
 Si algo falla, no queda nada a medias.
 
 109
-00:07:33,067 --> 00:07:35,280
+00:07:39,000 --> 00:07:41,213
 Las cuentas están en CalculoDeVenta,
 
 110
-00:07:35,280 --> 00:07:39,649
+00:07:41,213 --> 00:07:45,582
 una clase que no usa la base de
 datos y por eso es fácil de probar.
 
 111
-00:07:39,749 --> 00:07:44,077
+00:07:45,682 --> 00:07:50,010
 Primero, el subtotal de cada
 línea menos su propio descuento.
 
 112
-00:07:44,077 --> 00:07:47,875
+00:07:50,010 --> 00:07:53,808
 Después se reparte el
 descuento de toda la compra.
 
 113
-00:07:47,975 --> 00:07:53,088
+00:07:53,908 --> 00:07:59,022
 Luego, el IVA de cada línea sobre
 esa base, redondeado a pesos.
 
 114
-00:07:53,088 --> 00:07:58,046
+00:07:59,022 --> 00:08:03,980
 Y el total es el subtotal,
 menos el descuento, más el IVA.
 
 115
-00:07:58,146 --> 00:08:02,019
+00:08:04,080 --> 00:08:07,952
 Es exactamente la cuenta
 del recibo que vimos antes.
 
 116
-00:08:02,900 --> 00:08:07,043
+00:08:08,833 --> 00:08:12,977
 La base de datos se construye
 con migraciones versionadas.
 
 117
-00:08:07,043 --> 00:08:12,151
+00:08:12,977 --> 00:08:18,084
 Desde la versión 32, Flyway las
 aplica solas cuando arranca el back.
 
 118
-00:08:12,251 --> 00:08:15,932
+00:08:18,184 --> 00:08:21,866
 Esta es la V44, la que
 preparó la venta en la caja.
 
 119
-00:08:15,932 --> 00:08:18,892
+00:08:21,866 --> 00:08:24,825
 Su cabecera explica qué cambia y por qué:
 
 120
-00:08:18,892 --> 00:08:24,050
+00:08:24,825 --> 00:08:29,984
 por ejemplo, la clave de idempotencia
 que impide duplicar una venta.
 
 121
-00:08:24,150 --> 00:08:30,048
+00:08:30,084 --> 00:08:35,981
 El diccionario de datos documenta las 50
 tablas, con sus columnas y sus llaves.
 
 122
-00:08:30,900 --> 00:08:34,608
+00:08:36,833 --> 00:08:40,541
 La calidad se comprueba
 con pruebas automáticas.
 
 123
-00:08:34,708 --> 00:08:38,496
+00:08:40,641 --> 00:08:44,429
 El back tiene más de 2.800 pruebas con JUnit,
 
 124
-00:08:38,496 --> 00:08:44,133
+00:08:44,429 --> 00:08:50,067
 muchas contra un MySQL real, y el
 front más de 2.200 con Vitest.
 
 125
-00:08:44,233 --> 00:08:47,919
+00:08:50,167 --> 00:08:53,852
 Además, 165 pruebas de punta
 a punta con Playwright
 
 126
-00:08:47,919 --> 00:08:51,565
+00:08:53,852 --> 00:08:57,498
 manejan el navegador como
 lo haría una persona.
 
 127
-00:08:51,665 --> 00:08:55,136
+00:08:57,598 --> 00:09:01,069
 Y cada cambio pasa por
 integración continua en GitHub:
 
 128
-00:08:55,136 --> 00:08:57,450
+00:09:01,069 --> 00:09:03,383
 compila y prueba el back y el front,
 
 129
-00:08:57,450 --> 00:09:00,085
+00:09:03,383 --> 00:09:06,018
 y arma la base desde cero para verificar,
 
 130
-00:09:00,085 --> 00:09:03,484
+00:09:06,018 --> 00:09:09,418
 entre otras cosas, el
 aislamiento entre empresas.
 
 131
-00:09:04,367 --> 00:09:07,101
+00:09:10,300 --> 00:09:13,034
 Todo está documentado en la carpeta docs:
 
 132
-00:09:07,101 --> 00:09:11,818
+00:09:13,034 --> 00:09:17,752
 el manual de usuario por rol, los
 casos de uso y el manual técnico.
 
 133
-00:09:11,918 --> 00:09:17,166
+00:09:17,852 --> 00:09:23,100
 También la API completa, con sus
 121 rutas, el diccionario de datos,
 
 134
-00:09:17,166 --> 00:09:22,819
+00:09:23,100 --> 00:09:28,752
 los diagramas y 36 decisiones de
 arquitectura, cada una con su porqué.
 
 135
-00:09:23,700 --> 00:09:27,544
+00:09:29,633 --> 00:09:33,478
 Eso es SGIP: un sistema que
 funciona de punta a punta,
 
 136
-00:09:27,544 --> 00:09:31,497
+00:09:33,478 --> 00:09:37,430
 y un código que se puede
 leer, comprobar y mantener.
 
 137
-00:09:31,597 --> 00:09:33,960
+00:09:37,530 --> 00:09:39,894
 Gracias por su atención.

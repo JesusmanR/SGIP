@@ -1,0 +1,27 @@
+SGIP: encendiendo el sistema.
+
+-> Revisando Node, MySQL y los archivos del paquete...
+  Node: C:\Program Files\nodejs\node.exe
+  MySQL 9.7.2: C:\Program Files\MySQL\MySQL Server 9.7\bin\mysqld.exe
+
+-> Creando la base de datos propia de SGIP (solo la primera vez)...
+
+-> Encendiendo la base de datos (mysqld, puerto 3307)...
+
+-> Cargando las tablas y la tienda de ejemplo (solo la primera vez, 1 o 2 minutos)...
+
+-> Preparando los usuarios de ejemplo...
+
+-> Encendiendo el back (Java, puerto 8080); tarda unos 30 segundos...
+
+-> Encendiendo el front (Node, puerto 5173)...
+
+SGIP está encendido. Son tres programas, uno por capa:
+  base de datos  mysqld  127.0.0.1:3307  (PID 10116)  Workbench: usuario root, sin clave
+  back           java    127.0.0.1:8080  (PID 11476)  la API: /api/v1/...
+  front          node    127.0.0.1:5173  (PID 22632)  la pantalla; reenvía /api al back
+
+Listo: abre http://127.0.0.1:5173
+Usuarios y claves: LEEME-INSTRUCTOR.md. Para apagar todo: DETENER-SGIP.cmd.
+Puedes cerrar esta ventana: SGIP sigue encendido.
+

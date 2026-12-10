@@ -141,8 +141,35 @@ function ayudas(page) {
   return h
 }
 
+// Imágenes de demostración para el catálogo: dibujos simples (no fotos de nadie), hechos aquí mismo como PNG.
+const DIBUJOS = {
+  celular: (c) => `<rect x="190" y="70" width="220" height="460" rx="34" fill="${c}"/><rect x="206" y="110" width="188" height="360" rx="8" fill="#E9E8ED"/><circle cx="300" cy="498" r="14" fill="#E9E8ED"/>`,
+  monitor: (c) => `<rect x="70" y="110" width="460" height="290" rx="16" fill="${c}"/><rect x="88" y="128" width="424" height="240" rx="6" fill="#E9E8ED"/><rect x="280" y="400" width="40" height="70" fill="${c}"/><rect x="200" y="466" width="200" height="22" rx="10" fill="${c}"/>`,
+  portatil: (c) => `<rect x="120" y="140" width="360" height="240" rx="14" fill="${c}"/><rect x="136" y="156" width="328" height="206" rx="6" fill="#E9E8ED"/><path d="M70 392 H530 L500 440 H100 Z" fill="${c}"/>`,
+  torre: (c) => `<rect x="200" y="80" width="200" height="440" rx="18" fill="${c}"/><circle cx="300" cy="150" r="20" fill="#E9E8ED"/><rect x="230" y="220" width="140" height="10" rx="5" fill="#E9E8ED"/><rect x="230" y="250" width="140" height="10" rx="5" fill="#E9E8ED"/>`,
+}
+const PRODUCTOS_CON_IMAGEN = [
+  [/Celular económico/, 'celular', '#4A4270'], [/Celular gama media/, 'celular', '#6C54DF'],
+  [/Monitor de 27/, 'monitor', '#2B2250'], [/Portátil/, 'portatil', '#625C74'], [/Servidor de torre/, 'torre', '#4A4270'],
+]
+async function dibujos(navegador) {
+  const p = await navegador.newPage({ viewport: { width: 600, height: 600 } })
+  const archivos = []
+  for (const [, forma, color] of PRODUCTOS_CON_IMAGEN) {
+    const archivo = join(SALIDA, `demo-${forma}-${color.slice(1)}.png`)
+    await p.setContent(`<body style="margin:0;background:#F7F7F9"><svg width="600" height="600">${DIBUJOS[forma](color)}</svg></body>`)
+    await p.screenshot({ path: archivo })
+    archivos.push(archivo)
+  }
+  await p.close()
+  return archivos
+}
+
 // Estado compartido entre tomas (el consecutivo de la venta para la devolución, el número de la cotización).
-const estado = {}
+// Se guarda en disco para que también sirva entre ejecuciones con --solo.
+const ARCHIVO_ESTADO = join(SALIDA, 'estado.json')
+const estado = existsSync(ARCHIVO_ESTADO) ? JSON.parse(readFileSync(ARCHIVO_ESTADO, 'utf8')) : {}
+process.on('exit', () => writeFileSync(ARCHIVO_ESTADO, JSON.stringify(estado)))
 
 // --- Las tomas, en el orden del guion ---
 await toma('ingreso', async (h) => { await h.ir('/acceso') }, [
@@ -155,12 +182,25 @@ await toma('ingreso', async (h) => { await h.ir('/acceso') }, [
   ]],
 ])
 
-await toma('catalogo', async (h) => { await h.entrar('admin'); await h.ir('/catalogo') }, [
+await toma('catalogo', async (h) => {
+  await h.entrar('admin'); await h.ir('/catalogo')
+  // Antes de la escena (se recorta): cada producto de la muestra recibe su imagen, si aún no tiene.
+  const archivos = await dibujos(h.page.context().browser())
+  for (let i = 0; i < PRODUCTOS_CON_IMAGEN.length; i++) {
+    const fila = h.page.getByRole('row', { name: PRODUCTOS_CON_IMAGEN[i][0] }).first()
+    if (!(await fila.count()) || !(await fila.getByRole('button', { name: 'Añadir imágenes' }).count())) continue
+    await fila.getByRole('button', { name: 'Añadir imágenes' }).click()
+    await h.page.locator('[role=dialog] input[type=file]').setInputFiles(archivos[i])
+    await h.page.getByRole('dialog').getByText('Principal').first().waitFor()
+    await h.boton('Cerrar').click()
+  }
+  await h.ir('/catalogo')
+}, [
   ['06-catalogo', [
     async (h) => { await h.espera(1500); await h.page.mouse.move(640, 420, { steps: 20 }) },
-    async (h) => { await h.clic(h.page.getByRole('button', { name: /Ver imágenes|Añadir imágenes/ }).first()) },
+    async (h) => { await h.clic(h.page.getByRole('row', { name: /Celular gama media/ }).first().getByRole('button', { name: /^Ver imágenes/ })) },
     async (h) => {
-      await h.page.keyboard.press('Escape')
+      await h.clic(h.boton('Cerrar'))
       await h.clic(h.boton('Nuevo producto'))
       await h.escribir(h.campo('Costo'), '100000')
       await h.escribir(h.campo('% de ganancia de contado', false), '30')
@@ -236,11 +276,11 @@ await toma('devolucion', async (h) => { await h.entrar('vendedor'); await h.turn
     async (h) => {
       await h.escribir(h.campo('Consecutivo de la venta'), estado.venta ?? 'V-00000001')
       await h.clic(h.boton('Buscar venta'))
-      await h.escribir(h.page.getByRole('textbox', { name: /A devolver/ }).first(), '1')
+      await h.escribir(h.page.getByLabel(/^Cantidad a devolver de /).first(), '1')
       await h.escribir(h.campo('Motivo de la devolución'), 'El cliente se arrepintió', 40)
     },
     async (h) => {
-      const efectivo = h.page.getByLabel(/Efectivo/).first()
+      const efectivo = h.campo('Efectivo')
       await h.escribir(efectivo, '1368500', 35)
     },
   ]],
