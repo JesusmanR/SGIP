@@ -57,4 +57,23 @@ class AuditoriaAccesoTest {
             assertEquals(nombre, MotivoRechazo.valueOf(nombre).name());
         }
     }
+
+    @Test
+    void fallidoRecortaElCorreoYElOrigenALoQueAdmiteLaColumna() {
+        AuditoriaAcceso fallido = AuditoriaAcceso.fallido(
+                null, "a".repeat(200), MotivoRechazo.USUARIO_INEXISTENTE, "9".repeat(100));
+
+        assertEquals(120, fallido.getCorreo().length());
+        assertEquals(60, fallido.getOrigen().length());
+    }
+
+    @Test
+    void elRecorteDelCorreoNoPartePorLaMitadUnParSustituto() {
+        String correo = "a".repeat(119) + "😀" + "@x.co";
+
+        AuditoriaAcceso fallido = AuditoriaAcceso.fallido(
+                null, correo, MotivoRechazo.USUARIO_INEXISTENTE, "10.0.0.7");
+
+        assertEquals("a".repeat(119), fallido.getCorreo());
+    }
 }
