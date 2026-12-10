@@ -8,7 +8,7 @@ package "Navegador (Chrome)" {
 }
 
 package "Servidor web del front" {
-  component "Vite (desarrollo)\no web/servidor-entrega.mjs\n(paquete de entrega, según su diseño)" as SRV
+  component "Vite (desarrollo)\no web/servidor-entrega.mjs\n(paquete de entrega)" as SRV
 }
 
 package "Back: Spring Boot 4 · Java 25 (backend/src/main/java)" {
