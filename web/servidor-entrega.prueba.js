@@ -4,8 +4,9 @@
 // reenvía /api al back, sin dependencias. Cada prueba levanta servidores de verdad en puertos libres
 // de 127.0.0.1 (el puerto 0 lo elige el sistema), nunca en 5173 ni 8080.
 import http from 'node:http'
+import net from 'node:net'
 import { createHash, randomBytes } from 'node:crypto'
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -13,6 +14,8 @@ import { iniciarServidorEntrega } from './servidor-entrega.mjs'
 
 const INDEX = '<!doctype html><html><body>SGIP índice</body></html>'
 const SECRETO = 'esto no debe salir'
+// Un archivo real de Windows fuera de dist: si alguna ruta lo devolviera, la guarda no sirve.
+const WIN_INI = existsSync('C:/Windows/win.ini') ? readFileSync('C:/Windows/win.ini', 'utf8') : null
 
 let raiz
 let dist
@@ -124,6 +127,60 @@ describe('servidor-entrega: archivos de la pantalla', () => {
       expect(r.cuerpo.toString('utf8')).not.toContain(SECRETO)
       expect([400, 403, 404]).toContain(r.estado)
     })
+})
+
+describe('servidor-entrega: rutas tramposas', () => {
+  it.each([
+    '/C:/Windows/win.ini',
+    '/%43:%5cWindows%5cwin.ini',
+    '/%5c%5cservidor%5cx',
+    '/index.html%00.js',
+    '/%E0%A4%A',
+  ])('responde 403 y no sirve nada de fuera: %s', async (ruta) => {
+    const r = await pedir(ruta)
+    expect(r.estado).toBe(403)
+    if (WIN_INI) expect(r.cuerpo.toString('utf8')).not.toContain(WIN_INI.trim().slice(0, 20))
+  })
+
+  it('/apix no es la API: no va al back, es una ruta de la pantalla', async () => {
+    ultimaPeticion = null
+    const r = await pedir('/apix')
+    expect(ultimaPeticion).toBeNull()
+    expect(r.cuerpo.toString('utf8')).toBe(INDEX)
+  })
+
+  it('rechaza un Host ajeno (protección contra DNS rebinding), también en /api', async () => {
+    ultimaPeticion = null
+    const pagina = await pedir('/', { cabeceras: { Host: 'atacante.example:5173' } })
+    expect(pagina.estado).toBe(403)
+    const api = await pedir('/api/v1/productos', { cabeceras: { Host: 'atacante.example' } })
+    expect(api.estado).toBe(403)
+    expect(ultimaPeticion).toBeNull()
+  })
+
+  it('acepta localhost con el puerto propio', async () => {
+    const r = await pedir('/', { cabeceras: { Host: `localhost:${front.address().port}` } })
+    expect(r.estado).toBe(200)
+  })
+
+  it('una ruta de /api que no se puede reenviar responde 400 y el servidor sigue vivo', async () => {
+    // Se escribe la petición a mano: un cliente normal no deja mandar una ruta con bytes fuera de ASCII.
+    const respuesta = await new Promise((resolver, rechazar) => {
+      const socket = net.connect(front.address().port, '127.0.0.1', () => {
+        socket.write(Buffer.concat([
+          Buffer.from('GET /api/v1/productos/'), Buffer.from([0xf1]),
+          Buffer.from(` HTTP/1.1\r\nHost: 127.0.0.1:${front.address().port}\r\nConnection: close\r\n\r\n`),
+        ]))
+      })
+      let datos = ''
+      socket.on('data', (t) => { datos += t.toString('latin1') })
+      socket.on('end', () => resolver(datos))
+      socket.on('error', rechazar)
+    })
+    expect(respuesta).toMatch(/^HTTP\/1\.1 400/)
+    const despues = await pedir('/')
+    expect(despues.estado).toBe(200)
+  })
 })
 
 describe('servidor-entrega: reenvío de /api al back', () => {
