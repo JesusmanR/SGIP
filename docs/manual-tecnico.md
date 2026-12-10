@@ -67,9 +67,8 @@ empresa).
 - **Proxy en desarrollo:** el front corre en `localhost:5173` y el back en `localhost:8080`. Vite reenvía `/api/*` al
   back (`web/vite.config.js`), así el navegador ve un solo origen y no hace falta CORS. La variable `SGIP_API_URL`
   cambia el destino (la muestra la usa).
-- **Proxy en el paquete de entrega:** según su diseño, el mismo reenvío lo hace `web/servidor-entrega.mjs`, un servidor
-  de Node sin dependencias que sirve `web/dist` y reenvía `/api/*` al back. Ese paquete no existe todavía en esta rama
-  (ver §9).
+- **Proxy en el paquete de entrega:** el mismo reenvío lo hace `web/servidor-entrega.mjs`, un servidor de Node sin
+  dependencias que sirve `web/dist` y reenvía `/api/*` al back (ver §9). Sus pruebas: `web/servidor-entrega.prueba.js`.
 
 ## 3. El back por capas
 
@@ -209,22 +208,25 @@ Scripts de verificación en `database/`: `verificar_aislamiento.sh`, `verificar_
 `verificar_importacion.sh`, `verificar_kardex.sh`, `verificar_panel.sh`, `verificar_precios.sh`,
 `verificar_puesta_a_punto.sh` y `verificar_tributacion.sh` (todos con `bash`, contra una base desechable).
 
-### Cómo carga la base el paquete de entrega (según su diseño)
+### Cómo carga la base el paquete de entrega
 
-> **El paquete de entrega no está en esta rama.** Se está construyendo en la rama `feat/paquete-entrega`; lo que sigue
-> es lo que fija su diseño (`docs/superpowers/specs/2026-12-09-paquete-entrega-design.md`, en esa rama). Los nombres de
-> archivo son los del diseño: `INICIAR-SGIP.cmd`, `DETENER-SGIP.cmd`, `herramientas/sgip.ps1`,
-> `web/servidor-entrega.mjs`, `database/entrega/sgip_entrega.sql` y `LEEME-INSTRUCTOR.md`.
+> Diseño: `docs/superpowers/specs/2026-12-09-paquete-entrega-design.md`. Archivos: `INICIAR-SGIP.cmd`,
+> `DETENER-SGIP.cmd`, `herramientas/sgip.ps1`, `web/servidor-entrega.mjs`, `empaquetar/empaquetar.sh` y
+> `LEEME-INSTRUCTOR.md`. El volcado `database/entrega/sgip_entrega.sql` y `database/entrega/usuarios_entrega.sql` no
+> se versionan: los genera `empaquetar.sh` dentro del zip.
 
 El paquete (un zip con doble clic para otro PC) **no ejecuta `aplicar.sh`**:
 
-1. Al armar el zip, en la máquina del autor, se construye una base limpia con la cadena real (`aplicar.sh --demo`, el
-   back con Flyway y los usuarios de ejemplo) y se vuelca con `mysqldump` en un **único archivo**,
+1. Al armar el zip (`bash empaquetar/empaquetar.sh`), en la máquina del autor, se construye una base temporal con la
+   cadena real (`aplicar.sh --demo`, el back con Flyway y los usuarios de ejemplo, reutilizando las funciones de
+   `muestra/lib/muestra.sh`) y se vuelca con `mysqldump` en un **único archivo**,
    `database/entrega/sgip_entrega.sql`, que incluye el esquema, los datos y la tabla `flyway_schema_history`.
 2. En el PC del instructor, la primera vez, `INICIAR-SGIP.cmd` (que llama a `herramientas/sgip.ps1`) crea una base
    propia en `datos-sgip/mysql` (puerto **3307**, solo en `127.0.0.1`, sin tocar el MySQL ni el puerto 3306 del
-   instructor) y carga ese volcado. El back arranca sin migraciones pendientes.
-3. Las veces siguientes reutiliza los datos.
+   instructor) y carga ese volcado. El back arranca sin migraciones pendientes. Al terminar deja la marca
+   `datos-sgip/base.cargada`; si la carga se corta, el siguiente arranque recrea la base.
+3. Las veces siguientes reutiliza los datos. En cada arranque aplica `usuarios_entrega.sql` (claves ya derivadas):
+   repone claves y PIN y desbloquea las cuentas de ejemplo.
 
 Es una sola fuente de verdad: el volcado sale de la cadena de migraciones verdadera.
 
@@ -238,6 +240,7 @@ Es una sola fuente de verdad: el volcado sale de la cadena de migraciones verdad
 | Front, navegador | Playwright (Chromium, escritorio y móvil) | 8 especificaciones en `web/e2e`: acceso, administrador, caja, informes, plataforma, permisos, robustez y accesibilidad. | `cd web && SGIP_E2E_URL=http://127.0.0.1:5173 npm run e2e` |
 | Base | Scripts `bash` | Aislamiento entre empresas, caja de punta a punta desde el JAR, kardex, panel, precios, importación, tributación y codificación. | `bash database/verificar_<nombre>.sh -u root -p` |
 | Arranque | `muestra/verificar_muestra.sh` | Arranca la muestra, entra como administrador y vendedor, pide el catálogo, detiene todo y comprueba que los datos no se dupliquen. | `bash muestra/verificar_muestra.sh` |
+| Paquete de entrega | `empaquetar/verificar_paquete.sh` | Genera el zip, revisa su contenido (lista blanca y secretos), lo descomprime en una ruta con tildes, lo enciende con `INICIAR-SGIP.cmd`, corre la suite e2e, sube una imagen, descarga Excel y PDF, apaga y vuelve a encender. Exige libres 3307, 8080 y 5173. | `bash empaquetar/verificar_paquete.sh [--informe-desde C:/dev/SGIP]` |
 
 Notas para correrlas:
 
@@ -247,8 +250,8 @@ Notas para correrlas:
   tomó la V31 como línea base.
 - Las pruebas e2e necesitan la aplicación ya en marcha (por ejemplo la muestra) y no deben apuntarse a datos que se
   quieran conservar.
-- La muestra y las pruebas `bash` requieren Git Bash en Windows. El paquete de entrega, según su diseño,
-  usa solo PowerShell y archivos `.cmd`.
+- La muestra y las pruebas `bash` requieren Git Bash en Windows. El paquete de entrega, en el PC del instructor,
+  usa solo PowerShell 5.1 y archivos `.cmd` (Git Bash solo hace falta para armarlo y probarlo).
 
 La política del proyecto es escribir primero la prueba (rojo), luego el código mínimo (verde) y limpiar después.
 
@@ -258,16 +261,18 @@ La política del proyecto es escribir primero la prueba (rojo), luego el código
 |---|---|---|---|---|
 | **Desarrollo** | MySQL 3306, base `sgip`, esquema con `database/aplicar.sh` | `./mvnw spring-boot:run` en 8080 | `npm run dev` (Vite) en 5173 con proxy a 8080 | Programar. |
 | **Muestra** (`muestra/`) | `mysqld` propio en puerto al azar (34000 a 34999) | Spring Boot en puerto al azar | Vite en el 5173 si está libre; si no, al azar | Enseñar el sistema con datos de ejemplo; arranque con doble clic (usa bash). Guía en [`muestra/LEEME.md`](../muestra/LEEME.md). |
-| **Paquete de entrega** (según su diseño; no está en esta rama) | `mysqld` 3307 | `java` 8080 (Java mínimo del paquete, hecho con `jlink`) | `node` 5173 (`web/servidor-entrega.mjs` sirve `web/dist` y reenvía `/api`) | Llevar el sistema a otro PC y usarlo con doble clic, sin internet ni instalar nada más que lo ya instalado. |
+| **Paquete de entrega** (`INICIAR-SGIP.cmd`) | `mysqld` 3307 | `java` 8080 (Java mínimo del paquete, hecho con `jlink`) | `node` 5173 (`web/servidor-entrega.mjs` sirve `web/dist` y reenvía `/api`) | Llevar el sistema a otro PC y usarlo con doble clic, sin internet ni instalar nada más que lo ya instalado. |
 
 ![Despliegue del paquete de entrega](diagramas/png/07_despliegue.png)
 
 ![Despliegue en desarrollo y en la muestra](diagramas/png/07b_despliegue_desarrollo.png)
 
-El paquete de entrega se describe aquí solo según su diseño, porque el lanzador (`herramientas/sgip.ps1`), los
-`INICIAR-SGIP.cmd` y `DETENER-SGIP.cmd` y el empaquetador viven en la rama `feat/paquete-entrega`. Lo que el diseño fija:
-puertos 3307, 8080 y 5173; todo en `127.0.0.1`; `DETENER-SGIP.cmd` apaga solo lo que el lanzador encendió; sin compilar
-ni descargar nada en el PC del instructor; una guía para el instructor en `LEEME-INSTRUCTOR.md`.
+El paquete de entrega lo arma `empaquetar/empaquetar.sh` (zip `SGIP-entrega-AAAA-MM-DD.zip` en `C:/dev/SGIP-entregas`,
+desde una copia limpia `git archive HEAD`) y lo enciende `herramientas/sgip.ps1` a través de `INICIAR-SGIP.cmd` y
+`DETENER-SGIP.cmd` (también como tareas de VS Code en `.vscode/tasks.json`). Puertos fijos 3307, 8080 y 5173, todo en
+`127.0.0.1`; `DETENER-SGIP.cmd` apaga solo lo que el lanzador encendió (lo comprueba por la línea de órdenes de cada
+proceso); sin compilar ni descargar nada en el PC del instructor. Datos en `datos-sgip/` (base, imágenes, registros y
+`estado.json`). La guía para el instructor está en `LEEME-INSTRUCTOR.md`.
 
 ## 10. Estructura de carpetas
 
@@ -287,6 +292,12 @@ SGIP/
     verificar_*.sh    Comprobaciones contra una base desechable
     muestras/         Datos de ejemplo (casos de precio)
   muestra/            Muestra local con doble clic (bash)
+  INICIAR-SGIP.cmd    Paquete de entrega: enciende base (3307), back (8080) y front (5173)
+  DETENER-SGIP.cmd    Paquete de entrega: apaga lo que encendió INICIAR
+  LEEME-INSTRUCTOR.md Guía del paquete de entrega para el instructor
+  herramientas/       sgip.ps1, el lanzador del paquete (PowerShell 5.1)
+  empaquetar/         empaquetar.sh (arma el zip) y verificar_paquete.sh (su prueba de punta a punta)
+  web/servidor-entrega.mjs  Servidor del front en el paquete (sirve web/dist y reenvía /api)
   docs/
     decisiones/       Los 36 ADR
     diagramas/        Fuentes PlantUML y PNG
