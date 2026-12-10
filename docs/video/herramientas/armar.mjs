@@ -23,9 +23,10 @@ const args = Object.fromEntries(resto.reduce((acc, v, i, a) => (v.startsWith('--
 const REPO = resolve(AQUI, '..', '..', '..')
 const RAIZ = resolve(args.raiz ?? REPO)
 const TRABAJO = resolve(args.trabajo ?? fail('Falta --trabajo'))
-const BIN = process.env.FFMPEG_BIN ?? 'C:/dev/herramientas/ffmpeg/ffmpeg-9.1-essentials_build/bin'
-const FFMPEG = join(BIN, 'ffmpeg.exe')
-const FFPROBE = join(BIN, 'ffprobe.exe')
+// FFMPEG_BIN = carpeta bin de ffmpeg; sin ella se usan ffmpeg y ffprobe del PATH.
+const BIN = process.env.FFMPEG_BIN
+const FFMPEG = BIN ? join(BIN, 'ffmpeg.exe') : 'ffmpeg'
+const FFPROBE = BIN ? join(BIN, 'ffprobe.exe') : 'ffprobe'
 const ANCHO = 1280, ALTO = 720, CPS = 30, HZ = 48000
 const INICIO = 0.4, ENTRE = 0.35, FINAL = 0.7   // segundos de silencio: antes, entre y después de las frases
 function fail(m) { console.error(m); process.exit(2) }
