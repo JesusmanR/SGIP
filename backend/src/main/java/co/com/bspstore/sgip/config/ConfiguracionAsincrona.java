@@ -29,6 +29,11 @@ public class ConfiguracionAsincrona implements AsyncConfigurer {
 
     private static final Logger log = LoggerFactory.getLogger(ConfiguracionAsincrona.class);
 
+    /**
+     * Bean con el grupo de hilos que ejecuta los métodos {@code @Async("ejecutorDeCorreo")}, es decir, el envío de
+     * correos.
+     * @return ejecutor de 2 hilos con cola de 50 tareas; al apagar espera hasta 10 s a que terminen las pendientes
+     */
     @Bean(name = "ejecutorDeCorreo")
     public ThreadPoolTaskExecutor ejecutorDeCorreo() {
         ThreadPoolTaskExecutor ejecutor = new ThreadPoolTaskExecutor();
@@ -42,6 +47,9 @@ public class ConfiguracionAsincrona implements AsyncConfigurer {
         return ejecutor;
     }
 
+    /**
+     * Qué hacer con un error que se escapa de un método {@code @Async}: nadie lo espera, así que se anota en el log.
+     */
     @Override
     public AsyncUncaughtExceptionHandler getAsyncUncaughtExceptionHandler() {
         return (error, metodo, argumentos) -> log.error("Falló la tarea asíncrona {}.{}: {}.",

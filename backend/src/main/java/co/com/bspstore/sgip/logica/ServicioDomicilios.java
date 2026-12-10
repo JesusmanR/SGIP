@@ -98,6 +98,8 @@ public class ServicioDomicilios {
      */
     @Transactional(readOnly = true)
     public List<DomicilioPendiente> listar(String estado) {
+        // 1. El estado pedido es obligatorio y debe existir (400 si no).
+        // 2. Según el estado, se consulta la lista de la empresa: por despachar (sin entregar) o por cobrar (contra entrega sin cobrar).
         Estado pedido = interpretar(estado);
         Integer empresa = ContextoEmpresa.empresaActual();
         List<FilaDeDomicilio> filas = pedido == Estado.POR_COBRAR
@@ -106,6 +108,7 @@ public class ServicioDomicilios {
         return filas.stream().map(this::pendiente).toList();
     }
 
+    /** Arma la fila de la lista: calcula lo que falta por cobrar y los días desde la venta. */
     private DomicilioPendiente pendiente(FilaDeDomicilio f) {
         BigDecimal porCobrar = "PENDIENTE".equals(f.estadoPago()) ? saldoPorCobrar(f.total(), f.devuelto()) : BigDecimal.ZERO;
         return new DomicilioPendiente(f.ventaId(), f.consecutivo(), f.fecha().atZone(Hoy.ZONA).toOffsetDateTime(),
@@ -113,6 +116,7 @@ public class ServicioDomicilios {
                 f.total(), porCobrar, antiguedadEnDias(f.fecha(), reloj), f.clienteId(), f.entregado());
     }
 
+    /** Convierte el texto del filtro en el estado; uno desconocido es un 400. */
     private static Estado interpretar(String texto) {
         String limpio = texto == null ? "" : texto.trim().toUpperCase(Locale.ROOT);
         for (Estado e : Estado.values()) {
@@ -153,10 +157,12 @@ public class ServicioDomicilios {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public EntregaRegistrada entregar(Long ventaId) {
+        // 1. Un identificador inválido es lo mismo que una venta inexistente.
         if (ventaId == null || ventaId <= 0) {
             throw new RecursoNoEncontradoException(NO_EXISTE);
         }
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 2. Quién entrega y cuándo: la sesión y el reloj del servidor, nunca el cuerpo de la petición.
         Integer quien = usuarioEnSesion();
         LocalDateTime cuando = Hoy.ahora(reloj);
         // La venta primero (no hay turno que tomar antes): una anulación en curso la tiene, y así la entrega
@@ -164,13 +170,16 @@ public class ServicioDomicilios {
         if (!domicilios.bloquearVentaParaEntregar(empresa, ventaId)) {
             throw new RecursoNoEncontradoException(NO_EXISTE);
         }
+        // 3. Se marca la entrega solo si seguía sin entregar; con dos entregas a la vez, la segunda no cambia ninguna fila.
         int filas = domicilios.marcarEntregado(empresa, ventaId, cuando, quien);
         EstadoDelDomicilio estado = domicilios.estadoDelDomicilio(empresa, ventaId)
                 .orElseThrow(() -> new RecursoNoEncontradoException(NO_EXISTE));
+        // 4. Si no cambió nada, el error dice por qué: ya estaba entregado o la venta se anuló.
         if (filas == 0) {
             // No cambió nada: o ya estaba entregado (lo normal, y es quien llegó segundo) o la venta se anuló.
             throw new EstadoNoAdmiteLaOperacionException(estado.entregado() ? YA_SE_ENTREGO : VENTA_ANULADA);
         }
+        // 5. Si se marcó pero la venta está anulada, se lanza el error para que la transacción deshaga la marca.
         if (!estado.ventaVigente()) {
             // Se marcó, pero la venta está anulada: la transacción se deshace y no queda marca.
             throw new EstadoNoAdmiteLaOperacionException(VENTA_ANULADA);
@@ -188,6 +197,7 @@ public class ServicioDomicilios {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public CobroRegistrado cobrar(Long ventaId, List<PagoSolicitado> pedidos) {
+        // 0. Validaciones de forma: identificador válido y al menos un pago; los pagos se normalizan.
         if (ventaId == null || ventaId <= 0) {
             throw new RecursoNoEncontradoException(VENTA_NO_EXISTE);
         }
@@ -202,6 +212,7 @@ public class ServicioDomicilios {
         Long turno = turnos.exigirTurnoAbierto();
         VentaPorCobrar venta = domicilios.bloquearVenta(empresa, ventaId)
                 .orElseThrow(() -> new RecursoNoEncontradoException(VENTA_NO_EXISTE));
+        // 3. Solo se cobra una venta contra entrega, no anulada y que siga pendiente de pago.
         if (!venta.contraEntrega()) {
             throw new EstadoNoAdmiteLaOperacionException(NO_ES_CONTRA_ENTREGA);
         }
@@ -212,13 +223,16 @@ public class ServicioDomicilios {
             throw new EstadoNoAdmiteLaOperacionException(YA_ESTA_PAGADA);
         }
 
+        // 4. El cobro es por el saldo completo (total menos lo devuelto): los pagos deben sumar exactamente eso.
         BigDecimal saldo = saldoPorCobrar(venta.total(), venta.devuelto());
         Validados validados = validador.validar(empresa, pagos, saldo, ValidadorDePagos.NO_SUMAN_EL_SALDO);
+        // 5. Se guardan los pagos en el turno abierto de quien cobra y la venta queda pagada.
         repositorioVentas.insertarPagos(empresa, ventaId, turno, usuarioEnSesion(), ahora, validados.pagos());
         domicilios.marcarPagada(empresa, ventaId);
         return new CobroRegistrado(ventaId, venta.consecutivo(), saldo, validados.cambio());
     }
 
+    /** El id del usuario que hace la petición, tomado del contexto de seguridad. */
     private static Integer usuarioEnSesion() {
         return ContextoEmpresa.actual().map(UsuarioAutenticado::usuarioId).orElseThrow(() -> new IllegalStateException(
                 "No hay usuario autenticado en el contexto. Revise la cadena de seguridad."));

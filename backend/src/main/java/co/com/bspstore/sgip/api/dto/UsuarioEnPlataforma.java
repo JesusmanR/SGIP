@@ -24,6 +24,9 @@ public record UsuarioEnPlataforma(
         boolean bloqueado
 ) {
 
+    /**
+     * Copia al DTO los datos del usuario; {@code bloqueadoHoy} lo calcula la lógica con el plazo de bloqueo vigente.
+     */
     public static UsuarioEnPlataforma de(Usuario u, boolean bloqueadoHoy) {
         return new UsuarioEnPlataforma(u.getId(), u.getNombre(), u.getCorreo(),
                 u.getRol().getNombre(), u.isActivo(), bloqueadoHoy);

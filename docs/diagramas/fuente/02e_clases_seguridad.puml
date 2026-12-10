@@ -1,47 +1,146 @@
 @startuml
+!pragma layout smetana
 !include comun.iuml
+title Clases de seguridad (sesión, claves, PIN y recuperación)
 
-package "logica y util — seguridad" {
-
-  class ServicioAutenticacion {
-    - intentosMaximos : int
-    + autenticar(correo : String, clave : String) : Sesion
-    + cerrar(token : String) : void
-    + bloquear(correo : String) : void
-    - registrarIntento(correo : String, ok : boolean) : void
+package "config (filtros)" {
+  class FiltroSesion
+  class FiltroCambioClave
+  class FiltroEmpresaActiva
+  class ContextoEmpresa {
+    + {static} empresaActual() : Integer
+    + {static} esAdministrador() : boolean
   }
-
-  class Sesion {
-    - token : String
-    - usuario : Usuario
-    - inicio : LocalDateTime
-    - ultimaActividad : LocalDateTime
-    + vigente() : boolean
-    + refrescar() : void
-  }
-
-  class Seguridad <<utilidad>> {
-    + {static} derivar(clave : String) : String
-    + {static} verificar(clave : String, hash : String) : boolean
-    - {static} salAleatoria() : byte[]
-  }
-
-  class Validador <<utilidad>> {
-    + {static} correo(valor : String) : boolean
-    + {static} telefono(valor : String) : boolean
-    + {static} positivo(valor : BigDecimal) : boolean
-    + {static} enRango(valor : int, min : int, max : int) : boolean
+  class ConfiguracionSeguridad
+  class UsuarioAutenticado <<record>> {
+    usuarioId, correo, rol, empresaId
+    debeCambiarClave
+    + esDePlataforma()
   }
 }
 
-ServicioAutenticacion --> Sesion : emite
-ServicioAutenticacion ..> Seguridad : verifica credencial
-ServicioAutenticacion ..> Validador : valida formato
+package "api" {
+  class AutenticacionControlador
+  class PinControlador
+  class UsuarioControlador
+}
 
-note bottom of Seguridad
-  Derivación PBKDF2 sobre SHA-256 con
-  120.000 iteraciones y sal aleatoria de
-  16 bytes por usuario. Formato almacenado:
-  pbkdf2$iteraciones$sal$hash
-end note
+package "logica" {
+  class ServicioAutenticacion {
+    + ingresar(correo, clave, origen, dispositivo)
+    + cambiarClave(usuarioId, actual, nueva, origen, tokenActual)
+    + desbloquear(usuarioId)
+  }
+  class ServicioSesion {
+    + abrir(usuario, origen, dispositivo)
+    + validar(token)
+    + validarSinRenovar(token)
+    + cerrar(token)
+  }
+  class ServicioRecuperacion {
+    + solicitar(correo, origen)
+    + confirmar(correo, codigo, nueva, origen)
+  }
+  class TareaDeRecuperacion {
+    + procesar(correoNormalizado, origen)
+  }
+  class ServicioAutorizacion {
+    + autorizar(solicitud, necesarias)
+    + fijarPin(pinActual, pinNuevo)
+    + estadoDelPin()
+  }
+  class ServicioUsuarios {
+    + crear(solicitud)
+    + actualizar(usuarioId, solicitud)
+    + desactivar(usuarioId)
+  }
+  class PoliticaDeBloqueo
+  interface EnviadorDeCorreo {
+    + enviar(destino, asunto, texto)
+  }
+  class CorreoEnRegistro
+  class CorreoSmtp
+}
+
+package "datos" {
+  interface UsuarioRepositorio
+  interface SesionRepositorio
+  interface RolRepositorio
+  interface AuditoriaAccesoRepositorio
+  class RepositorioPin
+  class RepositorioCodigosRecuperacion
+}
+
+package "modelo" {
+  class Usuario {
+    - correo : String
+    - claveHash : String
+    - activo : boolean
+    - bloqueado : boolean
+    - intentosFallidos : int
+    - cambioClaveRequerido : boolean
+    + registrarIntentoFallido(maximo, ahora)
+    + registrarIngresoExitoso()
+    + cambiarClave(nuevoHash)
+  }
+  class Rol {
+    - nombre : String
+  }
+  class Sesion {
+    - tokenHash : String
+    - expira : LocalDateTime
+    - cerrada : boolean
+    + estaVigente(ahora)
+    + renovar(ahora, minutos)
+  }
+  class AuditoriaAcceso
+}
+
+class Seguridad <<util>> {
+  + {static} derivar(clave) : String
+  + {static} verificar(clave, almacenado) : boolean
+  + {static} nuevoToken() : String
+  + {static} hashToken(token) : String
+}
+
+AutenticacionControlador --> ServicioAutenticacion
+AutenticacionControlador --> ServicioSesion
+AutenticacionControlador --> ServicioRecuperacion
+PinControlador --> ServicioAutorizacion
+UsuarioControlador --> ServicioUsuarios
+UsuarioControlador --> ServicioAutenticacion
+
+FiltroSesion --> ServicioSesion
+FiltroSesion ..> UsuarioAutenticado : lo deja en el SecurityContext
+FiltroCambioClave ..> UsuarioAutenticado : lee debeCambiarClave
+FiltroEmpresaActiva ..> UsuarioAutenticado : lee empresaId
+ContextoEmpresa ..> UsuarioAutenticado : la empresa sale de la sesión
+ConfiguracionSeguridad ..> FiltroSesion : arma la cadena de filtros
+
+ServicioAutenticacion --> UsuarioRepositorio
+ServicioAutenticacion --> AuditoriaAccesoRepositorio
+ServicioAutenticacion --> ServicioSesion
+ServicioAutenticacion --> PoliticaDeBloqueo
+ServicioAutenticacion ..> Seguridad
+ServicioSesion --> SesionRepositorio
+ServicioRecuperacion --> TareaDeRecuperacion
+ServicioRecuperacion --> RepositorioCodigosRecuperacion
+ServicioRecuperacion --> EnviadorDeCorreo
+ServicioRecuperacion --> UsuarioRepositorio
+TareaDeRecuperacion --> RepositorioCodigosRecuperacion
+TareaDeRecuperacion --> EnviadorDeCorreo
+ServicioAutorizacion --> RepositorioPin
+ServicioAutorizacion --> PoliticaDeBloqueo
+ServicioAutorizacion ..> Seguridad
+ServicioUsuarios --> UsuarioRepositorio
+ServicioUsuarios --> RolRepositorio
+EnviadorDeCorreo <|.. CorreoEnRegistro
+EnviadorDeCorreo <|.. CorreoSmtp
+
+UsuarioRepositorio ..> Usuario
+SesionRepositorio ..> Sesion
+RolRepositorio ..> Rol
+AuditoriaAccesoRepositorio ..> AuditoriaAcceso
+Usuario "n" --> "1" Rol
+Sesion "n" --> "1" Usuario
 @enduml

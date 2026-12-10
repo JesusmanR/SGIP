@@ -9,8 +9,13 @@ package co.com.bspstore.sgip.logica;
  * administrador pudiera asignarlo se daría el mando de la plataforma
  * desde la pantalla de usuarios de su propia tienda. La RN-17 lo reserva
  * a quien opera la plataforma.
+ *
+ * La lanza {@code ServicioUsuarios} al asignar el rol; {@code ManejadorErrores} la responde con 403.
  */
 public class RolNoAsignableException extends RuntimeException {
+    /**
+     * @param mensaje el texto para quien administra los usuarios
+     */
     public RolNoAsignableException(String mensaje) {
         super(mensaje);
     }

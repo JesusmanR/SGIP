@@ -5,6 +5,7 @@ import FormularioRegla from './FormularioRegla.jsx'
 import ListaReglas from './ListaReglas.jsx'
 
 // Con `key` por regla, ir de una a otra no arrastra lo escrito en la anterior.
+// Rutas de Reglas de ganancia: lista, nueva, corregir y reemplazar (`/precios/:reglaId/...`).
 function Edicion({ modo }) {
   const { reglaId } = useParams()
   return (

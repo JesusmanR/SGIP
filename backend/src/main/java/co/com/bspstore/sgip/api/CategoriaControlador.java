@@ -39,6 +39,7 @@ public class CategoriaControlador {
         return servicio.listar().stream().map(CategoriaResumen::de).toList();
     }
 
+    /** Una categoría de la empresa por su identificador; 404 si no existe en la empresa de la sesión. */
     @GetMapping("/{categoriaId}")
     public ResponseEntity<CategoriaResumen> ver(@PathVariable Integer categoriaId) {
         return servicio.buscar(categoriaId)

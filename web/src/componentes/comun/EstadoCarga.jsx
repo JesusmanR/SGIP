@@ -1,5 +1,6 @@
 import '../../estilos/comun.css'
 
+/** Indicador de «cargando» (región de estado para lectores de pantalla). Lo usan las pantallas mientras `useDatos` espera. */
 export default function EstadoCarga({ mensaje = 'Cargando…' }) {
   return (
     <div className="estado-comun" role="status">

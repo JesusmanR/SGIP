@@ -24,6 +24,7 @@ public record SolicitudPin(
         @Pattern(regexp = "[0-9]{4,6}", message = "El PIN nuevo debe tener de 4 a 6 dígitos")
         String pinNuevo
 ) {
+    /** Texto con los PIN ocultos. */
     @Override
     public String toString() {
         return "SolicitudPin[***]";

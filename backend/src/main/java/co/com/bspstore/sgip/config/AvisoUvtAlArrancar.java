@@ -29,15 +29,19 @@ public class AvisoUvtAlArrancar implements ApplicationRunner {
 
     private final ServicioTributario tributario;
 
+    /** @param tributario servicio de lógica que sabe si falta la UVT del año próximo */
     public AvisoUvtAlArrancar(ServicioTributario tributario) {
         this.tributario = tributario;
     }
 
+    /** Se ejecuta una vez, cuando Spring termina de arrancar. Solo escribe en el log; nunca lanza. */
     @Override
     public void run(ApplicationArguments args) {
         try {
+            // 1. Preguntar a la lógica tributaria si la UVT del año que viene ya está cargada.
             AlertaUvt alerta = tributario.alertaUvt();
             if (alerta.activa()) {
+                // 2. Si falta, avisar en el log con la acción concreta que debe hacer la plataforma.
                 log.warn("Falta la UVT de {} (faltan {} días). Nadie deja de vender por esto: "
                                 + "solo la empresa responsable de IVA con la exclusión por umbral "
                                 + "activada paga la tarifa en lugar de quedar excluida. "
@@ -45,6 +49,7 @@ public class AvisoUvtAlArrancar implements ApplicationRunner {
                         alerta.anio(), alerta.diasRestantes(), alerta.anio());
             }
         } catch (RuntimeException e) {
+            // 3. Cualquier fallo se anota y el arranque continúa (ver la cabecera de la clase).
             log.warn("No se pudo comprobar si falta la UVT del año que viene; "
                     + "el arranque continúa: {}", e.toString());
         }

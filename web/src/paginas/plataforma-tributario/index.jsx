@@ -24,6 +24,7 @@ function Resumen({ uvt }) {
   )
 }
 
+// Se piden por separado la UVT, su alerta y los impuestos; guardar una UVT recarga la lista y la alerta.
 function Pagina() {
   const uvt = useDatos(() => apiPlataformaTributario.listarUvt(), [])
   const alerta = useDatos(() => apiPlataformaTributario.alertaUvt(), [])
@@ -50,6 +51,7 @@ function Pagina() {
  * Sección Datos tributarios de la plataforma, solo del super administrador.
  * App.jsx la registra una sola vez como «/plataforma/tributario/*».
  */
+// Sección Datos tributarios de la plataforma (solo SUPER_ADMIN): UVT por año y catálogo de impuestos.
 export default function Seccion() {
   return (
     <Routes>

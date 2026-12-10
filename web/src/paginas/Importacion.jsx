@@ -75,6 +75,7 @@ function variacion(anterior, nuevo) {
  */
 const VARIACION_LLAMATIVA = 20
 
+/** Celda de variación: el porcentaje con signo, resaltado si pasa de VARIACION_LLAMATIVA; «—» si no se puede calcular. */
 function Variacion({ anterior, nuevo }) {
   const v = variacion(anterior, nuevo)
   if (v == null) return <>—</>
@@ -105,6 +106,7 @@ function textoCruces(aGravadas, aExcluidas) {
   return frases.join(' y ')
 }
 
+/** Columnas de la vista previa: cada fila de la lista con su costo actual, el nuevo, la variación y el resultado (aceptada, rechazada o que cruza el umbral). */
 const columnasVistaPrevia = (cruces) => [
   {
     clave: 'referencia', titulo: 'Referencia del proveedor', principal: true,
@@ -169,6 +171,8 @@ const columnasVistaPrevia = (cruces) => [
  * cualquier otro rol, así que la pantalla lo dice de entrada en lugar de
  * ofrecer un formulario que siempre fallaría.
  */
+// Flujo en tres pasos (el estado de la carga manda): 0. elegir proveedor y subir el archivo (queda VALIDADA, sin tocar costos),
+// 1. revisar la vista previa y decidir (aplicar o descartar), 2. ver el resultado (APLICADA o RECHAZADA).
 export default function Importacion() {
   if (!esAdministrador()) {
     return (
@@ -181,6 +185,7 @@ export default function Importacion() {
   return <ImportacionAdministrador />
 }
 
+/** La pantalla real, solo para el administrador: lista proveedores, sube el archivo, muestra la vista previa y aplica o descarta. */
 function ImportacionAdministrador() {
   const lista = useDatos(() => api.proveedores())
   const proveedores = lista.datos ?? []
@@ -216,11 +221,17 @@ function ImportacionAdministrador() {
     }
   }, [confirmando])
 
+  /** Cierra la confirmación sin aplicar y marca que el foco debe volver al botón que la abrió. */
   function cerrarConfirmacion() {
     cerradaPorUsuario.current = true
     setConfirmando(false)
   }
 
+  /**
+   * Sube el archivo del proveedor elegido: 1. ignora si no hay archivo o ya hay una operación en curso,
+   * 2. exige proveedor, 3. manda el archivo (el servidor lo valida y lo deja VALIDADA, sin cambiar costos),
+   * 4. guarda la carga para mostrar la vista previa; si falla, muestra el motivo y qué hacer.
+   */
   async function subir(archivo) {
     if (!archivo || enCurso.current) return
     if (!proveedor) {
@@ -245,6 +256,7 @@ function ImportacionAdministrador() {
     }
   }
 
+  /** Descarga el .xlsx con los productos del proveedor elegido para llenar los costos; evita doble clic con `descargaEnCurso`. */
   async function descargarPlantilla() {
     if (descargaEnCurso.current) return
     descargaEnCurso.current = true
@@ -266,6 +278,7 @@ function ImportacionAdministrador() {
     }
   }
 
+  /** Aplica o descarta la carga (`accion` es `api.aplicarCarga` o `api.rechazarCarga`) y reemplaza la carga con la respuesta del servidor. */
   async function decidir(accion, queHacer) {
     if (enCurso.current) return
     setFallo(null)
@@ -282,6 +295,7 @@ function ImportacionAdministrador() {
     }
   }
 
+  // Derivados de la carga: paso actual (0, 1 o 2), cruces del umbral de IVA y si hay plantilla para el proveedor.
   const estado = carga?.estado
   const paso = !carga ? 0 : estado === 'VALIDADA' ? 1 : 2
   // Aplicada o descartada: el último paso ya se cumplió.
@@ -304,6 +318,7 @@ function ImportacionAdministrador() {
     <span tabIndex={-1} ref={paso === n ? titulo : undefined} className="importacion-titulo-paso">{texto}</span>
   )
 
+  /** Estados que reemplazan toda la pantalla (cargando proveedores, sin permiso, error, sin proveedores); `null` si se puede mostrar el flujo. */
   function cuerpo() {
     if (lista.cargando && !lista.datos) return <EstadoCarga mensaje="Cargando los proveedores…" />
     if (lista.sinPermiso) return <EstadoSinPermiso />

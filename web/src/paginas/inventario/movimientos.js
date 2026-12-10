@@ -1,9 +1,11 @@
 import { NUMERO } from '../../servicios/formato.js'
 
+// Opciones de límite para los listados de movimientos (el servidor admite hasta 500).
 export const LIMITES = [50, 100, 250, 500]
 export const LIMITE_INICIAL = 100
 export const LIMITE_MAXIMO = 500
 
+// Texto y tono de cada tipo de movimiento.
 const TIPOS = {
   INGRESO: { texto: 'Ingreso', tono: 'exito' },
   EGRESO: { texto: 'Salida', tono: 'aviso' },

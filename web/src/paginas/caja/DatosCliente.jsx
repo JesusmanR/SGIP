@@ -7,6 +7,7 @@ import { actualizarCliente, clientePorIdentificacion, crearCliente } from '../..
 import '../../estilos/caja.css'
 import { domicilioVacio } from './venta.js'
 
+/** Campos de entrega de un domicilio (teléfono, dirección, ciudad, quién recibe, contra entrega). */
 function DatosDeDomicilio({ domicilio, cliente, alCambiar }) {
   const cambiar = (campo) => (e) => alCambiar({ ...domicilio, [campo]: e.target.value })
   return (
@@ -46,6 +47,7 @@ function DatosDeDomicilio({ domicilio, cliente, alCambiar }) {
 export default function DatosCliente({
   cliente, alCambiarCliente, domicilio, alCambiarDomicilio, conDomicilio = true, descripcion, bloqueadoPor,
 }) {
+  // `modo` es la fase del cuadro: resumen | buscar | encontrado | nuevo | corregir.
   const [modo, setModo] = useState('resumen') // resumen | buscar | encontrado | nuevo | corregir
   const [tipo, setTipo] = useState('CC')
   const [identificacion, setIdentificacion] = useState('')
@@ -53,6 +55,7 @@ export default function DatosCliente({
   const [buscando, setBuscando] = useState(false)
   const [fallo, setFallo] = useState(null)
 
+  /** Busca al cliente por tipo y número de documento: si existe, lo ofrece; si no, abre el alta (`nuevo`). */
   async function buscar(evento) {
     evento.preventDefault()
     const numero = identificacion.trim()
@@ -73,18 +76,21 @@ export default function DatosCliente({
     }
   }
 
+  /** Pone a ese cliente en la venta y vuelve al resumen. */
   function usar(c) {
     alCambiarCliente(c)
     setModo('resumen')
     setIdentificacion('')
   }
 
+  /** Vende sin cliente identificado (consumidor final). */
   function irAConsumidorFinal() {
     alCambiarCliente(null)
     setModo('resumen')
     setFallo(null)
   }
 
+  /** Activa o desactiva el domicilio; al activarlo se precarga con los datos del cliente. */
   function alternarDomicilio(activo) {
     alCambiarDomicilio(activo ? domicilioVacio(cliente) : null)
   }

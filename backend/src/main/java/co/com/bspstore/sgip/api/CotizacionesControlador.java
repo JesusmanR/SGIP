@@ -64,12 +64,14 @@ public class CotizacionesControlador {
         this.pdf = pdf;
     }
 
+    /** Crea una cotización con los precios de hoy; 201 con el detalle completo. */
     @PostMapping
     public ResponseEntity<CotizacionDetalle> crear(@Valid @RequestBody SolicitudCotizacion solicitud) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(servicio.crear(ContextoEmpresa.empresaActual(), usuarioActual(), solicitud));
     }
 
+    /** Lista paginada de cotizaciones de la empresa, con filtros opcionales de estado y texto. */
     @GetMapping
     public PaginaDeCotizaciones lista(@RequestParam(required = false) String estado,
                                       @RequestParam(required = false) String q,
@@ -78,11 +80,13 @@ public class CotizacionesControlador {
         return servicio.listar(ContextoEmpresa.empresaActual(), estado, q, pagina, tamano);
     }
 
+    /** Una cotización con sus líneas por identificador. */
     @GetMapping("/{id}")
     public CotizacionDetalle detalle(@PathVariable Long id) {
         return servicio.detalle(ContextoEmpresa.empresaActual(), id);
     }
 
+    /** Una cotización por su número, escrito como sea ({@code 12}, {@code cot-12}, {@code COT-00000012}). */
     @GetMapping("/numero/{numero}")
     public CotizacionDetalle porNumero(@PathVariable String numero) {
         return servicio.porNumero(ContextoEmpresa.empresaActual(), numero);
@@ -96,8 +100,10 @@ public class CotizacionesControlador {
      */
     @GetMapping("/{id}/pdf")
     public ResponseEntity<byte[]> pdf(@PathVariable Long id) {
+        // 1. Leer la cotización (de la empresa de la sesión) y los datos de la empresa para el encabezado.
         CotizacionDetalle cotizacion = servicio.detalle(ContextoEmpresa.empresaActual(), id);
         EmpresaResumen datosDeLaEmpresa = empresa.resumen();
+        // 2. Armar el PDF ya fuera de las transacciones y devolverlo como adjunto, sin caché.
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION,
@@ -107,12 +113,14 @@ public class CotizacionesControlador {
                 .body(pdf.generar(cotizacion, datosDeLaEmpresa));
     }
 
+    /** Anula una cotización con un motivo; solo el administrador o quien la creó (la lógica lo comprueba). */
     @PostMapping("/{id}/anulacion")
     public CotizacionDetalle anular(@PathVariable Long id, @Valid @RequestBody SolicitudAnulacion solicitud) {
         return servicio.anular(ContextoEmpresa.empresaActual(), usuarioActual(), ContextoEmpresa.esAdministrador(), id,
                 solicitud.motivo());
     }
 
+    /** El identificador del usuario de la sesión; falla si no hay nadie autenticado (error de configuración). */
     private static Integer usuarioActual() {
         return ContextoEmpresa.actual().map(UsuarioAutenticado::usuarioId).orElseThrow(() ->
                 new IllegalStateException("No hay usuario autenticado en el contexto. Revise la cadena de seguridad."));

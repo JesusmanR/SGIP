@@ -22,6 +22,7 @@ public class ServicioEmpresa {
 
     private final EmpresaRepositorio empresas;
 
+    /** @param empresas repositorio de empresas (capa de datos) */
     public ServicioEmpresa(EmpresaRepositorio empresas) {
         this.empresas = empresas;
     }
@@ -29,6 +30,7 @@ public class ServicioEmpresa {
     /** Los datos de la empresa de la sesión, los de «Mi empresa», para los documentos (el PDF de la cotización). */
     @Transactional(readOnly = true)
     public EmpresaResumen resumen() {
+        // 1. La empresa es la de la sesión; si no se encuentra, es un 404.
         Integer id = ContextoEmpresa.empresaActual();
         return EmpresaResumen.de(empresas.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("La empresa no existe.")));
@@ -41,10 +43,13 @@ public class ServicioEmpresa {
      */
     @Transactional
     public EmpresaResumen actualizarDatos(SolicitudDatosEmpresa solicitud) {
+        // 1. La empresa es la de la sesión, nunca una que venga en el cuerpo.
         Empresa empresa = empresas.findById(ContextoEmpresa.empresaActual())
                 .orElseThrow(() -> new RecursoNoEncontradoException("La empresa no existe."));
+        // 2. La entidad cambia solo los cinco datos de contacto (no tiene cómo tocar la identidad).
         empresa.actualizarContacto(solicitud.nombreComercial(), solicitud.direccion(), solicitud.ciudad(),
                 solicitud.telefono(), solicitud.correoContacto());
+        // 3. Se escribe ya, para que un rechazo de la base salga aquí, y se devuelve cómo quedó.
         empresas.flush();
         return EmpresaResumen.de(empresa);
     }

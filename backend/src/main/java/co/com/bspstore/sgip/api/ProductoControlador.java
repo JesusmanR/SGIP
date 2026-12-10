@@ -26,6 +26,13 @@ import org.springframework.web.bind.annotation.RestController;
 import java.net.URI;
 import java.util.List;
 
+/**
+ * Catálogo de productos (pantallas P-03, P-04, P-05 y P-10): listar, ver, buscar por código de barras, crear y editar.
+ *
+ * Capa HTTP sobre {@code ServicioProducto}. La empresa sale de la sesión. Lo que cambia según el rol es la forma de la
+ * respuesta: el administrador recibe {@link ProductoEnCatalogo} (con costo y proveedor) y cualquier otro rol recibe
+ * {@link ProductoParaVenta}, que nunca los trae. Crear y editar son solo del administrador.
+ */
 @RestController
 @RequestMapping("/api/v1/productos")
 public class ProductoControlador {
@@ -53,12 +60,15 @@ public class ProductoControlador {
                                         @RequestParam(required = false) Integer proveedor,
                                         @RequestParam(required = false) String estado,
                                         @RequestParam(required = false) Integer limite) {
+        // 1. Saber si quien pregunta es administrador: de eso depende qué campos puede ver.
         boolean completa = veTodo();
+        // 2. Filtrar por proveedor es del administrador; para otros roles es 403.
         if (proveedor != null && !completa) {
             // El texto no llega a quien llama: recibe el 403 fijo de
             // ManejadorErrores.
             throw new AccessDeniedException("Filtrar por proveedor es del administrador.");
         }
+        // 3. Consultar con los filtros y recortar cada producto a la forma que corresponde al rol.
         return servicio.listar(busqueda, categoria, proveedor, estado, limite).stream()
                 .map(p -> segunQuienPregunta(p, completa))
                 .toList();
@@ -97,6 +107,7 @@ public class ProductoControlador {
                 .isPresent();
     }
 
+    /** Devuelve el producto completo (con costo) al administrador, o la forma de venta (sin costo) a cualquier otro. */
     private static VistaDeProducto segunQuienPregunta(ProductoEnCatalogo p, boolean completa) {
         return completa ? p : ProductoParaVenta.de(p);
     }
@@ -105,10 +116,12 @@ public class ProductoControlador {
     @PreAuthorize("hasRole('ADMINISTRADOR')")
     @PostMapping
     public ResponseEntity<ProductoEnCatalogo> crear(@Valid @RequestBody SolicitudProducto solicitud) {
+        // 1. Guardar el producto nuevo: la lógica valida y, si trae saldo inicial, lo registra en el inventario.
         Producto creado = servicio.crear(solicitud);
         // Se devuelve leyendo de la vista: así la respuesta ya trae el
         // precio que la regla de margen calculó, que es lo que la pantalla
         // necesita mostrar y el producto recién guardado no sabe.
+        // 2. Responder 201 con el producto releído de la vista de precios.
         return servicio.buscar(creado.getId())
                 .map(p -> ResponseEntity
                         .created(URI.create("/api/v1/productos/" + creado.getId()))

@@ -1,38 +1,42 @@
 @startuml
 !include comun.iuml
+title Secuencia: importación de lista de precios, carga y validación
 autonumber
 
 actor "Administrador" as A
-participant "PreciosController\n<<API REST>>" as C
-participant "ImportadorPrecios" as IMP
-participant "LectorHojaCalculo" as LEC
-participant "CargaPreciosDAO" as DAO
+participant "Importacion.jsx" as WEB
+participant "ImportacionControlador" as C
+participant "ServicioImportacion" as SI
+participant "LectorHojaDeCalculo\n<<LectorListaPrecios>>" as L
+participant "RepositorioImportacion" as R
 database "MySQL" as BD
 
-A -> C : POST /api/v1/proveedores/{id}/cargas\n(archivo .xlsx)
+A -> WEB : elige proveedor y archivo (.xlsx o .csv)
+WEB -> C : POST /api/v1/importaciones\n(multipart: proveedor, archivo)
 activate C
-C -> IMP : leer(archivo, proveedor)
-activate IMP
-
-IMP -> DAO : mapeoDe(proveedor)
-DAO -> BD : SELECT ... FROM mapeos_proveedor
-BD --> DAO : correspondencia de columnas
-DAO --> IMP : MapeoProveedor
-
-IMP -> LEC : leer(archivo, mapeo)
-activate LEC
-LEC -> LEC : traducirColumnas(fila)
-LEC --> IMP : List<DetalleCarga>
-deactivate LEC
-
-IMP -> IMP : validar(carga)
-note over IMP : Se rechazan registros sin referencia,\ncon costo no numérico o menor o igual a cero.
-
-IMP -> DAO : guardar(carga, detalles)
-DAO -> BD : INSERT cargas_precios\nINSERT detalle_carga_precios
-DAO --> IMP : carga persistida
-IMP --> C : ResultadoValidacion\n(leídos, aceptados, rechazados)
-deactivate IMP
-C --> A : 200 vista previa de la carga
+C -> SI : cargar(proveedorId, nombreArchivo, tamanoBytes, contenido)
+activate SI
+SI -> R : proveedorPropio(empresa, proveedorId)
+R -> BD : SELECT proveedores
+alt el proveedor no es de la empresa
+  SI --> C : ReferenciaAjenaException
+  C --> WEB : 422
+else archivo demasiado grande o no legible
+  SI --> C : ArchivoInvalidoException
+  C --> WEB : 400 con el motivo
+else válido
+  SI -> L : entiende(nombreArchivo) y leer(entrada, ...)
+  L --> SI : List<FilaLeida>
+  SI -> R : catalogoPorReferencia(empresa)
+  R -> BD : SELECT productos del proveedor
+  SI -> SI : juzgar cada fila\n(referencia vacía, repetida, inexistente;\ncosto inválido)
+  SI -> R : insertarCarga(...) estado VALIDADA
+  R -> BD : INSERT cargas_precios
+  SI -> R : insertarDetalles(cargaId, filas)
+  R -> BD : INSERT detalle_carga_precios
+  SI --> C : ResumenCarga (leídos, aceptados, rechazados)
+  C --> WEB : 200 con la vista previa
+end
+deactivate SI
 deactivate C
 @enduml

@@ -2,46 +2,74 @@
 !include comun.iuml
 hide circle
 skinparam linetype ortho
+title SGIP · Entidad-relación: seguridad y plataforma
 
-entity "empresas" as emp {
+entity "empresas" as empresas {
   * empresa_id : INT <<PK>>
   --
   * nit : VARCHAR(20) <<UQ>>
   * razon_social : VARCHAR(160)
-  * estado : ENUM(PRUEBA, ACTIVA, DESACTIVADA)
-  correo_contacto : VARCHAR(120)
+    logo_ruta : VARCHAR(255)
+    correo_contacto : VARCHAR(120)
+    telefono : VARCHAR(20)
+    ciudad : VARCHAR(80)
+  * estado : ENUM(PRUEBA,ACTIVA,DESACTIVADA)
   * creada_en : DATETIME
+    nombre_comercial : VARCHAR(150)
+    direccion : VARCHAR(200)
+  * tipo_documento : ENUM(NIT,CC)
 }
 
-entity "suscripciones" as sus {
+entity "suscripciones" as suscripciones {
   * suscripcion_id : INT <<PK>>
   --
-  * empresa_id : INT <<FK>>
+  * empresa_id : INT <<FK>> <<UQ>>
   * plan : VARCHAR(40)
   * inicio_prueba : DATE
   * fin_prueba : DATE
-  vigente_hasta : DATE
-  * estado : ENUM(PRUEBA, AL_DIA, VENCIDA)
+    vigente_hasta : DATE
+  * estado : ENUM(PRUEBA,AL_DIA,VENCIDA)
+}
+
+entity "empresa_config" as empresa_config {
+  * empresa_id : INT <<PK>>
+  --
+  * responsable_iva : BOOL
+  * aplica_exclusion_umbral : BOOL
+  * practica_retenciones : BOOL
+    tarifa_ica : DECIMAL(8,6)
+  * maneja_envios : BOOL
+  * cotizacion_vigencia_dias : INT
+  * configuracion_completa : BOOL
+  * actualizado_en : DATETIME
 }
 
 entity "roles" as roles {
   * rol_id : INT <<PK>>
   --
   * nombre : VARCHAR(30) <<UQ>>
-  * ambito : ENUM(PLATAFORMA, EMPRESA)
-  descripcion : VARCHAR(120)
+  * ambito : ENUM(PLATAFORMA,EMPRESA)
+    descripcion : VARCHAR(120)
+  * activo : BOOL
 }
 
 entity "usuarios" as usuarios {
   * usuario_id : INT <<PK>>
   --
-  empresa_id : INT <<FK>>
+    empresa_id : INT <<FK>>
   * rol_id : INT <<FK>>
+  * nombre : VARCHAR(120)
   * correo : VARCHAR(120) <<UQ>>
   * clave_hash : VARCHAR(255)
-  * nombre : VARCHAR(120)
-  activo : BOOL
-  bloqueado : BOOL
+  * activo : BOOL
+  * bloqueado : BOOL
+  * intentos_fallidos : TINYINT
+  * cambio_clave_req : BOOL
+  * creado_en : DATETIME
+  * actualizado_en : DATETIME
+  * pin_intentos : TINYINT
+  * pin_errados_emitidos : TINYINT
+  .. +4 columnas (ver diccionario) ..
 }
 
 entity "sesiones" as sesiones {
@@ -50,32 +78,88 @@ entity "sesiones" as sesiones {
   * usuario_id : INT <<FK>>
   * token_hash : CHAR(64) <<UQ>>
   * inicio : DATETIME
+  * ultima_actividad : DATETIME
   * expira : DATETIME
-  dispositivo : VARCHAR(120)
+    dispositivo : VARCHAR(120)
+    origen : VARCHAR(60)
+  * cerrada : BOOL
 }
 
-entity "auditoria_accesos" as audit {
+entity "auditoria_accesos" as auditoria_accesos {
   * acceso_id : BIGINT <<PK>>
   --
-  usuario_id : INT <<FK>>
-  empresa_id : INT <<FK>>
+    empresa_id : INT <<FK>>
+    usuario_id : INT <<FK>>
   * correo : VARCHAR(120)
   * exitoso : BOOL
-  motivo : VARCHAR(40)
+    motivo : VARCHAR(60)
+    origen : VARCHAR(60)
   * fecha : DATETIME
 }
 
-emp ||--|| sus
-emp ||--o{ usuarios
-roles ||--o{ usuarios
-usuarios ||--o{ sesiones
-usuarios ||--o{ audit
-emp ||--o{ audit
+entity "codigos_recuperacion" as codigos_recuperacion {
+  * codigo_id : BIGINT <<PK>>
+  --
+  * usuario_id : INT <<FK>>
+  * codigo_hash : VARCHAR(255)
+  * creado_en : DATETIME
+  * expira : DATETIME
+    usado_en : DATETIME
+  * intentos : TINYINT
+    origen : VARCHAR(60)
+}
 
-note bottom of usuarios
-  empresa_id admite nulo: el super
-  administrador de plataforma no
-  pertenece a ninguna empresa. Todo
-  rol de ámbito EMPRESA sí la exige.
+entity "auditoria_plataforma" as auditoria_plataforma {
+  * auditoria_id : BIGINT <<PK>>
+  --
+  * usuario_id : INT <<FK>>
+    empresa_id : INT <<FK>>
+  * accion : ENUM(EMPRESA_ALTA,EMPRESA_ACTIVACION,…)
+  * entidad : VARCHAR(40)
+    campo : VARCHAR(40)
+  * referencia : VARCHAR(60)
+    valor_anterior : VARCHAR(200)
+    valor_nuevo : VARCHAR(200)
+    motivo : VARCHAR(200)
+  * fecha : DATETIME
+}
+
+entity "parametros" as parametros {
+  * parametro_id : INT <<PK>>
+  --
+  * empresa_id : INT <<FK>>
+  * clave : VARCHAR(80)
+  * valor : VARCHAR(200)
+  * tipo_dato : ENUM(ENTERO,DECIMAL,TEXTO,BOOLEANO,FE…)
+    descripcion : VARCHAR(200)
+  * vigente_desde : DATE
+    vigente_hasta : DATE
+}
+
+entity "parametros_plataforma" as parametros_plataforma {
+  * parametro_id : INT <<PK>>
+  --
+  * clave : VARCHAR(80)
+  * valor : VARCHAR(200)
+  * tipo_dato : ENUM(ENTERO,DECIMAL,TEXTO,BOOLEANO,FE…)
+    descripcion : VARCHAR(200)
+  * vigente_desde : DATE
+    vigente_hasta : DATE
+}
+
+suscripciones ||--|| empresas : empresa_id
+empresa_config ||--|| empresas : empresa_id
+usuarios }o--o| empresas : empresa_id
+usuarios }o--|| roles : rol_id
+sesiones }o--|| usuarios : usuario_id
+auditoria_accesos }o--o| empresas : empresa_id
+auditoria_accesos }o--o| usuarios : usuario_id
+codigos_recuperacion }o--|| usuarios : usuario_id
+auditoria_plataforma }o--o| empresas : empresa_id
+auditoria_plataforma }o--|| usuarios : usuario_id
+parametros }o--|| empresas : empresa_id
+
+note as N
+  parametros y parametros_plataforma no tienen claves foráneas con otras tablas dibujadas.
 end note
 @enduml

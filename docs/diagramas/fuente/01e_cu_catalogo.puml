@@ -1,0 +1,28 @@
+@startuml
+!pragma layout smetana
+!include comun.iuml
+left to right direction
+
+actor "Administrador\nde empresa" as ADM
+actor "Vendedor" as VEN
+
+rectangle "SGIP — Catálogo" {
+  usecase "CU-04\nRegistrar producto" as CU04
+  usecase "CU-05\nEditar producto" as CU05
+  usecase "CU-33\nAdministrar categorías" as CU33
+  usecase "CU-07\nConsultar catálogo" as CU07
+  usecase "CU-08\nConsultar producto\npor código" as CU08
+}
+
+ADM --> CU04
+ADM --> CU05
+ADM --> CU33
+ADM --> CU07
+VEN --> CU07
+VEN --> CU08
+
+note right of CU07
+  El vendedor ve menos columnas:
+  sin costo, ganancia ni proveedor.
+end note
+@enduml

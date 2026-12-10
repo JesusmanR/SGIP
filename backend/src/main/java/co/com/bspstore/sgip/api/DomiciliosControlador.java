@@ -44,16 +44,19 @@ public class DomiciliosControlador {
         this.servicio = servicio;
     }
 
+    /** Lista los domicilios en el estado pedido (POR_DESPACHAR o POR_COBRAR). */
     @GetMapping
     public List<DomicilioPendiente> listar(@RequestParam String estado) {
         return servicio.listar(estado);
     }
 
+    /** Marca el domicilio como entregado; 409 si ya lo estaba. */
     @PostMapping("/{ventaId}/entrega")
     public EntregaRegistrada entregar(@PathVariable Long ventaId) {
         return servicio.entregar(ventaId);
     }
 
+    /** Cobra el saldo del domicilio con la lista de pagos recibida; 201 con el cobro registrado. */
     @PostMapping("/{ventaId}/cobro")
     public ResponseEntity<CobroRegistrado> cobrar(@PathVariable Long ventaId, @RequestBody List<PagoSolicitado> pagos) {
         return ResponseEntity.status(HttpStatus.CREATED).body(servicio.cobrar(ventaId, pagos));

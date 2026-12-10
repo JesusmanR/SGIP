@@ -10,6 +10,7 @@ import { NUMERO } from '../../servicios/formato.js'
 import { fraccionComoPorcentaje } from '../../servicios/formato.js'
 import { etiquetaDeTratamiento } from './tributos.js'
 
+// Catálogo de impuestos que publica la plataforma (solo lectura): tipo, tarifa y detalle del umbral en UVT.
 const COLUMNAS = [
   { clave: 'nombre', titulo: 'Impuesto', principal: true },
   { clave: 'tratamiento', titulo: 'Cómo se trata', render: (i) => etiquetaDeTratamiento(i.tratamiento) },

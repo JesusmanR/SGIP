@@ -1,0 +1,358 @@
+# SGIP · Manual técnico
+
+Este manual explica cómo está construido SGIP: sus tres componentes, cómo hablan entre sí, qué hay en cada capa del
+código, cómo se aísla cada empresa, cómo se protegen las cuentas, cómo se arma la base de datos y cómo se prueba todo.
+Está escrito para quien va a leer el código (por ejemplo, el instructor): cada afirmación se puede comprobar en la
+carpeta o la clase que se nombra.
+
+La fuente de verdad es el código de la rama `develop` y las decisiones de arquitectura en
+[`decisiones/`](decisiones/README.md). Lo que está planeado y todavía no existe se marca como **no construido**.
+
+Documentos hermanos:
+
+- [`api.md`](api.md): los 121 endpoints, rol por rol, con entradas y respuestas.
+- [`diccionario-de-datos.md`](diccionario-de-datos.md): las 50 tablas, 6 vistas y 4 funciones de la base.
+- [`diagramas/README.md`](diagramas/README.md): clases, secuencias, estados, componentes, despliegue y entidad-relación.
+- [`README.md`](README.md): índice de toda la documentación (técnica y de usuario).
+
+## 1. Qué es SGIP
+
+SGIP (Sistema de Gestión de Inventario de Productos) es una plataforma multiempresa para pequeños comercios. Cada
+empresa tiene su catálogo, sus clientes, sus precios y sus usuarios, y la plataforma que la opera (BSP) administra el
+ciclo de vida de las empresas sin entrar en sus datos. Lo construido cubre:
+
+| Área | Qué hace |
+|---|---|
+| Acceso | Ingreso con correo y clave, cambio de clave, recuperación por correo, PIN de autorización. |
+| Catálogo | Productos, categorías, proveedores, imágenes, precios y reglas de margen, impuestos. |
+| Abastecimiento | Importación de listas de precios (.xlsx y .csv), órdenes de compra y su recepción, inventario con kardex. |
+| Caja | Turnos, venta, descuentos y encargos con PIN, domicilios, devoluciones, saldo a favor, recibo en PDF. |
+| Cotizaciones | Crear, entregar en PDF, cargar en la caja y cobrar. |
+| Informes | Inventario valorizado, sin movimiento, ventas netas y pendientes de reposición, con Excel. |
+| Plataforma | Alta, activación y desactivación de empresas, UVT e impuestos globales. |
+
+Roles: `SUPER_ADMIN` (la plataforma), `ADMINISTRADOR`, `VENDEDOR` y `CLIENTE` (los tres últimos pertenecen a una
+empresa).
+
+## 2. Arquitectura de tres componentes
+
+[ADR-0001](decisiones/ADR-0001-arquitectura-de-tres-componentes.md) fija la forma: una base de datos, un servidor
+(back) y una pantalla (front), unidos por una API REST.
+
+```
+ Navegador (Chrome)            Servidor web del front          Back                         Base de datos
+ React 18 + Vite     --HTTP-->  Vite (desarrollo)      --/api-->  Spring Boot 4, Java 25 --JDBC--> MySQL 9.7
+ web/src                        o servidor-entrega.mjs            backend/src/main/java            50 tablas
+```
+
+![Componentes del sistema construido](diagramas/png/06_componentes.png)
+
+| Componente | Tecnología | Dónde está |
+|---|---|---|
+| Base de datos | MySQL 9.7 LTS ([ADR-0008](decisiones/ADR-0008-version-del-motor-de-base-de-datos.md)) | [`database/`](../database/README.md) y [`backend/src/main/resources/db/migration`](../backend/src/main/resources/db/migration) |
+| Back | Java 25 y Spring Boot 4.1 ([ADR-0018](decisiones/ADR-0018-versiones-de-java-y-spring-boot.md), [ADR-0027](decisiones/ADR-0027-versiones-seguras.md)) | [`backend/`](../backend) |
+| Front | React 18.3, React Router 7 y Vite ([ADR-0010](decisiones/ADR-0010-stack-del-front.md)) | [`web/`](../web/README.md) |
+
+### Cómo se comunican
+
+- **Protocolo:** HTTP con JSON. Todas las rutas del back cuelgan de `/api/v1`. La lista completa, con método, rol,
+  entrada y respuesta, está en [`api.md`](api.md).
+- **Autenticación:** token opaco en la cabecera `Authorization: Bearer <token>`. El front lo obtiene en
+  `POST /api/v1/auth/login`, lo guarda en `sessionStorage` (muere al cerrar la pestaña, `web/src/servicios/sesion.js`)
+  y lo manda en cada petición (`pedir` en `web/src/servicios/api.js`). No hay cookies ni sesión en el servidor: la
+  política es `STATELESS` y CSRF está desactivado porque no hay cookie que abusar
+  (`config/ConfiguracionSeguridad`). Solo `login`, `recuperacion` y `recuperacion/confirmar` son públicas.
+- **Errores:** el back responde en formato RFC 9457 (`ProblemDetail`, clase `api/ManejadorErrores`) con un `type` del
+  tipo `urn:sgip:...`. El front los convierte en `ErrorApi`. Un 401 borra la sesión y devuelve a la pantalla de acceso.
+- **Proxy en desarrollo:** el front corre en `localhost:5173` y el back en `localhost:8080`. Vite reenvía `/api/*` al
+  back (`web/vite.config.js`), así el navegador ve un solo origen y no hace falta CORS. La variable `SGIP_API_URL`
+  cambia el destino (la muestra la usa).
+- **Proxy en el paquete de entrega:** según su diseño, el mismo reenvío lo hace `web/servidor-entrega.mjs`, un servidor
+  de Node sin dependencias que sirve `web/dist` y reenvía `/api/*` al back. Ese paquete no existe todavía en esta rama
+  (ver §9).
+
+## 3. El back por capas
+
+El código vive en `backend/src/main/java/co/com/bspstore/sgip`. Cada capa es un paquete. La dirección general es `api` -> `logica` -> `datos` y `modelo`, con estas
+excepciones que conviene conocer: los DTO viven en `api.dto`, y `logica`, `datos` y `config` los importan (para devolver
+lo que el controlador entrega); y `ImagenControlador` (en `api`) usa directamente los repositorios de `datos`.
+
+| Paquete | Qué contiene | Clases |
+|---|---|---|
+| `api` | Controladores REST (uno por área), `ManejadorErrores` y los DTO (entradas y respuestas) en `api/dto`. No tiene reglas de negocio. | 29 + 95 DTO |
+| `logica` | Las reglas: servicios (`ServicioVentas`, `ServicioPrecios`...), registradores transaccionales, cálculos puros (`CalculoDeVenta`, `CalculoDePrecio`) y las excepciones de negocio. | 107 |
+| `datos` | Acceso a la base: interfaces JPA (`UsuarioRepositorio`...) para entidades simples y clases `Repositorio*` y `ConsultaCatalogo` con `JdbcClient` para consultas y escrituras con bloqueo. | 36 |
+| `modelo` | Entidades JPA y enumeraciones (`Usuario`, `Producto`, `Empresa`, `TipoMovimiento`...). | 18 |
+| `config` | Seguridad y filtros, contexto de la empresa, correo, subidas, zona horaria y migraciones. | 14 |
+| `util` | `Seguridad` (claves y tokens), `Hoy` (la fecha y hora de Bogotá), `Comodines` y `LecturaConfirmada`. | 4 |
+
+Por qué hay dos formas de leer la base: las entidades JPA sirven donde la fila es el objeto (usuarios, productos,
+sesiones); donde hace falta controlar el SQL (bloqueos `FOR UPDATE`, vistas, informes por streaming) se usa
+`JdbcClient`. Hibernate solo valida (`ddl-auto: validate`): el esquema lo gobiernan las migraciones.
+
+### Cómo se reparte una operación: el ejemplo de la venta
+
+`VentasControlador` recibe la petición. `ServicioVentas` decide si ya existe (idempotencia) y, si hace falta,
+valida el PIN en **su propia transacción**. Solo entonces `RegistradorDeVenta` abre la transacción de la venta
+(`READ_COMMITTED`), bloquea productos, calcula con `CalculoDeVenta`, valida pagos con `ValidadorDePagos`, toma el
+consecutivo y escribe venta, líneas, pagos y movimientos de inventario. Ver la
+[secuencia de la venta](diagramas/png/03d_sec_venta_caja.png). El mismo patrón (servicio que autoriza + registrador
+transaccional) se repite en las devoluciones.
+
+Diagramas de clases por módulo:
+[catálogo](diagramas/png/02a_clases_catalogo.png),
+[caja](diagramas/png/02b_clases_comercial.png),
+[importación y precios](diagramas/png/02c_clases_logica.png),
+[cotizaciones y devoluciones](diagramas/png/02d_clases_logica_comercial.png),
+[seguridad](diagramas/png/02e_clases_seguridad.png),
+[inventario e informes](diagramas/png/02f_clases_inventario_informes.png) y
+[plataforma](diagramas/png/02g_clases_plataforma.png).
+
+### Reglas de diseño que conviene saber
+
+- **Cantidades enteras** ([ADR-0013](decisiones/ADR-0013-cantidades-enteras.md)): la presentación es la unidad.
+- **Existencia negativa = deuda de reposición** ([ADR-0014](decisiones/ADR-0014-venta-sin-existencia.md),
+  [ADR-0019](decisiones/ADR-0019-la-deuda-de-reposicion-no-se-resta-del-inventario.md)): un encargo con PIN deja la
+  existencia por debajo de cero.
+- **Precios calculados, no guardados** ([ADR-0003](decisiones/ADR-0003-precios-en-vista.md),
+  [ADR-0025](decisiones/ADR-0025-precio-y-margen-por-producto.md)): la vista `v_precios_producto` los calcula con el
+  costo y la regla vigente.
+- **«Hoy» lo pone la aplicación** en hora de Bogotá ([ADR-0030](decisiones/ADR-0030-hoy-lo-pone-la-aplicacion-en-hora-de-bogota.md)):
+  la clase `util/Hoy` y el `Clock` inyectado, nunca el reloj de la base.
+- **Idempotencia:** la venta lleva `claveIdempotencia` y la devolución `clave`; con la clave y una huella de la
+  solicitud, un reintento devuelve el mismo resultado en lugar de duplicar.
+- **Errores de negocio como excepciones tipadas** (`logica/*Exception`) que `ManejadorErrores` traduce a un estado
+  HTTP y un `type` estable.
+
+## 4. El front por carpetas
+
+El código vive en `web/src`. Es una aplicación de una sola página (SPA) con React y React Router.
+
+| Carpeta | Para qué sirve |
+|---|---|
+| `main.jsx`, `App.jsx` | Arranque y rutas. Las rutas protegidas salen de la tabla `secciones.js`. |
+| `secciones.js` | Una sola tabla de secciones: de ella salen el menú y las guardas de ruta por rol. Es comodidad, no seguridad: el back responde 403 a quien no corresponde. |
+| `paginas/` | Una carpeta por área (`caja`, `catalogo`, `cotizaciones`, `clientes`, `compras`, `inventario`, `precios`, `informes`, `usuarios`, `impuestos`, `plataforma-*`) más las pantallas de acceso. |
+| `componentes/` | Piezas compartidas: el marco (`Armazon`, `MenuLateral`), `ErrorBoundary`, y `comun/` (campos, avisos, paginación, estados de carga, vacío y error). |
+| `servicios/` | `api.js` y `api/*.js` (las llamadas al back, una por área), `sesion.js`, y utilidades de formato, fechas y precio. |
+| `hooks/` | `useDatos`: carga datos con estados de carga y error. |
+| `estilos/` | Una hoja CSS por sección sobre `tokens.css` (los colores, tipografías y espacios). |
+| `e2e/` | Pruebas de navegador con Playwright (fuera de `src`). |
+
+![Estructura del front](diagramas/png/06b_componentes_web.png)
+
+El diseño visual sigue el diseño nuevo de Figma ([ADR-0026](decisiones/ADR-0026-el-acento-pasa-a-morado.md),
+[ADR-0034](decisiones/ADR-0034-el-marco-de-la-app-pasa-al-diseno-nuevo.md)); una prueba (`estilos/*.prueba.js`)
+vigila que las hojas usen los tokens.
+
+## 5. Aislamiento multiempresa
+
+([ADR-0011](decisiones/ADR-0011-aislamiento-multiempresa.md)) Todas las empresas comparten una base de datos; el
+aislamiento va por columna.
+
+- **En la base:** casi toda tabla tiene `empresa_id`. Las llaves foráneas entre tablas de empresa son compuestas
+  `(empresa_id, id)` y se llaman `fk_*_emp`: una fila de una empresa no puede apuntar a una fila de otra (migraciones
+  V11, V24, V28 y V31). Los detalles de cada tabla están en el
+  [diccionario de datos](diccionario-de-datos.md).
+- **En el back:** la empresa de cada operación sale de la **sesión**, no de la petición. `FiltroSesion` pone un
+  `UsuarioAutenticado` (con su `empresaId`) en el `SecurityContext` y `ContextoEmpresa.empresaActual()` lo lee. Todos los
+  repositorios reciben esa empresa como primer parámetro y la ponen en el `WHERE`. Un usuario `SUPER_ADMIN` no tiene
+  empresa: pedir `empresaActual()` lanza `SinEmpresaException`
+  ([ADR-0020](decisiones/ADR-0020-la-plataforma-no-entra-en-las-empresas.md)).
+- **Suscripción:** `FiltroEmpresaActiva` consulta el estado de la empresa. Con la prueba vencida o la empresa inactiva la
+  API pasa a **modo consulta** (se lee, no se escribe)
+  ([ADR-0015](decisiones/ADR-0015-suscripcion-y-estados-de-empresa.md),
+  [ADR-0031](decisiones/ADR-0031-la-prueba-son-30-dias.md)).
+- **Comprobación automática:** `database/verificar_aislamiento.sh` crea una segunda empresa y comprueba en el esquema
+  que no se pueden cruzar datos entre ellas; varias pruebas `*ConBaseTest` del back crean una segunda empresa para repetir esa comprobación en su área.
+
+## 6. Seguridad
+
+| Tema | Cómo está construido | Dónde |
+|---|---|---|
+| Claves | PBKDF2 con HMAC-SHA256, 120 000 iteraciones y sal por clave ([ADR-0002](decisiones/ADR-0002-derivacion-de-contrasenas.md)). | `util/Seguridad` |
+| Token de sesión | Aleatorio y opaco. En la base solo se guarda su SHA-256 (`sesiones`); el token en claro se entrega una sola vez. La sesión caduca a los 30 minutos sin uso y cada petición la renueva. | `ServicioSesion`, `Sesion` |
+| Bloqueo | Cinco intentos fallidos bloquean la cuenta 15 minutos; el bloqueo caduca y la plataforma puede levantarlo ([ADR-0028](decisiones/ADR-0028-el-bloqueo-de-una-cuenta-caduca.md)). Cada intento queda en `auditoria_accesos`. | `PoliticaDeBloqueo`, `ServicioAutenticacion` |
+| Cambio de clave | Una cuenta nueva o repuesta debe cambiar la clave: `FiltroCambioClave` rechaza todo lo demás con el código `CAMBIO_CLAVE_REQUERIDO`. | `FiltroCambioClave` |
+| PIN del administrador | De 4 a 6 dígitos, guardado como hash, con su propio contador de fallos. Autoriza en la caja descuentos, encargos (venta sin existencia) y devoluciones ([ADR-0032](decisiones/ADR-0032-autorizacion-con-pin.md)). | `ServicioAutorizacion`, `RepositorioPin` |
+| Recuperación de clave | Código de 6 dígitos enviado por correo, de un solo uso, con límite de intentos y de solicitudes ([ADR-0036](decisiones/ADR-0036-correo-saliente-y-recuperacion.md)). El correo tiene dos modos: SMTP real o «en registro» (el código se escribe en el log). | `ServicioRecuperacion`, `EnviadorDeCorreo` |
+| Roles | `SUPER_ADMIN`, `ADMINISTRADOR`, `VENDEDOR`, `CLIENTE`. Cada endpoint declara su rol; el front solo esconde lo que no corresponde. | [`api.md`](api.md) |
+| Cadena de filtros | `FiltroSesion` (valida el token) → `FiltroCambioClave` → `FiltroEmpresaActiva`. | `config/ConfiguracionSeguridad` |
+| Entradas | Validación con Bean Validation en los DTO; consultas parametrizadas (`JdbcClient`, JPA). `database/verificar_sql_del_backend.py` pasa por el analizador de MySQL todas las sentencias SQL escritas a mano en los repositorios. | `api/dto`, `datos` |
+| Secretos | Nada en el repositorio: `application.yml` no se versiona, se arma desde `application.yml.ejemplo` con variables de entorno (`SGIP_BD_USUARIO`, `SGIP_BD_CLAVE`...). | `backend/src/main/resources` |
+
+[Secuencia de la autenticación](diagramas/png/03a_sec_autenticacion.png).
+
+## 7. La base de datos y las migraciones
+
+El esquema completo son **50 tablas, 6 vistas y 4 funciones**, descritas una por una en el
+[diccionario de datos](diccionario-de-datos.md). Mapas: [completo](diagramas/png/08_entidad_relacion.png),
+[seguridad](diagramas/png/08a_er_seguridad.png), [catálogo](diagramas/png/08b_er_catalogo.png),
+[comercial](diagramas/png/08c_er_comercial.png), [devoluciones](diagramas/png/08d_er_devoluciones.png) y
+[parametrización](diagramas/png/09_er_parametrizacion.png).
+
+### Dos cadenas de migraciones
+
+| Rango | Quién las aplica | Dónde están |
+|---|---|---|
+| V1 a V31 | `database/aplicar.sh` (cliente `mysql`, en orden, con la V8 de datos de demostración en medio) | [`database/migrations/`](../database/migrations) |
+| V32 en adelante | **Flyway**, al arrancar el back ([ADR-0023](decisiones/ADR-0023-flyway-desde-la-v32.md)) | [`backend/src/main/resources/db/migration/`](../backend/src/main/resources/db/migration) |
+
+Flyway está configurado con `baselineOnMigrate` y `baselineVersion=31` (`config/ConfiguracionMigraciones`): ante una
+base que ya tiene las tablas de la V1 a la V31 y no tiene historial, toma la V31 como línea base y aplica solo lo
+posterior. Las cadenas no se mezclan: no hay migración nueva en `database/migrations`.
+
+La **V51 no existe a propósito**: su número quedó reservado para otra rama de trabajo, y Flyway admite huecos en la
+numeración.
+
+Scripts de verificación en `database/`: `verificar_aislamiento.sh`, `verificar_caja.sh`, `verificar_caja_guardas.sh`, `verificar_codificacion.sh`,
+`verificar_importacion.sh`, `verificar_kardex.sh`, `verificar_panel.sh`, `verificar_precios.sh`,
+`verificar_puesta_a_punto.sh` y `verificar_tributacion.sh` (todos con `bash`, contra una base desechable).
+
+### Cómo carga la base el paquete de entrega (según su diseño)
+
+> **El paquete de entrega no está en esta rama.** Se está construyendo en la rama `feat/paquete-entrega`; lo que sigue
+> es lo que fija su diseño (`docs/superpowers/specs/2026-12-09-paquete-entrega-design.md`, en esa rama). Los nombres de
+> archivo son los del diseño: `INICIAR-SGIP.cmd`, `DETENER-SGIP.cmd`, `herramientas/sgip.ps1`,
+> `web/servidor-entrega.mjs`, `database/entrega/sgip_entrega.sql` y `LEEME-INSTRUCTOR.md`.
+
+El paquete (un zip con doble clic para otro PC) **no ejecuta `aplicar.sh`**:
+
+1. Al armar el zip, en la máquina del autor, se construye una base limpia con la cadena real (`aplicar.sh --demo`, el
+   back con Flyway y los usuarios de ejemplo) y se vuelca con `mysqldump` en un **único archivo**,
+   `database/entrega/sgip_entrega.sql`, que incluye el esquema, los datos y la tabla `flyway_schema_history`.
+2. En el PC del instructor, la primera vez, `INICIAR-SGIP.cmd` (que llama a `herramientas/sgip.ps1`) crea una base
+   propia en `datos-sgip/mysql` (puerto **3307**, solo en `127.0.0.1`, sin tocar el MySQL ni el puerto 3306 del
+   instructor) y carga ese volcado. El back arranca sin migraciones pendientes.
+3. Las veces siguientes reutiliza los datos.
+
+Es una sola fuente de verdad: el volcado sale de la cadena de migraciones verdadera.
+
+## 8. Pruebas
+
+| Capa | Herramienta | Qué cubre | Cómo se corre |
+|---|---|---|---|
+| Back | JUnit 5 con Spring Boot Test | 196 archivos de prueba en `backend/src/test/java/.../{api,config,datos,logica,modelo,util}`. Las `*ConBaseTest` (69) prueban contra el esquema real; las demás son unitarias. | `cd backend && ./mvnw test` (`./mvnw verify` también empaqueta) |
+| Front, unitarias | Vitest y Testing Library | 104 archivos `*.prueba.js(x)` junto al código que prueban: componentes, servicios, cálculos y reglas de estilo. | `cd web && npm test` |
+| Front, calidad | ESLint y comprobación de orden de estilos | Estilo del código y orden de las hojas CSS. | `npm run lint` y `npm run build` |
+| Front, navegador | Playwright (Chromium, escritorio y móvil) | 8 especificaciones en `web/e2e`: acceso, administrador, caja, informes, plataforma, permisos, robustez y accesibilidad. | `cd web && SGIP_E2E_URL=http://127.0.0.1:5173 npm run e2e` |
+| Base | Scripts `bash` | Aislamiento entre empresas, caja de punta a punta desde el JAR, kardex, panel, precios, importación, tributación y codificación. | `bash database/verificar_<nombre>.sh -u root -p` |
+| Arranque | `muestra/verificar_muestra.sh` | Arranca la muestra, entra como administrador y vendedor, pide el catálogo, detiene todo y comprueba que los datos no se dupliquen. | `bash muestra/verificar_muestra.sh` |
+
+Notas para correrlas:
+
+- Las pruebas del back con base necesitan un MySQL 9.7 con el esquema aplicado y un `application.yml` (se copia de
+  `application.yml.ejemplo`) con `SGIP_BD_USUARIO` y `SGIP_BD_CLAVE`. La integración continua
+  ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) hace exactamente eso y además comprueba que Flyway
+  tomó la V31 como línea base.
+- Las pruebas e2e necesitan la aplicación ya en marcha (por ejemplo la muestra) y no deben apuntarse a datos que se
+  quieran conservar.
+- La muestra y las pruebas `bash` requieren Git Bash en Windows. El paquete de entrega, según su diseño,
+  usa solo PowerShell y archivos `.cmd`.
+
+La política del proyecto es escribir primero la prueba (rojo), luego el código mínimo (verde) y limpiar después.
+
+## 9. Cómo se ejecuta el sistema
+
+| Entorno | Base | Back | Front | Para qué |
+|---|---|---|---|---|
+| **Desarrollo** | MySQL 3306, base `sgip`, esquema con `database/aplicar.sh` | `./mvnw spring-boot:run` en 8080 | `npm run dev` (Vite) en 5173 con proxy a 8080 | Programar. |
+| **Muestra** (`muestra/`) | `mysqld` propio en puerto al azar (34000 a 34999) | Spring Boot en puerto al azar | Vite en el 5173 si está libre; si no, al azar | Enseñar el sistema con datos de ejemplo; arranque con doble clic (usa bash). Guía en [`muestra/LEEME.md`](../muestra/LEEME.md). |
+| **Paquete de entrega** (según su diseño; no está en esta rama) | `mysqld` 3307 | `java` 8080 (Java mínimo del paquete, hecho con `jlink`) | `node` 5173 (`web/servidor-entrega.mjs` sirve `web/dist` y reenvía `/api`) | Llevar el sistema a otro PC y usarlo con doble clic, sin internet ni instalar nada más que lo ya instalado. |
+
+![Despliegue del paquete de entrega](diagramas/png/07_despliegue.png)
+
+![Despliegue en desarrollo y en la muestra](diagramas/png/07b_despliegue_desarrollo.png)
+
+El paquete de entrega se describe aquí solo según su diseño, porque el lanzador (`herramientas/sgip.ps1`), los
+`INICIAR-SGIP.cmd` y `DETENER-SGIP.cmd` y el empaquetador viven en la rama `feat/paquete-entrega`. Lo que el diseño fija:
+puertos 3307, 8080 y 5173; todo en `127.0.0.1`; `DETENER-SGIP.cmd` apaga solo lo que el lanzador encendió; sin compilar
+ni descargar nada en el PC del instructor; una guía para el instructor en `LEEME-INSTRUCTOR.md`.
+
+## 10. Estructura de carpetas
+
+```
+SGIP/
+  backend/            Servidor: Spring Boot (pom.xml, mvnw)
+    src/main/java/co/com/bspstore/sgip/{api,config,datos,logica,modelo,util}
+    src/main/resources/{application.yml.ejemplo, db/migration}   migraciones V32 en adelante
+    src/test/java/...                                            196 archivos de prueba
+  web/                Pantalla: React + Vite
+    src/{paginas,componentes,servicios,hooks,estilos}
+    e2e/              Pruebas de navegador (Playwright)
+    publico/          Archivos estáticos
+  database/           Esquema y verificación
+    migrations/       V1 a V31
+    aplicar.sh        Aplica V1 a V31
+    verificar_*.sh    Comprobaciones contra una base desechable
+    muestras/         Datos de ejemplo (casos de precio)
+  muestra/            Muestra local con doble clic (bash)
+  docs/
+    decisiones/       Los 36 ADR
+    diagramas/        Fuentes PlantUML y PNG
+    api.md  diccionario-de-datos.md  manual-tecnico.md
+    informe/          Informes del proyecto
+    mockups/          Pantallas diseñadas
+    superpowers/      Diseños y planes de cada entrega
+  escritorio/ movil/  Clientes React Native: solo un README (no construidos)
+  .github/workflows/  Integración continua
+```
+
+## 11. Índice de decisiones (ADR)
+
+Cada decisión de arquitectura tiene su archivo en [`decisiones/`](decisiones/README.md). Una línea por cada una.
+
+| ADR | Decisión | Estado en el código |
+|---|---|---|
+| [0001](decisiones/ADR-0001-arquitectura-de-tres-componentes.md) | Tres componentes (base, back, front) sobre una API REST. | Construido (clientes de escritorio y móvil: no construidos). |
+| [0002](decisiones/ADR-0002-derivacion-de-contrasenas.md) | Claves con PBKDF2 (no bcrypt). | Construido. |
+| [0003](decisiones/ADR-0003-precios-en-vista.md) | Los precios de venta se calculan en la vista `v_precios_producto`. | Construido. |
+| [0004](decisiones/ADR-0004-umbrales-en-uvt.md) | Los umbrales tributarios se guardan en UVT. | Construido. |
+| [0005](decisiones/ADR-0005-factura-fuera-de-la-transaccion.md) | La factura electrónica se emite fuera de la transacción de venta. | **No construido**: la tabla `facturas_electronicas` está prevista en el esquema (V4), sin clases ni endpoints. |
+| [0006](decisiones/ADR-0006-umbral-de-envio-sobre-el-subtotal.md) | El envío sin costo se mide sobre el subtotal. | **No construido** (el envío, RF-38, queda para la fase siguiente). |
+| [0007](decisiones/ADR-0007-lector-de-listas-de-precios.md) | La lectura de listas de precios va tras la interfaz `LectorListaPrecios`. | Construido (lector de hojas de cálculo; servicios web: no construido). |
+| [0008](decisiones/ADR-0008-version-del-motor-de-base-de-datos.md) | MySQL 9.7 LTS. | Construido. |
+| [0009](decisiones/ADR-0009-sistema-de-diseno.md) | Sistema de diseño de la interfaz (tipografía y menú reemplazados por la 0034). | Construido, parcialmente reemplazado. |
+| [0010](decisiones/ADR-0010-stack-del-front.md) | React y React Native en lugar de Kotlin y Swing. | Web construido; React Native: no construido. |
+| [0011](decisiones/ADR-0011-aislamiento-multiempresa.md) | Aislamiento por columna `empresa_id` en una sola base. | Construido. |
+| [0012](decisiones/ADR-0012-operacion-sin-conexion.md) | Operación sin conexión con cola e idempotencia. | **No construido** (existe la tabla `cola_sincronizacion`, no el servicio; la idempotencia sí). |
+| [0013](decisiones/ADR-0013-cantidades-enteras.md) | Las cantidades son enteras. | Construido. |
+| [0014](decisiones/ADR-0014-venta-sin-existencia.md) | La existencia negativa es la deuda de reposición. | Construido. |
+| [0015](decisiones/ADR-0015-suscripcion-y-estados-de-empresa.md) | Un mes gratis y tres estados de empresa. | Construido. |
+| [0016](decisiones/ADR-0016-tributacion-en-dos-capas.md) | La tributación se reparte en dos capas (global y por empresa). | Construido. |
+| [0017](decisiones/ADR-0017-imagenes-normalizadas-y-direcciones-inmutables.md) | Imágenes normalizadas al subirlas y servidas por direcciones inmutables. | Construido (el logo se sube desde «Mi empresa»; el recibo y la cotización aún no lo imprimen). |
+| [0018](decisiones/ADR-0018-versiones-de-java-y-spring-boot.md) | Java 25 y Spring Boot 4.1. | Construido. |
+| [0019](decisiones/ADR-0019-la-deuda-de-reposicion-no-se-resta-del-inventario.md) | La deuda de reposición se declara aparte, no se resta del inventario. | Construido. |
+| [0020](decisiones/ADR-0020-la-plataforma-no-entra-en-las-empresas.md) | La plataforma administra las empresas desde fuera. | Construido. |
+| [0021](decisiones/ADR-0021-la-simulacion-del-umbral-repite-la-formula.md) | La simulación del umbral repite la fórmula de la vista y una prueba la sostiene. | Construido. |
+| [0022](decisiones/ADR-0022-el-mes-de-prueba-es-un-mes-de-calendario.md) | El mes de prueba es un mes de calendario. | Sustituida por la 0031. |
+| [0023](decisiones/ADR-0023-flyway-desde-la-v32.md) | Flyway gobierna las migraciones desde la V32. | Construido. |
+| [0024](decisiones/ADR-0024-los-impuestos-son-opcionales.md) | Los impuestos son opcionales para una empresa. | Construido. |
+| [0025](decisiones/ADR-0025-precio-y-margen-por-producto.md) | El precio y el porcentaje se escriben por producto. | Construido. |
+| [0026](decisiones/ADR-0026-el-acento-pasa-a-morado.md) | El acento del producto pasa a morado. | Construido. |
+| [0027](decisiones/ADR-0027-versiones-seguras.md) | LTS en Java y Node y último parche estable en las librerías. | Construido. |
+| [0028](decisiones/ADR-0028-el-bloqueo-de-una-cuenta-caduca.md) | El bloqueo de una cuenta caduca y la plataforma puede levantarlo. | Construido. |
+| [0029](decisiones/ADR-0029-el-precio-se-calcula-solo-para-la-empresa.md) | El precio se calcula solo para la empresa que pregunta. | Construido. |
+| [0030](decisiones/ADR-0030-hoy-lo-pone-la-aplicacion-en-hora-de-bogota.md) | «Hoy» lo pone la aplicación, en hora de Bogotá. | Construido. |
+| [0031](decisiones/ADR-0031-la-prueba-son-30-dias.md) | La prueba son 30 días y el contador no se fía del reloj del equipo. | Construido. |
+| [0032](decisiones/ADR-0032-autorizacion-con-pin.md) | El administrador autoriza en la caja con un PIN. | Construido. |
+| [0033](decisiones/ADR-0033-saldo-a-favor.md) | El saldo a favor es del cliente identificado y no vence. | Construido. |
+| [0034](decisiones/ADR-0034-el-marco-de-la-app-pasa-al-diseno-nuevo.md) | El marco de la app pasa al diseño nuevo (menú blanco, barra con migas, DM Sans y Manrope). | Construido. |
+| [0035](decisiones/ADR-0035-el-pdf-del-recibo-con-pdfbox.md) | El PDF del recibo se genera con Apache PDFBox. | Construido. |
+| [0036](decisiones/ADR-0036-correo-saliente-y-recuperacion.md) | El correo saliente tiene dos modos y se envía fuera de la petición. | Construido. |
+
+## 12. Lo que está planeado y no se construyó (fase siguiente)
+
+| Qué | Estado |
+|---|---|
+| Factura electrónica (ADR-0005; diagrama [`05c`](diagramas/png/05c_estados_factura.png)) | La tabla `facturas_electronicas` está prevista en el esquema (V4), sin clases ni endpoints. La venta termina en su recibo. Quedan solo las propiedades `sgip.facturacion.*` en el ejemplo de configuración. |
+| Envío y su umbral (RF-38, ADR-0006) | No construido. |
+| Compras automáticas por proveedor (RF-60) | No construido. Sí existen las órdenes de compra y su recepción (`ServicioCompras`). |
+| Logo en el recibo y la cotización (RF-64) | «Mi empresa» sube el logo (`POST /empresa/logo`) y la API lo sirve; falta imprimirlo en el recibo y en el PDF de la cotización. |
+| Retenciones | Existe la tabla `venta_retenciones`; ningún código del back la usa. |
+| Operación sin conexión (ADR-0012) | Existen las tablas `cola_sincronizacion` y `descuadres_existencia`, que ningún código del back usa; no hay servicio de sincronización ni cola en el cliente. La idempotencia de venta y devolución sí está. |
+| Clientes de escritorio y móvil (React Native) | Solo una carpeta con un README. |
+| Listas de precios por servicio web o portal | Solo el lector de hojas de cálculo (.xlsx y .csv). |
+| Estado «borrador» y prórroga de una cotización | El estado existe en el esquema; la aplicación nunca lo escribe. |
+| Desactivar o reactivar un producto por la API | La entidad lo permite (`Producto.desactivar()`); no hay endpoint. |
+| Notificación al entrar un producto en estado CRITICO | No construido; el panel y el informe de reposición lo muestran al consultar. |

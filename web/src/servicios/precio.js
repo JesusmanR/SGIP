@@ -14,6 +14,7 @@
  * vacío se entiende y un «NaN» en un formulario de precios no.
  */
 
+// Constantes BigInt (sufijo n): se trabaja con enteros exactos para no tener errores de coma flotante.
 const CIEN = 100n
 const DIEZ_MIL = 10000n
 
@@ -26,6 +27,8 @@ const DIEZ_MIL = 10000n
  */
 function aCentesimas(valor) {
   if (valor === null || valor === undefined) return null
+  // 1. Se valida el texto (dígitos y un punto opcional); 2. se separan parte entera y decimales;
+  // 3. se rechaza lo vacío, lo de más de dos decimales y lo no positivo; 4. se devuelve en centésimas.
   const coincide = /^(\d*)(?:\.(\d*?)0*)?$/.exec(String(valor).trim())
   if (!coincide) return null
   const [, entera, decimales = ''] = coincide
@@ -40,6 +43,7 @@ function aCentesimas(valor) {
  * sobre DECIMAL y `RoundingMode.HALF_UP` de Java.
  */
 function dividirRedondeando(numerador, denominador) {
+  // Se redondea sobre el valor absoluto (mitad hacia arriba) y se restituye el signo, como hacen MySQL y Java.
   const negativo = numerador < 0n
   const absoluto = negativo ? -numerador : numerador
   const cociente = (2n * absoluto + denominador) / (2n * denominador)

@@ -45,6 +45,7 @@ public class PanelControlador {
      */
     @GetMapping
     public Panel ver() {
+        // El panel se arma en la lógica con una sola lectura; aquí solo se devuelve.
         return servicio.ver();
     }
 }

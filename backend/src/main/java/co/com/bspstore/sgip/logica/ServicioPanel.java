@@ -66,10 +66,12 @@ public class ServicioPanel {
         this.repositorio = repositorio;
     }
 
+    /** Arma el panel de inventario de la empresa de la sesión con cinco consultas en una misma transacción de solo lectura. */
     @Transactional(readOnly = true)
     public Panel ver() {
         Integer empresaId = ContextoEmpresa.empresaActual();
 
+        // 1. La última carga de precios, que alimenta el bloque de cruces.
         Optional<Panel.CargaEnPanel> ultima = repositorio.ultimaCarga(empresaId);
 
         // Los cruces solo tienen sentido sobre una carga aplicada. Una
@@ -80,11 +82,13 @@ public class ServicioPanel {
         // devolvería una lista vacía, que es correcta pero por el motivo
         // equivocado: parecería que no hay cruces cuando lo que pasa es
         // que todavía no se ha decidido.
+        // 2. Los cruces de umbral solo se piden si esa carga ya fue aplicada.
         List<CruceDeUmbral> cruces = ultima
                 .filter(carga -> "APLICADA".equals(carga.estado()))
                 .map(carga -> repositorio.cruzaronEnLaCarga(empresaId, carga.cargaId()))
                 .orElseGet(List::of);
 
+        // 3. Se arma el panel: cifras, críticas, última carga, cruces y movimientos por día.
         return new Panel(
                 repositorio.cifras(empresaId),
                 repositorio.criticas(empresaId, FILAS_CRITICAS),

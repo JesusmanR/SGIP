@@ -45,6 +45,10 @@ public class DevolucionesControlador {
         this.saldos = saldos;
     }
 
+    /**
+     * Registra una devolución o anulación de venta; 201 si es nueva y 200 si ya existía (reintento con la misma
+     * clave).
+     */
     @PostMapping("/devoluciones")
     public ResponseEntity<DevolucionRegistrada> devolver(@Valid @RequestBody SolicitudDevolucion solicitud) {
         ResultadoDeDevolucion resultado = devoluciones.procesar(solicitud);
@@ -52,6 +56,7 @@ public class DevolucionesControlador {
                 .body(resultado.devolucion());
     }
 
+    /** El saldo a favor de un cliente de la empresa. */
     @GetMapping("/clientes/{id}/saldo")
     public SaldoDeCliente saldo(@PathVariable Integer id) {
         return saldos.consultar(id);

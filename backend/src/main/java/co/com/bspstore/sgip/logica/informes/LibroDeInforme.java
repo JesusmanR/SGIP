@@ -100,6 +100,7 @@ public final class LibroDeInforme implements AutoCloseable {
     private boolean descartado;
     private boolean cerrado;
 
+    /** Abre el libro con una hoja y su título en la primera fila; no escribe en la salida hasta {@link #close()}. */
     public LibroDeInforme(OutputStream salida, String titulo) {
         this.salida = salida;
         try {
@@ -219,12 +220,14 @@ public final class LibroDeInforme implements AutoCloseable {
 
     // ------------------------------------------------------------------------------------ por dentro
 
+    /** Los filtros y totales solo van antes de la tabla; después es un error de uso. */
     private void antesDeLaTabla() {
         if (tablaIniciada) {
             throw new IllegalStateException("Los filtros y los totales van antes de la tabla.");
         }
     }
 
+    /** Escribe un valor en la celda según su tipo y formato: vacío, Sí/No, texto, fecha, fecha y hora o número (pesos o unidades). */
     private void escribir(Cell celda, Object valor, Formato formato) {
         if (valor == null) {
             celda.setBlank();
@@ -255,6 +258,7 @@ public final class LibroDeInforme implements AutoCloseable {
         }
     }
 
+    /** Los números y las fechas no se vuelven texto cuando no se pide un formato. */
     private static boolean esNumeroOFecha(Object valor) {
         return valor instanceof Number || valor instanceof LocalDate || valor instanceof LocalDateTime;
     }
@@ -265,6 +269,7 @@ public final class LibroDeInforme implements AutoCloseable {
         celda.setCellStyle(estilo);
     }
 
+    /** El nombre de la hoja: sin caracteres prohibidos, de a lo sumo 31 y sin apóstrofos al borde; «Informe» si queda vacío. */
     private static String nombreDeHoja(String titulo) {
         String limpio = (titulo == null ? "" : titulo).replaceAll("[\\[\\]:*?/\\\\]", " ").trim();
         if (limpio.length() > LARGO_DEL_NOMBRE_DE_HOJA) {
@@ -299,6 +304,7 @@ public final class LibroDeInforme implements AutoCloseable {
         final CellStyle fecha;
         final CellStyle fechaHora;
 
+        /** Crea cada estilo una sola vez: títulos, negrita, encabezados, texto y los formatos de pesos, unidades y fechas. */
         Estilos(SXSSFWorkbook libro) {
             Font grande = libro.createFont();
             grande.setBold(true);

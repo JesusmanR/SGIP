@@ -16,6 +16,7 @@ import {
   agregarProducto, CANTIDAD_MAXIMA, cantidadDe, lineasParaVista, nombreDe, precioDe,
 } from '../caja/venta.js'
 
+// Pantalla para crear una cotización: se eligen cliente y productos; el navegador NO manda precios, el servidor los toma y los congela.
 const MAXIMO_DE_LINEAS = 200
 const MAXIMO_DE_OBSERVACIONES = 400
 
@@ -41,9 +42,11 @@ export default function NuevaCotizacion() {
   const [guardando, setGuardando] = useState(false)
   const [fallo, setFallo] = useState(null)
   // El estado de React llega un cuadro tarde: este cerrojo frena el segundo clic del mismo instante.
+  // `cerrojo` evita guardar dos veces si se pulsa el botón rápido (el estado tarda un render en cambiar).
   const cerrojo = useRef(false)
   const buscador = useRef(null)
 
+  // Vista previa de totales con el mismo cálculo de la caja (`calculo.js`); el valor final lo fija el servidor.
   const vista = useMemo(() => calcularVistaPrevia(lineasParaVista(lineas)), [lineas])
   const bloqueo = bloqueoDe(lineas)
 
@@ -55,6 +58,7 @@ export default function NuevaCotizacion() {
     buscador.current?.focus()
   }
 
+  /** Guarda la cotización: manda cliente (opcional), productos con cantidades y observaciones, y navega a su detalle. */
   async function guardar() {
     if (cerrojo.current || bloqueo) return
     cerrojo.current = true

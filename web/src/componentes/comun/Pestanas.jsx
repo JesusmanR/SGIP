@@ -9,6 +9,8 @@ export default function Pestanas({ etiqueta, pestanas, activa, alCambiar, childr
   const base = useId()
 
   function alTeclear(evento) {
+    // 1. Se ubica la pestaña activa; 2. las flechas eligen la siguiente o la anterior (circular);
+    // 3. se cambia la pestaña y se lleva el foco a su botón.
     const i = pestanas.findIndex((p) => p.id === activa)
     let siguiente = null
     if (evento.key === 'ArrowRight') siguiente = pestanas[(i + 1) % pestanas.length]

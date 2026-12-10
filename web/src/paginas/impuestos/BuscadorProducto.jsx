@@ -16,11 +16,13 @@ export default function BuscadorProducto({ elegido, alElegir, alCambiar, motivo 
   const [texto, setTexto] = useState('')
   const [buscado, setBuscado] = useState(null)
   const [vacio, setVacio] = useState(false)
+  // Solo se consulta cuando hay un texto ya buscado (`buscado`); escribir no dispara peticiones.
   const { datos, cargando, error, recargar } = useDatos(
     () => (buscado ? apiImpuestos.buscarProductos(buscado) : Promise.resolve(null)),
     [buscado],
   )
 
+  /** Valida el texto y lo fija como consulta; texto vacío muestra un aviso. */
   function buscar() {
     const limpio = texto.trim()
     setVacio(limpio === '')
@@ -41,6 +43,7 @@ export default function BuscadorProducto({ elegido, alElegir, alCambiar, motivo 
   const mensaje = vacio ? 'Escribe el nombre o el código del producto para buscar.' : motivo
   const idMensaje = `${id}-mensaje`
 
+  // Se muestran los resultados solo si corresponden al texto actual (si el usuario siguió escribiendo, se ocultan los viejos).
   let resultados = null
   // Los resultados son del texto buscado: si se editó sin buscar, no se muestran.
   if (buscado && buscado === texto.trim()) {

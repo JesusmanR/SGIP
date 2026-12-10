@@ -17,6 +17,7 @@ import '../../estilos/caja.css'
 import '../../estilos/cotizaciones.css'
 import EstadoCotizacion from './EstadoCotizacion.jsx'
 
+// Detalle de una cotización: líneas con precios congelados, PDF y anulación (con motivo).
 const MOTIVO_MAXIMO = 200 // el límite del servidor
 
 /** El administrador anula cualquiera; el vendedor, solo las que creó. El servidor lo vuelve a decidir. */
@@ -25,6 +26,7 @@ function puedeAnular(cotizacion) {
   return esAdministrador() || cotizacion.usuarioId === leerSesion()?.usuarioId
 }
 
+/** Columnas de la tabla; si la cotización venció se agrega el precio de hoy de cada producto para comparar. */
 function columnasDe(vencida) {
   const base = [
     {
@@ -62,6 +64,7 @@ function columnasDe(vencida) {
 /** Una cotización con sus líneas y totales (los del servidor), el PDF y, si corresponde, la anulación. */
 export default function DetalleCotizacion() {
   const { id } = useParams()
+  // Se lee la cotización por el id de la URL; `anulada` guarda la versión devuelta tras anularla para mostrarla sin recargar.
   const lectura = useDatos(() => api.cotizacion(id), [id])
   const [anulada, setAnulada] = useState(null)
   const [anulando, setAnulando] = useState(false)
@@ -85,9 +88,11 @@ export default function DetalleCotizacion() {
     )
   }
 
+  // Con datos: se muestra la cotización leída (o la recién anulada).
   const c = anulada?.id === lectura.datos.id ? anulada : lectura.datos
   const vencida = c.estado === 'VENCIDA'
 
+  /** Descarga el PDF de la cotización con el token de la sesión. */
   async function descargar() {
     setBajando(true)
     setFallo(null)
@@ -101,6 +106,7 @@ export default function DetalleCotizacion() {
     }
   }
 
+  /** Anula la cotización: exige un motivo, llama a la API y muestra la versión anulada; si falla, recarga el estado real. */
   async function anular() {
     const texto = motivo.trim()
     if (!texto) {

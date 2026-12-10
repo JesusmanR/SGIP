@@ -1,31 +1,51 @@
 @startuml
 !include comun.iuml
+title Secuencia: importación de lista de precios, aplicación de la carga
 autonumber
 
 actor "Administrador" as A
-participant "PreciosController\n<<API REST>>" as C
-participant "ImportadorPrecios" as IMP
-participant "MotorPrecios" as MP
-participant "CargaPreciosDAO" as DAO
+participant "Importacion.jsx" as WEB
+participant "ImportacionControlador" as C
+participant "ServicioImportacion\n@Transactional" as SI
+participant "RepositorioImportacion" as R
 database "MySQL" as BD
 
-A -> C : POST /api/v1/cargas/{id}/aplicar
-activate C
-C -> IMP : aplicar(carga)
-activate IMP
-IMP -> DAO : actualizarCostos(detalles aceptados)
-DAO -> BD : UPDATE productos SET costo\nINSERT historico_costos
-IMP -> MP : recalcularAfectados(carga)
-activate MP
-MP -> DAO : reglasVigentes()
-DAO -> BD : SELECT ... FROM reglas_margen
-MP -> BD : columnas generadas recalculan\nprecio_contado y precio_credito
-MP --> IMP : cantidad de productos afectados
-deactivate MP
-IMP -> DAO : marcarEstado(carga, APLICADA)
-DAO -> BD : UPDATE cargas_precios
-IMP --> C : cantidad aplicada
-deactivate IMP
-C --> A : 200 carga aplicada
-deactivate C
+A -> WEB : revisa la vista previa y pulsa Aplicar
+WEB -> C : POST /api/v1/importaciones/{cargaId}/aplicar
+C -> SI : aplicar(cargaId)
+activate SI
+SI -> R : bloquearCarga(empresa, cargaId)
+R -> BD : SELECT ... FOR UPDATE
+alt la carga no existe
+  SI --> C : vacío
+  C --> WEB : 404
+else el estado no es VALIDADA
+  SI --> C : EstadoDeCargaInvalidoException
+  C --> WEB : 409
+else VALIDADA
+  SI -> R : bloquearProductosDeLaCarga(...)
+  SI -> R : cerrarCostoVigente(...)
+  R -> BD : UPDATE historico_costos (vigente_hasta)
+  SI -> R : retirarCostoDeHoy(...) y abrirCostoDeHoy(...)
+  R -> BD : INSERT historico_costos
+  SI -> R : aplicarCostos(...)
+  R -> BD : UPDATE productos (costo)
+  alt aplicados distinto de aceptados
+    SI --> C : EstadoDeCargaInvalidoException
+    note right : la transacción se deshace entera
+    C --> WEB : 409
+  else coinciden
+    SI -> R : marcarAplicada(...)
+    R -> BD : UPDATE cargas_precios estado APLICADA
+    SI --> C : ResumenCarga
+    C --> WEB : 200
+  end
+end
+deactivate SI
+
+note over WEB, BD
+  Rechazar (POST .../rechazar) pasa la carga a RECHAZADA sin tocar productos.
+  Los precios de venta no se recalculan aquí: se calculan al leer con la
+  vista v_precios_producto.
+end note
 @enduml

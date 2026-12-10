@@ -1,3 +1,5 @@
+// Configuración de Vite (el empaquetador y servidor de desarrollo del front): plugin de React,
+// proxy hacia el backend, reparto de las hojas de estilo en el empaquetado y entorno de pruebas (Vitest).
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -7,12 +9,14 @@ import react from '@vitejs/plugin-react'
 // para trabajar en local: el navegador ve un único origen.
 export default defineConfig({
   plugins: [react()],
+  // Servidor de desarrollo en el puerto 5173; todo lo que empiece por /api se reenvía al backend.
   server: {
     port: 5173,
     proxy: {
       '/api': { target: process.env.SGIP_API_URL || 'http://localhost:8080', changeOrigin: true },
     },
   },
+  // Empaquetado de producción (`npm run build`).
   build: {
     rolldownOptions: {
       output: {
@@ -23,6 +27,7 @@ export default defineConfig({
       },
     },
   },
+  // Vitest: solo ejecuta los archivos *.prueba.js(x), en un navegador simulado (jsdom) y con funciones globales (describe, it, expect).
   test: {
     // Las pruebas se llaman *.prueba.js, no *.test.js: el resto del
     // proyecto está en español y el nombre del archivo también.

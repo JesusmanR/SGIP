@@ -1,3 +1,6 @@
+// Armazón de la app con sesión: es la ruta padre de todas las secciones (ver App.jsx).
+// Dibuja el menú lateral, la barra superior y el <main> donde <Outlet /> pone la pantalla
+// activa; además cuida el foco y el título de la pestaña al navegar (accesibilidad).
 import { useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import { api } from '../servicios/api.js'
@@ -31,6 +34,7 @@ export default function Armazon() {
   focoAntes.current = document.activeElement
 
   // Navegar cierra el menú: si no, taparía la pantalla a la que se fue.
+  // Efecto 1: cada navegación cierra el cajón del menú.
   useEffect(() => { setAbierto(false) }, [pathname])
 
   // Al cambiar de página (no en la primera carga ni al cambiar solo la
@@ -38,6 +42,10 @@ export default function Armazon() {
   // no hay. Una página que carga bajo demanda trae su h1 un momento después.
   // Espera a que el cajón esté cerrado: mientras lo está, lo de atrás es inerte.
   useEffect(() => {
+    // Efecto 2 (al cambiar de página):
+    // 1. Se ignora la primera carga y los cambios que no son de ruta.
+    // 2. Se actualiza el título de la pestaña con el nombre de la sección.
+    // 3. Se lleva el foco al <h1> de la página nueva (o al <main> mientras llega, si carga perezosa).
     if (abierto || rutaAnterior.current === pathname) return undefined
     rutaAnterior.current = pathname
     const seccion = seccionDe(pathname)
@@ -69,6 +77,7 @@ export default function Armazon() {
   }, [pathname, abierto])
 
   useEffect(() => {
+    // Efecto 3: con el cajón abierto, Escape lo cierra.
     if (!abierto) return undefined
     function alTeclear(e) {
       if (e.key === 'Escape') cerrarMenu()
@@ -82,6 +91,7 @@ export default function Armazon() {
   // velo o el paso a escritorio, el foco vuelve al botón del menú; al cerrarse
   // por navegar no: ahí el foco lo toma el título de la página nueva.
   useEffect(() => {
+    // Efecto 4: gestiona adónde va el foco al abrir y al cerrar el cajón.
     if (abierto) {
       document.getElementById('menu-principal')?.querySelector('.menu-cerrar')?.focus()
     } else if (eraAbierto.current && devolverFoco.current === 'boton') {
@@ -99,6 +109,7 @@ export default function Armazon() {
   // cajón: se cierra. Misma consulta que el CSS (max-width: 48rem). El foco solo
   // se mueve si estaba dentro del cajón.
   useEffect(() => {
+    // Efecto 5: si la pantalla pasa de celular a escritorio con el cajón abierto, se cierra solo.
     if (!abierto || !window.matchMedia) return undefined
     const celular = window.matchMedia('(max-width: 48rem)')
     const alCambiar = (e) => {
@@ -113,6 +124,7 @@ export default function Armazon() {
   // La barra puede crecer una fila en el celular (contador de la prueba): el
   // margen de desplazamiento para el foco sigue su altura real.
   useEffect(() => {
+    // Efecto 6: mide la altura real de la barra superior y la publica como variable CSS.
     const el = barra.current
     if (!el || typeof ResizeObserver === 'undefined') return undefined
     const raiz = document.documentElement
@@ -122,6 +134,7 @@ export default function Armazon() {
     return () => { observador.disconnect(); raiz.style.removeProperty('--alto-barra-real') }
   }, [])
 
+  /** Cierra la sesión: avisa al servidor (si puede), borra la sesión local y vuelve al acceso. */
   async function salir() {
     try {
       await api.salir()

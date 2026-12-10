@@ -13,8 +13,13 @@ package co.com.bspstore.sgip.logica;
  * La base también las rechazaría, pero como error de integridad, y
  * entonces quien configura lee «CONSTRAINT ck_reglas_margen_sobre_precio
  * failed» en lugar de por qué un margen del 100 % no existe.
+ *
+ * La lanza {@code ServicioPrecios} al guardar o cerrar una regla; {@code ManejadorErrores} la responde con 400.
  */
 public class ReglaInvalidaException extends RuntimeException {
+    /**
+     * @param mensaje la regla de ganancia que no se cumple, redactada para quien configura
+     */
     public ReglaInvalidaException(String mensaje) {
         super(mensaje);
     }

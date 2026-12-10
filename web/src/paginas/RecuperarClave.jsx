@@ -58,6 +58,7 @@ export default function RecuperarClave() {
     (paso === 2 ? campoCodigo : campoCorreo).current?.focus()
   }, [paso])
 
+  /** Paso 1: pide el código al correo. El servidor responde igual exista o no el correo; se avanza al paso 2 y se inicia la espera. */
   async function pedirCodigo() {
     setError(null)
     setEnviando(true)
@@ -73,11 +74,13 @@ export default function RecuperarClave() {
     }
   }
 
+  /** Envío del formulario del paso 1. */
   function enviarCorreo(evento) {
     evento.preventDefault()
     pedirCodigo()
   }
 
+  /** Paso 2: comprueba la repetición, manda correo + código + contraseña nueva y, si sale bien, vuelve al acceso con un aviso. */
   async function confirmar(evento) {
     evento.preventDefault()
     setError(null)
@@ -98,6 +101,7 @@ export default function RecuperarClave() {
     }
   }
 
+  /** Vuelve al paso 1 y borra todo lo escrito del paso 2. */
   function cambiarCorreo() {
     setPaso(1)
     setError(null)

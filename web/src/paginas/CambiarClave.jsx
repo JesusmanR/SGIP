@@ -69,6 +69,10 @@ export default function CambiarClave() {
     nombre: leerSesion()?.nombre, pendiente: debeCambiarClave(),
   }))
 
+  /**
+   * Cambia la contraseña inicial: 1. limpia errores previos, 2. comprueba que la repetición coincida (solo en pantalla),
+   * 3. llama a la API, 4. apaga la bandera local `debeCambiarClave` y navega al inicio; los errores se reparten según su tipo.
+   */
   async function enviar(evento) {
     evento.preventDefault()
     setError(null)
@@ -112,6 +116,7 @@ export default function CambiarClave() {
     }
   }
 
+  /** Salida de emergencia de esta pantalla: cierra la sesión en el servidor (si puede) y en el navegador. */
   async function salir() {
     try {
       await api.salir()

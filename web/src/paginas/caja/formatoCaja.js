@@ -1,5 +1,6 @@
 import { PESOS } from '../../servicios/formato.js'
 
+// Formato de textos propios de la caja: nombres de medios de pago, diferencias de efectivo y fechas.
 const MEDIOS = {
   EFECTIVO: 'Efectivo', TARJETA: 'Tarjeta', TRANSFERENCIA: 'Transferencia', SALDO_A_FAVOR: 'Saldo a favor',
 }

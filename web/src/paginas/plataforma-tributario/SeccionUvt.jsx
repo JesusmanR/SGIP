@@ -12,6 +12,7 @@ import { erroresPorCampo, numeroEscrito, sinCampo } from './campos.js'
 import Campo from '../../componentes/comun/Campo.jsx'
 import { UVT_PESOS } from './formato.js'
 
+// Valores de la UVT por año: se fijan (o corrigen) con la resolución que los respalda y un motivo.
 const VACIO = { anio: '', valor: '', resolucion: '', motivo: '' }
 const CAMPOS_DEL_SERVIDOR = ['valor', 'resolucion', 'motivo']
 
@@ -19,6 +20,7 @@ const CAMPOS_DEL_SERVIDOR = ['valor', 'resolucion', 'motivo']
 const ANIO_MINIMO = 2006
 const ANIO_MAXIMO = 2100
 
+/** Errores del año (entero entre 2006 y 2100); null si está bien. */
 function motivoDelAnio(texto) {
   const anio = Number(texto)
   if (texto === '' || !Number.isInteger(anio)) return 'Escribe el año, por ejemplo 2027.'
@@ -26,6 +28,7 @@ function motivoDelAnio(texto) {
   return null
 }
 
+/** Errores del valor de la UVT en pesos (positivo, hasta 2 decimales y 10 enteros); null si está bien. */
 function motivoDelValor(texto) {
   if (String(texto).trim() === '') return 'Escribe el valor de la UVT en pesos.'
   const numero = numeroEscrito(texto)
@@ -75,6 +78,7 @@ export default function SeccionUvt({ uvt, alGuardar }) {
     setCamposServidor((previos) => sinCampo(previos, campo))
   }
 
+  // «Cambiar» en una fila copia sus datos al formulario para corregirlos.
   const precargar = (fila) => {
     setForm({ anio: String(fila.anio), valor: String(fila.valor), resolucion: fila.resolucion ?? '', motivo: '' })
     setIntentos(0)
@@ -84,6 +88,7 @@ export default function SeccionUvt({ uvt, alGuardar }) {
     formulario.current?.querySelector('input')?.focus()
   }
 
+  /** Fija la UVT del año: valida, la manda al servidor, limpia el formulario y avisa para recargar la lista y la alerta. */
   async function enviar(e) {
     e.preventDefault()
     if (enCurso.current) return

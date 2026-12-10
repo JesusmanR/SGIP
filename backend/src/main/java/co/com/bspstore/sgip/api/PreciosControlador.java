@@ -56,6 +56,7 @@ public class PreciosControlador {
         return servicio.listar();
     }
 
+    /** Una regla de ganancia por identificador; 404 si no es de la empresa. */
     @GetMapping("/{reglaId}")
     public ResponseEntity<ReglaDeMargen> ver(@PathVariable Integer reglaId) {
         return servicio.buscar(reglaId)

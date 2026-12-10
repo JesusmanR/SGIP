@@ -78,6 +78,7 @@ public class ServicioImportacion {
                                long tamanoBytes, InputStream contenido) throws IOException {
         Integer empresa = ContextoEmpresa.empresaActual();
 
+        // 1. El proveedor debe ser de la empresa y el archivo no puede pasar del tamaño máximo (se mide antes de leerlo).
         if (!importacion.proveedorPropio(empresa, proveedorId)) {
             throw new ReferenciaAjenaException(
                     "El proveedor " + proveedorId + " no es de esta empresa.");
@@ -88,6 +89,7 @@ public class ServicioImportacion {
                             + (MAXIMO_BYTES / 1024 / 1024) + " MB. Divídelo en varias listas.");
         }
 
+        // 2. Se elige el lector que entiende el formato del archivo (.xlsx o .csv).
         LectorListaPrecios lector = lectores.stream()
                 .filter(l -> l.entiende(nombreArchivo))
                 .findFirst()
@@ -95,9 +97,12 @@ public class ServicioImportacion {
                         "No hay forma de leer «" + nombreArchivo + "». "
                                 + "Se admiten .xlsx y .csv."));
 
+        // 3. Se lee el archivo (con tope de filas) y se juzga fila por fila contra el catálogo.
         List<FilaLeida> leidas = lector.leer(contenido, nombreArchivo, MAXIMO_FILAS);
         List<FilaDeCarga> juzgadas = juzgar(empresa, proveedorId, leidas);
 
+        // 4. Se registra la carga con sus totales y el detalle de cada fila (aceptada o rechazada con su motivo).
+        //    Todavía no se cambia ningún costo.
         int aceptados = (int) juzgadas.stream().filter(FilaDeCarga::aceptado).count();
         Long cargaId = importacion.insertarCarga(empresa, proveedorId, responsable(),
                 nombreArchivo, juzgadas.size(), aceptados, juzgadas.size() - aceptados);
@@ -130,10 +135,12 @@ public class ServicioImportacion {
         // Orden de bloqueos: carga, productos, histórico. La cabecera se lee con
         // bloqueo y el estado se comprueba ya con ella bloqueada: dos aplicaciones de
         // la misma carga no pasan las dos la comprobación, la segunda ve «aplicada».
+        // 1. Se bloquea la carga y se comprueba que exista (vacío si no es de la empresa).
         Optional<CabeceraCarga> cabecera = importacion.bloquearCarga(empresa, cargaId);
         if (cabecera.isEmpty()) {
             return Optional.empty();
         }
+        // 2. Solo se aplica una carga VALIDADA.
         String estado = cabecera.get().estado();
         if (!"VALIDADA".equals(estado)) {
             // Aplicar dos veces duplicaría el movimiento de costo sin
@@ -147,6 +154,8 @@ public class ServicioImportacion {
         // Los productos primero, el histórico después: el mismo orden de bloqueos que
         // al editar el costo de un producto, para que las dos escrituras no se esperen
         // entre sí (N1).
+        // 3. Se bloquean los productos de la carga y se actualiza el histórico y el costo en pasos de una sentencia cada uno:
+        //    cerrar el periodo vigente, retirar lo de hoy, abrir el periodo nuevo y aplicar los costos.
         importacion.bloquearProductosDeLaCarga(empresa, cargaId);
         // Un solo «hoy» para los tres pasos del histórico (M5).
         LocalDate hoy = Hoy.de(reloj);
@@ -155,6 +164,7 @@ public class ServicioImportacion {
         importacion.abrirCostoDeHoy(empresa, cargaId, hoy);
         int aplicados = importacion.aplicarCostos(empresa, cargaId);
 
+        // 4. Si no se actualizaron tantos productos como se aceptaron, el catálogo cambió: se deshace todo.
         if (aplicados != cabecera.get().aceptados()) {
             // Entre validar y aplicar alguien desactivó o borró una
             // referencia. Deshacer es lo correcto: aplicar la lista a
@@ -167,6 +177,7 @@ public class ServicioImportacion {
                             + "Vuelve a cargar la lista.");
         }
 
+        // 5. Se marca la carga como aplicada y se devuelve su resumen.
         importacion.marcarAplicada(empresa, cargaId);
         return buscar(cargaId);
     }
@@ -190,10 +201,12 @@ public class ServicioImportacion {
         // El mismo bloqueo de la cabecera que toma aplicar, y el estado se comprueba ya con
         // ella bloqueada: sin eso, un rechazo que lee «validada» mientras otro aplica
         // esperaría a que confirme y escribiría «rechazada» sobre una carga ya aplicada.
+        // 1. Se bloquea la carga y se comprueba que exista (vacío si no es de la empresa).
         Optional<CabeceraCarga> cabecera = importacion.bloquearCarga(empresa, cargaId);
         if (cabecera.isEmpty()) {
             return Optional.empty();
         }
+        // 2. Una carga ya aplicada no se rechaza; una ya rechazada se devuelve tal cual.
         String estado = cabecera.get().estado();
         if ("APLICADA".equals(estado)) {
             throw new EstadoDeCargaInvalidoException(
@@ -205,6 +218,7 @@ public class ServicioImportacion {
             // Ya estaba descartada: rechazar otra vez no cambia nada.
             return buscar(cargaId);
         }
+        // 3. Se marca como rechazada (no se borra).
         if (importacion.marcarRechazada(empresa, cargaId) == 0) {
             // Red de seguridad: con la cabecera bloqueada no debería ocurrir.
             throw new EstadoDeCargaInvalidoException(
@@ -213,6 +227,7 @@ public class ServicioImportacion {
         return buscar(cargaId);
     }
 
+    /** El resumen de una carga de la empresa con una muestra de sus filas y, si está validada, lo que cruzaría de umbral al aplicarla. */
     @Transactional(readOnly = true)
     public Optional<ResumenCarga> buscar(Long cargaId) {
         Integer empresa = ContextoEmpresa.empresaActual();
@@ -260,10 +275,12 @@ public class ServicioImportacion {
      */
     private List<FilaDeCarga> juzgar(Integer empresa, Integer proveedorId,
                                      List<FilaLeida> leidas) {
+        // Se carga el catálogo de la empresa una sola vez, indexado por referencia, para no consultar fila por fila.
         Map<String, ProductoDelCatalogo> catalogo = importacion.catalogoPorReferencia(empresa);
         Map<String, Integer> vistas = new HashMap<>();
         List<FilaDeCarga> juzgadas = new ArrayList<>(leidas.size());
 
+        // Cada fila pasa las comprobaciones en el orden de arriba; la primera que falla la rechaza con su motivo y se pasa a la siguiente.
         for (FilaLeida fila : leidas) {
             String referencia = RepositorioImportacion.normalizar(fila.referencia());
 
@@ -321,6 +338,7 @@ public class ServicioImportacion {
         return juzgadas;
     }
 
+    /** Una fila rechazada: sin costo nuevo (la base no lo admite si no es positivo), con su motivo y su código. */
     private static FilaDeCarga rechazo(FilaLeida fila, Integer productoId,
                                        BigDecimal costoAnterior, String codigo,
                                        String motivo) {
@@ -339,6 +357,7 @@ public class ServicioImportacion {
         return texto.length() <= 40 ? texto : texto.substring(0, 40) + "…";
     }
 
+    /** El id del usuario que hace la carga, tomado del contexto de seguridad. */
     private Integer responsable() {
         return ContextoEmpresa.actual()
                 .map(UsuarioAutenticado::usuarioId)

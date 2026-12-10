@@ -174,6 +174,7 @@ public class RepositorioInformeVentas {
 
     // ------------------------------------------------------------------------------ por dentro
 
+    /** Convierte una fila agrupada (por producto o por vendedor) en un {@code Fila} del informe. */
     private static Fila fila(ResultSet rs) throws SQLException {
         return new Fila(rs.getInt("id"), rs.getString("nombre"), rs.getLong("vendidas"), rs.getLong("devueltas"),
                 rs.getBigDecimal("subtotal"), rs.getBigDecimal("descuentos"), rs.getBigDecimal("iva"),

@@ -18,6 +18,7 @@ import Cobro from './Cobro.jsx'
 import useEnLinea from './useEnLinea.js'
 import { pagoParaApi } from './venta.js'
 
+// Dos listas: los domicilios aún por despachar y los entregados que esperan el cobro (contra entrega).
 const PESTANAS = [
   { id: 'POR_DESPACHAR', titulo: 'Por despachar' },
   { id: 'POR_COBRAR', titulo: 'Por cobrar' },
@@ -48,6 +49,7 @@ function PanelCobro({ venta, alTerminar, alCancelar }) {
   const [enviando, setEnviando] = useState(false)
   const [fallo, setFallo] = useState(null)
 
+  /** Manda los pagos a la API y, si salen bien, avisa que terminó para refrescar la lista. */
   async function cobrar() {
     setFallo(null)
     setEnviando(true)
@@ -89,6 +91,7 @@ export default function Domicilios() {
   const lista = useDatos(() => listarDomicilios(estado), [estado])
   const porCobrar = estado === 'POR_COBRAR'
 
+  /** Marca el domicilio como entregado y recarga la lista. */
   async function entregar(domicilio) {
     setFallo(null)
     setEntregando(domicilio.ventaId)
@@ -102,6 +105,7 @@ export default function Domicilios() {
     }
   }
 
+  // Columnas de la tabla; en «por cobrar» se añaden el valor y la antigüedad.
   const columnas = [
     { clave: 'venta', titulo: 'Venta', principal: true, render: (d) => d.consecutivo },
     { clave: 'cliente', titulo: 'Cliente', render: (d) => d.cliente },
@@ -144,6 +148,7 @@ export default function Domicilios() {
     },
   ]
 
+  // Qué mostrar: sin permiso, cargando, error, lista vacía o la tabla.
   let cuerpo
   if (lista.sinPermiso) cuerpo = <EstadoSinPermiso />
   else if (lista.cargando && !lista.datos) cuerpo = <EstadoCarga />

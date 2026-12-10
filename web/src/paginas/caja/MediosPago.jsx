@@ -19,10 +19,12 @@ export default function MediosPago() {
   const [fallo, setFallo] = useState(null)
   const [cambiando, setCambiando] = useState(null)
 
+  // Copia local de la lista para poder actualizar una fila al instante sin recargar todo.
   useEffect(() => { if (medios.datos) setFilas(medios.datos) }, [medios.datos])
 
   const activos = filas.filter((m) => !m.deSistema && m.activo).length
 
+  /** Alterna un medio: 1. impide desactivar el último activo, 2. llama a la API, 3. reemplaza la fila con lo que respondió el servidor. */
   async function cambiar(medio) {
     setFallo(null)
     const activar = !medio.activo

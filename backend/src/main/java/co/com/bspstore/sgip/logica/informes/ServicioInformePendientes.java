@@ -76,8 +76,10 @@ public class ServicioInformePendientes {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public void escribirExcel(EstadoDeReposicion estado, OutputStream salida) throws IOException {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 1. Las tarjetas se leen antes de abrir el cursor de filas.
         TotalesDePendientes t = repositorio.totalesParaInforme(empresa, estado.llego());
 
+        // 2. Se arma el libro: el filtro usado, las tarjetas y la tabla de pendientes leída con cursor.
         LibroDeInforme.escribir(salida, TITULO, libro -> {
             libro.filtro("Estado", estado.rotulo());
             libro.total("Encargos pendientes", BigDecimal.valueOf(t.encargos()), Formato.UNIDADES);

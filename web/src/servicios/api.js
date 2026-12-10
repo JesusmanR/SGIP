@@ -1,3 +1,12 @@
+/**
+ * Capa de acceso al backend (front -> API REST `/api/v1`).
+ *
+ * Aquí viven tres cosas: `pedir` (JSON con token), `subir`/`descargar` (archivos) y el
+ * objeto `api`, que da un nombre de negocio a cada endpoint. Las pantallas nunca llaman
+ * a `fetch` directamente: usan `api.xxx(...)`, y los módulos de `./api/*.js` extienden
+ * este mismo objeto con los endpoints de cada área (caja, compras, usuarios...).
+ * Habla con `sesion.js` para leer el token y borrarlo cuando el servidor dice 401.
+ */
 import { leerSesion, borrarSesion } from './sesion.js'
 
 /**
@@ -29,12 +38,15 @@ export class ErrorApi extends Error {
  */
 async function subir(ruta, archivo) {
   const sesion = leerSesion()
+  // 1. Se arma el multipart con el archivo bajo el nombre `archivo`, que es el que espera el backend.
   const cuerpo = new FormData()
   cuerpo.append('archivo', archivo)
 
+  // 2. Solo se manda el token si hay sesión (la ruta puede ser pública).
   const cabeceras = {}
   if (sesion?.token) cabeceras.Authorization = `Bearer ${sesion.token}`
 
+  // 3. Se envía; un 401 cierra la sesión y cualquier otro fallo se traduce en un ErrorApi con el mensaje del servidor.
   const respuesta = await fetch(`/api/v1${ruta}`, { method: 'POST', headers: cabeceras, body: cuerpo })
   if (respuesta.status === 401) {
     borrarSesion()
@@ -50,6 +62,7 @@ async function subir(ruta, archivo) {
     }
     throw new ErrorApi(respuesta.status, detalle)
   }
+  // 4. Todo bien: se devuelve el JSON de la respuesta (por ejemplo, la imagen o la carga creada).
   return respuesta.json()
 }
 
@@ -93,6 +106,8 @@ async function descargar(ruta, respaldo, falla) {
   const cabeceras = {}
   if (sesion?.token) cabeceras.Authorization = `Bearer ${sesion.token}`
 
+  // 1. Se pide el archivo con el token en la cabecera (un enlace normal no podría llevarlo).
+  // 2. Si falla, se intenta leer el motivo del ProblemDetail para mostrarlo.
   const respuesta = await fetch(ruta, { headers: cabeceras })
   if (!respuesta.ok) {
     let detalle = falla
@@ -107,6 +122,8 @@ async function descargar(ruta, respaldo, falla) {
     throw new ErrorApi(respuesta.status, detalle, tipo)
   }
 
+  // 3. Se convierte el binario en una URL temporal y se simula un clic en un <a download>
+  //    para que el navegador lo guarde con el nombre que mandó el servidor.
   const disposicion = respuesta.headers?.get('Content-Disposition') ?? ''
   const url = URL.createObjectURL(await respuesta.blob())
   const enlace = document.createElement('a')
@@ -143,6 +160,14 @@ function nombreDe(disposicion) {
  */
 const RUTAS_PUBLICAS = new Set(['/auth/login', '/auth/recuperacion', '/auth/recuperacion/confirmar'])
 
+/**
+ * Llamada JSON al backend: agrega el token, serializa el cuerpo y traduce los fallos.
+ *
+ * @param ruta ruta relativa a `/api/v1` (por ejemplo `/productos`).
+ * @param opciones lo de `fetch` (`method`, `headers`) más `body`, que aquí es un objeto JS.
+ * @returns el JSON de la respuesta, o `null` si el servidor contestó 204 (sin contenido).
+ * @throws ErrorApi con el estado HTTP y el `detail` del ProblemDetail cuando la respuesta no es 2xx.
+ */
 export async function pedir(ruta, opciones = {}) {
   const sesion = leerSesion()
   const cabeceras = { ...opciones.headers }
@@ -153,6 +178,8 @@ export async function pedir(ruta, opciones = {}) {
   const publica = RUTAS_PUBLICAS.has(ruta)
   if (sesion?.token && !publica) cabeceras.Authorization = `Bearer ${sesion.token}`
 
+  // 1. Se manda la petición; el cuerpo, si existe, viaja como JSON.
+  // 2. Se revisa la respuesta: un 401 (fuera de las rutas públicas) cierra la sesión y cualquier otro estado no 2xx se traduce en ErrorApi.
   const respuesta = await fetch(`/api/v1${ruta}`, {
     ...opciones,
     headers: cabeceras,
@@ -184,6 +211,7 @@ export async function pedir(ruta, opciones = {}) {
     throw new ErrorApi(respuesta.status, detalle, tipo, titulo)
   }
 
+  // 3. Éxito: 204 no trae cuerpo; en cualquier otro caso se devuelve el JSON.
   if (respuesta.status === 204) return null
   return respuesta.json()
 }
@@ -203,6 +231,11 @@ function consulta(parametros) {
   return partes.length === 0 ? '' : `?${partes.join('&')}`
 }
 
+/**
+ * Catálogo de endpoints del backend con nombre de negocio. Cada entrada es una función que
+ * devuelve una promesa con el JSON de la respuesta (o lanza ErrorApi). Los módulos de
+ * `./api/*.js` le añaden más endpoints con `Object.assign`.
+ */
 export const api = {
   entrar: (correo, clave) => pedir('/auth/login', { method: 'POST', body: { correo, clave } }),
 

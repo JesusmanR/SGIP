@@ -14,6 +14,7 @@ import Campo from '../../componentes/comun/Campo.jsx'
 import '../../estilos/compras.css'
 import { costoEnPesos } from '../../servicios/formato.js'
 
+// Validación local (guía): cantidad entera >= 1 y costo con hasta 2 decimales (coma). El servidor vuelve a validar.
 const CANTIDAD = /^\d+$/
 // Los decimales van con coma: un punto se confundiría con el separador de miles.
 const COSTO = /^\d{1,12}(,\d{1,2})?$/
@@ -21,6 +22,7 @@ const COSTO = /^\d{1,12}(,\d{1,2})?$/
 const MOTIVO_CANTIDAD = 'Escribe una cantidad entera de 1 o más.'
 const MOTIVO_COSTO = 'Escribe un costo mayor que cero, sin puntos de miles y con hasta 2 decimales con coma (por ejemplo 1500,50).'
 
+/** El costo escrito con coma decimal -> número. */
 const costoComoNumero = (texto) => Number(texto.trim().replace(',', '.'))
 
 /** Los motivos de una línea; vacío si está bien. */
@@ -48,6 +50,7 @@ function sumaDeVistaPrevia(lineas) {
   return centavos / 100
 }
 
+/** Subtotal de una línea, o «—» si todavía no es válida. */
 function subtotalDeVistaPrevia(linea) {
   if (Object.keys(motivosDeLinea(linea)).length > 0) return '—'
   return costoEnPesos(Number(linea.cantidad.trim()) * Math.round(costoComoNumero(linea.costo) * 100) / 100)
@@ -125,6 +128,7 @@ function BuscadorDeProductos({ agregados, alAgregar, motivo, referencia }) {
   )
 }
 
+/** Formulario de la orden: proveedor, número, observación y líneas (producto, cantidad, costo). */
 function Formulario({ proveedores }) {
   const navegar = useNavigate()
   const formulario = useRef(null)
@@ -144,6 +148,7 @@ function Formulario({ proveedores }) {
   }, [intentos])
   useEffect(() => { if (errorServidor) aviso.current?.focus() }, [errorServidor])
 
+  // Acciones sobre las líneas: agregar un producto, quitarlo y editar su cantidad o costo (limpia el error de esa celda).
   const agregados = new Set(lineas.map((l) => l.productoId))
 
   const agregar = (p) => {
@@ -156,6 +161,10 @@ function Formulario({ proveedores }) {
     setErrores((previos) => ({ ...previos, porLinea: { ...previos.porLinea, [productoId]: undefined } }))
   }
 
+  /**
+   * Crea la orden: 1. valida todo en el navegador (si falla, cuenta un intento para enfocar el primer error),
+   * 2. manda la orden al servidor, 3. al crearse navega a su detalle; un consecutivo repetido (409) se marca en su campo.
+   */
   async function enviar(evento) {
     evento.preventDefault()
     if (enviando) return
@@ -297,6 +306,7 @@ function CeldaDeLinea({ etiqueta, valor, motivo, alCambiar }) {
   )
 }
 
+/** Carga los proveedores y muestra el formulario; sin proveedores invita a crear uno primero. */
 export default function NuevaOrden() {
   const { datos, cargando, error, sinPermiso, recargar } = useDatos(() => listarProveedores(), [])
 

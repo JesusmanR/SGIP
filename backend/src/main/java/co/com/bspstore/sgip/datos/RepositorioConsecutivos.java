@@ -43,7 +43,10 @@ public class RepositorioConsecutivos {
      * podrían llevar el mismo número.
      */
     public long tomarSiguiente(Integer empresaId, TipoConsecutivo tipo) {
+        // 1. Tomar el bloqueo de la fila del consecutivo y leer el número que toca.
         long numero = bloquear(empresaId, tipo);
+        // 2. Dejar guardado el siguiente (número + 1) y devolver el que se tomó. El bloqueo dura hasta el fin de la
+        //    transacción.
         jdbc.sql("""
                         UPDATE consecutivos SET siguiente = :siguiente
                          WHERE empresa_id = :empresa AND tipo = :tipo
@@ -64,9 +67,12 @@ public class RepositorioConsecutivos {
      * {@link #tomarSiguiente}: dentro de la transacción del documento.
      */
     public long bloquear(Integer empresaId, TipoConsecutivo tipo) {
+        // 1. Sin transacción el bloqueo no duraría: es un error de programación.
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("El consecutivo se toma dentro de la transacción del documento.");
         }
+        // 2. Leer el consecutivo bloqueándolo; si la empresa aún no tiene fila para este tipo, crearla y volver a
+        //    leer.
         Optional<Long> actual = leerConBloqueo(empresaId, tipo);
         if (actual.isEmpty()) {
             jdbc.sql("""
@@ -82,6 +88,9 @@ public class RepositorioConsecutivos {
                 "El consecutivo " + tipo + " de la empresa " + empresaId + " no existe después de crearlo."));
     }
 
+    /**
+     * Lee el siguiente número del consecutivo bloqueando su fila ({@code FOR UPDATE}) hasta el fin de la transacción.
+     */
     private Optional<Long> leerConBloqueo(Integer empresaId, TipoConsecutivo tipo) {
         return jdbc.sql("""
                         SELECT siguiente FROM consecutivos

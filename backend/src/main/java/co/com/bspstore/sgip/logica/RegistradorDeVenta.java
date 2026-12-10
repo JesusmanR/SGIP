@@ -162,8 +162,23 @@ public class RegistradorDeVenta {
         this.reloj = reloj;
     }
 
+    /**
+     * Registra una venta completa en una sola transacción: valida, calcula, cobra y descuenta inventario, o no
+     * deja nada.
+     *
+     * @param pedida        lo que mandó la caja (líneas, pagos, cliente, descuento, domicilio, cotización)
+     * @param autorizacion lo que un administrador ya autorizó con su PIN (descuento, encargo); se exige solo si
+     *                      la venta lo necesita
+     * @return la venta registrada y si es la repetición de un reintento (misma clave de idempotencia)
+     * @throws VentaInvalidaException              si algún dato no se puede cobrar
+     * @throws ExistenciaInsuficienteException     si falta existencia y no se pidió un encargo
+     * @throws SinTurnoAbiertoException            si el cajero no tiene turno abierto
+     * @throws CotizacionNoConvertibleException    si la cotización ya no se puede convertir
+     */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ResultadoDeVenta registrar(SolicitudVenta pedida, Autorizacion autorizacion) {
+        // 0. Contexto de la operación: empresa y cajero salen de la sesión (nunca del cuerpo) y la hora del reloj del servidor.
+        // Después se normaliza la solicitud y se calcula su huella, que identifica «la misma carga» para la idempotencia.
         Integer empresa = ContextoEmpresa.empresaActual();
         Integer cajero = cajeroEnSesion();
         LocalDateTime ahora = Hoy.ahora(reloj);
@@ -263,6 +278,8 @@ public class RegistradorDeVenta {
         boolean usoAutorizacion = calculada.tieneDescuento() || hayEncargo;
         Integer autorizadaPor = usoAutorizacion ? autorizacion.administradorId() : null;
         Long ventaId;
+        // Inserta la cabecera de la venta. Si otra petición con la misma clave ya la insertó, la base lo impide
+        // con una clave única y aquí se traduce a una excepción propia en lugar de un 500.
         try {
             ventaId = ventas.insertarVenta(new NuevaVenta(empresa, consecutivo, cliente.id(), cajero, ahora, turno,
                     calculada.subtotal(), calculada.descuento(), calculada.iva(), hayEncargo, autorizadaPor,
@@ -283,20 +300,25 @@ public class RegistradorDeVenta {
             }
             throw e;
         }
+        // 9.a. La cotización que se convirtió queda marcada como CONVERTIDA, en la misma transacción que la venta.
         if (cotizacion != null) {
             cotizaciones.marcarConvertida(empresa, cotizacion.id());
         }
+        // 9.b. Los datos de entrega, si es un domicilio.
         if (domicilio != null) {
             ventas.insertarDomicilio(empresa, ventaId, domicilio.direccion(), ciudadDelDomicilio, domicilio.telefono(),
                     domicilio.recibe());
         }
+        // 9.c. Las líneas de la venta, con el precio, el costo y la utilidad de cada una.
         ventas.insertarLineas(empresa, ventaId, lineas);
+        // 9.d. Los pagos (una venta contra entrega no trae ninguno) y, si se pagó con saldo a favor, su descuento del saldo.
         if (!pagos.pagos().isEmpty()) {
             ventas.insertarPagos(empresa, ventaId, turno, cajero, ahora, pagos.pagos());
         }
         if (pagos.saldoUsado().signum() > 0) {
             saldos.usar(empresa, cliente.id(), ventaId, pagos.saldoUsado(), saldoDisponible, ahora);
         }
+        // 9.e. El kárdex: un egreso por cada producto vendido, con la existencia antes y después.
         List<Egreso> egresos = new ArrayList<>(existencias.size());
         for (Existencia e : existencias) {
             egresos.add(new Egreso(e.productoId(), e.cantidad(), e.anterior(), e.posterior(),
@@ -304,6 +326,7 @@ public class RegistradorDeVenta {
         }
         inventario.registrarEgresos(empresa, cajero, consecutivo, egresos);
 
+        // 10. La respuesta lleva lo que la caja necesita para el recibo: consecutivo, total, cambio y líneas.
         return new ResultadoDeVenta(new VentaRegistrada(ventaId, consecutivo, calculada.total(), pagos.cambio(),
                 List.copyOf(calculada.lineas()), copiaDeLaEmpresa), false);
     }
@@ -334,6 +357,10 @@ public class RegistradorDeVenta {
                 "La venta de la clave de idempotencia no aparece después de que otra la confirmara."));
     }
 
+    /**
+     * Decide qué hacer con una clave de idempotencia ya usada: si la carga es la misma (misma huella) devuelve
+     * la venta guardada marcada como repetida; si es otra, lanza el 409.
+     */
     private ResultadoDeVenta repetida(Integer empresa, VentaPorClave existente, String huella) {
         if (!huella.equals(existente.huella())) {
             throw new ClaveDeIdempotenciaEnUsoException();
@@ -345,6 +372,7 @@ public class RegistradorDeVenta {
 
     // ------------------------------------------------------------ cliente
 
+    /** El cliente de la venta; sin cliente indicado, el «Consumidor final» de la empresa. Un cliente indicado que no existe es un 404; si falta el Consumidor final de la empresa es un error interno. */
     private Cliente cliente(Integer empresa, Integer pedido) {
         if (pedido == null) {
             return clientes.buscarConsumidorFinal(empresa).orElseThrow(() -> new IllegalStateException(
@@ -443,6 +471,10 @@ public class RegistradorDeVenta {
         return pedidas;
     }
 
+    /**
+     * Calcula subtotal, descuento, IVA y total con {@link CalculoDeVenta}. Un dato que el cálculo rechaza se
+     * responde como venta inválida (400), no como error del servidor.
+     */
     private static VentaCalculada calcular(List<LineaPedida> pedidas, Descuento total) {
         try {
             return CalculoDeVenta.calcular(pedidas, total);
@@ -456,12 +488,18 @@ public class RegistradorDeVenta {
 
     // ------------------------------------------------------------ existencia y encargo
 
+    /** Lo que se descuenta de un producto: cuánto sale, la existencia antes y después, y cuánto de eso es encargo. */
     private record Existencia(Integer productoId, int cantidad, int anterior, int posterior, int encargo) {}
 
+    /**
+     * Para cada línea, calcula la existencia que quedaría. Si queda negativa solo se admite como encargo
+     * autorizado, con fecha de entrega y motivo, y sin pasar del piso permitido.
+     */
     private List<Existencia> repartirExistencias(SolicitudVenta s, Map<Integer, ProductoBloqueado> productos,
                                                  Autorizacion autorizacion) {
         boolean pideEncargo = autorizacion.cubre().contains(ExcepcionAutorizable.ENCARGO);
         List<Existencia> repartidas = new ArrayList<>(s.lineas().size());
+        // Por cada línea: existencia que quedaría y, si es negativa, validar que sea un encargo permitido.
         for (LineaSolicitada l : s.lineas()) {
             ProductoBloqueado p = productos.get(l.productoId());
             int cantidad = l.cantidad();
@@ -490,6 +528,10 @@ public class RegistradorDeVenta {
 
     // ------------------------------------------------------------ lo que se guarda
 
+    /**
+     * Arma las líneas que se guardan: copia el precio y la tarifa calculados, toma el costo del producto
+     * bloqueado y deriva la utilidad (base menos costo por cantidad).
+     */
     private static List<NuevaLinea> lineasAGuardar(VentaCalculada calculada, Map<Integer, ProductoBloqueado> productos,
                                                    List<Existencia> existencias, SolicitudVenta s) {
         List<NuevaLinea> lineas = new ArrayList<>(calculada.lineas().size());
@@ -518,6 +560,7 @@ public class RegistradorDeVenta {
         return new Validados(List.of(), BigDecimal.ZERO.setScale(2));
     }
 
+    /** El id del usuario que hace la petición, tomado del contexto de seguridad. */
     private static Integer cajeroEnSesion() {
         return ContextoEmpresa.actual().map(UsuarioAutenticado::usuarioId).orElseThrow(() -> new IllegalStateException(
                 "No hay usuario autenticado en el contexto. Revise la cadena de seguridad."));

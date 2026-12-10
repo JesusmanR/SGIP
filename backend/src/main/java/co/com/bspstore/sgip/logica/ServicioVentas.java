@@ -40,6 +40,7 @@ public class ServicioVentas {
         this.reloj = reloj;
     }
 
+    /** Registra la venta y devuelve solo la venta registrada, sin distinguir si fue un reintento. */
     public VentaRegistrada registrar(SolicitudVenta solicitud) {
         return procesar(solicitud).venta();
     }
@@ -49,6 +50,7 @@ public class ServicioVentas {
      * registrada (200) en lugar de crear otra (201).
      */
     public ResultadoDeVenta procesar(SolicitudVenta solicitud) {
+        // 1. Guardia de programación: esta fachada no puede ejecutarse dentro de una transacción.
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("Registrar una venta no puede llamarse dentro de una transacción: "
                     + "el PIN se valida en su propia transacción antes de abrir la de la venta.");
@@ -56,17 +58,21 @@ public class ServicioVentas {
         // La forma primero (la huella la necesita), el reintento después y solo entonces lo que
         // depende del día, del turno o del PIN: una venta ya registrada cuya respuesta se perdió se
         // devuelve aunque el turno se haya cerrado, el PIN no venga o la fecha de entrega ya sea de ayer.
+        // 2. Si la clave de idempotencia ya registró esta venta, se devuelve esa y no se hace nada más.
         SolicitudVenta enSuForma = NormalizadorDeVenta.forma(solicitud);
         Optional<ResultadoDeVenta> yaRegistrada = registrador.siYaExiste(enSuForma);
         if (yaRegistrada.isPresent()) {
             return yaRegistrada.get();
         }
+        // 3. Con el día de hoy se normalizan las fechas y se deduce qué excepciones (descuento, encargo) hay que autorizar.
         SolicitudVenta normalizada = NormalizadorDeVenta.fechas(enSuForma, Hoy.de(reloj));
         Set<ExcepcionAutorizable> necesarias = excepcionesNecesarias(normalizada);
         // Sin nada que autorizar no se abre la transacción independiente de la autorización.
+        // 4. Si hay algo que autorizar, se valida el PIN del administrador en su propia transacción.
         Autorizacion autorizada = necesarias.isEmpty()
                 ? new Autorizacion(null, necesarias)
                 : autorizacion.autorizar(normalizada.autorizacion(), necesarias);
+        // 5. Se abre la transacción de la venta y se registra.
         try {
             return registrador.registrar(normalizada, autorizada);
         } catch (VentaDuplicadaException e) {

@@ -8,9 +8,15 @@ package co.com.bspstore.sgip.logica;
  * garantía real la dan las claves foráneas compuestas (empresa_id,
  * columna) que introdujo la migración V11: aunque esta comprobación
  * fallara, el motor no dejaría crear la fila.
+ *
+ * La lanzan {@code ServicioProducto}, {@code ServicioCompras}, {@code ServicioPrecios}, {@code ServicioImportacion}
+ * y {@code ServicioConfiguracionTributaria}; {@code ManejadorErrores} la responde con 422.
  */
 public class ReferenciaAjenaException extends RuntimeException {
 
+    /**
+     * @param mensaje qué referencia no vale, redactado para quien usa la pantalla
+     */
     public ReferenciaAjenaException(String mensaje) {
         super(mensaje);
     }

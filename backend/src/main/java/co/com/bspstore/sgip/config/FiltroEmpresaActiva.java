@@ -106,17 +106,25 @@ public class FiltroEmpresaActiva extends OncePerRequestFilter {
         this.reloj = reloj;
     }
 
+    /**
+     * Decide si una petición puede continuar según el estado de la empresa del usuario: las lecturas siempre pasan;
+     * las escrituras solo si la empresa está activa (o en prueba vigente). Si no, responde 403 sin llegar al
+     * controlador.
+     */
     @Override
     protected void doFilterInternal(HttpServletRequest peticion,
                                     HttpServletResponse respuesta,
                                     FilterChain cadena)
             throws ServletException, IOException {
 
+        // 1. Las lecturas (GET, HEAD...) pasan sin consultar nada: el método HTTP basta para distinguir leer de
+        //    escribir.
         if (LECTURAS.contains(peticion.getMethod())) {
             cadena.doFilter(peticion, respuesta);
             return;
         }
 
+        // 2. Las rutas de la cuenta (cambiar clave, salir, recuperar) pasan siempre.
         if (FiltroCambioClave.esRutaDeLaCuenta(peticion)) {
             // Cambiar la propia contraseña, salir y recuperarla son del usuario, no del
             // negocio. Bloquearlos atraparía a quien tiene la clave inicial en una empresa
@@ -125,6 +133,7 @@ public class FiltroEmpresaActiva extends OncePerRequestFilter {
             return;
         }
 
+        // 3. El cierre del turno de caja pasa siempre.
         if (esCierreDeTurno(peticion)) {
             // Cerrar el turno no trae dinero nuevo: solo cuadra el cajón con lo contado. Negarlo dejaría el turno
             // que la empresa dejó abierto sin poder cerrarse mientras dure el modo de consulta (ADR-0015).
@@ -132,6 +141,7 @@ public class FiltroEmpresaActiva extends OncePerRequestFilter {
             return;
         }
 
+        // 4. Averiguar la empresa de la sesión; sin autenticar o de plataforma no hay estado que mirar.
         Optional<Integer> empresa = ContextoEmpresa.actual()
                 .filter(u -> !u.esDePlataforma())
                 .map(UsuarioAutenticado::empresaId);
@@ -145,21 +155,26 @@ public class FiltroEmpresaActiva extends OncePerRequestFilter {
         // Falla cerrado. Si la empresa de la sesión no está en la base, no
         // es un caso que convenga dejar escribir «por si acaso»: es una
         // sesión que apunta a un comercio que no existe.
+        // 5. Leer el estado de la empresa en la base (una fila) en cada escritura, para que una desactivación valga al
+        //    instante.
         EstadoEmpresa estado = plataforma.estadoDe(empresa.get())
                 .orElse(EstadoEmpresa.DESACTIVADA);
 
         // La prueba vence sin tarea programada (ADR-0031): el estado sigue en
         // PRUEBA y es el reloj el que dice si ya terminó. Solo entonces se lee
         // fin_prueba, de modo que una empresa activa no paga la segunda consulta.
+        // 6. Si está en prueba, leer también cuándo termina para saber si ya venció.
         LocalDate finPrueba = estado == EstadoEmpresa.PRUEBA
                 ? plataforma.finDePruebaDe(empresa.get()).orElse(null)
                 : null;
 
+        // 7. Si el estado y la fecha permiten escribir, la petición continúa.
         if (VigenciaDePrueba.permiteEscritura(estado, finPrueba, reloj.instant())) {
             cadena.doFilter(peticion, respuesta);
             return;
         }
 
+        // 8. Si no, 403 en modo de consulta, con el mensaje de desactivada o de prueba terminada.
         rechazar(respuesta, estado == EstadoEmpresa.PRUEBA ? DETALLE_PRUEBA : DETALLE_DESACTIVADA);
     }
 

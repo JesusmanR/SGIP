@@ -20,6 +20,7 @@
  */
 const dos = (n) => String(n).padStart(2, '0')
 
+// Bogotá es UTC-5 todo el año (Colombia no usa horario de verano): cinco horas en milisegundos.
 const DESFASE_BOGOTA_MS = 5 * 60 * 60 * 1000
 
 /** El instante como componentes UTC de la hora de Bogotá (se leen con los métodos `getUTC*`). */
@@ -44,10 +45,13 @@ export function sumarDias(iso, n) {
   return `${f.getUTCFullYear()}-${dos(f.getUTCMonth() + 1)}-${dos(f.getUTCDate())}`
 }
 
+/** Nombres cortos de los meses, escritos a mano para que no dependan del motor del navegador. */
 export const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 
 /** `6 nov 2026`, o `—` si no hay fecha. */
 export function fechaDia(iso) {
+  // 1. Se valida el formato AAAA-MM-DD; algo distinto (nulo, texto libre) se muestra como «—».
+  // 2. Se arma «día mes año» con el mes en letras.
   const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? '')
   if (!partes) return '—'
   const mes = MESES[Number(partes[2]) - 1]

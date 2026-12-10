@@ -35,6 +35,7 @@ public class RepositorioConfiguracionTributaria {
 
     // ------------------------------------------------------ la configuración
 
+    /** La configuración tributaria de la empresa ({@code empresa_config}); vacía si aún no tiene fila. */
     public Optional<ConfiguracionTributaria> buscarConfiguracion(Integer empresaId) {
         return jdbc.sql("""
                         SELECT responsable_iva, aplica_exclusion_umbral, practica_retenciones,
@@ -137,6 +138,10 @@ public class RepositorioConfiguracionTributaria {
              WHERE r.empresa_id = :empresa
             """;
 
+    /**
+     * Las reglas de IVA de la empresa, de la más específica a la más general y, a igual alcance, la más reciente
+     * primero.
+     */
     public List<ReglaDeIva> listarReglas(Integer empresaId, LocalDate hoy) {
         return jdbc.sql(SELECCION_REGLA + """
                          ORDER BY especificidad DESC,
@@ -149,6 +154,7 @@ public class RepositorioConfiguracionTributaria {
                 .list();
     }
 
+    /** Una regla de IVA de la empresa por su identificador; vacía si no existe o es de otra empresa. */
     public Optional<ReglaDeIva> buscarRegla(Integer empresaId, Integer reglaId, LocalDate hoy) {
         return jdbc.sql(SELECCION_REGLA + " AND r.regla_iva_id = :regla")
                 .param("empresa", empresaId)
@@ -199,6 +205,7 @@ public class RepositorioConfiguracionTributaria {
                 .single() > 0;
     }
 
+    /** Inserta una regla de IVA con su alcance, vigencia y fundamento, y devuelve su identificador. */
     public Integer insertarRegla(Integer empresaId, Integer categoriaId, Integer productoId,
                                  Integer tipoImpuestoId, LocalDate desde, LocalDate hasta,
                                  String fundamento) {

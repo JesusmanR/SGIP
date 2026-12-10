@@ -23,6 +23,10 @@ public final class ContextoEmpresa {
         // Clase de utilidad: no se instancia
     }
 
+    /**
+     * El usuario autenticado de la petición en curso, leído del contexto de Spring Security.
+     * @return vacío si la petición no está autenticada o el principal no es un {@link UsuarioAutenticado}
+     */
     public static Optional<UsuarioAutenticado> actual() {
         Authentication a = SecurityContextHolder.getContext().getAuthentication();
         if (a == null || !(a.getPrincipal() instanceof UsuarioAutenticado u)) {

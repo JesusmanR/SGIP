@@ -37,8 +37,15 @@ const LADO_MAXIMO = 1600
 /** Lo que el servidor puede decodificar por sí mismo. */
 const LEGIBLES_EN_SERVIDOR = ['image/jpeg', 'image/png']
 
+/** Fallo atribuible a la imagen (ilegible o demasiado pesada); su mensaje se muestra tal cual al usuario. */
 export class ErrorImagen extends Error {}
 
+/**
+ * Devuelve el archivo listo para subir: el mismo si ya sirve (JPEG/PNG dentro del tope),
+ * o una versión convertida y reducida si no (WebP, o demasiado grande).
+ *
+ * @throws ErrorImagen si el navegador no puede leerla o sigue pesando de más tras reducirla.
+ */
 export async function prepararImagen(archivo) {
   if (LEGIBLES_EN_SERVIDOR.includes(archivo.type) && archivo.size <= TOPE_BYTES) {
     return archivo
@@ -46,6 +53,7 @@ export async function prepararImagen(archivo) {
   return transcodificar(archivo)
 }
 
+/** Decodifica la imagen, la reduce en un lienzo (canvas) y la vuelve a codificar como PNG o JPEG. */
 async function transcodificar(archivo) {
   let mapa
   try {
@@ -58,10 +66,12 @@ async function transcodificar(archivo) {
     )
   }
 
+  // 1. Se calcula la escala para que el lado mayor no pase de LADO_MAXIMO (nunca se agranda).
   const escala = Math.min(1, LADO_MAXIMO / Math.max(mapa.width, mapa.height))
   const ancho = Math.max(1, Math.round(mapa.width * escala))
   const alto = Math.max(1, Math.round(mapa.height * escala))
 
+  // 2. Se dibuja la imagen reducida en un lienzo, que es lo que el navegador sabe codificar.
   const lienzo = document.createElement('canvas')
   lienzo.width = ancho
   lienzo.height = alto
@@ -88,6 +98,7 @@ async function transcodificar(archivo) {
   return salida
 }
 
+/** Codifica el lienzo en el formato pedido y lo envuelve en un `File` (toBlob es asíncrono por callback, de ahí la promesa). */
 function aArchivo(lienzo, nombreOriginal, tipo, calidad) {
   return new Promise((resolver, rechazar) => {
     lienzo.toBlob(
@@ -108,6 +119,7 @@ function aArchivo(lienzo, nombreOriginal, tipo, calidad) {
   })
 }
 
+/** Bytes -> megabytes con un decimal, para los mensajes de error. */
 function megas(bytes) {
   return (bytes / 1024 / 1024).toFixed(1).replace('.0', '')
 }

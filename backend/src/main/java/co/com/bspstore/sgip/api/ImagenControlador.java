@@ -27,6 +27,14 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
 
+/**
+ * Imágenes de los productos y logo de la empresa: subir, listar, marcar la principal, eliminar y servir los archivos.
+ *
+ * Es la puerta HTTP de {@code ServicioImagenes} (reglas de negocio) y {@code AlmacenArchivos} (disco). Subir y
+ * modificar es del administrador; ver es de cualquier usuario de la empresa. La empresa sale siempre de la sesión y la
+ * ruta en disco sale de la base, nunca de lo que mande el cliente. Cómo se cachea cada respuesta depende de si su
+ * dirección nombra un archivo fijo (una semana) o un papel que cambia, como «la principal» o el logo (sin caché).
+ */
 @RestController
 @RequestMapping("/api/v1")
 public class ImagenControlador {
@@ -44,11 +52,13 @@ public class ImagenControlador {
     }
 
     // ── Imágenes de producto ─────────────────────────────────────────
+    /** La galería de un producto: sus imágenes en orden. */
     @GetMapping("/productos/{productoId}/imagenes")
     public List<ImagenResumen> listar(@PathVariable Integer productoId) {
         return servicio.listar(productoId).stream().map(ImagenResumen::de).toList();
     }
 
+    /** Sube una imagen nueva al producto (multipart, campo {@code archivo}); 201 con su resumen. */
     @PreAuthorize("hasRole('ADMINISTRADOR')")
     @PostMapping("/productos/{productoId}/imagenes")
     public ResponseEntity<ImagenResumen> subir(@PathVariable Integer productoId,
@@ -57,6 +67,7 @@ public class ImagenControlador {
         return ResponseEntity.created(java.net.URI.create(creada.url())).body(creada);
     }
 
+    /** Elimina una imagen de la empresa; 204. */
     @PreAuthorize("hasRole('ADMINISTRADOR')")
     @DeleteMapping("/imagenes/{imagenId}")
     public ResponseEntity<Void> eliminar(@PathVariable Integer imagenId) {
@@ -64,6 +75,7 @@ public class ImagenControlador {
         return ResponseEntity.noContent().build();
     }
 
+    /** Marca la imagen como la principal de su producto. */
     @PreAuthorize("hasRole('ADMINISTRADOR')")
     @PostMapping("/imagenes/{imagenId}/principal")
     public ImagenResumen marcarPrincipal(@PathVariable Integer imagenId) {
@@ -78,11 +90,13 @@ public class ImagenControlador {
      */
     @GetMapping("/productos/{productoId}/imagen")
     public ResponseEntity<InputStreamResource> verDeProducto(@PathVariable Integer productoId) {
+        // 1. Buscar la imagen principal del producto, dentro de la empresa de la sesión.
         var principal = imagenes.findByEmpresaIdAndProductoIdAndPrincipalTrue(
                 ContextoEmpresa.empresaActual(), productoId);
         if (principal.isEmpty()) {
             throw new RecursoNoEncontradoException("El producto no tiene imagen.");
         }
+        // 2. Abrir el archivo desde el disco, sin caché porque la principal puede cambiar.
         try {
             // Vigente y no inmutable: cuál es la principal cambia.
             return archivoVigente(principal.get().getRuta());
@@ -101,9 +115,11 @@ public class ImagenControlador {
      */
     @GetMapping("/imagenes/{imagenId}")
     public ResponseEntity<InputStreamResource> ver(@PathVariable Integer imagenId) throws IOException {
+        // 1. Buscar la imagen por id dentro de la empresa de la sesión (una ajena es 404).
         ProductoImagen i = imagenes.findByEmpresaIdAndId(ContextoEmpresa.empresaActual(), imagenId)
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "La imagen indicada no existe en esta empresa."));
+        // 2. Servir el archivo con caché de una semana.
         return archivoInmutable(i.getRuta());
     }
 
@@ -128,17 +144,20 @@ public class ImagenControlador {
     }
 
     // ── Logo de la empresa ───────────────────────────────────────────
+    /** Los datos de la empresa de la sesión (con la dirección de su logo, si lo tiene). */
     @GetMapping("/empresa")
     public EmpresaResumen empresa() {
         return EmpresaResumen.de(servicio.empresaActual());
     }
 
+    /** Reemplaza el logo de la empresa (multipart, campo {@code archivo}) y devuelve la empresa actualizada. */
     @PreAuthorize("hasRole('ADMINISTRADOR')")
     @PostMapping("/empresa/logo")
     public EmpresaResumen subirLogo(@RequestParam("archivo") MultipartFile archivo) {
         return EmpresaResumen.de(servicio.subirLogo(archivo));
     }
 
+    /** Sirve el archivo del logo; 404 si la empresa no tiene. */
     @GetMapping("/empresa/logo")
     public ResponseEntity<InputStreamResource> verLogo() throws IOException {
         Empresa e = servicio.empresaActual();
@@ -183,6 +202,10 @@ public class ImagenControlador {
         return archivo(ruta, CacheControl.noStore());
     }
 
+    /**
+     * Arma la respuesta 200 con el tipo de contenido del archivo, la política de caché dada y su contenido en
+     * streaming.
+     */
     private ResponseEntity<InputStreamResource> archivo(String ruta, CacheControl politica)
             throws IOException {
         return ResponseEntity.ok()

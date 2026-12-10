@@ -26,6 +26,7 @@ export default function ElegirProducto({ etiqueta, alElegir, error: errorDelForm
     [buscado],
   )
 
+  /** Valida y fija el texto de búsqueda (vacío muestra aviso). */
   function buscar() {
     const limpio = texto.trim()
     setVacio(limpio === '')

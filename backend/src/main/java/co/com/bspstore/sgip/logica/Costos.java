@@ -46,6 +46,7 @@ public final class Costos {
      * errores distintos del proveedor y se corrigen distinto.
      */
     public static Optional<BigDecimal> interpretar(String crudo) {
+        // 1. Se limpia el texto: símbolo de moneda y espacios de agrupación fuera.
         if (crudo == null || crudo.isBlank()) {
             return Optional.empty();
         }
@@ -59,6 +60,7 @@ public final class Costos {
             return Optional.empty();
         }
 
+        // 2. El signo: «-», «+» o paréntesis (como una hoja escribe los números rojos).
         boolean negativo = t.startsWith("-");
         if (negativo || t.startsWith("+")) {
             t = t.substring(1);
@@ -71,6 +73,8 @@ public final class Costos {
             t = t.substring(1, t.length() - 1);
         }
 
+        // 3. Se decide qué separador es el decimal y cuál el de millares (ver la regla arriba) y se deja el número
+        //    con punto decimal y sin separadores de millares.
         int ultimoPunto = t.lastIndexOf('.');
         int ultimaComa = t.lastIndexOf(',');
         String normalizado;
@@ -117,6 +121,7 @@ public final class Costos {
             normalizado = t;
         }
 
+        // 4. Lo que quede debe ser un número válido; si no, no es interpretable.
         if (!normalizado.matches("\\d+(\\.\\d+)?")) {
             return Optional.empty();
         }

@@ -108,6 +108,7 @@ public class InventarioControlador {
                 : ResponseEntity.noContent().build();
     }
 
+    /** Normaliza el límite pedido: sin valor o no positivo usa el de por omisión, y nunca pasa del máximo. */
     private static int acotar(Integer limite) {
         if (limite == null || limite <= 0) {
             return LIMITE_POR_OMISION;

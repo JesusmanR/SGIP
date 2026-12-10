@@ -9,6 +9,7 @@ import co.com.bspstore.sgip.modelo.Categoria;
  */
 public record CategoriaResumen(Integer id, String nombre, String descripcion) {
 
+    /** Copia al DTO los datos de una categoría de la base, sin exponer la entidad. */
     public static CategoriaResumen de(Categoria c) {
         return new CategoriaResumen(c.getId(), c.getNombre(), c.getDescripcion());
     }

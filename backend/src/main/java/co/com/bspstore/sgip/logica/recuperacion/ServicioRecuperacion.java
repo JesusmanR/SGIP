@@ -14,6 +14,7 @@ import co.com.bspstore.sgip.modelo.MotivoRechazo;
 import co.com.bspstore.sgip.modelo.Usuario;
 import co.com.bspstore.sgip.util.Hoy;
 import co.com.bspstore.sgip.util.Seguridad;
+import co.com.bspstore.sgip.util.Texto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -115,6 +116,11 @@ public class ServicioRecuperacion {
         this.reloj = reloj;
     }
 
+    /**
+     * Pide un código de recuperación para un correo. Responde siempre lo mismo (exista o no el correo); el trabajo
+     * real lo hace {@link TareaDeRecuperacion} en segundo plano, para que ni el contenido ni el tiempo de la respuesta
+     * revelen si el correo está registrado.
+     */
     public MensajeRecuperacion solicitar(String correo, String origen) {
         // El origen se recorta aquí, una sola vez: es el valor que la bitácora guarda y el mismo con
         // el que se cuenta el tope por IP. Si se recortara solo al guardar, el conteo no lo vería.
@@ -138,6 +144,7 @@ public class ServicioRecuperacion {
         // correo existe, y un código bueno no se gasta con una contraseña que igual se rechazaría.
         ServicioAutenticacion.exigirLargoDeClaveNueva(nueva);
 
+        // El correo, el origen y la hora se fijan una vez; el código escrito se acota para que un texto enorme no cueste más de derivar.
         String correoNormalizado = normalizar(correo);
         String origenRecortado = recortarOrigen(origen);
         LocalDateTime ahora = Hoy.ahora(reloj);
@@ -188,6 +195,7 @@ public class ServicioRecuperacion {
         auditoria.save(AuditoriaAcceso.evento(usuario, correoNormalizado, true,
                 MotivoRechazo.RECUPERACION_EXITOSA, origenRecortado));
 
+        // 7. Se avisa por correo del cambio, pero solo si la transacción se confirma.
         String destino = usuario.getCorreo();
         String aviso = "Tu contraseña de SGIP se cambió el " + FECHA_DEL_AVISO.format(ahora)
                 + ". Si no fuiste tú, avisa de inmediato al administrador de tu empresa.";
@@ -208,6 +216,7 @@ public class ServicioRecuperacion {
         return new CodigoDeRecuperacionInvalidoException();
     }
 
+    /** Ejecuta la acción cuando la transacción confirma (o de inmediato si no hay transacción): si se revierte, no se envía nada. */
     private void despuesDelCommit(Runnable accion) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
             // Sin transacción todo lo anterior ya quedó escrito: no hay nada que esperar.
@@ -246,7 +255,7 @@ public class ServicioRecuperacion {
         if (normalizado.isEmpty()) {
             return CORREO_VACIO;
         }
-        return normalizado.length() <= CORREO_MAXIMO ? normalizado : normalizado.substring(0, CORREO_MAXIMO);
+        return Texto.recortar(normalizado, CORREO_MAXIMO);
     }
 
     /**
@@ -258,6 +267,6 @@ public class ServicioRecuperacion {
         if (origen == null || origen.isBlank()) {
             return ORIGEN_DESCONOCIDO;
         }
-        return origen.length() <= ORIGEN_MAXIMO ? origen : origen.substring(0, ORIGEN_MAXIMO);
+        return Texto.recortar(origen, ORIGEN_MAXIMO);
     }
 }

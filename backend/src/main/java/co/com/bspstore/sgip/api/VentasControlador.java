@@ -57,18 +57,24 @@ public class VentasControlador {
         this.reciboPdf = reciboPdf;
     }
 
+    /** Registra una venta a partir de la solicitud del mostrador. */
     @PostMapping
     public ResponseEntity<VentaRegistrada> registrar(@Valid @RequestBody SolicitudVenta solicitud) {
+        // 1. La lógica normaliza la solicitud, pide la autorización con PIN si hace falta y registra la venta en su
+        // propia transacción.
         ResultadoDeVenta resultado = servicio.procesar(solicitud);
+        // 2. 200 si la clave de idempotencia ya había registrado esta venta (reintento), 201 si es nueva.
         return ResponseEntity.status(resultado.yaExistia() ? HttpStatus.OK : HttpStatus.CREATED)
                 .body(resultado.venta());
     }
 
+    /** Busca una venta por su consecutivo para poder devolverla. */
     @GetMapping
     public VentaConsultada consultar(@RequestParam String consecutivo) {
         return consulta.porConsecutivo(consecutivo);
     }
 
+    /** El recibo de la venta en JSON, para reimprimirlo. */
     @GetMapping("/{id}/recibo")
     public Recibo recibo(@PathVariable Long id) {
         return recibos.recibo(id);

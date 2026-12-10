@@ -13,16 +13,19 @@ import EstadoError from './comun/EstadoError.jsx'
 export default class ErrorBoundary extends Component {
   state = { error: null }
 
+  // React llama aquí cuando un hijo falla al pintar: se guarda el error para mostrar la pantalla de fallo.
   static getDerivedStateFromError(error) {
     return { error }
   }
 
+  // Si cambia `reinicio` (la ruta), se limpia el error para que la nueva pantalla se intente pintar.
   componentDidUpdate(previas) {
     if (this.state.error && previas.reinicio !== this.props.reinicio) {
       this.setState({ error: null })
     }
   }
 
+  // Sin error se pintan los hijos tal cual; con error, EstadoError con un botón de reintento.
   render() {
     if (!this.state.error) return this.props.children
     const reintentar = this.props.alReintentar ?? (() => window.location.reload())

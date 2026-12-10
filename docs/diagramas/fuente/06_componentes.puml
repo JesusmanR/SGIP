@@ -1,61 +1,63 @@
 @startuml
 !pragma layout smetana
 !include comun.iuml
+title Componentes del sistema construido
 
-package "Clientes" {
-  component "Front web\nReact (HTML, CSS, JS)\nlos cuatro roles" as WEB
-  component "Aplicación de escritorio\nReact empaquetado" as ESC
-  component "Aplicación móvil\nReact Native\nvendedor y cliente" as APP
-  database "Almacén local\ny cola de operaciones" as LOCAL
+package "Navegador (Chrome)" {
+  component "Front web\nReact 18 + Vite\n(web/src)" as WEB
 }
 
-package "Servicio backend (Java 17 · Spring Boot)" {
-  component "Controladores REST" as API
-  component "Filtro de empresa\ny autorización" as TEN
-  component "Servicios de negocio" as LOG
-  component "Módulo de importación\nde precios" as IMP
-  component "Servicio de\nsincronización" as SYNC
-  component "Modelo de dominio" as MOD
-  component "Capa de acceso a datos" as DAT
+package "Servidor web del front" {
+  component "Vite (desarrollo)\no web/servidor-entrega.mjs\n(paquete de entrega, según su diseño)" as SRV
 }
 
-database "MySQL 9.7 LTS\nesquema multiempresa" as BD
-cloud "Servicios de proveedores" as PROV
-cloud "Proveedor tecnológico\nde facturación electrónica" as PTF
+package "Back: Spring Boot 4 · Java 25 (backend/src/main/java)" {
+  component "Filtros de seguridad\nFiltroSesion · FiltroCambioClave\nFiltroEmpresaActiva (config)" as FIL
+  component "Controladores REST\n/api/v1 (api)" as API
+  component "Servicios de negocio\n(logica)" as LOG
+  component "Acceso a datos\nJPA y JdbcClient (datos)" as DAT
+  component "Entidades (modelo)" as MOD
+  component "Utilidades (util)\nSeguridad · Hoy" as UTI
+  component "Flyway\n(V32 en adelante)" as FLY
+  component "Archivos subidos\nAlmacenArchivos" as ARC
+  component "Correo\nEnviadorDeCorreo" as COR
+}
 
-interface "HTTPS / JSON" as IREST
+database "MySQL 9.7\nesquema sgip multiempresa\n(50 tablas, 6 vistas, 4 funciones)" as BD
+folder "Carpeta de archivos\n(imágenes y logo)" as DISCO
+cloud "Servidor SMTP\n(opcional: sin él el código\nse deja en el registro)" as SMTP
 
-WEB -down-> IREST
-ESC -down-> IREST
-APP -down-> IREST
-ESC -right-> LOCAL
-APP -left-> LOCAL
-IREST -down- API
-
-API --> TEN
-TEN --> LOG
-TEN --> SYNC
-LOG --> MOD
-LOG --> IMP
+WEB --> SRV : HTTP
+SRV --> API : /api/* (proxy)\nJSON + Bearer token
+API ..> FIL : cada petición pasa antes
+API --> LOG
 LOG --> DAT
-IMP --> DAT
-SYNC --> DAT
-DAT -down-> BD
+LOG --> MOD
+LOG --> UTI
+LOG --> ARC
+LOG --> COR
+DAT --> MOD
+DAT --> BD : JDBC
+FLY --> BD : migraciones al arrancar
+ARC --> DISCO
+COR ..> SMTP
 
-IMP -right-> PROV : lectura de listas
-LOG -right-> PTF : emisión de documentos
-
-note top of TEN
-  Toda consulta y toda escritura pasan por
-  aquí: el filtro acota la operación a la
-  empresa del token antes de llegar a la
-  lógica de negocio.
+note right of FIL
+  La empresa de cada operación sale de la sesión
+  (ContextoEmpresa), nunca del cuerpo ni de la URL.
 end note
 
-note bottom of SYNC
-  Recibe la cola de operaciones del
-  dispositivo. Acepta la venta aunque deje
-  la existencia en negativo y registra el
-  descuadre para reposición.
+note bottom of BD
+  V1 a V31 las aplica database/aplicar.sh; V32 en
+  adelante las aplica Flyway al arrancar (ADR-0023).
+  En el paquete de entrega llegan en un solo volcado.
+end note
+
+note as NC
+  No construido (fase siguiente): clientes de escritorio y móvil
+  en React Native, cola de sincronización sin conexión
+  (existe la tabla, no el servicio), proveedor de factura
+  electrónica (la tabla facturas_electronicas está prevista, sin código)
+  y consulta de listas de precios por servicio web.
 end note
 @enduml

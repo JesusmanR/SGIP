@@ -14,6 +14,7 @@ package co.com.bspstore.sgip.api.dto;
  */
 public record SolicitudAutorizacion(Integer administradorId, String pin) {
 
+    /** Texto con el PIN oculto. */
     @Override
     public String toString() {
         return "SolicitudAutorizacion[administradorId=" + administradorId + ", pin=***]";

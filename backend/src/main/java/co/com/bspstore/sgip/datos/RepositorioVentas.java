@@ -134,6 +134,7 @@ public class RepositorioVentas {
 
     // ------------------------------------------------------------ lo que se escribe
 
+    /** Los datos de una venta nueva, tal como se guardan en la cabecera de {@code ventas}. */
     public record NuevaVenta(Integer empresaId, String consecutivo, Integer clienteId, Integer usuarioId,
                              LocalDateTime fecha, Long cierreId, BigDecimal subtotal, BigDecimal descuento,
                              BigDecimal iva, boolean sinExistencia, Integer autorizadaPor, String motivoSinExistencia,
@@ -241,6 +242,7 @@ public class RepositorioVentas {
                 .update();
     }
 
+    /** Los datos de una línea de venta nueva, tal como se guardan en {@code venta_items}. */
     public record NuevaLinea(Integer productoId, int cantidad, BigDecimal precioUnitario, BigDecimal costoUnitario,
                              BigDecimal tarifaIva, String tratamientoIva, BigDecimal subtotal, BigDecimal descuento,
                              BigDecimal valorIva, BigDecimal utilidad, int cantidadEncargo, LocalDate entregaEstimada) {}
@@ -306,6 +308,8 @@ public class RepositorioVentas {
      * venta, así que el reintento devuelve lo mismo que la primera respuesta aunque ya se haya cobrado.
      */
     public Optional<VentaRegistrada> leer(Integer empresaId, Long ventaId) {
+        // 1. Leer la cabecera de la venta (con la copia de los datos de la empresa); si no existe, no hay nada que
+        //    devolver.
         Optional<Object[]> cabecera = jdbc.sql("""
                         SELECT venta_id, consecutivo, total, pago_contra_entrega, empresa_nombre,
                                empresa_tipo_documento, empresa_nit, empresa_direccion, empresa_telefono
@@ -325,6 +329,7 @@ public class RepositorioVentas {
         if (cabecera.isEmpty()) {
             return Optional.empty();
         }
+        // 2. Leer las líneas guardadas y recalcular por línea la base (subtotal menos descuento) y el total con IVA.
         List<LineaCalculada> lineas = jdbc.sql("""
                         SELECT producto_id, cantidad, precio_unitario, subtotal, descuento, tarifa_iva,
                                tratamiento_iva, valor_iva
@@ -345,6 +350,7 @@ public class RepositorioVentas {
                             fila.getString("tratamiento_iva"), iva, base.add(iva));
                 })
                 .list();
+        // 3. El cambio es lo recibido en efectivo menos lo cobrado en efectivo; en una venta contra entrega es cero.
         boolean contraEntrega = (Boolean) cabecera.get()[3];
         BigDecimal cambio = contraEntrega ? BigDecimal.ZERO : jdbc.sql("""
                         SELECT COALESCE(SUM(p.recibido - p.monto), 0)
@@ -356,6 +362,7 @@ public class RepositorioVentas {
                 .param("venta", ventaId)
                 .query(BigDecimal.class)
                 .single();
+        // 4. Armar la respuesta igual a la que se dio al registrar la venta.
         Object[] c = cabecera.get();
         return Optional.of(new VentaRegistrada((Long) c[0], (String) c[1], (BigDecimal) c[2],
                 cambio.setScale(2, RoundingMode.HALF_UP), List.copyOf(lineas), (CopiaDeEmpresa) c[4]));

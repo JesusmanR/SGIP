@@ -4,6 +4,7 @@
  */
 
 /** Las unidades que todavía se pueden devolver de una línea. */
+// Cálculos puros de la devolución: cuántas unidades quedan por devolver y cuánto vale devolverlas.
 export const restantes = (linea) => linea.cantidad - (linea.cantidadDevuelta ?? 0)
 
 /** La cantidad escrita como entero de 0 a lo que queda por devolver; NaN si no vale. */

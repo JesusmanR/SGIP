@@ -5,6 +5,7 @@ import FormularioEmpresa from './FormularioEmpresa.jsx'
 import ListaEmpresas from './ListaEmpresas.jsx'
 
 // Con `key` por empresa, pasar de una ficha a otra no arrastra avisos ni confirmaciones.
+// Rutas de Empresas de la plataforma: lista, nueva y ficha (`/plataforma/empresas/:empresaId`).
 function Ficha() {
   const { empresaId } = useParams()
   return <FichaEmpresa key={empresaId} empresaId={empresaId} />

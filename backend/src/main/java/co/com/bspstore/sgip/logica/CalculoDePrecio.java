@@ -18,6 +18,7 @@ public final class CalculoDePrecio {
 
     private static final BigDecimal CIEN = new BigDecimal("100");
 
+    // Clase de utilidades: no se instancia.
     private CalculoDePrecio() {}
 
     /** Uno más el porcentaje, con los cuatro decimales de `reglas_margen.factor`. */

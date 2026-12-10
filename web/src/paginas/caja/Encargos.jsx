@@ -14,6 +14,7 @@ import { esAdministrador } from '../../servicios/sesion.js'
 import '../../estilos/caja.css'
 import { fechaDocumento } from './formatoCaja.js'
 
+// Pestañas de la lista: encargos pendientes y los que ya llegaron (listos para entregar al cliente).
 const PESTANAS = [
   { id: 'PENDIENTE', titulo: 'Pendientes' },
   { id: 'LLEGO', titulo: 'Ya llegó' },
@@ -34,6 +35,7 @@ export default function Encargos() {
   const [fallo, setFallo] = useState(null)
   const encargos = useDatos(() => (admin ? listarEncargos(estado) : Promise.resolve([])), [estado, admin])
 
+  /** Marca el encargo como entregado al cliente y recarga la lista. */
   async function entregar(encargo) {
     setFallo(null)
     setEntregando(encargo.itemId)

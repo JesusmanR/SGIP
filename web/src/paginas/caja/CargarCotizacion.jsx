@@ -18,12 +18,14 @@ export default function CargarCotizacion({ cotizacion, hayLineas, alCargar, alCa
   // Cada envío lleva su número: cerrar el diálogo lo invalida, y una respuesta tardía no hace nada.
   const intento = useRef(0)
 
+  /** Abre el cuadro para escribir el número de cotización. */
   function abrir() {
     setNumero('')
     setError(null)
     setAbierto(true)
   }
 
+  /** Cierra el cuadro y deja sin efecto una carga que aún esté en vuelo (sube el contador `intento`). */
   function cerrar() {
     intento.current += 1
     alCancelar?.()
@@ -31,6 +33,7 @@ export default function CargarCotizacion({ cotizacion, hayLineas, alCargar, alCa
     setAbierto(false)
   }
 
+  /** Carga la cotización: valida el número, la pide a la pantalla de la caja (`alCargar`) y muestra su error si lo hay; si responde tarde, se ignora. */
   async function enviar(evento) {
     evento.preventDefault()
     const texto = numero.trim()

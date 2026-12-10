@@ -10,12 +10,17 @@ import java.util.stream.Collectors;
  * administrador que mandara {@code nit} o {@code razonSocial} a la edición de su empresa recibiría un
  * 200 y no se enteraría de que se ignoró. Los nombres que se citan son los que escribió el cliente, y
  * por eso se recortan y se limitan: el mensaje no debe poder crecer sin tope.
+ *
+ * La lanza {@code SolicitudDatosEmpresa.exigirSoloCamposConocidos}, que es quien recoge las claves desconocidas del JSON.
  */
 public class CampoNoPermitidoException extends RuntimeException {
 
     private static final int MAXIMO_DE_NOMBRES = 5;
     private static final int LARGO_DE_NOMBRE = 40;
 
+    /**
+     * @param campos las claves del cuerpo que la operación no acepta; se ordenan y se limitan al armar el mensaje
+     */
     public CampoNoPermitidoException(Collection<String> campos) {
         super(mensaje(campos));
     }

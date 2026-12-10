@@ -112,6 +112,7 @@ public class RepositorioMediosPago {
         return clave.intValue();
     }
 
+    /** Un medio de pago de la empresa por su identificador; vacío si no existe o es de otra empresa. */
     public Optional<MedioDePago> buscar(Integer empresa, Integer id) {
         return jdbc.sql("""
                         SELECT medio_id AS id, nombre, tipo, activo
@@ -124,6 +125,7 @@ public class RepositorioMediosPago {
                 .optional();
     }
 
+    /** Activa o desactiva un medio de pago de la empresa. */
     public void actualizarActivo(Integer empresa, Integer id, boolean activo) {
         jdbc.sql("""
                         UPDATE medios_pago SET activo = :activo

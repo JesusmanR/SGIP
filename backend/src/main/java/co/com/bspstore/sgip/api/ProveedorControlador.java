@@ -33,11 +33,13 @@ public class ProveedorControlador {
         this.servicio = servicio;
     }
 
+    /** Todos los proveedores de la empresa. */
     @GetMapping
     public List<ProveedorResumen> listar() {
         return servicio.listar().stream().map(ProveedorResumen::de).toList();
     }
 
+    /** Un proveedor por identificador; 404 si no es de la empresa. */
     @GetMapping("/{proveedorId}")
     public ResponseEntity<ProveedorResumen> ver(@PathVariable Integer proveedorId) {
         return servicio.buscar(proveedorId)
@@ -46,6 +48,7 @@ public class ProveedorControlador {
                 .orElseThrow(() -> new RecursoNoEncontradoException("El proveedor no existe."));
     }
 
+    /** Crea un proveedor; 201 con el proveedor creado y su dirección en {@code Location}. */
     @PostMapping
     public ResponseEntity<ProveedorResumen> crear(@Valid @RequestBody SolicitudProveedor solicitud) {
         ProveedorResumen creado = ProveedorResumen.de(servicio.crear(solicitud));

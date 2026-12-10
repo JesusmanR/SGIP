@@ -66,21 +66,29 @@ public class ServicioUsuarios {
         this.roles = roles;
     }
 
+    /** Los usuarios de la empresa de la sesión, ordenados por nombre. */
     @Transactional(readOnly = true)
     public List<Usuario> listar() {
         return usuarios.findByEmpresaIdOrderByNombre(ContextoEmpresa.empresaActual());
     }
 
+    /** Un usuario de la empresa de la sesión; vacío si no existe o es de otra empresa (el controlador responde 404). */
     @Transactional(readOnly = true)
     public Optional<Usuario> buscar(Integer usuarioId) {
         return usuarios.findByIdAndEmpresaId(usuarioId, ContextoEmpresa.empresaActual());
     }
 
+    /**
+     * Crea un usuario en la empresa de la sesión. El correo debe ser único en toda la plataforma y el rol uno de los
+     * que un administrador puede repartir; la clave se guarda derivada (hash), nunca en claro.
+     */
     @Transactional
     public Usuario crear(SolicitudUsuario solicitud) {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 1. El correo se normaliza (sin espacios, en minúsculas) para que la unicidad no dependa de cómo se escriba.
         String correo = solicitud.correo().trim().toLowerCase(Locale.ROOT);
 
+        // 2. Se rechaza un correo que ya use cualquier usuario de la plataforma.
         // La unicidad del correo es de toda la plataforma, no de la
         // empresa: es la credencial con la que se entra y el ingreso no
         // sabe todavía a qué comercio pertenece quien escribe.
@@ -89,6 +97,7 @@ public class ServicioUsuarios {
                     "El correo " + correo + " ya pertenece a un usuario de la plataforma.");
         }
 
+        // 3. Se valida el rol y se crea el usuario con la clave derivada, ligado a la empresa de la sesión.
         Rol rol = rolAsignable(solicitud.rol());
         Usuario nuevo = new Usuario(rol, solicitud.nombre().trim(), correo,
                 Seguridad.derivar(solicitud.clave()));
@@ -106,12 +115,14 @@ public class ServicioUsuarios {
      */
     @Transactional
     public Optional<Usuario> actualizar(Integer usuarioId, SolicitudEdicionUsuario solicitud) {
+        // 1. Se busca al usuario dentro de la empresa de la sesión; lo ajeno se trata como inexistente.
         Integer empresa = ContextoEmpresa.empresaActual();
         Optional<Usuario> encontrado = usuarios.findByIdAndEmpresaId(usuarioId, empresa);
         if (encontrado.isEmpty()) {
             return Optional.empty();
         }
         Usuario usuario = encontrado.get();
+        // 2. Se valida el rol pedido y se mira si el cambio dejaría a la empresa sin administrador activo.
         Rol rol = rolAsignable(solicitud.rol());
 
         boolean dejaDeSerAdministrador = ROL_ADMINISTRADOR.equals(usuario.getRol().getNombre())
@@ -123,6 +134,7 @@ public class ServicioUsuarios {
                             + "Nombra otro antes de cambiarle el rol.");
         }
 
+        // 3. Se guarda el nombre y el rol nuevos.
         usuario.reasignar(solicitud.nombre().trim(), rol);
         return Optional.of(usuarios.save(usuario));
     }
@@ -138,9 +150,12 @@ public class ServicioUsuarios {
      * su administrador, y el super administrador no entra en los
      * comercios (RN-17)—, de modo que recuperarla pediría intervenir la
      * base a mano.
+     *
+     * @return la cuenta desactivada; vacío si no es de esta empresa
      */
     @Transactional
     public Optional<Usuario> desactivar(Integer usuarioId) {
+        // 1. Se busca al usuario dentro de la empresa de la sesión; lo ajeno se trata como inexistente.
         Integer empresa = ContextoEmpresa.empresaActual();
         Optional<Usuario> encontrado = usuarios.findByIdAndEmpresaId(usuarioId, empresa);
         if (encontrado.isEmpty()) {
@@ -148,22 +163,25 @@ public class ServicioUsuarios {
         }
         Usuario usuario = encontrado.get();
 
+        // 2. Nadie desactiva su propia cuenta.
         if (usuarioId.equals(quienPregunta())) {
             throw new UltimoAdministradorException(
                     "No puedes desactivar tu propia cuenta: perderías la sesión sin "
                             + "poder deshacerlo. Pídeselo a otro administrador.");
         }
+        // 3. Ni deja a la empresa sin administrador activo.
         if (ROL_ADMINISTRADOR.equals(usuario.getRol().getNombre()) && usuario.isActivo()) {
             exigirOtroAdministrador(empresa,
                     "Es el único administrador activo de la empresa. "
                             + "Nombra otro antes de desactivarlo.");
         }
 
+        // 4. Se desactiva y se guarda.
         usuario.desactivar();
         return Optional.of(usuarios.save(usuario));
     }
 
-    /** Vuelve a habilitar una cuenta desactivada. */
+    /** Vuelve a habilitar una cuenta desactivada de la empresa. Vacío si no es de esta empresa. */
     @Transactional
     public Optional<Usuario> activar(Integer usuarioId) {
         Integer empresa = ContextoEmpresa.empresaActual();
@@ -200,6 +218,7 @@ public class ServicioUsuarios {
         return ROLES_ASIGNABLES.stream().sorted().toList();
     }
 
+    /** Falla con {@code mensaje} si la empresa tiene un solo administrador activo (el que se está tocando). */
     private void exigirOtroAdministrador(Integer empresa, String mensaje) {
         long administradores = usuarios.countByEmpresaIdAndRol_NombreAndActivoTrue(
                 empresa, ROL_ADMINISTRADOR);
@@ -208,6 +227,7 @@ public class ServicioUsuarios {
         }
     }
 
+    /** El id del usuario que hace la petición, tomado del contexto de seguridad. */
     private Integer quienPregunta() {
         return ContextoEmpresa.actual()
                 .map(UsuarioAutenticado::usuarioId)

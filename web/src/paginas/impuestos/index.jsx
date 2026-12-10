@@ -8,6 +8,7 @@ import Pantalla from './Pantalla.jsx'
  * sola vez como «/impuestos/*»; las subrutas se declaran aquí. Solo hay las
  * rutas del backend: `/empresa/tributacion`.
  */
+// Rutas de la sección Impuestos: la pantalla principal y el formulario de nueva regla de IVA.
 export default function Seccion() {
   return (
     <Routes>

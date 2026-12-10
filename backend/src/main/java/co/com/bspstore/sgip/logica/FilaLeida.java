@@ -13,6 +13,13 @@ package co.com.bspstore.sgip.logica;
  * `numeroFila` es el número que la persona ve en su hoja de cálculo,
  * contando desde 1 e incluyendo el encabezado. Es el único dato con el
  * que puede ir a corregir el archivo.
+ *
+ * La produce un {@link LectorListaPrecios} ({@code LectorHojaDeCalculo}) y la valida {@code ServicioImportacion}.
+ *
+ * @param numeroFila  fila de la hoja, desde 1 e incluyendo el encabezado
+ * @param referencia  código del producto tal como lo escribió el proveedor
+ * @param descripcion descripción de la fila
+ * @param costoCrudo  costo sin convertir, para poder citarlo si se rechaza
  */
 public record FilaLeida(
         int numeroFila,

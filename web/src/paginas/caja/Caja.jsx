@@ -32,7 +32,11 @@ import {
   errorDeEstado, limitarCambios, lineasConPreciosDeHoy, lineasParaVista, motivosDeAutorizacion, puedeCobrar,
 } from './venta.js'
 
+// Pantalla de la caja (mostrador). `Caja` pide el turno actual: sin turno muestra `AbrirTurno`; con turno,
+// `Venta`, que arma el carrito, el cliente, los pagos y registra la venta con `useVentaEnCurso`.
+// Los cálculos de dinero son del servidor: aquí solo hay una vista previa (`calculo.js`).
 const SIN_DESCUENTO = { tipo: 'PORCENTAJE', valor: '' }
+// La base de efectivo debe ser un entero de hasta 12 cifras.
 const BASE = /^\d{1,12}$/
 const VENCIO_MIENTRAS_COBRABAS = /^La cotización venció mientras la cobrabas/
 
@@ -49,6 +53,7 @@ function AbrirTurno({ alAbrir }) {
   const [fallo, setFallo] = useState(null)
   const [enviando, setEnviando] = useState(false)
 
+  /** Abre el turno: valida la base de efectivo, la manda a la API y entrega el turno abierto a quien lo pidió. */
   async function enviar(evento) {
     evento.preventDefault()
     setFallo(null)
@@ -86,6 +91,7 @@ function AbrirTurno({ alAbrir }) {
  * venta que quedó sin saber si se registró (clave y cuerpo exacto, nunca el PIN): ver `useVentaEnCurso`.
  */
 function Venta({ turno }) {
+  // --- Estado de la venta: carrito, cliente, domicilio, cotización, descuento, pagos y diálogos ---
   const sesion = leerSesion()
   const enLinea = useEnLinea()
   const empresa = useDatos(() => datosDeLaEmpresa())
@@ -122,6 +128,7 @@ function Venta({ turno }) {
 
   // El foco vuelve al buscador al cargar, al cerrar un diálogo y al empezar otra venta.
   useEffect(() => {
+    // Efectos de foco: el foco vuelve al buscador cuando no hay diálogo ni recibo.
     if (!dialogo && !recibo) buscador.current?.focus()
   }, [dialogo, recibo])
 
@@ -137,6 +144,7 @@ function Venta({ turno }) {
   }, [hayCotizacion])
 
   useEffect(() => {
+    // Efecto: al elegir cliente se consulta su saldo a favor (para ofrecerlo como medio de pago); sin cliente, el saldo es 0.
     if (!cliente) {
       setSaldo(0)
       setMedioSaldoId(null)
@@ -153,6 +161,7 @@ function Venta({ turno }) {
     return () => { vigente = false }
   }, [cliente])
 
+  // --- Cálculo y reglas derivadas: vista previa de totales, bloqueos para cobrar y si hace falta el PIN de un administrador ---
   const vista = useMemo(
     () => calcularVistaPrevia(lineasParaVista(lineas), descuentoDe(descuentoTotal)),
     [lineas, descuentoTotal],
@@ -176,6 +185,8 @@ function Venta({ turno }) {
   enviandoAhora.current = envio.enviando
   const sinConexion = !enLinea
 
+  // --- Acciones sobre el carrito. Todas se ignoran con la venta «congelada» (enviando o con resultado ambiguo),
+  // y cualquier cambio vacía los pagos porque dejan de cuadrar con el total. ---
   function cambiarLinea(claveLinea, cambios) {
     if (congeladoAhora.current) return
     setLineas((actuales) => actuales.map((l) => (l.clave === claveLinea ? { ...l, ...limitarCambios(l, cambios) } : l)))
@@ -191,6 +202,7 @@ function Venta({ turno }) {
     if (quedan.length === 0) vaciar()
   }
 
+  /** Deja la caja lista para otra venta: limpia todo y renueva la clave de idempotencia. */
   function vaciar() {
     // Con un envío en vuelo no se renueva la clave ni se suelta el cuerpo guardado.
     if (enviandoAhora.current) return
@@ -238,6 +250,8 @@ function Venta({ turno }) {
    */
   async function cargarCotizacion(numero, { reemplazar = false } = {}) {
     if (congeladoAhora.current) return 'Termina o abandona la venta en curso antes de cargar una cotización.'
+    // 1. Se numera la carga para descartar respuestas tardías; 2. se consulta la cotización por su número;
+    // 3. se valida su estado y se traduce a líneas del carrito; 4. se reemplaza el carrito y el cliente por los de la cotización.
     cargaN.current += 1
     const mia = cargaN.current
     const vigente = () => mia === cargaN.current && !congeladoAhora.current
@@ -300,6 +314,7 @@ function Venta({ turno }) {
     }
   }
 
+  /** Vuelve a pedir la cotización (por ejemplo tras un 409 de vencida) reemplazando el carrito con los precios vigentes. */
   async function volverACargar() {
     setMensaje(null)
     const fallo = await cargarCotizacion(cotizacion.numero, { reemplazar: true })
@@ -309,6 +324,10 @@ function Venta({ turno }) {
   /** Envía la venta. Devuelve el texto del error, o null si quedó registrada. */
   async function enviar(autorizacion) {
     setMensaje(null)
+    // 1. Se arma el cuerpo con la clave de idempotencia y se envía (con la autorización del administrador si hizo falta).
+    // 2. Venta restaurada tras recargar: no hay carrito del que armar el recibo, solo se confirma el consecutivo.
+    // 3. Venta nueva: se arma el recibo, se muestra y se deja la caja vacía.
+    // 4. Si no, se interpreta el fallo: ignorado, descartada o mensaje para el cajero.
     const eraRestaurada = restaurada
     const resultado = await envio.enviar((clave) => armarSolicitud({
       claveIdempotencia: clave, cliente, lineas, descuentoTotal, pagos, motivoEncargo, domicilio, cotizacion,
@@ -348,6 +367,7 @@ function Venta({ turno }) {
     return resultado.error ?? null
   }
 
+  /** Botón «Cobrar»: si el descuento o la venta sin existencia exigen autorización y quien vende no es administrador, pide el PIN; si no, envía. */
   function iniciarCobro() {
     if (necesitaPin) setDialogo('pin')
     else enviar(undefined)
@@ -487,6 +507,7 @@ export default function Caja() {
   const [abierto, setAbierto] = useState(null)
   const actual = abierto ?? turno.datos
 
+  // Una sola decisión de qué mostrar: cargando, sin permiso, error, sin turno (abrirlo) o la venta.
   let cuerpo
   if (turno.cargando) cuerpo = <EstadoCarga />
   else if (turno.sinPermiso) cuerpo = <EstadoSinPermiso />

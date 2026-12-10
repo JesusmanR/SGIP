@@ -22,9 +22,11 @@ public enum Agrupacion {
      * @throws FiltroInvalidoException si no es {@code producto} ni {@code vendedor}
      */
     public static Agrupacion de(String texto) {
+        // 1. Sin valor es por producto.
         if (texto == null || texto.isBlank()) {
             return PRODUCTO;
         }
+        // 2. Con valor se compara normalizado; lo que no sea de las dos opciones es un 400.
         return switch (texto.trim().toLowerCase(Locale.ROOT)) {
             case "producto" -> PRODUCTO;
             case "vendedor" -> VENDEDOR;

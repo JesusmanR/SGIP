@@ -35,6 +35,7 @@ export default function Catalogo() {
   // Cada filtro se asocia a su etiqueta con for/id y va fuera de ella: si la etiqueta envuelve un <select>,
   // Chromium suma la opción elegida al nombre («Categoría Todas») y no se encuentra por su etiqueta (O-4).
   const idFiltro = useId()
+  // Estado de los selectores de filtro y de los diálogos abiertos (galería, edición, alta, categorías).
   const [categorias, setCategorias] = useState([])
   const [proveedores, setProveedores] = useState([])
   // `error` es el de la lista y la reemplaza; `aviso` es el de una acción
@@ -60,6 +61,7 @@ export default function Catalogo() {
     let vigente = true
     // Que falle el relleno de un selector no debe tapar el catálogo: se
     // queda sin opciones y el resto funciona.
+    // 1. Categorías para el filtro; 2. proveedores solo si es administrador (los demás roles recibirían 403).
     api.categorias()
       .then((cs) => { if (vigente) setCategorias(cs) })
       .catch(() => {})
@@ -76,6 +78,7 @@ export default function Catalogo() {
     // Se espera a que el usuario deje de escribir: una consulta por
     // pulsación castiga a la base de datos sin que nadie lo note en
     // desarrollo, y sí en una tienda con el inventario cargado.
+    // 3. Consulta del catálogo: `vigente` descarta respuestas de peticiones ya reemplazadas por un filtro nuevo.
     const temporizador = setTimeout(() => {
       setCargando(true)
       api.catalogo({ busqueda, categoria, proveedor, estado })
@@ -91,6 +94,7 @@ export default function Catalogo() {
   // quien vende no ve la marca; es lo esperado.
   const reservadoId = proveedores.find((p) => p.nit === 'SIN-PROVEEDOR')?.id
   const hayFiltro = Boolean(busqueda || categoria || proveedor || estado)
+  // Acciones pequeñas de la pantalla: limpiar filtros, abrir galería, cambiar de vista (tabla/tarjetas) y reintentar.
   const limpiarFiltros = () => {
     setBusqueda(''); setCategoria(''); setProveedor(''); setEstado('')
   }
@@ -101,11 +105,13 @@ export default function Catalogo() {
   /** Sube las imágenes elegidas en el recuadro de una fila y deja la primera como principal. */
   async function subirDeLaFila(p, archivos) {
     setAviso(null)
+    // 1. Se suben los archivos de uno en uno (servicios/subidas.js).
     const { creadas, problemas } = await subirImagenes(p.productoId, archivos)
 
     // La primera de la tanda pasa a ser la principal: el recuadro que tocaste
     // muestra la primera que elegiste, que es lo que cabe esperar. Para
     // cambiarla después está la galería.
+    // 2. La primera subida pasa a ser la principal, en el servidor y en la fila (sin recargar toda la lista).
     const primera = creadas[0]
     if (primera && !primera.principal) {
       await api.hacerPrincipal(primera.id)

@@ -1,48 +1,108 @@
 @startuml
+!pragma layout smetana
 !include comun.iuml
+title Clases de importación de listas de precios y reglas de margen
 
-package "logica — inventario, precios e importación" {
-
-  class Inventario {
-    + registrar(p : Producto) : void
-    + buscarPorCodigo(codigo : String) : Producto
-    + listar(f : Filtro) : Pagina<Producto>
-    + descontar(id : int, n : int) : Movimiento
-    + reponer(id : int, n : int) : Movimiento
-    + criticos() : List<Producto>
+package "api" {
+  class ImportacionControlador {
+    + cargar(proveedor, archivo)
+    + plantilla(proveedorId)
+    + ver(cargaId)
+    + aplicar(cargaId)
+    + rechazar(cargaId)
   }
-
-  class MotorPrecios {
-    + reglaAplicable(p : Producto, fp : FormaPago) : ReglaMargen
-    + calcular(p : Producto, fp : FormaPago) : BigDecimal
-    + recalcularAfectados(c : CargaPrecios) : int
+  class PreciosControlador {
+    + simular(solicitud)
+    + crear(solicitud)
+    + reemplazar(reglaId, solicitud)
+    + cerrar(reglaId, hasta)
   }
-
-  class ImportadorPrecios {
-    + leer(archivo : File, prov : Proveedor) : CargaPrecios
-    + consultarServicio(prov : Proveedor) : CargaPrecios
-    + validar(c : CargaPrecios) : ResultadoValidacion
-    + aplicar(c : CargaPrecios) : int
-  }
-
-  interface LectorListaPrecios {
-    + leer(origen : Object, prov : Proveedor) : List<DetalleCarga>
-  }
-
-  class LectorHojaCalculo
-  class LectorServicioWeb
 }
 
-LectorListaPrecios <|.. LectorHojaCalculo
-LectorListaPrecios <|.. LectorServicioWeb
-ImportadorPrecios --> LectorListaPrecios : usa
-ImportadorPrecios --> MotorPrecios : dispara recálculo
-MotorPrecios --> Inventario
+package "logica" {
+  class ServicioImportacion {
+    + cargar(proveedorId, nombreArchivo, tamanoBytes, contenido)
+    + aplicar(cargaId)
+    + rechazar(cargaId)
+    + buscar(cargaId)
+  }
+  interface LectorListaPrecios {
+    + entiende(nombreArchivo) : boolean
+    + leer(entrada, nombreArchivo, maximoFilas) : List<FilaLeida>
+  }
+  class LectorHojaDeCalculo
+  class GeneradorPlantillaPrecios {
+    + escribir(empresaId, proveedorId, salida)
+  }
+  class FilaLeida <<record>> {
+    numeroFila
+    referencia
+    descripcion
+    costoCrudo
+  }
+  class Costos <<utilidad>> {
+    + {static} interpretar(crudo)
+  }
+  class ServicioPrecios {
+    + listar()
+    + simular(solicitud)
+    + crear(solicitud)
+    + reemplazar(reglaId, solicitud)
+    + cerrar(reglaId, hasta)
+    + escribirPrecios(empresa, productoId, costo, ...)
+  }
+  class CalculoDePrecio <<utilidad>> {
+    + {static} factorDesdePorcentaje(porcentaje)
+    + {static} precioDesdePorcentaje(costo, porcentaje)
+  }
+  class ReglaDePrecio <<record>> {
+    factor
+    precioFijo
+    formaCalculo
+  }
+  class ServicioProducto
+}
 
-note bottom of LectorListaPrecios
-  La interfaz aísla el formato de origen.
-  Incorporar un proveedor con estructura
-  distinta añade una implementación y no
-  modifica el importador.
+package "datos" {
+  class RepositorioImportacion {
+    + insertarCarga(...)
+    + insertarDetalles(...)
+    + bloquearCarga(empresaId, cargaId)
+    + cerrarCostoVigente(...)
+    + abrirCostoDeHoy(...)
+    + aplicarCostos(...)
+    + marcarAplicada(...)
+  }
+  class RepositorioPrecios {
+    + haySolape(...)
+    + insertar(...)
+    + cerrar(empresaId, reglaId, hasta)
+    + reglaVigente(...)
+  }
+  class RepositorioCostos
+}
+
+ImportacionControlador --> ServicioImportacion
+ImportacionControlador --> GeneradorPlantillaPrecios
+PreciosControlador --> ServicioPrecios
+
+ServicioImportacion --> RepositorioImportacion
+ServicioImportacion --> LectorListaPrecios : escoge el que entiende el archivo
+ServicioImportacion ..> FilaLeida
+ServicioImportacion ..> Costos
+LectorListaPrecios <|.. LectorHojaDeCalculo
+LectorHojaDeCalculo ..> FilaLeida
+GeneradorPlantillaPrecios --> RepositorioImportacion
+ServicioPrecios --> RepositorioPrecios
+ServicioPrecios ..> CalculoDePrecio
+ServicioPrecios ..> ReglaDePrecio
+ServicioProducto --> ServicioPrecios : precios al crear el producto
+ServicioProducto --> RepositorioCostos
+
+note bottom of ServicioImportacion
+  Estados de la carga: CARGADA, VALIDADA, APLICADA, RECHAZADA.
+  Solo se aplica una carga validada; aplicar cierra el costo
+  vigente, abre el de hoy y actualiza los productos
+  en una sola transacción.
 end note
 @enduml

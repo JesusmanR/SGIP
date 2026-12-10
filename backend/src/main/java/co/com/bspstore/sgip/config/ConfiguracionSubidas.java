@@ -53,6 +53,10 @@ public class ConfiguracionSubidas {
      */
     private static final long SOBRE = 512L * 1024;
 
+    /**
+     * Bean con los límites de multipart: archivo = tope propio + holgura, petición = archivo + sobre; sin memoria
+     * (umbral 0).
+     */
     @Bean
     MultipartConfigElement configuracionMultipart() {
         long porArchivo = AlmacenArchivos.BYTES_MAXIMOS + HOLGURA;

@@ -12,6 +12,12 @@ import java.util.Set;
  *
  * {@code administradorId} es nulo cuando no se pidió nada que autorizar: la
  * autorización existe y no cubre nada.
+ *
+ * Se usa así: {@code ServicioVentas} y {@code ServicioDevoluciones} piden la autorización, y {@code RegistradorDeVenta} y
+ * {@code RegistradorDeDevolucion} llaman a {@link #exigir} antes de aplicar el descuento, el encargo o la devolución.
+ *
+ * @param administradorId quién autorizó; nulo si no se pidió nada que autorizar
+ * @param cubre            lo que ese PIN autoriza en esta petición
  */
 public record Autorizacion(Integer administradorId, Set<ExcepcionAutorizable> cubre) {
 

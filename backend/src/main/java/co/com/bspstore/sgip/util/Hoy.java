@@ -32,6 +32,11 @@ public final class Hoy {
         // Clase de utilidad: no se instancia
     }
 
+    /**
+     * Día de Bogotá según el reloj recibido; es la fecha que toda decisión de vigencia debe usar.
+     * @param reloj reloj de la aplicación (en las pruebas puede ser uno fijo)
+     * @return la fecha de hoy en America/Bogota, sin hora
+     */
     public static LocalDate de(Clock reloj) {
         return LocalDate.ofInstant(reloj.instant(), ZONA);
     }

@@ -15,6 +15,7 @@ import { costoEnPesos, fechaCorta } from '../../servicios/formato.js'
 import EstadoOrden from './EstadoOrden.jsx'
 
 /** El servidor trae 50 por omisión y no pasa de 200: se pide más de a poco. */
+// El servidor no pagina: acepta un `limite` (50 por omisión, 200 como tope). «Ver más» sube de escalón.
 const ESCALONES = [50, 100, 200]
 
 const FILTROS = [
@@ -25,6 +26,7 @@ const FILTROS = [
   ['ANULADA', 'Anuladas'],
 ]
 
+/** Lista de órdenes con filtro por estado y botón «Ver más» (aumenta el límite). */
 export default function ListaOrdenes() {
   const [estado, setEstado] = useState('')
   const [limite, setLimite] = useState(ESCALONES[0])
@@ -36,6 +38,7 @@ export default function ListaOrdenes() {
   const siguiente = ESCALONES.find((n) => n > limite)
   const hayMas = datos && datos.length >= limite
 
+  // Qué mostrar: sin permiso, error, cargando, vacío con filtro, vacío sin filtro (invita a crear la primera) o la tabla.
   let cuerpo
   if (sinPermiso) cuerpo = <EstadoSinPermiso />
   else if (error) cuerpo = <EstadoError error={error} alReintentar={recargar} />

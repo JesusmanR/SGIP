@@ -1,3 +1,4 @@
+// Subida de varias imágenes a un producto; la usan la tabla del catálogo y la galería.
 import { api } from './api.js'
 import { prepararImagen } from './imagenes.js'
 
@@ -29,10 +30,12 @@ export const MAXIMO_POR_PRODUCTO = 5
  *        ahorra un viaje.
  */
 export async function subirImagenes(productoId, archivos, yaHay = 0) {
+  // 1. `creadas` acumula las que el servidor aceptó; `problemas`, un mensaje por cada archivo que falló.
   const creadas = []
   const problemas = []
 
   for (const archivo of archivos) {
+    // 2. Se sube en orden; antes de cada una se comprueba el tope de imágenes por producto.
     if (yaHay + creadas.length >= MAXIMO_POR_PRODUCTO) {
       problemas.push(`${archivo.name}: ya hay ${MAXIMO_POR_PRODUCTO} imágenes, que es el máximo.`)
       continue
@@ -45,5 +48,6 @@ export async function subirImagenes(productoId, archivos, yaHay = 0) {
       problemas.push(`${archivo.name}: ${e.message}`)
     }
   }
+  // 3. Quien llama decide qué mostrar: las creadas se agregan a la lista y los problemas se avisan.
   return { creadas, problemas }
 }

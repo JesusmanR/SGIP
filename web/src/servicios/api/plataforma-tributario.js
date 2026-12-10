@@ -2,6 +2,7 @@ import { pedir } from '../api.js'
 
 const RAIZ = '/plataforma/tributario'
 
+/** Texto vacío o ausente -> `null` (el backend distingue «no enviado» de cadena vacía). */
 const opcional = (texto) => {
   const limpio = typeof texto === 'string' ? texto.trim() : texto
   return limpio === '' || limpio === undefined ? null : limpio

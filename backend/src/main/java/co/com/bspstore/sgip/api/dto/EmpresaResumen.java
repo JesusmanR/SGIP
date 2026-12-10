@@ -14,6 +14,7 @@ public record EmpresaResumen(Integer id, String nit, String razonSocial, String 
                              TipoDocumentoEmpresa tipoDocumento, String nombreComercial, String direccion,
                              String ciudad, String telefono, String correoContacto) {
 
+    /** Copia al DTO los datos de la empresa; del logo solo expone la dirección de la API desde donde se descarga. */
     public static EmpresaResumen de(Empresa e) {
         return new EmpresaResumen(e.getId(), e.getNit(), e.getRazonSocial(),
                 e.getLogoRuta() == null ? null : "/api/v1/empresa/logo",

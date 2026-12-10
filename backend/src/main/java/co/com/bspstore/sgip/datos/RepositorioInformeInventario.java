@@ -140,6 +140,7 @@ public class RepositorioInformeInventario {
 
     // ------------------------------------------------------------------------------ por dentro
 
+    /** Los totales del informe y cuántas filas tiene la tabla, leídos juntos. */
     private record TotalesYConteo(Totales totales, long filas) {
     }
 
@@ -183,7 +184,10 @@ public class RepositorioInformeInventario {
                 .single();
     }
 
+    /** Lee una página de la tabla del informe en dos consultas, cuyo costo no depende del total de productos. */
     private List<Fila> leerPagina(Integer empresa, Integer categoriaId, String patron, int pagina, int tamano) {
+        // 1. La página de productos con existencia (sin precio todavía), con los filtros, el orden y el
+        //    desplazamiento.
         List<Fila> sinPrecio = jdbc.sql("""
                         SELECT p.producto_id, p.codigo, p.nombre, c.nombre AS categoria, p.activo,
                                p.existencia, p.costo, %s AS valor_al_costo
@@ -207,6 +211,7 @@ public class RepositorioInformeInventario {
         }
 
         // Los precios solo de los ids de la página: una consulta más, del tamaño de la página.
+        // 2. Los precios de contado solo de los productos de esta página, en una consulta a la vista de precios.
         List<Integer> ids = sinPrecio.stream().map(Fila::productoId).toList();
         Map<Integer, BigDecimal> precios = new HashMap<>();
         jdbc.sql("""
@@ -223,6 +228,7 @@ public class RepositorioInformeInventario {
                     }
                 });
 
+        // 3. Unir cada fila con su precio (nulo si no tiene regla de precio).
         List<Fila> filas = new ArrayList<>(sinPrecio.size());
         for (Fila f : sinPrecio) {
             filas.add(conPrecio(f, precios.get(f.productoId())));
@@ -230,6 +236,7 @@ public class RepositorioInformeInventario {
         return filas;
     }
 
+    /** Convierte una fila de la consulta en un {@code Fila} del informe y le agrega el precio dado. */
     private static Fila fila(ResultSet rs, BigDecimal precio) throws SQLException {
         Fila base = new Fila(rs.getInt("producto_id"), rs.getString("codigo"), rs.getString("nombre"),
                 rs.getString("categoria"), rs.getBoolean("activo"), rs.getInt("existencia"),

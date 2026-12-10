@@ -130,6 +130,7 @@ public class RepositorioDomicilios {
     /** Cómo está un domicilio: si ya se entregó y si su venta sigue vigente. Vacío si no es de la empresa. */
     public record EstadoDelDomicilio(boolean entregado, boolean ventaVigente) {}
 
+    /** El estado del domicilio de una venta de la empresa; vacío si la venta no es un domicilio suyo. */
     public Optional<EstadoDelDomicilio> estadoDelDomicilio(Integer empresaId, Long ventaId) {
         return jdbc.sql("""
                         SELECT d.entregado_en IS NOT NULL AS entregado, v.estado <> 'ANULADA' AS venta_vigente

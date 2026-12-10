@@ -35,11 +35,13 @@ public class EncargosControlador {
         this.servicio = servicio;
     }
 
+    /** Lista los encargos sin entregar en el estado pedido (PENDIENTE o LLEGO). */
     @GetMapping
     public List<EncargoPendiente> listar(@RequestParam String estado) {
         return servicio.listar(estado);
     }
 
+    /** Marca a mano la entrega de la línea de encargo; 409 si ya estaba entregada. */
     @PostMapping("/{itemId}/entrega")
     public EntregaRegistrada entregar(@PathVariable Long itemId) {
         return servicio.entregar(itemId);

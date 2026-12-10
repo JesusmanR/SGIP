@@ -13,6 +13,7 @@ import { esCostoProvisional } from './ayudas.js'
  * - Hasta que se le asigne el proveedor real, el producto no entra en ninguna
  *   lista de precios: se marca para encontrarlo.
  */
+// Avisos bajo el nombre del producto (costo provisional, proveedor reservado...). Solo el administrador los ve: los demás roles no reciben esos datos.
 export default function AvisosProducto({ producto: p, esAdmin, reservadoId }) {
   if (!esAdmin) return null
   return (

@@ -12,6 +12,7 @@ import { useDatos } from '../../hooks/useDatos.js'
 import { verProveedor } from '../../servicios/api/proveedores.js'
 import { textoDePlazo } from './plazo.js'
 
+// Ficha de un proveedor (solo lectura: el servidor no permite editarlos ni desactivarlos).
 const SIN_DATO = 'No registrado'
 
 const volver = <Link to="/proveedores">Volver a proveedores</Link>

@@ -46,12 +46,15 @@ function mediosDeLaVenta(venta) {
  * motivo y se reparte el dinero que se devuelve: efectivo, el mismo medio o saldo a favor. Un
  * administrador debe autorizarla (con su PIN, si quien la prepara es un vendedor).
  */
+// Flujo: 1. buscar la venta por consecutivo, 2. elegir cuántas unidades devolver, 3. repartir el valor entre efectivo,
+// los mismos medios y saldo a favor (debe cuadrar con el valor), 4. confirmar (un vendedor necesita el PIN de un administrador).
 export default function Devolucion() {
   const admin = esAdministrador()
   const enLinea = useEnLinea()
   const medios = useDatos(() => mediosDePago())
   const turno = useDatos(() => turnoActual())
 
+  // --- Estado: venta encontrada, unidades elegidas, motivo, reparto del dinero y resultado ---
   const [consecutivo, setConsecutivo] = useState('')
   const [buscando, setBuscando] = useState(false)
   const [noEncontrada, setNoEncontrada] = useState(false)
@@ -74,6 +77,7 @@ export default function Devolucion() {
   // «Otra devolución»; un 409 de clave en uso suelta solo la de ese cuerpo.
   const clavesPorCuerpo = useRef(new Map())
 
+  // Una venta pendiente de cobro (domicilio contra entrega) no tiene dinero que devolver: solo se revierte la mercancía.
   const pendiente = venta?.estadoPago === 'PENDIENTE'
   const clienteIdentificado = Boolean(venta?.cliente && !venta.cliente.consumidorFinal)
 
@@ -88,6 +92,7 @@ export default function Devolucion() {
     return () => { vigente = false }
   }, [venta, pendiente, clienteIdentificado])
 
+  // --- Valor a devolver: por cada línea, las unidades elegidas y su valor; el total es lo que hay que repartir ---
   const lineas = venta?.lineas ?? []
   const valores = useMemo(() => lineas.map((l) => {
     const k = cantidadAdevolver(l, cantidades[l.productoId])
@@ -96,6 +101,7 @@ export default function Devolucion() {
   const cantidadInvalida = valores.some((v) => Number.isNaN(v.k))
   const valorTotal = valores.reduce((a, v) => a + v.valor, 0)
 
+  // --- Reparto del dinero: no se puede devolver más de lo que se pagó sin saldo a favor; lo que excede va al saldo del cliente ---
   const mismos = venta && !pendiente ? mediosDeLaVenta(venta) : []
   const efectivo = (medios.datos ?? []).find((m) => m.tipo === 'EFECTIVO' && m.activo !== false)
   // El administrador sin turno abierto no puede devolver efectivo (el cajón no existe). Si la consulta del
@@ -105,6 +111,7 @@ export default function Devolucion() {
   const ayudaEfectivo = sinTurno && efectivo ? 'Para devolver efectivo, abre un turno de caja.' : efectivo ? 'Sale del cajón.' : undefined
   // Si el turno se supo ausente cuando ya había un monto escrito, ese monto no se enviaría bien: se borra.
   useEffect(() => { if (sinTurno) setDinero((d) => (d.efectivo ? { ...d, efectivo: '' } : d)) }, [sinTurno])
+  // Cada destino del dinero tiene una clave; `diferencia` debe quedar en 0 para poder confirmar.
   const claves = ['efectivo', 'saldo', ...mismos.map((m) => `medio-${m.medioId}`)]
   const montos = claves.map((c) => pesosDe(dinero[c]))
   const montoInvalido = montos.some(Number.isNaN)
@@ -134,6 +141,7 @@ export default function Devolucion() {
 
   // La parte que debe volver como saldo se deja escrita; si el cajero la cambió a mano, no se le pisa.
   useEffect(() => {
+    // Efecto: se propone automáticamente como saldo a favor lo que no se puede devolver por los medios originales (sin pisar lo que el usuario cambió).
     const nuevo = saldoMinimo > 0 ? String(saldoMinimo) : ''
     // El valor anterior se copia antes: la función de `setDinero` corre después de esta línea.
     const anterior = saldoAuto.current
@@ -144,6 +152,7 @@ export default function Devolucion() {
   const puede = Boolean(venta) && venta.estado !== 'ANULADA' && valorTotal > 0 && !cantidadInvalida && !enviando && enLinea
     && (pendiente || (!montoInvalido && diferencia === 0 && !pasaDeLoPagadoSinSaldo))
 
+  /** Busca la venta por consecutivo; al encontrarla se reinicia todo el formulario de la devolución. */
   async function buscar(evento) {
     evento.preventDefault()
     const texto = consecutivo.trim()
@@ -170,10 +179,12 @@ export default function Devolucion() {
     }
   }
 
+  /** Devolver todo: pone en cada línea las unidades que aún se pueden devolver. */
   function anularTodo() {
     setCantidades(Object.fromEntries(lineas.map((l) => [l.productoId, String(restantes(l))])))
   }
 
+  /** Convierte el reparto escrito en la lista de reembolsos que espera el servidor (solo los montos mayores que cero). */
   function armarReembolsos() {
     if (pendiente) return []
     const lista = []
@@ -205,6 +216,7 @@ export default function Devolucion() {
     return Object.keys(nuevos).length === 0
   }
 
+  /** Botón «Registrar»: un administrador envía directo; un vendedor abre el diálogo del PIN. */
   function confirmar() {
     setFallo(null)
     if (!revisar()) return
@@ -246,6 +258,7 @@ export default function Devolucion() {
     }
   }
 
+  /** Termina y deja el formulario listo para otra devolución. */
   function otra() {
     setHecho(null)
     setVenta(null)

@@ -43,6 +43,7 @@ public class ServicioCajaProductos {
 
     private final ConsultaCatalogo catalogo;
 
+    /** @param catalogo la consulta de solo lectura al catálogo, que ya filtra por la empresa de la sesión */
     public ServicioCajaProductos(ConsultaCatalogo catalogo) {
         this.catalogo = catalogo;
     }
@@ -55,6 +56,7 @@ public class ServicioCajaProductos {
      */
     @Transactional(readOnly = true)
     public Optional<ProductoParaCaja> porCodigo(String codigo) {
+        // 1. Se limpia el código y se rechaza si está en blanco o no cabe en la columna.
         String limpio = codigo == null ? "" : codigo.trim();
         if (limpio.isEmpty()) {
             throw new FiltroInvalidoException("El código del producto no puede estar vacío.");
@@ -62,8 +64,10 @@ public class ServicioCajaProductos {
         if (limpio.length() > CODIGO_MAXIMO) {
             throw new FiltroInvalidoException("El código del producto es demasiado largo.");
         }
+        // 2. La empresa sale de la sesión; se busca primero por código de barras (lo que lee la pistola).
         Integer empresa = ContextoEmpresa.empresaActual();
         Optional<ProductoEnCatalogo> encontrado = catalogo.porCodigoBarras(empresa, limpio);
+        // 3. Si no hay coincidencia, se prueba por código interno y se pasa a la ficha de la caja (sin costo).
         if (encontrado.isEmpty()) {
             encontrado = catalogo.porCodigo(empresa, limpio);
         }
@@ -77,6 +81,7 @@ public class ServicioCajaProductos {
      */
     @Transactional(readOnly = true)
     public List<ProductoParaCaja> buscar(String texto, int limite) {
+        // 1. Se limpia el texto y se rechaza si está en blanco o es demasiado largo.
         String limpio = texto == null ? "" : texto.trim();
         if (limpio.isEmpty()) {
             throw new FiltroInvalidoException("El texto a buscar no puede estar vacío.");
@@ -84,7 +89,9 @@ public class ServicioCajaProductos {
         if (limpio.length() > TEXTO_MAXIMO) {
             throw new FiltroInvalidoException("El texto a buscar admite hasta " + TEXTO_MAXIMO + " caracteres.");
         }
+        // 2. El límite pedido se acota a LIMITE_MAXIMO: cero o menos pide el máximo.
         int tope = (limite <= 0) ? LIMITE_MAXIMO : Math.min(limite, LIMITE_MAXIMO);
+        // 3. Una sola consulta al catálogo de la empresa de la sesión, y cada fila se pasa a la ficha de la caja.
         return catalogo.listar(ContextoEmpresa.empresaActual(), limpio, null, null, null, tope).stream()
                 .map(ServicioCajaProductos::mapear)
                 .toList();
@@ -102,10 +109,13 @@ public class ServicioCajaProductos {
      * precio que no se puede cobrar es un producto sin precio de venta.
      */
     private static ProductoParaCaja mapear(ProductoEnCatalogo p) {
+        // 1. El precio de contado se redondea a pesos enteros.
         BigDecimal precio = p.precioContado() == null ? null : p.precioContado().setScale(0, RoundingMode.HALF_UP);
+        // 2. Es vendible solo con precio mayor que cero y que quepa en la venta.
         boolean vendible = precio != null
                 && precio.signum() > 0
                 && precio.compareTo(PRECIO_MAXIMO) <= 0;
+        // 3. Se copian solo los campos de la caja; si no se vende, se explica con SIN_PRECIO.
         return new ProductoParaCaja(
                 p.productoId(),
                 p.codigo(),
