@@ -161,20 +161,20 @@
         { "pantalla": "docs/manual-de-usuario/img/caja-descuento.png",
           "texto": "Aquí se aplica un descuento de 50.000 pesos a toda la compra. El descuento se resta antes del IVA.",
           "voz": "Aquí se aplica un descuento de cincuenta mil pesos a toda la compra. El descuento se resta antes del iva." },
-        { "pantalla": "docs/manual-de-usuario/img/caja-pin.png",
-          "texto": "Como quien vende es un vendedor, el descuento necesita la autorización de un administrador con su PIN, que se usa una sola vez." },
         { "pantalla": "docs/manual-de-usuario/img/caja-cobro-mixto.png",
-          "texto": "El medio de pago puede ser efectivo, transferencia o tarjeta, y un mismo cobro se puede repartir entre varios medios." }
+          "texto": "El medio de pago puede ser efectivo, transferencia o tarjeta, y un mismo cobro se puede repartir entre varios medios." },
+        { "pantalla": "docs/manual-de-usuario/img/caja-pin.png",
+          "texto": "Al cobrar, como quien vende es un vendedor, el descuento necesita la autorización de un administrador con su PIN, que se usa una sola vez." }
       ]
     },
     {
       "id": "09-recibo",
       "titulo": "El recibo",
       "parte": 1,
-      "visual": { "tipo": "pantallas", "toma": "recibo" },
+      "visual": { "tipo": "pantallas", "toma": "caja" },
       "frases": [
         { "pantalla": "docs/manual-de-usuario/img/caja-recibo-descuento.png",
-          "texto": "Al cobrar, la venta queda registrada con su consecutivo y aparece el recibo." },
+          "texto": "Ya autorizada, la venta queda registrada con su consecutivo y aparece el recibo." },
         { "texto": "El monitor vale $1.200.000; menos el descuento quedan $1.150.000, y el IVA del 19 % sobre esa base da $218.500. Total: $1.368.500.",
           "voz": "El monitor vale un millón doscientos mil pesos; menos el descuento quedan un millón ciento cincuenta mil, y el iva del diecinueve por ciento sobre esa base da doscientos dieciocho mil quinientos. Total: un millón trescientos sesenta y ocho mil quinientos pesos." },
         { "texto": "El cliente entregó $1.400.000 y el sistema calcula el cambio: $31.500. El recibo se imprime o se descarga en PDF.",

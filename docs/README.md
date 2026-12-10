@@ -14,6 +14,7 @@ Todo se lee en VS Code con la vista previa de Markdown (`Ctrl+Mayús+V`): solo h
 | Consultar **cada tabla de la base** | [Diccionario de datos](diccionario-de-datos.md) |
 | Ver los **diagramas** (clases, secuencias, componentes, despliegue, entidad-relación) | [Índice de diagramas](diagramas/README.md) |
 | Saber **por qué** se decidió cada cosa | [Decisiones de arquitectura (ADR)](decisiones/README.md) |
+| Ver un **video** de cómo funciona y cómo está hecho | [Video explicativo: guion, subtítulos y herramientas](video/README.md) |
 
 ## Documentación técnica
 

@@ -6,7 +6,7 @@
 //   node armar.mjs armar --trabajo <carpeta> --salida <archivo.mp4> [--raiz <árbol de SGIP>] [--hasta <id>]
 //
 // <trabajo> contiene voz/ (un .wav por frase), laminas/ (un .png por lámina) y, opcional, grabaciones/
-// (<toma>.webm y <toma>.json con { "inicio": segundos que se recortan al principio }).
+// (<toma>.webm y <toma>.json con { "inicios": { <escena>: segundo de la grabación donde empieza } }).
 // Sale: el .mp4 (H.264 + AAC + subtítulos mov_text en español) y el .srt al lado, con el mismo nombre.
 //
 // Sincronía: cada escena dura lo que su narración más un respiro. Una imagen fija dura eso; una grabación más
@@ -95,11 +95,14 @@ const H264 = ['-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 
 function visual(e, t, destino) {
   const toma = e.visual.toma && join(TRABAJO, 'grabaciones', `${e.visual.toma}.webm`)
   if (toma && existsSync(toma)) {
-    const meta = existsSync(toma.replace(/\.webm$/, '.json')) ? JSON.parse(readFileSync(toma.replace(/\.webm$/, '.json'), 'utf8')) : {}
-    const inicio = meta.inicio ?? 0
-    const util = duracion(toma) - inicio
+    // <toma>.json trae { inicios: { <escena>: segundo } }: una grabación puede cubrir varias escenas seguidas
+    // (la caja y su recibo); cada escena usa su tramo, hasta donde empieza la siguiente.
+    const meta = JSON.parse(readFileSync(toma.replace(/\.webm$/, '.json'), 'utf8'))
+    const inicio = meta.inicios[e.id] ?? fail(`${toma}: no trae el inicio de ${e.id}`)
+    const despues = Object.values(meta.inicios).filter((s) => s > inicio)
+    const util = (despues.length ? Math.min(...despues) : duracion(toma)) - inicio
     const largo = Math.max(t.voz, cuadros(util))
-    ejecutar(FFMPEG, ['-y', '-v', 'error', '-ss', fijo(inicio), '-i', toma,
+    ejecutar(FFMPEG, ['-y', '-v', 'error', '-ss', fijo(inicio), '-t', fijo(util), '-i', toma,
       '-vf', `${ESCALA},tpad=stop_mode=clone:stop_duration=${fijo(Math.max(0, largo - util) + 1)}`,
       '-t', fijo(largo), ...H264, destino])
     return { largo, fuente: `grabación ${e.visual.toma}` }
