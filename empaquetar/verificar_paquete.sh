@@ -15,7 +15,8 @@
 #   9. casos de borde: arranque doble, PID ajeno en el estado, puerto ocupado por otro programa.
 # Termina dejando todo apagado. El zip probado nunca se toca: se prueba una copia descomprimida.
 #
-# Uso:  bash empaquetar/verificar_paquete.sh [--zip <ruta.zip>] [--sin-e2e] [--informe-desde <carpeta>]
+# Uso:  bash empaquetar/verificar_paquete.sh [--zip <ruta.zip> [--commit <commit>]] [--sin-e2e] [--informe-desde <carpeta>]
+#   --commit         el commit con que se armó el zip; por omisión se lee de SGIP/entrega/COMMIT dentro del zip
 #   --informe-desde  se pasa a empaquetar.sh y se comprueba que el zip lleva esos documentos del informe
 #                    (sin la opción se comprueba lo contrario: docs/informe solo trae lo versionado)
 #   SGIP_PRUEBAS  carpeta de trabajo de la prueba (por omisión C:/dev/SGIP-entregas/pruebas)
@@ -27,9 +28,11 @@ PRUEBAS="${SGIP_PRUEBAS:-C:/dev/SGIP-entregas/pruebas}"
 ZIP=""
 CON_E2E=1
 INFORME_DESDE=""
+COMMIT_OPCION=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --zip) ZIP="$2"; shift 2 ;;
+    --commit) COMMIT_OPCION="$2"; shift 2 ;;
     --sin-e2e) CON_E2E=0; shift ;;
     --informe-desde) INFORME_DESDE="$2"; shift 2 ;;
     *) echo "Opción desconocida: $1" >&2; exit 2 ;;
@@ -137,7 +140,12 @@ grep -qE '^SGIP/database/migrations/.*\.sql$' "$LISTA" && ok "lleva las migracio
 # La misma revisión que hace empaquetar.sh (lista blanca, lista negra y todo lo versionado presente).
 # shellcheck source=lib/revisar_zip.sh
 source "$AQUI/lib/revisar_zip.sh"
-COMMIT_ZIP=$(grep -m1 '^Commit: ' "$REG/empaquetar.log" 2>/dev/null | awk '{print $2}')
+# El commit sale del propio zip (SGIP/entrega/COMMIT), o de --commit; nunca de un registro aparte.
+COMMIT_ZIP="${COMMIT_OPCION:-$(commit_del_zip "$ZIP")}"
+if [[ -z "$COMMIT_OPCION" ]]; then
+  [[ -n "$COMMIT_ZIP" ]] && git -C "$REPO" cat-file -e "$COMMIT_ZIP^{commit}" 2>/dev/null \
+    && ok "el zip dice su commit (SGIP/entrega/COMMIT = ${COMMIT_ZIP:0:7})" || fallo "el zip no trae un SGIP/entrega/COMMIT válido ('$COMMIT_ZIP')"
+fi
 if revisar_lista_zip "$LISTA" "$REPO" "${COMMIT_ZIP:-HEAD}" "$([[ -n "$INFORME_DESDE" ]] && echo si || echo no)" --completo >"$REG/revision-zip.log" 2>&1; then
   ok "revisión del zip: todo versionado o generado, todo el código presente, sin secretos (commit ${COMMIT_ZIP:-HEAD})"
 else
@@ -356,6 +364,15 @@ P1=$(estado_pid back)
 ejecutar_cmd INICIAR-SGIP.cmd "$REG/iniciar-doble.log"; RC=$?
 [[ $RC -eq 0 ]] && grep -q "ya está en marcha" "$REG/iniciar-doble.log" && ok "un INICIAR con todo encendido avisa que ya está en marcha" || fallo "el INICIAR doble no lo detectó (rc=$RC)"
 [[ "$(estado_pid back)" == "$P1" ]] && ok "no duplicó procesos" || fallo "cambió el PID del back"
+
+# Sin estado.json pero con SGIP encendido: INICIAR reconoce sus procesos, los apaga y vuelve a encender solo
+# (en vez de quejarse de que el 3307 lo usa mysqld.exe).
+rm -f "$PAQ/datos-sgip/estado.json"
+ejecutar_cmd INICIAR-SGIP.cmd "$REG/iniciar-sin-estado.log"; RC=$?
+[[ $RC -eq 0 ]] && grep -q "Listo" "$REG/iniciar-sin-estado.log" && ok "sin estado.json y con SGIP encendido, INICIAR se recupera solo" \
+  || { fallo "sin estado.json, INICIAR no se recuperó (rc=$RC)"; tr -d '\r' <"$REG/iniciar-sin-estado.log" | tail -6 | sed 's/^/        /'; }
+[[ -n "$(estado_pid back)" && "$(estado_pid back)" != "$P1" && "$(puerto_pid 8080)" == "$(estado_pid back)" ]] \
+  && ok "el back se volvió a encender y quedó en el estado" || fallo "el back no quedó bien tras recuperarse"
 
 # Sin estado.json (se perdió): DETENER reconoce por su línea de comandos a quien escucha en los puertos.
 rm -f "$PAQ/datos-sgip/estado.json"

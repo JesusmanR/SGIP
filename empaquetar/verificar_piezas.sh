@@ -128,6 +128,15 @@ revisar_lista_zip "$PRUEBA/informe.txt" "$REPO" "$COMMIT_PRUEBA" si >/dev/null 2
 # Un archivo versionado que falte en el zip también es un error (el zip debe llevar todo el código).
 revisar_lista_zip "$PRUEBA/buena.txt" "$REPO" "$COMMIT_PRUEBA" no --completo >"$PRUEBA/salida.txt" 2>&1 \
   && fallo "con --completo aceptó una lista a la que le falta casi todo el código" || ok "con --completo exige todos los archivos versionados"
+# El commit empaquetado viaja dentro del zip (SGIP/entrega/COMMIT): verificar_paquete.sh --zip lo lee de ahí.
+mkdir -p "$PRUEBA/zip/SGIP/entrega"
+printf '%s\r\n' "$COMMIT_PRUEBA" >"$PRUEBA/zip/SGIP/entrega/COMMIT"
+/c/Windows/System32/tar.exe -a -c -f "$(cygpath -w "$PRUEBA/con-commit.zip")" -C "$(cygpath -w "$PRUEBA/zip")" SGIP >/dev/null 2>&1
+[[ "$(commit_del_zip "$PRUEBA/con-commit.zip")" == "$COMMIT_PRUEBA" ]] && ok "commit_del_zip lee SGIP/entrega/COMMIT (sin retornos de carro)" \
+  || fallo "commit_del_zip leyó '$(commit_del_zip "$PRUEBA/con-commit.zip")'"
+rm -f "$PRUEBA/zip/SGIP/entrega/COMMIT"; echo x >"$PRUEBA/zip/SGIP/entrega/otro"
+/c/Windows/System32/tar.exe -a -c -f "$(cygpath -w "$PRUEBA/sin-commit.zip")" -C "$(cygpath -w "$PRUEBA/zip")" SGIP >/dev/null 2>&1
+[[ -z "$(commit_del_zip "$PRUEBA/sin-commit.zip")" ]] && ok "un zip sin COMMIT da vacío" || fallo "un zip sin COMMIT dio algo"
 rm -rf "$PRUEBA"
 
 echo

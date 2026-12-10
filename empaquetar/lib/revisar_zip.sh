@@ -58,3 +58,9 @@ revisar_lista_zip() {
   rm -f "$versionados"
   return $codigo
 }
+
+# commit_del_zip ZIP: el commit con que se armó el zip (lo escribe empaquetar.sh en SGIP/entrega/COMMIT);
+# vacío si el zip no lo trae.
+commit_del_zip() {
+  unzip -p "$1" SGIP/entrega/COMMIT 2>/dev/null | tr -d '\r\n '
+}

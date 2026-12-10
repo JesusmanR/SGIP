@@ -158,6 +158,9 @@ rm -rf "$COPIA/web/node_modules"
 paso "5. Back y Java mínimo (jlink)"
 mkdir -p "$COPIA/entrega/backend"
 cp "$BACK_JAR" "$COPIA/entrega/backend/sgip.jar" || morir "no pude copiar el jar"
+# El commit empaquetado viaja dentro del zip: así cualquiera (y verificar_paquete.sh --zip) sabe de qué
+# versión del código salió, sin depender de registros aparte.
+git -C "$REPO" rev-parse HEAD >"$COPIA/entrega/COMMIT" || morir "no pude leer el commit"
 rm -rf "$COPIA/backend/target"
 JAVA_HOME_LOCAL="$(dirname "$(dirname "$(command -v jlink)")")"
 "$JAVA_HOME_LOCAL/bin/jlink" --add-modules "$MODULOS" --strip-debug --no-man-pages --no-header-files \

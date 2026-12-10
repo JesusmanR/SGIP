@@ -194,6 +194,15 @@ function Esta-En-Marcha($Estado) {
     return $true
 }
 
+# ¿Escucha en 3307, 8080 o 5173 algún proceso de ESTE paquete (reconocido por su línea de comandos)?
+function Hay-Procesos-Nuestros-En-Los-Puertos {
+    foreach ($par in @(@('base', $PuertoBase), @('back', $PuertoBack), @('front', $PuertoFront))) {
+        $duenio = Duenio-Del-Puerto $par[1]
+        if ($duenio -and (Es-Nuestro $duenio $par[0])) { return $true }
+    }
+    return $false
+}
+
 # Apaga un proceso y sus hijos (el mysqld vigilante tiene un hijo que es la base de verdad).
 function Apagar-Arbol([int]$IdProceso) {
     $hijos = @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$IdProceso" -ErrorAction SilentlyContinue)
@@ -284,7 +293,8 @@ function Esta-En-OneDrive([string]$Ruta) {
 # mysqld recibe sus rutas en la página de códigos ANSI de Windows (en español, la 1252: tildes y eñes sí).
 # Una ruta con caracteres fuera de esa página (por ejemplo, chinos) no la puede abrir.
 function Ruta-Cabe-En-ANSI([string]$Ruta) {
-    $pagina = [Globalization.CultureInfo]::CurrentCulture.TextInfo.ANSICodePage
+    # [Text.Encoding]::Default es la página ANSI del SISTEMA, la que usa mysqld (no la del idioma del usuario).
+    $pagina = [Text.Encoding]::Default.CodePage
     $codificacion = [Text.Encoding]::GetEncoding($pagina, [Text.EncoderFallback]::ExceptionFallback, [Text.DecoderFallback]::ExceptionFallback)
     try { [void]$codificacion.GetBytes($Ruta); return $true } catch { return $false }
 }
@@ -461,8 +471,10 @@ function Iniciar {
         Abrir-Navegador
         return
     }
-    if ($estado) {
-        Decir 'Había un encendido anterior a medias o ya apagado; lo limpio primero...'
+    # Un estado viejo, o procesos de SGIP en sus puertos sin estado.json (se borró o se perdió): se apagan
+    # primero, para volver a encender limpio en vez de quejarse de que el puerto lo usa mysqld.exe.
+    if ($estado -or (Hay-Procesos-Nuestros-En-Los-Puertos)) {
+        Decir 'Había un encendido anterior a medias o sin su registro; lo apago primero...'
         Detener | Out-Null
     }
 
