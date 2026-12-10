@@ -63,11 +63,13 @@ public class ServicioEncargos {
      */
     @Transactional(readOnly = true)
     public List<EncargoPendiente> listar(String estado) {
+        // 1. El estado pedido es obligatorio (400 si no existe) y decide si se listan los que ya llegaron o los pendientes.
         boolean llego = interpretar(estado);
         Integer empresa = ContextoEmpresa.empresaActual();
         return encargos.listar(empresa, llego, TOPE_DE_LA_LISTA).stream().map(this::pendiente).toList();
     }
 
+    /** Arma la fila de la lista: un encargo «llegó» cuando la existencia del producto ya no es negativa. */
     private EncargoPendiente pendiente(FilaDeEncargo f) {
         return new EncargoPendiente(f.itemId(), f.ventaId(), f.consecutivo(), f.fecha().atZone(Hoy.ZONA).toOffsetDateTime(),
                 f.cliente(), f.telefono(), f.productoId(), f.codigo(), f.producto(), f.cantidad(), f.cantidadEncargo(),
@@ -91,25 +93,31 @@ public class ServicioEncargos {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public EntregaRegistrada entregar(Long itemId) {
+        // 1. Un identificador inválido es lo mismo que un encargo inexistente.
         if (itemId == null || itemId <= 0) {
             throw new RecursoNoEncontradoException(NO_EXISTE);
         }
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 2. Quién entrega y cuándo: la sesión y el reloj del servidor.
         Integer quien = ContextoEmpresa.actual().map(UsuarioAutenticado::usuarioId).orElseThrow(() ->
                 new IllegalStateException("No hay usuario autenticado en el contexto. Revise la cadena de seguridad."));
         LocalDateTime cuando = Hoy.ahora(reloj);
         // La venta primero (no hay turno que tomar antes): una anulación en curso la tiene, y así la entrega
         // espera a que confirme y la lee ya anulada, en vez de marcar lo que la anulación no vio.
+        // 3. Se bloquea la venta del encargo para no cruzarse con una anulación.
         if (!encargos.bloquearVentaDelEncargo(empresa, itemId)) {
             throw new RecursoNoEncontradoException(NO_EXISTE);
         }
+        // 4. Se marca la entrega solo si seguía sin entregar.
         int filas = encargos.marcarEntregado(empresa, itemId, cuando, quien);
         EstadoDelEncargo estado = encargos.estadoDelEncargo(empresa, itemId)
                 .orElseThrow(() -> new RecursoNoEncontradoException(NO_EXISTE));
+        // 5. Si no cambió nada, el error dice por qué: ya entregado, ya devuelto o venta anulada.
         if (filas == 0) {
             throw new EstadoNoAdmiteLaOperacionException(estado.entregado() ? YA_SE_ENTREGO
                     : estado.devuelto() ? YA_SE_DEVOLVIO : VENTA_ANULADA);
         }
+        // 6. Si se marcó pero la venta se anuló o el producto se devolvió, se lanza el error y la transacción deshace la marca.
         if (!estado.ventaVigente() || estado.devuelto()) {
             // Se marcó, pero la venta está anulada o el producto se devolvió: la transacción se deshace y no
             // queda marca.

@@ -14,6 +14,7 @@ public class CorreoEnRegistro implements EnviadorDeCorreo {
 
     private static final Logger log = LoggerFactory.getLogger(CorreoEnRegistro.class);
 
+    /** No envía nada: escribe destino, asunto y texto en el log. */
     @Override
     public void enviar(String destino, String asunto, String texto) {
         log.info("[CORREO LOCAL] para: {} | asunto: {} | texto: {}", destino, asunto, texto);

@@ -38,6 +38,7 @@ final class TextoDePdf {
     private TextoDePdf() {
     }
 
+    /** Carga e incrusta en el documento la fuente que viene dentro del jar de PDFBox (no se descarga nada). */
     static PDFont cargarFuente(PDDocument documento) throws IOException {
         try (InputStream flujo = PDDocument.class.getResourceAsStream(FUENTE)) {
             if (flujo == null) {
@@ -86,6 +87,7 @@ final class TextoDePdf {
         return limpio.toString().strip();
     }
 
+    /** El ancho en puntos que ocupa el texto con esa fuente y tamaño. */
     static float ancho(String texto, PDFont fuente, float tamano) {
         try {
             return fuente.getStringWidth(texto) / 1000f * tamano;

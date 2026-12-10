@@ -13,6 +13,7 @@ import java.util.Set;
  */
 public final class VigenciaHabil {
 
+    // Clase de utilidades: no se instancia.
     private VigenciaHabil() {
     }
 
@@ -27,6 +28,8 @@ public final class VigenciaHabil {
         if (diasHabiles < 1) {
             throw new IllegalArgumentException("La vigencia es de al menos un día hábil: " + diasHabiles);
         }
+        // 1. Se avanza día a día desde la emisión, sin contarla.
+        // 2. Cada día hábil (ni fin de semana ni festivo) suma uno, hasta completar la vigencia.
         LocalDate dia = emision;
         int contados = 0;
         while (contados < diasHabiles) {
@@ -38,6 +41,7 @@ public final class VigenciaHabil {
         return dia;
     }
 
+    /** Un día es hábil si no es sábado ni domingo y no está entre los festivos. */
     private static boolean esHabil(LocalDate dia, Set<LocalDate> festivos) {
         DayOfWeek semana = dia.getDayOfWeek();
         return semana != DayOfWeek.SATURDAY && semana != DayOfWeek.SUNDAY && !festivos.contains(dia);

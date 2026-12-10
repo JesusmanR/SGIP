@@ -52,10 +52,12 @@ public class ServicioClientes {
     /** Vacío si la empresa no tiene un cliente con ese documento. */
     @Transactional(readOnly = true)
     public Optional<Cliente> porIdentificacion(TipoDocumento tipo, String identificacion) {
+        // 1. El documento se limpia; sin él no hay nada que buscar (400).
         String buscada = texto(identificacion);
         if (buscada == null) {
             throw new FiltroInvalidoException("La identificación es obligatoria.");
         }
+        // 2. Se busca dentro de la empresa de la sesión por tipo y número.
         return clientes.buscarPorIdentificacion(ContextoEmpresa.empresaActual(), tipo, buscada);
     }
 
@@ -69,6 +71,7 @@ public class ServicioClientes {
      */
     @Transactional(readOnly = true)
     public PaginaDeClientes listar(String buscar, int pagina, int tamano) {
+        // 1. Se valida la paginación y se recorta el tamaño al máximo.
         if (pagina < 0) {
             throw new FiltroInvalidoException("La página no puede ser negativa.");
         }
@@ -77,6 +80,8 @@ public class ServicioClientes {
         }
         int aplicado = Math.min(tamano, TAMANO_MAXIMO);
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 2. El texto buscado se escapa para tratarlo al pie de la letra (sin comodines) y se arman los dos patrones:
+        //    «empieza por» para el documento y «contiene» para el nombre.
         String texto = texto(buscar);
         String prefijo = null;
         String contiene = null;
@@ -85,15 +90,19 @@ public class ServicioClientes {
             prefijo = literal + "%";
             contiene = "%" + literal + "%";
         }
+        // 3. Se consulta la página y el total, con lo que cada cliente tiene a favor.
         List<ClienteEnLista> elementos = clientes.listar(empresa, prefijo, contiene, aplicado,
                 (long) pagina * aplicado);
         return new PaginaDeClientes(elementos, pagina, aplicado, clientes.contar(empresa, prefijo, contiene));
     }
 
+    /** Crea un cliente en la empresa de la sesión, con el consentimiento de datos otorgado en la caja. Devuelve el cliente guardado. */
     @Transactional
     public Cliente crear(SolicitudCliente solicitud) {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 1. Se validan las reglas del alta (consentimiento, ciudad, documento sin repetir).
         Cliente datos = validar(empresa, solicitud, NINGUN_CLIENTE);
+        // 2. Se inserta con la hora del consentimiento y se vuelve a leer lo guardado.
         Integer id = clientes.insertar(empresa, datos, LocalDateTime.now(reloj), MEDIO_AUTORIZACION);
         return releer(empresa, id);
     }
@@ -106,6 +115,7 @@ public class ServicioClientes {
      */
     @Transactional
     public Cliente actualizar(Integer id, SolicitudCliente solicitud) {
+        // 1. El cliente debe ser de la empresa de la sesión y no ser el «Consumidor final», que gestiona el sistema.
         Integer empresa = ContextoEmpresa.empresaActual();
         Cliente actual = clientes.buscar(empresa, id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("El cliente no existe."));
@@ -113,7 +123,9 @@ public class ServicioClientes {
             throw new ClienteNoEditableException(
                     "El Consumidor final lo gestiona el sistema y no se puede editar.");
         }
+        // 2. Se validan las reglas excluyendo a este mismo cliente del chequeo de documento repetido.
         Cliente datos = validar(empresa, solicitud, id);
+        // 3. Se guarda y se vuelve a leer.
         clientes.actualizar(empresa, id, datos, LocalDateTime.now(reloj), MEDIO_AUTORIZACION);
         return releer(empresa, id);
     }
@@ -137,10 +149,12 @@ public class ServicioClientes {
      * cliente anterior a esa regla puede no tenerlo. El mensaje nombra lo que falta y no el valor de nada.
      */
     public void exigirDatosDeDomicilio(Cliente cliente) {
+        // 1. El Consumidor final no identifica a nadie.
         if (cliente.consumidorFinal()) {
             throw new DatosDeDomicilioIncompletosException(
                     "El Consumidor final no sirve para un domicilio: hace falta un cliente con sus datos.");
         }
+        // 2. Se reúnen los datos que faltan para poder mencionarlos todos en un solo mensaje.
         List<String> faltan = new ArrayList<>();
         if (texto(cliente.nombre()) == null) {
             faltan.add("nombre");
@@ -172,10 +186,12 @@ public class ServicioClientes {
      * no choque consigo mismo.
      */
     private Cliente validar(Integer empresa, SolicitudCliente s, int excluirId) {
+        // 1. Sin el consentimiento del cliente no se tratan sus datos personales (Ley 1581).
         if (!s.autorizacionDatos()) {
             throw new DatoDeClienteInvalidoException(
                     "Hace falta la autorización del cliente para tratar sus datos personales.");
         }
+        // 2. La ciudad es la del cliente o, si no vino, la de la empresa; sin ninguna es un 400.
         String ciudad = texto(s.ciudad());
         if (ciudad == null) {
             ciudad = clientes.ciudadDeLaEmpresa(empresa).map(ServicioClientes::texto).orElse(null);
@@ -184,6 +200,7 @@ public class ServicioClientes {
             throw new DatoDeClienteInvalidoException(
                     "La ciudad es obligatoria: el cliente no la trae y la empresa no tiene una por omisión.");
         }
+        // 3. El tipo y número de documento no pueden estar ya en otro cliente de la empresa.
         String identificacion = texto(s.identificacion());
         if (clientes.existeOtroConLaIdentificacion(empresa, s.tipoDocumento(), identificacion, excluirId)) {
             throw new RegistroRepetidoException("Ya existe un cliente con ese tipo y número de documento.");
@@ -192,6 +209,7 @@ public class ServicioClientes {
                 texto(s.telefono()), texto(s.direccion()), ciudad, false);
     }
 
+    /** Vuelve a leer el cliente recién guardado para devolver lo que quedó en la base. */
     private Cliente releer(Integer empresa, Integer id) {
         return clientes.buscar(empresa, id).orElseThrow(() -> new IllegalStateException(
                 "El cliente " + id + " no se encontró justo después de guardarlo."));

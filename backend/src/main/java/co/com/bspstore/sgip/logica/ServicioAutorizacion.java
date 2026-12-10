@@ -127,15 +127,18 @@ public class ServicioAutorizacion {
     @Transactional(propagation = Propagation.REQUIRES_NEW,
             noRollbackFor = {PinInvalidoException.class, PinBloqueadoException.class})
     public Autorizacion autorizar(SolicitudAutorizacion s, Set<ExcepcionAutorizable> necesarias) {
+        // 1. Se normaliza lo que hay que autorizar; si no hay nada, no se valida ningún PIN.
         Set<ExcepcionAutorizable> pedidas = necesarias == null ? Set.of() : Set.copyOf(necesarias);
         if (pedidas.isEmpty()) {
             return new Autorizacion(null, Set.of());
         }
         UsuarioAutenticado quien = ContextoEmpresa.actual().orElseThrow(() -> new IllegalStateException(
                 "No hay usuario autenticado en el contexto. Revise la cadena de seguridad."));
+        // 2. Un administrador se autoriza a sí mismo: no necesita PIN.
         if (ADMINISTRADOR.equals(quien.rol())) {
             return new Autorizacion(quien.usuarioId(), pedidas);
         }
+        // 3. Un vendedor necesita el PIN de un administrador de su empresa.
         // Una solicitud incompleta no es una adivinanza: no hay PIN ni administrador
         // que probar, y por eso no cuenta contra nadie.
         if (s == null || s.administradorId() == null || s.pin() == null) {
@@ -144,6 +147,8 @@ public class ServicioAutorizacion {
 
         Integer empresa = ContextoEmpresa.empresaActual();
         LocalDateTime ahora = ahora();
+        // 4. Se bloquea la fila del solicitante para contar sus intentos sin carreras, y se rechaza si él mismo
+        //    quedó bloqueado por pedir PIN equivocados.
         UsuarioConPin solicitante = pines.bloquearUsuario(quien.usuarioId(), empresa)
                 .orElseThrow(() -> new RecursoNoEncontradoException("El usuario no existe."));
 
@@ -155,6 +160,7 @@ public class ServicioAutorizacion {
             throw new PinBloqueadoException(bloqueo.minutos());
         }
 
+        // 5. Se busca al administrador indicado; si no existe o no tiene PIN cuenta como un fallo del solicitante.
         // Sin bloqueo: la fila de un objetivo que no vale no se toma.
         Optional<UsuarioConPin> objetivo = pines.esAdministradorConPin(s.administradorId(), empresa)
                 ? pines.bloquearAdministradorConPin(s.administradorId(), empresa)
@@ -170,6 +176,7 @@ public class ServicioAutorizacion {
             throw new PinInvalidoException(bloqueo.minutos());
         }
 
+        // 6. Se comprueba que el PIN del administrador no esté bloqueado por intentos fallidos.
         UsuarioConPin administrador = objetivo.get();
         ContadorDePin guardadoDelAdministrador =
                 new ContadorDePin(administrador.intentos(), administrador.bloqueadoEn());
@@ -181,6 +188,7 @@ public class ServicioAutorizacion {
             throw new PinBloqueadoException(bloqueo.minutos());
         }
 
+        // 7. Se compara el PIN con el hash guardado; un fallo suma al contador del administrador y queda en la bitácora.
         if (!Seguridad.verificar(candidato(s.pin()), administrador.pinHash())) {
             ContadorDePin nuevo = contador.conUnFallo(intentosMaximos, ahora);
             guardarDelPin(empresa, administrador, guardadoDelAdministrador, nuevo);
@@ -192,6 +200,7 @@ public class ServicioAutorizacion {
             throw new PinInvalidoException(bloqueo.minutos());
         }
 
+        // 8. Con el PIN correcto se autoriza y se limpian los contadores.
         // Un acierto limpia los dos contadores, como un ingreso limpia el suyo.
         guardarDelPin(empresa, administrador, guardadoDelAdministrador, ContadorDePin.LIMPIO);
         guardarEmitidos(empresa, solicitante, guardadoDelSolicitante, ContadorDePin.LIMPIO);
@@ -210,15 +219,18 @@ public class ServicioAutorizacion {
      */
     @Transactional(noRollbackFor = {PinInvalidoException.class, PinBloqueadoException.class})
     public void fijarPin(String pinActual, String pinNuevo) {
+        // 1. Solo un administrador fija su PIN, y el nuevo debe tener de 4 a 6 dígitos.
         UsuarioAutenticado quien = administradorEnSesion();
         if (pinNuevo == null || !FORMATO_DEL_PIN.matcher(pinNuevo).matches()) {
             throw new PinNuevoInvalidoException("El PIN debe tener de 4 a 6 dígitos.");
         }
         Integer empresa = ContextoEmpresa.empresaActual();
         LocalDateTime ahora = ahora();
+        // 2. Se toma la fila propia con bloqueo para que los intentos se cuenten sin carreras.
         UsuarioConPin yo = pines.bloquearUsuario(quien.usuarioId(), empresa)
                 .orElseThrow(() -> new RecursoNoEncontradoException("El usuario no existe."));
 
+        // 3. Si ya tenía PIN, para cambiarlo debe demostrar el actual (un fallo cuenta y puede bloquear).
         if (yo.pinHash() != null) {
             if (pinActual == null || !FORMATO_DEL_PIN.matcher(pinActual).matches()) {
                 throw new PinNuevoInvalidoException("Escribe tu PIN actual para cambiarlo.");
@@ -244,6 +256,7 @@ public class ServicioAutorizacion {
         if (Seguridad.verificar(pinNuevo, yo.claveHash())) {
             throw new PinNuevoInvalidoException("El PIN debe ser distinto de tu contraseña.");
         }
+        // 4. Se guarda solo el hash del PIN nuevo, nunca el PIN.
         pines.guardarPin(yo.usuarioId(), empresa, Seguridad.derivar(pinNuevo));
     }
 
@@ -265,6 +278,7 @@ public class ServicioAutorizacion {
 
     // ------------------------------------------------------------------ apoyo
 
+    /** El usuario en sesión, que debe ser administrador; si no, lanza {@link AutorizacionRequeridaException}. */
     private UsuarioAutenticado administradorEnSesion() {
         UsuarioAutenticado quien = ContextoEmpresa.actual().orElseThrow(() -> new IllegalStateException(
                 "No hay usuario autenticado en el contexto. Revise la cadena de seguridad."));
@@ -284,12 +298,14 @@ public class ServicioAutorizacion {
                 : contador;
     }
 
+    /** Guarda el contador de fallos del PIN del administrador, solo si cambió. */
     private void guardarDelPin(Integer empresa, UsuarioConPin usuario, ContadorDePin antes, ContadorDePin despues) {
         if (!antes.equals(despues)) {
             pines.guardarContadorDelPin(usuario.usuarioId(), empresa, despues.fallos(), despues.bloqueadoEn());
         }
     }
 
+    /** Guarda el contador de PIN equivocados que el solicitante ha emitido, solo si cambió. */
     private void guardarEmitidos(Integer empresa, UsuarioConPin usuario, ContadorDePin antes, ContadorDePin despues) {
         if (!antes.equals(despues)) {
             pines.guardarContadorEmitido(usuario.usuarioId(), empresa, despues.fallos(), despues.bloqueadoEn());
@@ -301,6 +317,7 @@ public class ServicioAutorizacion {
         return pin.length() > LARGO_MAXIMO_QUE_SE_DERIVA ? "" : pin;
     }
 
+    /** Hace el mismo trabajo de derivación aunque no haya hash real, para que el tiempo no delate si el administrador existe. */
     private static void derivarSinPin(String pin) {
         Seguridad.verificar(candidato(pin), HASH_FICTICIO);
     }
@@ -314,6 +331,7 @@ public class ServicioAutorizacion {
         pines.registrarRechazo(usuario.usuarioId(), usuario.correo(), motivo, origen());
     }
 
+    /** La dirección de la petición actual, recortada al tamaño de la columna; nulo fuera de una petición web. */
     private static String origen() {
         if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes web) {
             String direccion = web.getRequest().getRemoteAddr();

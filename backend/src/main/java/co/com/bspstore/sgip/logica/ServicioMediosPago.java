@@ -52,12 +52,16 @@ public class ServicioMediosPago {
         return medios.listar(ContextoEmpresa.empresaActual());
     }
 
+    /** Crea un medio de pago de la empresa. El medio de sistema «Saldo a favor» no se crea a mano; el nombre no se repite. */
     @Transactional
     public MedioDePago crear(SolicitudMedioPago solicitud) {
+        // 1. El medio de sistema lo gestiona la aplicación: no se crea a mano.
         if (solicitud.tipo().esDeSistema()) {
             throw new MedioDePagoInvalidoException(DE_SISTEMA);
         }
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 2. El nombre no puede repetirse en la empresa.
+        // 3. Se inserta y se lee lo guardado.
         String nombre = solicitud.nombre().trim();
         if (medios.existeNombre(empresa, nombre)) {
             throw new NombreRepetidoException("Ya existe un medio de pago con ese nombre.");
@@ -75,11 +79,15 @@ public class ServicioMediosPago {
      * existiera), si es el de sistema (400) y si es el último activo (409). El
      * bloqueo evita que dos administradores desactiven a la vez los dos últimos.
      * Pedir el estado en que el medio ya está no escribe nada.
+     *
+     * @return el medio de la empresa tal como queda
      */
     @Transactional
     public MedioDePago cambiarActivo(Integer id, boolean activo) {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 1. Se leen con bloqueo todos los medios de la empresa: de ahí salen las tres decisiones siguientes.
         List<MedioDePago> deLaEmpresa = medios.bloquearDeLaEmpresa(empresa);
+        // 2. El medio debe ser de la empresa; el de sistema no se activa ni desactiva a mano.
         MedioDePago medio = deLaEmpresa.stream()
                 .filter(m -> m.id().equals(id))
                 .findFirst()
@@ -87,14 +95,17 @@ public class ServicioMediosPago {
         if (medio.tipo().esDeSistema()) {
             throw new MedioDePagoInvalidoException(DE_SISTEMA);
         }
+        // 3. Si ya está en ese estado no se escribe nada.
         if (medio.activo() == activo) {
             return medio;
         }
+        // 4. No se desactiva el último medio activo: sin medios la caja no puede cobrar.
         if (!activo && deLaEmpresa.stream()
                 .noneMatch(m -> m.activo() && !m.tipo().esDeSistema() && !m.id().equals(id))) {
             throw new UltimoMedioActivoException(
                     "La empresa necesita al menos un medio de pago activo para poder cobrar.");
         }
+        // 5. Se guarda el cambio y se devuelve el medio actualizado.
         medios.actualizarActivo(empresa, id, activo);
         return medios.buscar(empresa, id).orElseThrow(() -> new IllegalStateException(
                 "El medio de pago " + id + " desapareció dentro de su propia transacción."));

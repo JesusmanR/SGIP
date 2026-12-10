@@ -65,6 +65,7 @@ final class NormalizadorDeVenta {
      * aunque su fecha de entrega ya sea de ayer; solo una venta nueva las cumple.
      */
     static SolicitudVenta fechas(SolicitudVenta s, LocalDate hoy) {
+        // Una entrega estimada no puede ser anterior a hoy ni pasar de un año desde hoy; se revisa cada línea que la trae.
         LocalDate limite = hoy.plusYears(ANOS_MAXIMOS_DE_ENTREGA);
         for (LineaSolicitada l : s.lineas()) {
             LocalDate entrega = l.entregaEstimada();
@@ -84,6 +85,7 @@ final class NormalizadorDeVenta {
      * del encargo recortado. Es lo que la huella necesita.
      */
     static SolicitudVenta forma(SolicitudVenta s) {
+        // 1. Lo mínimo para poder identificar la venta: que exista y traiga su clave de idempotencia y un cliente válido.
         if (s == null) {
             throw invalida("La venta está vacía.");
         }
@@ -93,6 +95,7 @@ final class NormalizadorDeVenta {
         if (s.clienteId() != null && s.clienteId() <= 0) {
             throw invalida("El cliente no es válido.");
         }
+        // 2. Se limpian y validan las partes: domicilio, cotización, motivo del encargo y descuento de toda la compra.
         Domicilio domicilio = domicilio(s.domicilio(), s.clienteId());
         CotizacionEnVenta cotizacion = cotizacion(s.cotizacion());
         String motivo = texto(s.motivoEncargo());
@@ -100,11 +103,13 @@ final class NormalizadorDeVenta {
             throw invalida("El motivo del encargo admite hasta " + LimitesDeVenta.MOTIVO_DEL_ENCARGO + " caracteres.");
         }
         validar(s.descuentoTotal());
+        // 3. Las líneas se validan y se fusionan por producto; los pagos se validan (o deben faltar en un contra entrega).
         List<LineaSolicitada> lineas = fusionar(s.lineas());
         // Un domicilio contra entrega se cobra al entregarlo: no lleva pagos. Todo lo demás los lleva.
         List<PagoSolicitado> pagos = domicilio != null && domicilio.contraEntrega()
                 ? sinPagos(s.pagos())
                 : pagos(s.pagos());
+        // 4. La solicitud normalizada: es la que se guarda y la que sirve para calcular la huella.
         return new SolicitudVenta(s.claveIdempotencia(), s.clienteId(), lineas, s.descuentoTotal(), pagos, motivo,
                 s.autorizacion(), domicilio, cotizacion);
     }
@@ -128,6 +133,10 @@ final class NormalizadorDeVenta {
 
     // ------------------------------------------------------------ líneas
 
+    /**
+     * Valida las líneas (al menos una, no más del tope, producto y cantidad válidos) y junta las repetidas de un
+     * mismo producto sumando sus cantidades; el resultado queda ordenado por producto.
+     */
     private static List<LineaSolicitada> fusionar(List<LineaSolicitada> pedidas) {
         if (pedidas == null || pedidas.isEmpty()) {
             throw invalida("La venta necesita al menos una línea.");
@@ -135,6 +144,7 @@ final class NormalizadorDeVenta {
         if (pedidas.size() > LimitesDeVenta.LINEAS) {
             throw invalida("La venta admite como máximo " + LimitesDeVenta.LINEAS + " líneas.");
         }
+        // Un TreeMap deja las líneas ordenadas por producto, que es el orden en que luego se bloquean.
         Map<Integer, LineaSolicitada> porProducto = new TreeMap<>();
         for (LineaSolicitada l : pedidas) {
             if (l == null) {
@@ -153,6 +163,7 @@ final class NormalizadorDeVenta {
                 throw invalida("La cantidad de una línea va de 1 a " + LimitesDeVenta.CANTIDAD + " unidades.");
             }
             validar(l.descuento());
+            // Si el producto ya estaba, se fusionan solo si traen el mismo descuento y la misma fecha de entrega.
             LineaSolicitada previa = porProducto.get(l.productoId());
             if (previa == null) {
                 porProducto.put(l.productoId(), l);
@@ -214,12 +225,14 @@ final class NormalizadorDeVenta {
         return new Domicilio(direccion, ciudad, telefono, recibe, d.contraEntrega());
     }
 
+    /** Falla si el texto pasa del tamaño de su columna. */
     private static void acotar(String texto, int maximo, String que) {
         if (texto != null && texto.length() > maximo) {
             throw invalida(que + " admite hasta " + maximo + " caracteres.");
         }
     }
 
+    /** Un domicilio contra entrega no lleva pagos: se cobra al entregar. */
     private static List<PagoSolicitado> sinPagos(List<PagoSolicitado> pedidos) {
         if (pedidos != null && !pedidos.isEmpty()) {
             throw invalida("Un domicilio contra entrega no lleva pagos: el dinero se cobra al entregarlo.");
@@ -227,6 +240,7 @@ final class NormalizadorDeVenta {
         return List.of();
     }
 
+    /** Si dos descuentos (que pueden ser nulos) son del mismo tipo y valor. */
     private static boolean mismoDescuento(Descuento a, Descuento b) {
         if (a == null || b == null) {
             return a == b;
@@ -316,6 +330,7 @@ final class NormalizadorDeVenta {
         return valor.signum() == 0 || valor.stripTrailingZeros().scale() <= 0;
     }
 
+    /** Recorta el texto y convierte el vacío en nulo. */
     private static String texto(String valor) {
         if (valor == null) {
             return null;
@@ -324,6 +339,7 @@ final class NormalizadorDeVenta {
         return limpio.isEmpty() ? null : limpio;
     }
 
+    /** Crea el error 400 de venta inválida con un texto fijo. */
     private static VentaInvalidaException invalida(String mensaje) {
         return new VentaInvalidaException(mensaje);
     }
@@ -338,6 +354,8 @@ final class NormalizadorDeVenta {
      * no cambia la huella.
      */
     static String huella(SolicitudVenta n) {
+        // 1. Se arma un texto canónico con todo lo que identifica la venta (cliente, descuento, motivo, líneas, pagos,
+        //    domicilio y cotización), siempre en el mismo orden y con el mismo formato.
         StringBuilder canon = new StringBuilder("venta1|");
         canon.append("cliente=").append(n.clienteId() == null ? "-" : n.clienteId().toString()).append('|');
         canon.append("descuento=").append(descuento(n.descuentoTotal())).append('|');
@@ -366,6 +384,7 @@ final class NormalizadorDeVenta {
                     .append('|');
         }
         try {
+            // 2. Se resume con SHA-256: dos envíos de la misma venta dan la misma huella; una carga distinta, otra.
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(canon.toString().getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException e) {
@@ -381,10 +400,12 @@ final class NormalizadorDeVenta {
         return texto == null ? "-" : texto.length() + "#" + texto;
     }
 
+    /** El descuento como texto canónico («-» si no hay). */
     private static String descuento(Descuento d) {
         return d == null ? "-" : d.tipo() + "=" + plano(d.valor());
     }
 
+    /** El número sin ceros sobrantes ni notación científica, para que 5 y 5.00 den la misma huella. */
     private static String plano(BigDecimal valor) {
         return valor.signum() == 0 ? "0" : valor.stripTrailingZeros().toPlainString();
     }

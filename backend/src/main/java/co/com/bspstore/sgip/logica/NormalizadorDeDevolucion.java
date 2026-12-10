@@ -34,7 +34,12 @@ final class NormalizadorDeDevolucion {
 
     private NormalizadorDeDevolucion() {}
 
+    /**
+     * Valida la forma de la solicitud (clave, venta y motivo obligatorios) y la devuelve limpia, con las unidades
+     * fusionadas y los reembolsos en pesos enteros. Un dato inválido es un 400 con texto fijo.
+     */
     static SolicitudDevolucion forma(SolicitudDevolucion s) {
+        // 1. Lo mínimo: que exista, traiga clave de idempotencia y una venta válida.
         if (s == null) {
             throw invalida("La devolución está vacía.");
         }
@@ -44,6 +49,7 @@ final class NormalizadorDeDevolucion {
         if (s.ventaId() == null || s.ventaId() <= 0) {
             throw invalida("La venta no es válida.");
         }
+        // 2. El motivo es obligatorio y cabe en su columna.
         String motivo = texto(s.motivo());
         if (motivo == null) {
             throw invalida("La devolución necesita el motivo.");
@@ -51,6 +57,7 @@ final class NormalizadorDeDevolucion {
         if (motivo.length() > LimitesDeVenta.MOTIVO_DE_LA_DEVOLUCION) {
             throw invalida("El motivo admite hasta " + LimitesDeVenta.MOTIVO_DE_LA_DEVOLUCION + " caracteres.");
         }
+        // 3. Se normalizan las unidades y los reembolsos y se arma la solicitud limpia.
         return new SolicitudDevolucion(s.clave(), s.ventaId(), unidades(s.unidades()), motivo, reembolsos(s.reembolsos()),
                 s.autorizacion());
     }
@@ -62,6 +69,7 @@ final class NormalizadorDeDevolucion {
      * dos envíos de la misma devolución pueden llevar a administradores distintos.
      */
     static String huella(SolicitudDevolucion n) {
+        // 1. Texto canónico: venta, motivo, unidades y reembolsos (estos ordenados, para que su orden no cambie la huella).
         StringBuilder canon = new StringBuilder("devolucion1|").append(n.ventaId()).append('|')
                 .append(n.motivo().length()).append(':').append(n.motivo()).append("|u");
         for (UnidadDevuelta u : n.unidades()) {
@@ -74,6 +82,7 @@ final class NormalizadorDeDevolucion {
                 .sorted()
                 .forEach(r -> canon.append(';').append(r));
         try {
+            // 2. Se resume con SHA-256: la misma devolución da siempre la misma huella.
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                     .digest(canon.toString().getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException e) {
@@ -81,6 +90,7 @@ final class NormalizadorDeDevolucion {
         }
     }
 
+    /** Valida las unidades devueltas y junta las repetidas de un mismo producto sumando sus cantidades; quedan ordenadas por producto. */
     private static List<UnidadDevuelta> unidades(List<UnidadDevuelta> pedidas) {
         if (pedidas == null) {
             throw invalida("Indica las unidades devueltas; una lista vacía anula la venta entera.");
@@ -110,6 +120,7 @@ final class NormalizadorDeDevolucion {
         return List.copyOf(fusionadas);
     }
 
+    /** Valida los reembolsos (medio, referencia opcional y monto en pesos enteros); sin reembolsos devuelve una lista vacía. */
     private static List<Reembolso> reembolsos(List<Reembolso> pedidos) {
         if (pedidos == null || pedidos.isEmpty()) {
             return List.of();
@@ -148,11 +159,13 @@ final class NormalizadorDeDevolucion {
         return valor.setScale(0, RoundingMode.UNNECESSARY);
     }
 
+    /** El 400 de un monto de reembolso que no es pesos enteros, mayor que cero y de hasta 12 cifras. */
     private static VentaInvalidaException montoInvalido() {
         return invalida("El monto del reembolso va en pesos enteros, mayor que cero y de hasta "
                 + MAX_CIFRAS_ENTERAS + " dígitos.");
     }
 
+    /** Recorta el texto y convierte el vacío en nulo. */
     private static String texto(String valor) {
         if (valor == null) {
             return null;
@@ -161,6 +174,7 @@ final class NormalizadorDeDevolucion {
         return limpio.isEmpty() ? null : limpio;
     }
 
+    /** Crea el error 400 con un texto fijo. */
     private static VentaInvalidaException invalida(String mensaje) {
         return new VentaInvalidaException(mensaje);
     }

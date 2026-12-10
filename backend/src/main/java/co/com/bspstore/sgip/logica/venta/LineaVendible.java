@@ -26,6 +26,7 @@ public final class LineaVendible {
     public static final String NO_VENDIBLE = "Este producto no se puede vender: no tiene un precio de venta válido.";
     public static final String IMPORTE_DESMEDIDO = "El importe de la venta es demasiado grande para guardarse.";
 
+    // Clase de utilidades: no se instancia.
     private LineaVendible() {}
 
     /**
@@ -36,6 +37,7 @@ public final class LineaVendible {
      * El precio se redondea a pesos con HALF_UP, y una tarifa nula vale cero.
      */
     public static Optional<LineaPedida> de(Integer productoId, int cantidad, Descuento descuento, PrecioVigente v) {
+        // 1. Sin precio, con precio cero o desmedido: no se vende.
         if (v.precio() == null) {
             return Optional.empty();
         }
@@ -44,6 +46,7 @@ public final class LineaVendible {
             return Optional.empty();
         }
         BigDecimal tarifa = v.tarifa() == null ? BigDecimal.ZERO : v.tarifa();
+        // 2. Se prueba la línea con el propio cálculo de la venta (una unidad): si lo rechaza, no se vende.
         try {
             CalculoDeVenta.calcular(List.of(new LineaPedida(productoId, 1, precio, tarifa, v.tratamiento(), null)), null);
         } catch (IllegalArgumentException e) {
@@ -54,6 +57,7 @@ public final class LineaVendible {
 
     /** Que la suma de los subtotales quepa, con su IVA, en DECIMAL(14,2) antes de calcular. */
     public static void toparSubtotal(List<LineaPedida> pedidas) {
+        // Se suman los subtotales sin descuentos; si pasan del tope, la venta es demasiado grande para guardarse.
         BigDecimal suma = BigDecimal.ZERO;
         for (LineaPedida p : pedidas) {
             suma = suma.add(p.precioUnitario().multiply(BigDecimal.valueOf(p.cantidad())));

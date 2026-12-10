@@ -63,15 +63,23 @@ public class LectorHojaDeCalculo implements LectorListaPrecios {
 
     private final DataFormatter formateador = new DataFormatter(Locale.of("es", "CO"));
 
+    /** Entiende los archivos por su extensión: {@code .xlsx} y {@code .csv}. */
     @Override
     public boolean entiende(String nombreArchivo) {
         String n = nombreArchivo == null ? "" : nombreArchivo.toLowerCase(Locale.ROOT);
         return n.endsWith(".xlsx") || n.endsWith(".csv");
     }
 
+    /**
+     * Lee el archivo según su extensión y devuelve sus filas de datos (referencia, descripción y costo tal como están escritos).
+     *
+     * @throws ArchivoInvalidoException si no es un .xlsx o .csv, no se puede abrir, no tiene encabezado o pasa del tope de filas
+     */
     @Override
     public List<FilaLeida> leer(InputStream entrada, String nombreArchivo, int maximoFilas)
             throws IOException {
+        // 1. Se rechaza lo que no sea .xlsx o .csv.
+        // 2. Cada formato tiene su lector, y los dos devuelven el mismo tipo de fila.
         if (!entiende(nombreArchivo)) {
             throw new ArchivoInvalidoException(
                     "Solo se admiten archivos .xlsx y .csv, y llegó «" + nombreArchivo + "».");
@@ -84,6 +92,7 @@ public class LectorHojaDeCalculo implements LectorListaPrecios {
 
     // ---------------------------------------------------------------- .xlsx
 
+    /** Lee un libro de Excel (.xlsx): busca el encabezado en las primeras filas y lee las filas de datos de la primera hoja. */
     private List<FilaLeida> leerLibro(InputStream entrada, int maximoFilas) throws IOException {
         // Abrir va aparte del resto a propósito. Ante algo que no es un
         // libro, POI lanza IOException o una de sus excepciones no
@@ -103,6 +112,8 @@ public class LectorHojaDeCalculo implements LectorListaPrecios {
             if (libro.getNumberOfSheets() == 0) {
                 throw new ArchivoInvalidoException("El archivo no tiene ninguna hoja.");
             }
+            // 1. Se usa la primera hoja y se busca el encabezado (referencia y costo, y opcionalmente descripción)
+            //    entre las primeras filas: las hojas de proveedor suelen traer un logotipo o texto antes de la tabla.
             Sheet hoja = libro.getSheetAt(0);
 
             int filaEncabezado = -1;
@@ -128,6 +139,7 @@ public class LectorHojaDeCalculo implements LectorListaPrecios {
                 throw new ArchivoInvalidoException(encabezadoNoEncontrado());
             }
 
+            // 2. Debajo del encabezado, cada fila con algo de contenido se convierte en una FilaLeida con su número real en la hoja.
             List<FilaLeida> filas = new ArrayList<>();
             for (int i = filaEncabezado + 1; i <= hoja.getLastRowNum(); i++) {
                 Row fila = hoja.getRow(i);
@@ -162,6 +174,7 @@ public class LectorHojaDeCalculo implements LectorListaPrecios {
 
     // ---------------------------------------------------------------- .csv
 
+    /** Lee un CSV: decide el separador con la primera línea, busca el encabezado y lee las filas de datos. */
     private List<FilaLeida> leerSeparadoPorComas(InputStream entrada, int maximoFilas)
             throws IOException {
         List<FilaLeida> filas = new ArrayList<>();
@@ -174,23 +187,28 @@ public class LectorHojaDeCalculo implements LectorListaPrecios {
             String linea;
             while ((linea = lector.readLine()) != null) {
                 numero++;
+                // 1. Se limpia la marca de orden de bytes de la primera línea.
                 if (numero == 1) {
                     // El indicador de orden de bytes que escribe Excel al
                     // guardar como CSV se pega al primer encabezado y lo
                     // haría irreconocible.
                     linea = linea.replace("﻿", "");
                 }
+                // 2. El separador (coma o punto y coma) se decide una sola vez, con la primera línea con contenido.
                 if (separador == 0 && !linea.isBlank()) {
                     separador = separadorDe(linea);
                 }
+                // 3. Se parte la línea en celdas respetando las comillas.
                 List<String> celdas = partir(linea, separador == 0 ? ',' : separador);
                 if (columnas == null) {
                     if (numero > FILAS_PARA_BUSCAR_ENCABEZADO) {
                         throw new ArchivoInvalidoException(encabezadoNoEncontrado());
                     }
+                    // 4. Mientras no se halle el encabezado (en las primeras filas), cada línea se prueba como tal.
                     columnas = Columnas.desde(celdas);
                     continue;
                 }
+                // 5. Ya con el encabezado, cada línea con algo de contenido es una fila de datos.
                 String referencia = enPosicion(celdas, columnas.referencia());
                 String costo = enPosicion(celdas, columnas.costo());
                 String descripcion = enPosicion(celdas, columnas.descripcion());
@@ -282,6 +300,7 @@ public class LectorHojaDeCalculo implements LectorListaPrecios {
 
     // ---------------------------------------------------------------- comunes
 
+    /** Falla si ya se leyeron tantas filas como admite el tope. */
     private void exigirTope(int yaLeidas, int maximoFilas) {
         if (yaLeidas >= maximoFilas) {
             throw new ArchivoInvalidoException(
@@ -290,18 +309,22 @@ public class LectorHojaDeCalculo implements LectorListaPrecios {
         }
     }
 
+    /** El texto de una celda tal como se ve en la hoja (números y fechas con su formato), sin espacios al borde; vacío si no hay celda. */
     private String textoDe(Cell celda) {
         return celda == null ? "" : formateador.formatCellValue(celda).trim();
     }
 
+    /** La celda en esa posición, o vacío si la posición no existe (columna opcional o línea corta). */
     private static String enPosicion(List<String> celdas, int indice) {
         return indice >= 0 && indice < celdas.size() ? celdas.get(indice) : "";
     }
 
+    /** El texto, o nulo si está vacío. */
     private static String vacioANulo(String s) {
         return s == null || s.isBlank() ? null : s;
     }
 
+    /** El mensaje que dice qué columnas hacen falta y en cuántas filas se buscaron. */
     private static String encabezadoNoEncontrado() {
         return "No se encontró el encabezado. Hacen falta una columna de referencia ("
                 + String.join(", ", REFERENCIA) + ") y una de costo ("
@@ -330,6 +353,7 @@ public class LectorHojaDeCalculo implements LectorListaPrecios {
             return (ref >= 0 && cos >= 0) ? new Columnas(ref, cos, des) : null;
         }
 
+        /** El título de columna en minúsculas, sin tildes ni espacios repetidos, para compararlo con los nombres admitidos. */
         private static String normalizar(String s) {
             if (s == null) {
                 return "";

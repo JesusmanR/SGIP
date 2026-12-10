@@ -3,7 +3,9 @@ package co.com.bspstore.sgip.logica.venta;
 /**
  * Los topes de una venta en el mostrador. Los dos primeros acotan el trabajo de una sola
  * petición; los demás son lo que caben en las columnas de {@code ventas}, {@code venta_items}
- * y {@code pagos_venta}. Todos viven aquí para que el DTO y el servicio digan lo mismo.
+ * y {@code pagos_venta}. Todos viven aquí para que el DTO y el servicio digan lo mismo (los DTO de la API los
+ * usan en sus anotaciones de validación; también los leen {@code NormalizadorDeVenta}, {@code NormalizadorDeDevolucion}
+ * y {@code ServicioCotizaciones}).
  */
 public final class LimitesDeVenta {
 
@@ -28,5 +30,6 @@ public final class LimitesDeVenta {
     /** {@code devoluciones.motivo}. */
     public static final int MOTIVO_DE_LA_DEVOLUCION = 200;
 
+    // Clase de constantes: no se instancia.
     private LimitesDeVenta() {}
 }

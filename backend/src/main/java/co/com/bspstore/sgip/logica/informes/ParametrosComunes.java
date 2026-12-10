@@ -14,6 +14,7 @@ final class ParametrosComunes {
     /** El tope: nadie descarga más que esto de una vez por la pantalla (el Excel recorre todo con un cursor). */
     static final int TAMANO_MAXIMO = 200;
 
+    // Clase de utilidades: no se instancia.
     private ParametrosComunes() {
         // Clase de utilidad: no se instancia
     }

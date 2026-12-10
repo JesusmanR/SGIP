@@ -48,16 +48,25 @@ public class ServicioImagenes {
         this.normalizador = normalizador;
     }
 
+    /** Las imágenes de un producto de la empresa de la sesión, en su orden de galería. */
     @Transactional(readOnly = true)
     public List<ProductoImagen> listar(Integer productoId) {
         return imagenes.findByEmpresaIdAndProductoIdOrderByOrden(
                 ContextoEmpresa.empresaActual(), productoId);
     }
 
+    /**
+     * Sube una imagen a la galería de un producto: la valida, la normaliza a un cuadrado y guarda también su miniatura.
+     * La primera imagen del producto queda como principal.
+     *
+     * @throws RecursoNoEncontradoException si el producto no es de la empresa
+     * @throws ArchivoInvalidoException     si el archivo no es una imagen admisible o el producto ya tiene el máximo
+     */
     @Transactional
     public ProductoImagen subirDeProducto(Integer productoId, MultipartFile archivo) {
         Integer empresa = ContextoEmpresa.empresaActual();
 
+        // 1. El producto debe ser de la empresa de la sesión y tener espacio en su galería.
         // El producto tiene que ser de esta empresa. Si no se comprobara,
         // bastaría con poner el identificador de un producto ajeno en la
         // ruta para colgarle una imagen.
@@ -72,6 +81,7 @@ public class ServicioImagenes {
                             + cuantas + ". Elimina alguna antes de subir otra.");
         }
 
+        // 2. Se valida y se normaliza la imagen (y su miniatura) antes de tocar el disco.
         // Se normaliza antes de guardar: lo que llega al disco ya mide
         // igual que todo lo demás. Hacerlo al mostrar arreglaría una sola
         // pantalla y dejaría al documento exportable con el problema.
@@ -81,6 +91,7 @@ public class ServicioImagenes {
         // dos veces acumula el desenfoque de cada interpolación.
         byte[] miniatura = normalizador.cuadrada(original, LADO_MINIATURA);
 
+        // 3. Se guardan los archivos en el disco y, solo después, se inserta la fila que los referencia.
         // Los archivos se guardan antes de insertar la fila: si la
         // escritura falla, no queda una fila apuntando a un archivo
         // inexistente. Al revés sí puede quedar un archivo huérfano, que
@@ -88,6 +99,7 @@ public class ServicioImagenes {
         String ruta = almacen.guardar(normalizada, empresa, "productos");
         String rutaMiniatura = almacen.guardar(miniatura, empresa, "productos");
 
+        // 4. La primera imagen es la principal; las demás se ordenan a continuación de la última.
         boolean esLaPrimera = cuantas == 0;
         short siguiente = (short) (imagenes.mayorOrden(empresa, productoId) + 1);
         return imagenes.save(new ProductoImagen(empresa, productoId, ruta, rutaMiniatura,
@@ -102,10 +114,12 @@ public class ServicioImagenes {
     @Transactional
     public ProductoImagen marcarPrincipal(Integer imagenId) {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 1. La imagen debe ser de la empresa de la sesión.
         ProductoImagen nueva = imagenes.findByEmpresaIdAndId(empresa, imagenId)
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "La imagen indicada no existe en esta empresa."));
 
+        // 2. Se apaga la principal anterior (si es otra) y luego se enciende esta.
         imagenes.findByEmpresaIdAndProductoIdAndPrincipalTrue(empresa, nueva.getProductoId())
                 .filter(anterior -> !anterior.getId().equals(imagenId))
                 .ifPresent(ProductoImagen::dejarDeSerPrincipal);
@@ -129,6 +143,7 @@ public class ServicioImagenes {
     @Transactional
     public void eliminar(Integer imagenId) {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 1. La imagen debe ser de la empresa de la sesión; se recuerda lo que hace falta para después de borrar la fila.
         ProductoImagen imagen = imagenes.findByEmpresaIdAndId(empresa, imagenId)
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "La imagen indicada no existe en esta empresa."));
@@ -138,9 +153,11 @@ public class ServicioImagenes {
         String ruta = imagen.getRuta();
         String rutaMiniatura = imagen.getMiniaturaRuta();
 
+        // 2. Se borra la fila.
         imagenes.delete(imagen);
         imagenes.flush();   // libera el orden y la marca de principal
 
+        // 3. Si era la principal, otra ocupa su lugar.
         if (eraLaPrincipal) {
             imagenes.findByEmpresaIdAndProductoIdOrderByOrden(empresa, productoId)
                     .stream().findFirst()
@@ -149,6 +166,7 @@ public class ServicioImagenes {
 
         // Los archivos se borran al final: si algo falla antes, la fila
         // sigue apuntando a archivos que existen.
+        // 4. Por último se borran los archivos (la imagen y su miniatura).
         almacen.borrar(ruta);
         if (rutaMiniatura != null) {
             almacen.borrar(rutaMiniatura);
@@ -169,10 +187,12 @@ public class ServicioImagenes {
     @Transactional(readOnly = true)
     public byte[] miniaturaDe(Integer imagenId) {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 1. La imagen debe ser de la empresa de la sesión.
         ProductoImagen imagen = imagenes.findByEmpresaIdAndId(empresa, imagenId)
                 .orElseThrow(() -> new RecursoNoEncontradoException(
                         "La imagen indicada no existe en esta empresa."));
         try {
+            // 2. Con miniatura guardada se lee tal cual; si no (subidas antiguas), se genera al vuelo desde la imagen completa.
             if (imagen.getMiniaturaRuta() != null) {
                 return almacen.leer(imagen.getMiniaturaRuta());
             }
@@ -183,13 +203,16 @@ public class ServicioImagenes {
         }
     }
 
+    /** Cambia el logo de la empresa de la sesión: lo valida, lo ajusta a un tamaño máximo sin recortarlo y lo guarda. */
     @Transactional
     public Empresa subirLogo(MultipartFile archivo) {
         Integer empresaId = ContextoEmpresa.empresaActual();
+        // 1. La empresa de la sesión.
         Empresa empresa = empresas.findById(empresaId)
                 .orElseThrow(() -> new IllegalStateException(
                         "La sesión apunta a una empresa que no existe: " + empresaId));
 
+        // 2. Se valida y se normaliza el archivo, se guarda en el disco y la empresa pasa a apuntar a la nueva ruta.
         // El logo se ajusta, no se recorta: cortarlo le quitaría el nombre
         // a media empresa, y muchos son alargados.
         byte[] normalizado = normalizador.ajustada(
@@ -198,6 +221,7 @@ public class ServicioImagenes {
         return empresa;
     }
 
+    /** La empresa de la sesión, para mostrar su logo y sus datos. */
     @Transactional(readOnly = true)
     public Empresa empresaActual() {
         Integer empresaId = ContextoEmpresa.empresaActual();

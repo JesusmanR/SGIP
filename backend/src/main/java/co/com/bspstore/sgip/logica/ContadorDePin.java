@@ -14,6 +14,7 @@ record ContadorDePin(int fallos, LocalDateTime bloqueadoEn) {
 
     static final ContadorDePin LIMPIO = new ContadorDePin(0, null);
 
+    /** Si el contador está bloqueado (tiene el instante en que se bloqueó). */
     boolean bloqueado() {
         return bloqueadoEn != null;
     }

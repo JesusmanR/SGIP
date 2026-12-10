@@ -65,6 +65,7 @@ public class GeneradorPlantillaPrecios {
 
     private final RepositorioImportacion importacion;
 
+    /** Lee el proveedor y sus productos activos del repositorio de importación. */
     public GeneradorPlantillaPrecios(RepositorioImportacion importacion) {
         this.importacion = importacion;
     }
@@ -99,6 +100,8 @@ public class GeneradorPlantillaPrecios {
             throws IOException {
         ProveedorDePlantilla proveedor = proveedorDe(empresaId, proveedorId);
 
+        // Se escribe en streaming (SXSSF): solo unas pocas filas viven en memoria y el resto se vuelca a un archivo temporal.
+        // Hoja 1: los productos del proveedor con su costo actual. Hoja 2: las instrucciones de uso.
         try (SXSSFWorkbook libro = new SXSSFWorkbook(FILAS_EN_MEMORIA)) {
             try {
                 Estilos estilos = new Estilos(libro);
@@ -112,6 +115,7 @@ public class GeneradorPlantillaPrecios {
         }
     }
 
+    /** El proveedor de la empresa; uno ajeno, inexistente o el reservado de «sin proveedor» es un 404. */
     private ProveedorDePlantilla proveedorDe(Integer empresaId, Integer proveedorId) {
         // Responder igual ante «no existe» y «es de otra empresa» es a propósito: distinguirlos
         // le diría a quien sondea qué identificadores están en uso en otras empresas.
@@ -126,6 +130,7 @@ public class GeneradorPlantillaPrecios {
         return proveedor;
     }
 
+    /** La hoja «Precios»: encabezado y una fila por cada producto activo del proveedor (referencia, descripción y costo). */
     private void escribirPrecios(Sheet hoja, Estilos estilos, Integer empresaId, Integer proveedorId) {
         hoja.setColumnWidth(0, 22 * 256);
         hoja.setColumnWidth(1, 60 * 256);
@@ -151,6 +156,7 @@ public class GeneradorPlantillaPrecios {
         });
     }
 
+    /** La hoja «Instrucciones»: cómo llenar y subir la plantilla. */
     private void escribirInstrucciones(Sheet hoja, Estilos estilos, ProveedorDePlantilla proveedor) {
         hoja.setColumnWidth(0, 110 * 256);
         List<String> lineas = List.of(
@@ -173,6 +179,7 @@ public class GeneradorPlantillaPrecios {
         }
     }
 
+    /** Escribe una celda de encabezado en negrita. */
     private static void encabezar(Row fila, int columna, String texto, Estilos estilos) {
         Cell celda = fila.createCell(columna);
         celda.setCellValue(texto);

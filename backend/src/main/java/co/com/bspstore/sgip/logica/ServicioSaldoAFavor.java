@@ -49,9 +49,12 @@ public class ServicioSaldoAFavor {
     @Transactional(readOnly = true)
     public SaldoDeCliente consultar(Integer clienteId) {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 1. Un identificador inválido es lo mismo que un cliente inexistente.
         if (clienteId == null || clienteId <= 0) {
             throw new RecursoNoEncontradoException(CLIENTE_NO_EXISTE);
         }
+        // 2. El cliente debe ser de la empresa de la sesión.
+        // 3. Se devuelve su saldo (cero si no tiene fila) y el medio de sistema con que se paga con él.
         clientes.buscar(empresa, clienteId).orElseThrow(() -> new RecursoNoEncontradoException(CLIENTE_NO_EXISTE));
         return new SaldoDeCliente(saldos.saldoDe(empresa, clienteId).setScale(2),
                 saldos.medioDeSaldo(empresa).orElse(null));
@@ -81,6 +84,8 @@ public class ServicioSaldoAFavor {
     @Transactional(propagation = Propagation.MANDATORY)
     public void usar(Integer empresa, Integer cliente, Long ventaId, BigDecimal monto, BigDecimal disponible,
                      LocalDateTime ahora) {
+        // 1. No se gasta más de lo disponible.
+        // 2. Se descuenta del saldo del cliente y se deja el movimiento de uso ligado a la venta.
         exigirSuficiente(monto, disponible);
         saldos.descontarSaldo(empresa, cliente, monto);
         saldos.insertarUso(empresa, cliente, monto, ventaId, ahora);
@@ -103,6 +108,7 @@ public class ServicioSaldoAFavor {
         saldos.abonarSaldo(empresa, cliente, monto);
     }
 
+    /** Deja el movimiento de abono en el historial del saldo, cuando la devolución ya tiene su identificador. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void registrarAbono(Integer empresa, Integer cliente, Long devolucionId, BigDecimal monto,
                                LocalDateTime ahora) {

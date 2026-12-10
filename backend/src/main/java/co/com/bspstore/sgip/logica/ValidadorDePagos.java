@@ -54,6 +54,7 @@ public class ValidadorDePagos {
      * con saldo a favor (cero si nada).
      */
     public record Validados(List<NuevoPago> pagos, BigDecimal cambio, BigDecimal saldoUsado) {
+        /** Sin saldo a favor: el saldo usado es cero. */
         public Validados(List<NuevoPago> pagos, BigDecimal cambio) {
             this(pagos, cambio, BigDecimal.ZERO.setScale(2));
         }
@@ -61,6 +62,7 @@ public class ValidadorDePagos {
 
     private final RepositorioVentas ventas;
 
+    /** Los medios de pago se leen del repositorio de ventas, por empresa. */
     public ValidadorDePagos(RepositorioVentas ventas) {
         this.ventas = ventas;
     }
@@ -97,15 +99,18 @@ public class ValidadorDePagos {
      */
     public Validados validar(List<PagoSolicitado> pedidos, BigDecimal esperado, String mensajeSiNoSuman,
                              Map<Integer, MedioDePago> medios, boolean admiteSaldo) {
+        // Se recorre cada pago acumulando: la suma, el cambio que se entrega y lo que se paga con saldo a favor.
         List<NuevoPago> pagos = new ArrayList<>(pedidos.size());
         BigDecimal suma = BigDecimal.ZERO;
         BigDecimal cambio = BigDecimal.ZERO;
         BigDecimal saldoUsado = BigDecimal.ZERO;
         for (PagoSolicitado p : pedidos) {
+            // 1. El medio debe existir y ser de la empresa (un medio ajeno o inexistente no aparece en el mapa).
             MedioDePago medio = medios.get(p.medioId());
             if (medio == null) {
                 throw new VentaInvalidaException(MEDIO_NO_DISPONIBLE);
             }
+            // 2. El saldo a favor solo se admite donde quien llama lo permite, y no lleva referencia ni efectivo recibido.
             BigDecimal monto = p.monto().setScale(2, RoundingMode.UNNECESSARY);
             if (medio.tipo() == TipoMedio.SALDO_A_FAVOR) {
                 if (!admiteSaldo) {
@@ -119,9 +124,12 @@ public class ValidadorDePagos {
                 pagos.add(new NuevoPago(p.medioId(), monto, null, null, true));
                 continue;
             }
+            // 3. Los demás medios deben estar activos.
             if (!medio.activo()) {
                 throw new VentaInvalidaException(MEDIO_NO_DISPONIBLE);
             }
+            // 4. El efectivo calcula el cambio (lo recibido debe alcanzar el monto); tarjeta y transferencia exigen su
+            //    referencia y no admiten efectivo recibido.
             BigDecimal recibido = null;
             if (medio.tipo() == TipoMedio.EFECTIVO) {
                 recibido = (p.recibido() == null ? p.monto() : p.recibido()).setScale(2, RoundingMode.UNNECESSARY);
@@ -137,6 +145,7 @@ public class ValidadorDePagos {
             suma = suma.add(monto);
             pagos.add(new NuevoPago(p.medioId(), monto, p.referencia(), recibido));
         }
+        // 5. Al final, la suma de los pagos debe ser exactamente lo esperado: ni parcial ni de más.
         if (suma.compareTo(esperado) != 0) {
             throw new VentaInvalidaException(mensajeSiNoSuman);
         }

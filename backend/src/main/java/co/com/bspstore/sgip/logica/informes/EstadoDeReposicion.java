@@ -25,9 +25,11 @@ public enum EstadoDeReposicion {
      * @throws FiltroInvalidoException si no es {@code pendiente} ni {@code llego}
      */
     public static EstadoDeReposicion de(String texto) {
+        // 1. Sin valor es pendiente.
         if (texto == null || texto.isBlank()) {
             return PENDIENTE;
         }
+        // 2. Con valor se compara normalizado (con o sin tilde); lo demás es un 400.
         return switch (texto.trim().toLowerCase(Locale.ROOT)) {
             case "pendiente" -> PENDIENTE;
             case "llego", "llegó" -> LLEGO;

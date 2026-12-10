@@ -119,6 +119,17 @@ public class ServicioCotizaciones {
         this.reloj = reloj;
     }
 
+    /**
+     * Crea una cotización con los precios de hoy: el precio se toma siempre del servidor, nunca de lo que
+     * mande el cliente, y la cotización no mueve inventario ni cobra nada.
+     *
+     * @param empresaId empresa de la sesión
+     * @param usuarioId quien la crea
+     * @param s         cliente (opcional), líneas (producto y cantidad) y observaciones
+     * @return la cotización guardada, con su número COT-########
+     * @throws RecursoNoEncontradoException si el cliente o un producto no existen en la empresa
+     * @throws VentaInvalidaException       si un producto no tiene precio vigente o los importes son desmedidos
+     */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public CotizacionDetalle crear(Integer empresaId, Integer usuarioId, SolicitudCotizacion s) {
         LocalDate hoy = Hoy.de(reloj);
@@ -157,6 +168,7 @@ public class ServicioCotizaciones {
         }
         cotizaciones.insertarLineas(empresaId, id, lineas);
 
+        // 10. Se vuelve a leer lo guardado para responder con la cotización tal como quedó.
         return leer(empresaId, id, hoy);
     }
 
@@ -176,12 +188,14 @@ public class ServicioCotizaciones {
      */
     @Transactional(readOnly = true)
     public PaginaDeCotizaciones listar(Integer empresaId, String estado, String texto, int pagina, int tamano) {
+        // 1. La paginación se valida antes de tocar la base.
         if (pagina < 0) {
             throw new FiltroInvalidoException("La página no puede ser negativa.");
         }
         if (tamano < 1) {
             throw new FiltroInvalidoException("El tamaño de la página debe ser al menos 1.");
         }
+        // 2. El tamaño pedido se recorta al máximo, se interpreta el filtro y se consulta una página más el total.
         int aplicado = Math.min(tamano, TAMANO_MAXIMO);
         LocalDate hoy = Hoy.de(reloj);
         Filtro filtro = filtro(estado, texto);
@@ -197,10 +211,12 @@ public class ServicioCotizaciones {
      */
     @Transactional(readOnly = true)
     public CotizacionDetalle porNumero(Integer empresaId, String numero) {
+        // 1. El texto escrito se convierte al número guardado (COT-########); luego se busca el id dentro de la empresa.
         String normalizado = normalizarNumero(numero).orElseThrow(() ->
                 new RecursoNoEncontradoException(COTIZACION_NO_EXISTE));
         Long id = cotizaciones.idPorNumero(empresaId, normalizado).orElseThrow(() ->
                 new RecursoNoEncontradoException(COTIZACION_NO_EXISTE));
+        // 2. Se lee con sus líneas.
         return leer(empresaId, id, Hoy.de(reloj));
     }
 
@@ -215,24 +231,33 @@ public class ServicioCotizaciones {
     @Transactional
     public CotizacionDetalle anular(Integer empresaId, Integer usuarioId, boolean esAdministrador, Long id,
                                     String motivo) {
+        // 1. El motivo se limpia y debe tener entre 1 y 200 caracteres.
         String limpio = texto(motivo);
         if (limpio == null || limpio.length() > MOTIVO_MAXIMO) {
             throw new FiltroInvalidoException(MOTIVO_NO_VALIDO);
         }
+        // 2. Se toma la fila con FOR UPDATE: así anular y convertir en venta no se cruzan.
         Tomada tomada = cotizaciones.tomar(empresaId, id)
                 .orElseThrow(() -> new RecursoNoEncontradoException(COTIZACION_NO_EXISTE));
+        // 3. Solo el administrador o quien la creó puede anularla.
         if (!esAdministrador && !tomada.usuarioId().equals(usuarioId)) {
             throw new AccessDeniedException(SIN_PERMISO_PARA_ANULAR);
         }
+        // 4. Solo se anula una vigente (una vencida sigue guardada como VIGENTE).
         if (!"VIGENTE".equals(tomada.estado())) {
             throw new CotizacionNoAnulableException();
         }
+        // 5. Se guarda quién, cuándo y por qué, y se responde con el detalle actualizado.
         cotizaciones.anular(empresaId, id, usuarioId, Hoy.ahora(reloj), limpio);
         return leer(empresaId, id, Hoy.de(reloj));
     }
 
     // ------------------------------------------------------------ lista
 
+    /**
+     * Convierte lo que pidió la pantalla en un filtro: el estado debe ser uno conocido (400 si no) y el texto
+     * se prepara para buscar por número, por comienzo de identificación o por parte del nombre.
+     */
     private static Filtro filtro(String estado, String texto) {
         String pedido = texto(estado);
         String normalizado = pedido == null ? null : pedido.toUpperCase(Locale.ROOT);
@@ -270,6 +295,7 @@ public class ServicioCotizaciones {
 
     // ------------------------------------------------------------ crear
 
+    /** El cliente de la cotización; sin cliente indicado, el «Consumidor final». Un cliente ajeno o inexistente es un 404. */
     private Cliente cliente(Integer empresaId, Integer pedido) {
         if (pedido == null) {
             return clientes.buscarConsumidorFinal(empresaId).orElseThrow(() -> new IllegalStateException(
@@ -295,6 +321,10 @@ public class ServicioCotizaciones {
         return cantidades;
     }
 
+    /**
+     * Pone a cada línea el precio vigente de hoy de la vista de precios (una sola consulta). Un producto sin
+     * precio o inactivo no se cotiza (400).
+     */
     private List<LineaPedida> lineasConPrecio(Integer empresaId, List<Integer> ids, Map<Integer, Integer> cantidades) {
         Map<Integer, PrecioVigente> precios = new HashMap<>();
         for (PrecioVigente p : ventas.preciosVigentes(empresaId, ids)) {
@@ -322,6 +352,7 @@ public class ServicioCotizaciones {
         return limpio.isEmpty() ? null : limpio;
     }
 
+    /** Calcula subtotal, IVA y total con {@link CalculoDeVenta}; un dato que el cálculo rechace es un 400, no un 500. */
     private static VentaCalculada calcular(List<LineaPedida> pedidas) {
         try {
             return CalculoDeVenta.calcular(pedidas, null);
@@ -359,6 +390,10 @@ public class ServicioCotizaciones {
 
     // ------------------------------------------------------------ leer
 
+    /**
+     * Lee la cabecera y las líneas de una cotización y arma el detalle. Junto al precio congelado de cada línea
+     * trae lo que vale hoy, para que la pantalla muestre qué cambió si la cotización venció.
+     */
     private CotizacionDetalle leer(Integer empresaId, Long id, LocalDate hoy) {
         Cabecera c = cotizaciones.cabecera(empresaId, id, hoy)
                 .orElseThrow(() -> new RecursoNoEncontradoException(COTIZACION_NO_EXISTE));

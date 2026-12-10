@@ -23,6 +23,7 @@ public class ServicioPrueba {
     private final RepositorioPlataforma plataforma;
     private final Clock reloj;
 
+    /** Lee el estado de la empresa de la plataforma y usa el reloj de la aplicación. */
     public ServicioPrueba(RepositorioPlataforma plataforma, Clock reloj) {
         this.plataforma = plataforma;
         this.reloj = reloj;
@@ -35,12 +36,15 @@ public class ServicioPrueba {
      */
     @Transactional(readOnly = true)
     public SituacionDePrueba situacion() {
+        // 1. El estado de la empresa de la sesión (404 si ya no existe).
         Integer empresa = ContextoEmpresa.empresaActual();
         EstadoEmpresa estado = plataforma.estadoDe(empresa)
                 .orElseThrow(() -> new RecursoNoEncontradoException("La empresa no existe."));
+        // 2. Solo en PRUEBA hay un último día que consultar.
         LocalDate fin = estado == EstadoEmpresa.PRUEBA
                 ? plataforma.finDePruebaDe(empresa).orElse(null)
                 : null;
+        // 3. La situación sale de la regla única de vigencia, con la hora del servidor (no la del equipo del usuario).
         return VigenciaDePrueba.situacion(estado, fin, reloj.instant());
     }
 }

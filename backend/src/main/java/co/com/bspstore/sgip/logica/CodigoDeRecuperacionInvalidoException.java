@@ -11,9 +11,12 @@ package co.com.bspstore.sgip.logica;
  *
  * La transacción de la confirmación no se revierte con ella: el intento y la fila de la bitácora
  * que la causaron deben quedar.
+ *
+ * La lanza {@code ServicioRecuperacion} al confirmar el código.
  */
 public class CodigoDeRecuperacionInvalidoException extends RuntimeException {
 
+    /** Sin parámetros: el texto es el mismo para todas las causas, a propósito. */
     public CodigoDeRecuperacionInvalidoException() {
         super("Código de recuperación no válido");
     }

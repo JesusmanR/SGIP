@@ -9,8 +9,13 @@ package co.com.bspstore.sgip.logica;
  * resultante caería por debajo del piso que la V9 fijó. La base también
  * las rechazaría, pero como error de integridad, sin decir cuál de las
  * tres cifras es la que no cuadra.
+ *
+ * La lanza {@code ServicioInventario} al registrar un movimiento.
  */
 public class MovimientoInvalidoException extends RuntimeException {
+    /**
+     * @param mensaje cuál de las cifras del movimiento no cuadra, para quien lo registra
+     */
     public MovimientoInvalidoException(String mensaje) {
         super(mensaje);
     }

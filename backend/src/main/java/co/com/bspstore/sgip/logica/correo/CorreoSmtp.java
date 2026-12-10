@@ -24,11 +24,13 @@ public class CorreoSmtp implements EnviadorDeCorreo {
     private final JavaMailSender emisor;
     private final String remitente;
 
+    /** El emisor de Spring Mail y la dirección desde la que salen los correos. */
     public CorreoSmtp(JavaMailSender emisor, String remitente) {
         this.emisor = emisor;
         this.remitente = remitente;
     }
 
+    /** Envía un correo de texto simple; si falla, solo se anota (enmascarado) y no se propaga. */
     @Override
     public void enviar(String destino, String asunto, String texto) {
         try {
@@ -58,6 +60,7 @@ public class CorreoSmtp implements EnviadorDeCorreo {
         return inicio + "***" + correo.substring(arroba);
     }
 
+    /** La causa más profunda de una excepción: distingue un tiempo agotado de una autenticación rechazada. */
     private static Throwable causaRaiz(Throwable e) {
         Throwable actual = e;
         while (actual.getCause() != null && actual.getCause() != actual) {

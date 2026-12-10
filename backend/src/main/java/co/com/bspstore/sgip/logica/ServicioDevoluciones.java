@@ -42,10 +42,15 @@ public class ServicioDevoluciones {
         this.registrador = registrador;
     }
 
+    /** Registra la devolución y devuelve solo la devolución registrada, sin distinguir si fue un reintento. */
     public DevolucionRegistrada registrar(SolicitudDevolucion solicitud) {
         return procesar(solicitud).devolucion();
     }
 
+    /**
+     * Registra una devolución: la devolución y si ya existía (un reintento con la misma clave recibe la misma
+     * respuesta). Valida el PIN de un administrador antes de abrir la transacción del registro.
+     */
     public ResultadoDeDevolucion procesar(SolicitudDevolucion solicitud) {
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("Registrar una devolución no puede llamarse dentro de una transacción: "

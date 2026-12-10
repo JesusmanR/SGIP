@@ -22,10 +22,12 @@ public class PoliticaDeBloqueo {
 
     private final int minutos;
 
+    /** El plazo sale de la configuración ({@code sgip.seguridad.minutos-de-bloqueo}, 15 por omisión). */
     public PoliticaDeBloqueo(@Value("${sgip.seguridad.minutos-de-bloqueo:15}") int minutos) {
         this.minutos = minutos;
     }
 
+    /** Cuántos minutos dura un bloqueo. */
     public int minutos() {
         return minutos;
     }
@@ -49,6 +51,7 @@ public class PoliticaDeBloqueo {
         return marcado && (desde == null || !ahora.isBefore(desde.plusMinutes(minutos)));
     }
 
+    /** La misma regla de {@link #bloqueadoHoy(Usuario, LocalDateTime)} para un contador que no es de un {@link Usuario}. */
     public boolean bloqueadoHoy(boolean marcado, LocalDateTime desde, LocalDateTime ahora) {
         return marcado && !vencido(marcado, desde, ahora);
     }

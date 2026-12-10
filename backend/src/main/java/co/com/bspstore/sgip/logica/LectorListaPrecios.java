@@ -25,6 +25,8 @@ public interface LectorListaPrecios {
     /**
      * Las filas del archivo, en su orden, sin el encabezado.
      *
+     * @param entrada     el contenido del archivo
+     * @param nombreArchivo el nombre con que se subió (decide el formato)
      * @param maximoFilas tope de filas de datos. Al superarlo se lanza
      *                    {@link ArchivoInvalidoException}: el RF-24 pide
      *                    rechazar el exceso indicando la causa, no

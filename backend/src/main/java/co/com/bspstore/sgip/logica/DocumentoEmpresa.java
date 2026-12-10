@@ -26,6 +26,8 @@ public final class DocumentoEmpresa {
      *         dígito, un punto o un espacio, o si el largo sale de 5 a 15
      */
     public static String normalizar(String texto) {
+        // 1. Se recorre el texto: se ignoran puntos y espacios, el guion se recuerda (casi siempre es el dígito de verificación)
+        //    y cualquier otro carácter que no sea un dígito es inválido.
         if (texto == null) {
             throw new DocumentoEmpresaInvalidoException();
         }
@@ -46,6 +48,7 @@ public final class DocumentoEmpresa {
             }
             numero.append(c);
         }
+        // 2. Con guion se pide el número sin el dígito de verificación; el largo debe estar entre 5 y 15 dígitos.
         if (conGuion) {
             throw DocumentoEmpresaInvalidoException.conDigitoDeVerificacion();
         }

@@ -37,6 +37,7 @@ public enum FormatoImagen {
     private final String nombreImageIO;
     private final String nombreVisible;
 
+    /** Cada formato conoce su extensión, su tipo MIME, su nombre para ImageIO y el nombre que ve el usuario. */
     FormatoImagen(String extension, String tipoMime, String nombreImageIO, String nombreVisible) {
         this.extension = extension;
         this.tipoMime = tipoMime;
@@ -44,14 +45,17 @@ public enum FormatoImagen {
         this.nombreVisible = nombreVisible;
     }
 
+    /** La extensión con que se guarda el archivo, sin punto. */
     public String extension() {
         return extension;
     }
 
+    /** El tipo MIME con que se sirve la imagen. */
     public String tipoMime() {
         return tipoMime;
     }
 
+    /** El nombre que se le muestra al usuario («JPEG», «PNG», «WebP»). */
     public String nombreVisible() {
         return nombreVisible;
     }
@@ -105,6 +109,7 @@ public enum FormatoImagen {
                 + " o " + nombres.get(nombres.size() - 1);
     }
 
+    /** Compara la firma con los bytes del contenido a partir de la posición dada; un contenido más corto no coincide. */
     private static boolean empiezaPor(byte[] contenido, byte[] firma, int desde) {
         if (contenido.length < desde + firma.length) {
             return false;

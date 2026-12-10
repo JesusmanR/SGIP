@@ -12,9 +12,14 @@ package co.com.bspstore.sgip.logica;
  * Responder igual ante «no existe» y «es de otra empresa» es a
  * propósito: distinguirlos le diría a quien sondea qué identificadores
  * están en uso en otras empresas.
+ *
+ * La lanzan casi todos los servicios y controladores al buscar por el identificador de la ruta; {@code ManejadorErrores} la responde con 404.
  */
 public class RecursoNoEncontradoException extends RuntimeException {
 
+    /**
+     * @param mensaje el texto para quien usa la pantalla; es igual si no existe o es de otra empresa
+     */
     public RecursoNoEncontradoException(String mensaje) {
         super(mensaje);
     }

@@ -71,11 +71,13 @@ public class ServicioPlataforma {
         this.bloqueo = bloqueo;
     }
 
+    /** Todas las empresas de la plataforma (solo el super administrador llega aquí). */
     @Transactional(readOnly = true)
     public List<EmpresaEnPlataforma> listar() {
         return plataforma.listar();
     }
 
+    /** Una empresa de la plataforma; vacío si no existe (el controlador responde 404). */
     @Transactional(readOnly = true)
     public Optional<EmpresaEnPlataforma> buscar(Integer empresaId) {
         return plataforma.buscar(empresaId);
@@ -127,6 +129,7 @@ public class ServicioPlataforma {
      */
     @Transactional
     public EmpresaEnPlataforma darDeAlta(SolicitudAltaEmpresa solicitud) {
+        // 1. Se normalizan los datos de entrada: el documento de la empresa y el correo del administrador.
         // NIT o CC más el número, sin puntos ni espacios y sin dígito de verificación (que nunca se
         // pide). Es la misma regla del cambio de identidad, para que las dos rutas no discrepen.
         TipoDocumentoEmpresa tipoDocumento = solicitud.tipoDocumento() == null
@@ -134,6 +137,7 @@ public class ServicioPlataforma {
         String nit = DocumentoEmpresa.normalizar(solicitud.nit());
         String correoAdmin = solicitud.administradorCorreo().trim().toLowerCase(Locale.ROOT);
 
+        // 2. Se comprueban antes de escribir los dos choques posibles (documento y correo), para poder decir cuál es.
         if (plataforma.existeNit(nit)) {
             throw new NitRepetidoException(
                     "Ya existe una empresa con el número de documento " + nit + ".");
@@ -143,6 +147,7 @@ public class ServicioPlataforma {
                     "El correo " + correoAdmin + " ya pertenece a un usuario de la plataforma.");
         }
 
+        // 3. La empresa.
         Integer empresaId = plataforma.insertarEmpresa(
                 tipoDocumento,
                 nit,
@@ -151,6 +156,7 @@ public class ServicioPlataforma {
                 texto(solicitud.telefono()),
                 texto(solicitud.ciudad()));
 
+        // 4. Su suscripción de prueba y su configuración.
         LocalDate hoy = Hoy.de(reloj);
         // Treinta días calendario contados desde mañana (RF-04 de la v4,
         // ADR-0031): el alta del 31 de enero vence el 2 de marzo. El número
@@ -165,6 +171,8 @@ public class ServicioPlataforma {
 
         plataforma.insertarConfiguracion(empresaId);
 
+        // 5. Lo que se siembra para que la empresa pueda operar desde el primer día: medios de pago, cliente genérico,
+        //    proveedor y categoría genéricos.
         // Los medios de pago son lo único que se siembra, porque sin ellos
         // no se puede registrar ninguna venta. Los márgenes NO: los decide
         // el comercio producto por producto. Los impuestos tampoco: son
@@ -185,6 +193,7 @@ public class ServicioPlataforma {
         // columnas son obligatorias y la venta solo los busca, nunca los crea a mitad de una venta.
         plataforma.sembrarSinProveedorYSinCategoria(empresaId);
 
+        // 6. El administrador inicial de la empresa, con la clave derivada (hash).
         Rol rolAdministrador = roles.findByNombre(ROL_ADMINISTRADOR)
                 .orElseThrow(() -> new IllegalStateException(
                         "No existe el rol " + ROL_ADMINISTRADOR
@@ -197,10 +206,12 @@ public class ServicioPlataforma {
         administrador.asignarEmpresa(empresaId);
         usuarios.save(administrador);
 
+        // 7. El alta queda en la bitácora de plataforma, en la misma transacción.
         plataforma.registrar(responsable(), empresaId, AccionPlataforma.EMPRESA_ALTA,
                 "empresas", nit, null, EstadoEmpresa.PRUEBA.name(),
                 "administrador inicial " + correoAdmin);
 
+        // 8. Respuesta.
         // Se devuelve lo que quedó en la base y no lo que se pidió: así la
         // respuesta lleva las fechas y el conteo tal como el motor los
         // calculó, en lugar de lo que este método cree que escribió.
@@ -233,6 +244,7 @@ public class ServicioPlataforma {
      */
     @Transactional
     public Optional<EmpresaEnPlataforma> cambiarIdentidad(Integer empresaId, SolicitudIdentidad solicitud) {
+        // 1. Se lee la identidad actual con bloqueo (vacío si la empresa no existe).
         Optional<IdentidadDeEmpresa> actual = plataforma.identidadDe(empresaId);
         if (actual.isEmpty()) {
             return Optional.empty();
@@ -240,6 +252,7 @@ public class ServicioPlataforma {
         IdentidadDeEmpresa antes = actual.get();
         String numero = DocumentoEmpresa.normalizar(solicitud.numero());
 
+        // 2. Se detecta qué cambia (tipo, número normalizado o razón social); un número nuevo no puede ser el de otra empresa.
         boolean cambiaElTipo = antes.tipoDocumento() != solicitud.tipoDocumento();
         boolean cambiaElNumero = !DocumentoEmpresa.normalizadoOTalCual(antes.nit()).equals(numero);
         if (cambiaElNumero && plataforma.existeNit(numero, empresaId)) {
@@ -247,13 +260,16 @@ public class ServicioPlataforma {
                     "Ya existe otra empresa con el número de documento " + numero + ".");
         }
         boolean cambiaLaRazon = !antes.razonSocial().equals(solicitud.razonSocial());
+        // 3. Si nada cambia no se escribe nada.
         if (!cambiaElTipo && !cambiaElNumero && !cambiaLaRazon) {
             return plataforma.buscar(empresaId);
         }
 
+        // 4. Se actualiza la empresa.
         plataforma.cambiarIdentidad(empresaId, solicitud.tipoDocumento(),
                 cambiaElNumero || cambiaElTipo ? numero : antes.nit(), solicitud.razonSocial());
 
+        // 5. Una fila de bitácora por cada campo que cambió, con el motivo y el responsable, en la misma transacción.
         // La referencia es el NIT que tenía antes de este cambio, igual en las tres filas: es lo que
         // alguien busca en la bitácora para encontrar «qué le pasó a esta empresa».
         Integer responsable = responsable();
@@ -308,8 +324,10 @@ public class ServicioPlataforma {
      */
     @Transactional
     public void desbloquearUsuario(Integer empresaId, Integer usuarioId) {
+        // 1. El usuario debe ser de la empresa de la ruta; uno ajeno responde como inexistente.
         Usuario usuario = usuarios.findByIdAndEmpresaId(usuarioId, empresaId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("El usuario no existe."));
+        // 2. Si no está bloqueado no hay nada que hacer y no se anota.
         if (!usuario.isBloqueado()) {
             return;
         }
@@ -333,13 +351,16 @@ public class ServicioPlataforma {
      */
     private Optional<EmpresaEnPlataforma> cambiarEstado(Integer empresaId, EstadoEmpresa nuevo,
                                                         AccionPlataforma accion, String motivo) {
+        // 1. Se lee el estado anterior (vacío si la empresa no existe).
         Optional<EstadoEmpresa> anterior = plataforma.estadoDe(empresaId);
         if (anterior.isEmpty()) {
             return Optional.empty();
         }
+        // 2. Pedir el estado en que ya está no cambia nada y no se anota.
         if (anterior.get() == nuevo) {
             return plataforma.buscar(empresaId);
         }
+        // 3. Se cambia el estado y se anota en la bitácora con el estado anterior, el nuevo y el motivo.
         plataforma.cambiarEstado(empresaId, nuevo);
         plataforma.registrar(responsable(), empresaId, accion,
                 "empresas", String.valueOf(empresaId),

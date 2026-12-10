@@ -8,11 +8,16 @@ package co.com.bspstore.sgip.logica;
  * Lleva el plazo de bloqueo configurado porque el aviso al usuario lo menciona
  * siempre (ADR-0028): quien se equivoca varias veces y deja de poder entrar
  * necesita saber que esperar sirve, y decirlo a todos por igual no revela nada.
+ *
+ * La lanza {@code ServicioAutenticacion} al ingresar; {@code ManejadorErrores} la responde con 401.
  */
 public class CredencialesInvalidasException extends RuntimeException {
 
     private final int minutosDeBloqueo;
 
+    /**
+     * @param minutosDeBloqueo el plazo configurado, que el aviso al usuario menciona siempre
+     */
     public CredencialesInvalidasException(int minutosDeBloqueo) {
         super("Credenciales inválidas");
         this.minutosDeBloqueo = minutosDeBloqueo;

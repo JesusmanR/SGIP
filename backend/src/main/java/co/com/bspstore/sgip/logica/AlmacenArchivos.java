@@ -56,6 +56,7 @@ public class AlmacenArchivos {
 
     private final Path raiz;
 
+    /** La carpeta raíz sale de la configuración ({@code sgip.archivos.raiz}); se vuelve absoluta y normalizada para comparar rutas con seguridad. */
     public AlmacenArchivos(@Value("${sgip.archivos.raiz:archivos}") String raiz) {
         this.raiz = Path.of(raiz).toAbsolutePath().normalize();
     }
@@ -78,6 +79,7 @@ public class AlmacenArchivos {
      * sube el cliente, se transforma, y se guarda el resultado.
      */
     public byte[] leerValidado(MultipartFile archivo) {
+        // Se exige un archivo, que no pase del tamaño máximo y que sea de verdad una imagen (se mira su contenido, no su nombre).
         if (archivo == null || archivo.isEmpty()) {
             throw new ArchivoInvalidoException("No llegó ningún archivo.");
         }
@@ -94,11 +96,18 @@ public class AlmacenArchivos {
         }
     }
 
+    /**
+     * Guarda unos bytes ya validados como archivo nuevo con nombre aleatorio dentro de la carpeta de la empresa.
+     * Devuelve la ruta relativa que se guarda en la base.
+     */
     public String guardar(byte[] contenido, Integer empresaId, String carpeta) {
+        // 1. La extensión sale del contenido, no del nombre que mandó el cliente.
         String extension = extensionSegunContenido(contenido);
         String relativa = "empresa-%d/%s/%s.%s"
                 .formatted(empresaId, carpeta, UUID.randomUUID(), extension);
 
+        // 2. El nombre es un UUID: nadie puede pisar un archivo existente ni adivinar rutas.
+        // 3. Se comprueba que el destino quede dentro de la raíz y se escribe en disco.
         Path destino = raiz.resolve(relativa).normalize();
         // Cinturón y tirantes: la ruta la arma esta clase, pero si alguna
         // vez dejara de hacerlo, esto lo detiene antes de escribir fuera.
@@ -152,6 +161,7 @@ public class AlmacenArchivos {
         }
     }
 
+    /** El tipo MIME de un archivo ya guardado, deducido de su extensión. */
     public String tipoDe(String rutaRelativa) {
         return FormatoImagen.deRuta(rutaRelativa).tipoMime();
     }
@@ -187,6 +197,7 @@ public class AlmacenArchivos {
         return HexFormat.of().formatHex(contenido, 0, Math.min(8, contenido.length));
     }
 
+    /** La carpeta raíz donde se guardan los archivos. */
     public Path getRaiz() {
         return raiz;
     }

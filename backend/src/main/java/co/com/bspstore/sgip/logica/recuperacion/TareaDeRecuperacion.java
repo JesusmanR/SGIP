@@ -101,6 +101,7 @@ public class TareaDeRecuperacion {
     @Async("ejecutorDeCorreo")
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void procesar(String correoNormalizado, String origen) {
+        // Cada solicitud termina en una sola fila de bitácora: un código enviado o un descarte con su motivo.
         LocalDateTime ahora = Hoy.ahora(reloj);
 
         // 1. Tope por IP: antes de mirar a quién se pide, para no gastar consultas en un abuso.
@@ -155,10 +156,12 @@ public class TareaDeRecuperacion {
         despuesDelCommit(() -> enviar(destino, ASUNTO, texto));
     }
 
+    /** Deja en la bitácora la solicitud que no genera código, con su motivo; la respuesta al usuario no cambia. */
     private void descartar(Usuario usuarioONull, String correo, MotivoRechazo motivo, String origen) {
         auditoria.save(AuditoriaAcceso.evento(usuarioONull, correo, false, motivo, origen));
     }
 
+    /** Ejecuta la acción cuando la transacción confirma (o de inmediato si no hay transacción). */
     private void despuesDelCommit(Runnable accion) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
             // Sin transacción todo lo anterior ya quedó escrito: no hay nada que esperar.

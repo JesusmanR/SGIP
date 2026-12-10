@@ -13,8 +13,15 @@ import java.time.OffsetDateTime;
  *
  * {@code venceEn} y {@code segundosRestantes} son nulos cuando no hay prueba que
  * contar: en ACTIVA y en DESACTIVADA.
+ *
+ * La calcula {@code VigenciaDePrueba} y la entrega {@code ServicioPrueba} a la pantalla.
+ *
+ * @param estado            en qué punto está la prueba
+ * @param venceEn           cuándo termina; nulo si no hay prueba
+ * @param segundosRestantes cuánto falta; nulo si no hay prueba
  */
 public record SituacionDePrueba(Estado estado, OffsetDateTime venceEn, Long segundosRestantes) {
 
+    /** PRUEBA corre y no ha vencido; PRUEBA_VENCIDA la dedujo el reloj; ACTIVA y DESACTIVADA las fija la plataforma. */
     public enum Estado { PRUEBA, PRUEBA_VENCIDA, ACTIVA, DESACTIVADA }
 }
