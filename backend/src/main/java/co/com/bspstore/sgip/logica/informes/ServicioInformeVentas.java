@@ -105,7 +105,6 @@ public class ServicioInformeVentas {
     }
 
     /** {@code informe-ventas-netas-<desde>-<hasta>.xlsx}. */
-    // El nombre incluye el período, para distinguir las descargas.
     public String nombreDeArchivo(Periodo periodo) {
         return LibroDeInforme.nombreDeArchivo("ventas-netas", periodo, Hoy.de(reloj));
     }

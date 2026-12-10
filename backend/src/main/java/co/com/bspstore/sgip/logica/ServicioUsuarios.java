@@ -150,8 +150,9 @@ public class ServicioUsuarios {
      * su administrador, y el super administrador no entra en los
      * comercios (RN-17)—, de modo que recuperarla pediría intervenir la
      * base a mano.
+     *
+     * @return la cuenta desactivada; vacío si no es de esta empresa
      */
-    /** Desactiva una cuenta de la empresa (no la borra). Vacío si no es de esta empresa. */
     @Transactional
     public Optional<Usuario> desactivar(Integer usuarioId) {
         // 1. Se busca al usuario dentro de la empresa de la sesión; lo ajeno se trata como inexistente.
@@ -180,8 +181,7 @@ public class ServicioUsuarios {
         return Optional.of(usuarios.save(usuario));
     }
 
-    /** Vuelve a habilitar una cuenta desactivada. */
-    /** Reactiva una cuenta de la empresa. Vacío si no es de esta empresa. */
+    /** Vuelve a habilitar una cuenta desactivada de la empresa. Vacío si no es de esta empresa. */
     @Transactional
     public Optional<Usuario> activar(Integer usuarioId) {
         Integer empresa = ContextoEmpresa.empresaActual();

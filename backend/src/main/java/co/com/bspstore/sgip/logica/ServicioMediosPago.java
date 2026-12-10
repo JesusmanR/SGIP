@@ -79,8 +79,9 @@ public class ServicioMediosPago {
      * existiera), si es el de sistema (400) y si es el último activo (409). El
      * bloqueo evita que dos administradores desactiven a la vez los dos últimos.
      * Pedir el estado en que el medio ya está no escribe nada.
+     *
+     * @return el medio de la empresa tal como queda
      */
-    /** Activa o desactiva un medio de la empresa; devuelve cómo queda. */
     @Transactional
     public MedioDePago cambiarActivo(Integer id, boolean activo) {
         Integer empresa = ContextoEmpresa.empresaActual();

@@ -218,8 +218,6 @@ public class ServicioAutenticacion {
                 .orElseThrow(() -> new RecursoNoEncontradoException("El usuario no existe."));
 
         // 2. El bloqueo por intentos: se aplica su vencimiento y, si la cuenta sigue bloqueada, se rechaza sin contar intento.
-        // 2. El bloqueo por intentos: se aplica su vencimiento y, si la cuenta sigue bloqueada, se rechaza sin contar intento.
-        // 2. El bloqueo por intentos: se aplica su vencimiento y, si la cuenta sigue bloqueada, se rechaza sin contar intento.
         // El mismo vencimiento que en el ingreso: al cumplirse el plazo, los
         // intentos vuelven a cero también por esta puerta.
         if (bloqueo.vencido(usuario, ahora())) {
@@ -235,8 +233,6 @@ public class ServicioAutenticacion {
                     MotivoRechazo.CUENTA_BLOQUEADA, origen));
             throw new CuentaBloqueadaException(bloqueo.minutos());
         }
-        // 3. La clave actual debe ser la correcta: un fallo cuenta como intento y puede bloquear la cuenta.
-        // 3. La clave actual debe ser la correcta: un fallo cuenta como intento y puede bloquear la cuenta.
         // 3. La clave actual debe ser la correcta: un fallo cuenta como intento y puede bloquear la cuenta.
         if (!Seguridad.verificar(actual, usuario.getClaveHash())) {
             usuario.registrarIntentoFallido(intentosMaximos, ahora());

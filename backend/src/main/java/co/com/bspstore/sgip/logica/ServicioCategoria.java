@@ -62,6 +62,7 @@ public class ServicioCategoria {
      */
     @Transactional
     public Optional<Categoria> actualizar(Integer categoriaId, String nombre, String descripcion) {
+        // 1. Se busca la categoría dentro de la empresa de la sesión; lo ajeno se trata como inexistente.
         Integer empresa = ContextoEmpresa.empresaActual();
         Optional<Categoria> encontrada = categorias.findByEmpresaIdAndId(empresa, categoriaId);
         if (encontrada.isEmpty()) {

@@ -218,7 +218,7 @@ public class ServicioImportacion {
             // Ya estaba descartada: rechazar otra vez no cambia nada.
             return buscar(cargaId);
         }
-        // 3. Se marca como rechazada (no se borra: el detalle sirve para reclamar al proveedor).
+        // 3. Se marca como rechazada (no se borra).
         if (importacion.marcarRechazada(empresa, cargaId) == 0) {
             // Red de seguridad: con la cabecera bloqueada no debería ocurrir.
             throw new EstadoDeCargaInvalidoException(

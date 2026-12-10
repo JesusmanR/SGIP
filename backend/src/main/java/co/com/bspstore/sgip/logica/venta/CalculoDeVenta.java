@@ -311,7 +311,7 @@ public final class CalculoDeVenta {
         return valor.stripTrailingZeros().scale() > 0;
     }
 
-    /** Pasa el valor a pesos enteros con escala 2, la de las columnas de dinero (falla si perdería decimales). */
+    /** Fija el valor a dos decimales (escala 2) sin redondear; falla si perdería decimales. */
     private static BigDecimal pesos(BigDecimal valor) {
         return valor.setScale(ESCALA, RoundingMode.UNNECESSARY);
     }

@@ -374,12 +374,12 @@ public class ServicioPrecios {
     @Transactional(propagation = Propagation.MANDATORY)
     void escribirPreciosDeAlta(Integer empresa, Integer productoId, BigDecimal costo,
                                SolicitudPrecio contado, SolicitudPrecio credito) {
-        exigirPrecioDeAlta(costo, contado, credito);
-        // Con el contado obligatorio y sin casilla en el alta, las dos reglas salen siempre.
         // 1. El alta exige el precio de contado y que lo escrito sea válido.
+        exigirPrecioDeAlta(costo, contado, credito);
+        // 2. Con el contado obligatorio y sin casilla en el alta, las dos reglas salen siempre.
         ReglasEscritas reglas = reglasEscritas(costo, contado, credito, null);
         LocalDate hoy = hoy();
-        // 2. Se abren las dos reglas propias desde hoy: el producto es nuevo y no hay nada previo que cerrar ni corregir.
+        // 3. Se abren las dos reglas propias desde hoy: el producto es nuevo y no hay nada previo que cerrar ni corregir.
         precios.abrirReglaPropia(empresa, productoId, CONTADO, reglas.contado(), hoy);
         precios.abrirReglaPropia(empresa, productoId, CREDITO, reglas.credito(), hoy);
     }

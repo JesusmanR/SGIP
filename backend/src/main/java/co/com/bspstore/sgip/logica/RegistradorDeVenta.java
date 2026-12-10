@@ -372,7 +372,7 @@ public class RegistradorDeVenta {
 
     // ------------------------------------------------------------ cliente
 
-    /** El cliente de la venta; sin cliente indicado, el «Consumidor final» de la empresa. Si no existe es un 404. */
+    /** El cliente de la venta; sin cliente indicado, el «Consumidor final» de la empresa. Un cliente indicado que no existe es un 404; si falta el Consumidor final de la empresa es un error interno. */
     private Cliente cliente(Integer empresa, Integer pedido) {
         if (pedido == null) {
             return clientes.buscarConsumidorFinal(empresa).orElseThrow(() -> new IllegalStateException(
