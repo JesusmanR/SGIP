@@ -266,8 +266,7 @@
         "bloques": [
           { "archivo": "web/src/paginas/caja/Caja.jsx", "lenguaje": "js",
             "trozos": [
-              { "desde": 324, "hasta": 334, "verifica": "/** Envía la venta." },
-              { "desde": 369, "hasta": 373, "verifica": "function iniciarCobro()" }
+              { "desde": 324, "hasta": 334, "verifica": "/** Envía la venta." }
             ] }
         ]
       },
@@ -337,8 +336,8 @@
               { "desde": 244, "hasta": 244, "verifica": "// 7. El precio" },
               { "desde": 252, "hasta": 256, "verifica": "// El cálculo." },
               { "desde": 274, "hasta": 275, "verifica": "// 8. El consecutivo" },
-              { "desde": 277, "hasta": 277, "verifica": "// 9. La venta" },
               { "desde": 321, "hasta": 321, "verifica": "// 9.e. El kárdex" },
+              { "desde": 327, "hasta": 327, "verifica": "inventario.registrarEgresos" },
               { "desde": 329, "hasta": 329, "verifica": "// 10. La respuesta" }
             ] }
         ]
@@ -388,9 +387,11 @@
           { "archivo": "backend/src/main/resources/db/migration/V44__venta_en_caja.sql", "lenguaje": "sql",
             "trozos": [
               { "desde": 2, "hasta": 6, "verifica": "-- V44" },
-              { "desde": 18, "hasta": 22, "verifica": "--   ventas" }
+              { "desde": 19, "hasta": 23, "verifica": "--   ventas" },
+              { "desde": 81, "hasta": 82, "verifica": "ALTER TABLE ventas" },
+              { "desde": 87, "hasta": 87, "verifica": "uq_ventas_idempotencia" }
             ] },
-          { "archivo": "backend/src/main/resources/db/migration/", "lenguaje": "lista", "listar": "V*.sql", "ultimos": 6 }
+          { "archivo": "backend/src/main/resources/db/migration/", "lenguaje": "lista", "listar": "V*.sql", "ultimos": 3 }
         ]
       },
       "frases": [
@@ -406,7 +407,16 @@
       "id": "21-calidad",
       "titulo": "Calidad: pruebas e integración continua",
       "parte": 2,
-      "visual": { "tipo": "lamina", "plantilla": "cifras", "encabezado": "Calidad comprobada" },
+      "visual": {
+        "tipo": "lamina", "plantilla": "tarjetas", "encabezado": "Calidad comprobada",
+        "tarjetas": [
+          ["2.800+", "pruebas del back", "JUnit · muchas contra MySQL real · mvnw verify"],
+          ["2.200+", "pruebas del front", "Vitest · npm test"],
+          ["165", "pruebas de punta a punta", "Playwright · en Chrome, como una persona"],
+          ["CI", "en cada cambio", "GitHub Actions: back, front y la base armada desde cero"]
+        ],
+        "pie": "Cifras de las últimas ejecuciones completas antes de la entrega (diciembre de 2026)."
+      },
       "frases": [
         { "texto": "La calidad se comprueba con pruebas automáticas." },
         { "texto": "El back tiene más de 2.800 pruebas con JUnit, muchas contra un MySQL real, y el front más de 2.200 con Vitest.",
@@ -421,7 +431,18 @@
       "id": "22-documentacion",
       "titulo": "Documentación",
       "parte": 2,
-      "visual": { "tipo": "lamina", "plantilla": "documentacion", "encabezado": "Todo está en docs/" },
+      "visual": {
+        "tipo": "lamina", "plantilla": "tarjetas", "encabezado": "Todo está en docs/",
+        "tarjetas": [
+          ["Manual", "de usuario", "un capítulo por rol, con capturas"],
+          ["33", "casos de uso", "actor, flujo básico, flujos alternos y reglas"],
+          ["Manual", "técnico", "arquitectura, capas, seguridad, base y pruebas"],
+          ["121", "rutas de la API", "método, rol, entrada y respuesta"],
+          ["50", "tablas", "diccionario de datos: columnas, llaves e índices"],
+          ["36", "decisiones (ADR)", "qué se decidió y por qué"]
+        ],
+        "pie": "Índice: docs/README.md · Diagramas UML: docs/diagramas/ · Este video: docs/video/"
+      },
       "frases": [
         { "texto": "Todo está documentado en la carpeta docs: el manual de usuario por rol, los casos de uso y el manual técnico." },
         { "texto": "También la API completa, con sus 121 rutas, el diccionario de datos, los diagramas y 36 decisiones de arquitectura, cada una con su porqué.",
