@@ -1,3 +1,7 @@
+// Diálogo de alta y edición de un producto del catálogo. Lo abre Catalogo.jsx; habla con la API
+// (`api.crearProducto` / `api.editarProducto`). Valida en el navegador solo para guiar al usuario:
+// el backend vuelve a validar y es quien decide. Los precios se escriben como porcentaje o como
+// precio, y cada uno se calcula a partir del otro con `servicios/precio.js`.
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../servicios/api.js'
 import Campo from './comun/Campo.jsx'
@@ -5,6 +9,7 @@ import { porcentajeDesdePrecio, precioDesdePorcentaje } from '../servicios/preci
 import useDialogo from './useDialogo.js'
 import '../estilos/producto.css'
 
+// Tope del porcentaje de ganancia que admite la columna del servidor.
 const PORCENTAJE_MAXIMO = 9899.99
 
 /**
@@ -13,6 +18,7 @@ const PORCENTAJE_MAXIMO = 9899.99
  */
 const CIFRAS_DEL_PRECIO = 12
 
+// Texto que parece un número (con signo y punto decimal opcionales); no valida el rango.
 const SOLO_NUMERO = /^-?\d*\.?\d*$/
 
 const FALTA_EL_PRECIO = 'Escribe el porcentaje o el precio.'
@@ -46,6 +52,7 @@ function motivoDelPrecio(texto) {
   return null
 }
 
+/** Los campos de un formulario trabajan con texto: nulo -> cadena vacía. */
 const comoTexto = (valor) => (valor === null || valor === undefined ? '' : String(valor))
 
 /**
@@ -68,6 +75,7 @@ function filaInicial({ porcentaje, margen, precio, precioFijo }) {
   }
 }
 
+/** Tras un cambio de costo, recalcula el campo que NO escribió el usuario (el que escribió se conserva). */
 function recalcular(fila, costo) {
   if (fila.origen === 'porcentaje') {
     return { ...fila, precio: precioDesdePorcentaje(costo, fila.porcentaje) }
@@ -170,6 +178,8 @@ function motivosDelAlta(datos, existenciaInicial, categorias, proveedores) {
 function FilaDePrecio({ fila, costo, sufijo, exigido, intentado, onCambio }) {
   const motivo = fila.tocado || intentado ? motivoDe(fila, exigido) : null
   const bajoCosto = fila.precio !== '' && Number(costo) > 0 && Number(fila.precio) < Number(costo)
+  // Al escribir en un campo se marca la fila como tocada, se recuerda cuál campo es el «origen
+  // y se recalcula el otro con el costo actual.
   const escribir = (campo) => (e) => onCambio(recalcular(
     { ...fila, [campo]: e.target.value, origen: campo, tocado: true }, costo))
   return (
@@ -214,11 +224,13 @@ function datosDe(producto) {
   }
 }
 
+/** Fila de precio de contado con los datos de la ficha del producto. */
 const filaContadoDe = (producto) => filaInicial({
   porcentaje: producto.porcentajeContado, margen: producto.margenContado,
   precio: producto.precioContado, precioFijo: producto.precioFijoContado,
 })
 
+/** Fila de precio a crédito con los datos de la ficha del producto. */
 const filaCreditoDe = (producto) => filaInicial({
   porcentaje: producto.porcentajeCredito, margen: producto.margenCredito,
   precio: producto.precioCredito, precioFijo: producto.precioFijoCredito,
@@ -286,6 +298,7 @@ export default function FormularioProducto({
   const aviso = useRef(null)
   const dialogo = useDialogo(onCerrar)
 
+  // Efecto: tras un intento fallido de guardar, el foco salta al primer campo inválido.
   useEffect(() => {
     if (intentos > 0) formulario.current?.querySelector('[aria-invalid="true"]')?.focus()
   }, [intentos])
@@ -306,6 +319,7 @@ export default function FormularioProducto({
     aviso.current?.scrollIntoView?.({ block: 'nearest' })
   }, [error])
 
+  // A partir del primer intento de guardar se muestran los errores de los campos (antes solo los de los ya tocados).
   const intentado = intentos > 0
   const motivosCampos = esAlta
     ? motivosDelAlta(datos, existenciaInicial, categorias, proveedores)
@@ -314,6 +328,7 @@ export default function FormularioProducto({
 
   const cambiar = (campo) => (e) => setDatos((d) => ({ ...d, [campo]: e.target.value }))
 
+  /** Cambiar el costo recalcula ambos precios, porque los dos dependen de él. */
   function cambiarCosto(e) {
     const costo = e.target.value
     setDatos((d) => ({ ...d, costo }))
@@ -325,12 +340,14 @@ export default function FormularioProducto({
 
   async function guardar(e) {
     e.preventDefault()
+    // 1. Se valida en el navegador; si algo falla, se cuenta un intento (eso muestra los mensajes y enfoca el primer error).
     if (motivoDe(contado, esAlta)
       || (otroCredito && motivoDe(credito, esAlta))
       || Object.values(motivosCampos).some(Boolean)) {
       setIntentos((n) => n + 1)
       return
     }
+    // 2. Se limpia el estado de errores y se arma el cuerpo común (los selectores devuelven texto).
     setGuardando(true)
     setError(null)
     setConflicto(false)
@@ -342,6 +359,8 @@ export default function FormularioProducto({
       existenciaMinima: datos.existenciaMinima === '' ? null : Number(datos.existenciaMinima),
     }
     try {
+      // 3. Alta o edición según el modo; en ambos casos el servidor responde con la ficha ya guardada,
+      //    que se entrega a quien abrió el diálogo (`onGuardado`) para refrescar el catálogo.
       const fresco = esAlta
         ? await api.crearProducto({
           ...comunes,
@@ -357,6 +376,7 @@ export default function FormularioProducto({
         })
       onGuardado(fresco)
     } catch (e2) {
+      // 4. Si falla: un conflicto de versión ofrece traer lo actual; cualquier otro error se muestra con el texto del servidor.
       if (e2.tipo === TIPO_PRODUCTO_CAMBIO) {
         // Un 409 también es un código repetido, y ese se dice con el texto del
         // servidor: solo este tipo es «el producto cambió».
@@ -378,6 +398,7 @@ export default function FormularioProducto({
    * vez que se descarta lo escrito, y solo porque quien edita lo pidió.
    */
   async function verDatosActuales() {
+    // 1. Se pide la ficha vigente; 2. se reemplaza todo el formulario con ella; 3. se avisa a quien abrió el diálogo.
     setRecargando(true)
     try {
       const actual = await api.producto(producto.productoId)
@@ -458,6 +479,7 @@ export default function FormularioProducto({
           </div>
         )}
 
+        {/* Sección 1: identificación (nombre, categoría, proveedor, códigos). */}
         <fieldset className="seccion-producto">
           <legend>Identificación</legend>
           <Campo etiqueta="Nombre" motivo={motivo('nombre')}>

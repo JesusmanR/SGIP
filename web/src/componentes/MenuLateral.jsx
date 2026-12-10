@@ -32,8 +32,10 @@ export default function MenuLateral({ id, rol, abierto, nombre, alSalir, alCerra
 
   // Abierto como cajón, Tab da la vuelta dentro de él: lo de atrás está inerte,
   // pero así el foco no se escapa a la barra del navegador a mitad del menú.
+  /** Con el cajón abierto, mantiene Tab dentro del menú (del último enlace vuelve al primero y al revés). */
   function alTeclear(e) {
     if (!abierto || e.key !== 'Tab') return
+    // 1. Se toman los enlaces y botones del menú; 2. se envuelve el foco en los extremos.
     const dentro = [...raiz.current.querySelectorAll('a[href], button:not([disabled])')]
     const primero = dentro[0]
     const ultimo = dentro[dentro.length - 1]
@@ -49,6 +51,7 @@ export default function MenuLateral({ id, rol, abierto, nombre, alSalir, alCerra
           <span aria-hidden="true">×</span>
         </button>
       </div>
+      {/* Enlaces del rol: `seccionesDe(rol)` ya filtra por permisos y `agrupar` los reparte por grupo. */}
       <nav aria-label="Principal">
         {agrupar(seccionesDe(rol)).map((g) => (
           <div className="menu-grupo" role="group" aria-labelledby={`menu-grupo-${g.nombre}`} key={g.nombre}>

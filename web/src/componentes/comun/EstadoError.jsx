@@ -3,6 +3,7 @@ import IconoEstado from './IconoEstado.jsx'
 
 /** error puede ser un Error (el mensaje de la API) o un texto. */
 export default function EstadoError({ error, alReintentar }) {
+  // Acepta un texto o un Error (por ejemplo, el ErrorApi con el mensaje del servidor).
   const mensaje = typeof error === 'string' ? error : error?.message
   return (
     <div className="estado-comun estado-error" role="alert">

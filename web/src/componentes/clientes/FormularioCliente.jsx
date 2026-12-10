@@ -34,6 +34,7 @@ export default function FormularioCliente({
   const idAutorizacion = useId()
   const cambiar = (campo) => (e) => setDatos((d) => ({ ...d, [campo]: e.target.value }))
 
+  // Validación en el navegador (solo guía): el servidor vuelve a validar. Los mensajes se muestran tras el primer intento.
   const motivos = {}
   if (documentoEditable && !datos.identificacion.trim()) motivos.identificacion = 'Escribe el número de documento.'
   if (!datos.nombre.trim()) motivos.nombre = 'Escribe el nombre del cliente.'
@@ -41,6 +42,7 @@ export default function FormularioCliente({
   if (!autoriza) motivos.autoriza = 'Falta la autorización para tratar sus datos.'
   const mostrar = (campo) => (intentado ? motivos[campo] : undefined)
 
+  /** Envía el formulario: valida, arma el cuerpo con lo escrito (los opcionales vacíos no viajan) y llama a `alGuardar`. */
   async function enviar(evento) {
     evento.preventDefault()
     setIntentado(true)
@@ -48,6 +50,7 @@ export default function FormularioCliente({
     setGuardando(true)
     setFallo(null)
     try {
+      // El cuerpo lleva `autorizacionDatos: true` porque sin esa autorización el formulario no pasa la validación.
       const cuerpo = {
         nombre: datos.nombre.trim(), tipoDocumento: datos.tipoDocumento, identificacion: datos.identificacion.trim(),
         correo: datos.correo.trim(), autorizacionDatos: true,

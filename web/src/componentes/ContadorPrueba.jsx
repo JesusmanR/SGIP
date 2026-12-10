@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { apiPrueba } from '../servicios/api/prueba.js'
 import '../estilos/contador-prueba.css'
 
+// Segundos en un día; el sondeo al servidor es cada 5 minutos y el contador visible se repinta cada segundo.
 const DIA = 86_400
 const CADA_CINCO_MINUTOS = 5 * 60 * 1000
 const CADA_SEGUNDO = 1000
@@ -53,6 +54,7 @@ export default function ContadorPrueba({ rol }) {
   const [sondear, setSondear] = useState(false)
   const estadoAnterior = useRef(null)
 
+  /** Pide al servidor el estado de la prueba y recuerda cuándo llegó (con `performance.now()`) para descontar el tiempo localmente. */
   const cargar = useCallback(async () => {
     try {
       const r = await apiPrueba.estado()
@@ -64,6 +66,7 @@ export default function ContadorPrueba({ rol }) {
   }, [])
 
   useEffect(() => {
+    // Efecto 1: solo administradores y vendedores consultan, y lo hacen al montar.
     if (pregunta) cargar()
   }, [pregunta, cargar])
 
@@ -71,12 +74,14 @@ export default function ContadorPrueba({ rol }) {
 
   useEffect(() => {
     if (!sondear) return undefined
+    // Efecto 2: mientras la empresa esté en prueba, se vuelve a preguntar cada cinco minutos.
     const periodica = setInterval(cargar, CADA_CINCO_MINUTOS)
     return () => clearInterval(periodica)
   }, [sondear, cargar])
 
   useEffect(() => {
     if (estado !== 'PRUEBA') return undefined
+    // Efecto 3: un pulso por segundo para repintar el contador.
     // Solo vuelve a pintar; la cuenta sale de performance.now() en cada pintada.
     const pulso = setInterval(() => setPulso((n) => n + 1), CADA_SEGUNDO)
     return () => clearInterval(pulso)
@@ -84,12 +89,14 @@ export default function ContadorPrueba({ rol }) {
 
   // Se anuncia el paso de un estado a otro, no la primera carga ni el minuto.
   useEffect(() => {
+    // Efecto 4: anuncia a lectores de pantalla el paso a modo consulta (una sola vez).
     const anterior = estadoAnterior.current
     estadoAnterior.current = estado
     if (anterior === null || estado === null || anterior === estado) return
     if (estado === 'PRUEBA_VENCIDA' || estado === 'DESACTIVADA') setAnunciado(MODO_CONSULTA)
   }, [estado])
 
+  // Cálculo de lo que queda: lo que dijo el servidor menos los segundos transcurridos desde que llegó.
   const enPrueba = datos?.estado === 'PRUEBA' && typeof datos.segundosRestantes === 'number'
   const restante = enPrueba
     ? Math.max(0, datos.segundosRestantes - Math.floor((performance.now() - datos.recibido) / 1000))
@@ -102,6 +109,7 @@ export default function ContadorPrueba({ rol }) {
     return () => clearTimeout(espera)
   }, [agotada, datos, cargar])
 
+  // Con otro rol, sin datos o con la empresa activa no se pinta nada.
   if (!pregunta || !datos) return null
   const administrador = rol === 'ADMINISTRADOR'
   const region = <p className="oculto-visualmente" role="status">{anunciado}</p>

@@ -10,6 +10,7 @@ import { idValido } from './movimientos.js'
 import FlujoMovimiento from './FlujoMovimiento.jsx'
 import ProductoNoEncontrado from './ProductoNoEncontrado.jsx'
 
+/** Carga el producto de `?producto=` para precargarlo en el flujo; muestra estados de error o 404. */
 function Cargado({ tipo, productoId }) {
   const { datos, cargando, error, sinPermiso, recargar } = useDatos(
     () => apiInventario.producto(productoId),

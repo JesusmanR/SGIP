@@ -16,6 +16,8 @@
  * Todo se hace con enteros (BigInt) para que 1 005 × 10 % no dependa del
  * punto flotante. Las tarifas y los porcentajes se llevan a 4 decimales.
  */
+// Todo se calcula con enteros grandes (BigInt) escalados por 10 000 para no perder precisión con decimales;
+// es el mismo cálculo que hace el servidor, y las pruebas comparan ambos.
 const ESCALA = 10000n
 
 /** Un número o texto con hasta 4 decimales, como entero escalado a 10 000. */
@@ -28,6 +30,7 @@ function mitadArriba(a, b) {
   return (2n * a + b) / (2n * b)
 }
 
+// Mensajes para un descuento inválido.
 const MOTIVOS = {
   mayor: 'El descuento no puede ser mayor que el valor al que se aplica.',
   porcentaje: 'Un descuento en porcentaje no puede pasar de 100.',
@@ -71,6 +74,7 @@ function repartir(bases, suma, total) {
   return partes
 }
 
+// Resultado de una venta vacía.
 const CERO = {
   lineas: [], subtotal: 0, descuento: 0, iva: 0, total: 0, tieneDescuento: false, motivo: null,
 }
@@ -85,6 +89,8 @@ function comoLasOrdenaElServidor(lineas) {
   return [...lineas].sort((a, b) => a.productoId - b.productoId)
 }
 
+// Pasos: 1. subtotal y descuento propio de cada línea, 2. descuento total repartido proporcionalmente, 3. IVA por línea sobre su base,
+// 4. totales. Si algún descuento es inválido, se devuelve todo en cero con el `motivo`.
 export function calcularVistaPrevia(lineasEscaneadas, descuentoTotal = null) {
   if (lineasEscaneadas.length === 0) return { ...CERO }
   const lineas = comoLasOrdenaElServidor(lineasEscaneadas)

@@ -23,6 +23,7 @@ const cuerpo = (r) => ({
   vigenteHasta: r.vigenteHasta,
 })
 
+/** Cadena de consulta con la categoría y/o el proveedor que acotan el alcance de una regla (vacía si no hay ninguno). */
 function alcanceConsulta(categoria, proveedor) {
   const partes = []
   if (categoria !== null && categoria !== undefined) partes.push(`categoria=${encodeURIComponent(categoria)}`)

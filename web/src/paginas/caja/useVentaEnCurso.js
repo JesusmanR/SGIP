@@ -56,6 +56,7 @@ function esAmbiguo(error) {
  */
 export default function useVentaEnCurso() {
   // Lo guardado antes de recargar, leído una sola vez al nacer el hook.
+  // Estado del envío: `estado` es libre | ambiguo | claveEnUso; las referencias (`useRef`) guardan lo que los reintentos deben leer sin esperar un render.
   const [guardada] = useState(leerVentaPendiente)
   const [clave, setClave] = useState(() => guardada?.clave ?? nuevaClaveDeVenta())
   const [estado, setEstado] = useState(guardada ? 'ambiguo' : 'libre') // libre | ambiguo | claveEnUso
@@ -77,6 +78,7 @@ export default function useVentaEnCurso() {
     setMotivos([])
   }, [])
 
+  /** Empieza una venta nueva: nueva clave de idempotencia, cuerpo guardado olvidado y estado «libre». */
   const renovar = useCallback(() => {
     const nueva = nuevaClaveDeVenta()
     claveActual.current = nueva
@@ -85,6 +87,11 @@ export default function useVentaEnCurso() {
     setEstado('libre')
   }, [soltar])
 
+  /**
+   * Envía la venta. 1. Evita dobles envíos, 2. arma (o reutiliza) el cuerpo y lo guarda ANTES de enviar,
+   * 3. registra la venta, 4. clasifica el resultado: éxito (renueva la clave), clave en uso, error definitivo (la venta
+   * queda libre) o ambiguo (se congela y se reintenta con la misma clave).
+   */
   const enviar = useCallback(async (construir, autorizacion, motivosDelEnvio) => {
     // Un segundo envío con otro en vuelo no es un éxito ni un error: se ignora con un valor propio.
     if (ocupado.current) return { ignorado: true }

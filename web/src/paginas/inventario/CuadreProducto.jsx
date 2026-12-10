@@ -14,6 +14,7 @@ import { NUMERO } from '../../servicios/formato.js'
  * lo arregle: el ajuste mueve la existencia y la suma por igual, de modo que
  * la diferencia queda como estaba.
  */
+// Compara la existencia del producto con la suma de sus movimientos: si no coinciden, muestra la diferencia (debería ser siempre cero).
 export default function CuadreProducto({ cuadre }) {
   const id = useId()
   const { existencia, sumaDeMovimientos: suma, cuadra } = cuadre

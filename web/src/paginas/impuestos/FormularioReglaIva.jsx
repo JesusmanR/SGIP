@@ -14,6 +14,7 @@ import BuscadorProducto from './BuscadorProducto.jsx'
 import { hoyISO } from '../../servicios/fechas.js'
 import { descripcionDeImpuesto } from './tributos.js'
 
+// Alta de una regla de IVA. Las reglas no se editan: se crean y se cierran, para que cada venta se explique con la regla que regía ese día.
 const FUNDAMENTO_MAXIMO = 160
 
 const ALCANCES = [
@@ -63,6 +64,7 @@ function Formulario({ catalogo, categorias }) {
   const poner = (campo, valor) => setDatos((d) => ({ ...d, [campo]: valor }))
   const texto = (campo) => (e) => poner(campo, e.target.value)
 
+  /** Crea la regla: valida, manda alcance (categoría o producto o ninguno), impuesto, vigencia y fundamento, y vuelve a la pantalla con un aviso. */
   async function enviar(e) {
     e.preventDefault()
     if (enCurso.current) return

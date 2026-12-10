@@ -14,11 +14,13 @@
  *   tienen entrada: cuelgan de /caja.
  * - Todo lo demás es de ADMINISTRADOR.
  */
+// Grupos de roles reutilizados en la tabla de abajo.
 const ADMIN = ['ADMINISTRADOR']
 const VENDEN = ['ADMINISTRADOR', 'VENDEDOR']
 const DE_EMPRESA = ['ADMINISTRADOR', 'VENDEDOR', 'CLIENTE']
 const PLATAFORMA = ['SUPER_ADMIN']
 
+/** Cada sección: ruta, texto del menú, roles que la ven y grupo del menú lateral. */
 export const secciones = [
   { ruta: '/caja', etiqueta: 'Caja', roles: VENDEN, grupo: 'Operación' },
   { ruta: '/caja/domicilios', etiqueta: 'Domicilios', roles: VENDEN, grupo: 'Operación' },
@@ -64,6 +66,7 @@ export function seccionesDe(rol) {
   return rol ? secciones.filter((s) => s.roles.includes(rol)) : []
 }
 
+// Texto legible de cada rol para mostrar en pantalla.
 const ROLES = {
   ADMINISTRADOR: 'Administrador',
   VENDEDOR: 'Vendedor',

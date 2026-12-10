@@ -11,6 +11,7 @@ export default function Dialogo({ titulo, alCerrar, children }) {
   const dialogo = useDialogo(alCerrar)
 
   useEffect(() => {
+    // Al abrir, el foco va al primer campo del diálogo.
     dialogo.ref.current?.querySelector('input:not([type="hidden"]), select, textarea')?.focus()
   }, [dialogo.ref])
 

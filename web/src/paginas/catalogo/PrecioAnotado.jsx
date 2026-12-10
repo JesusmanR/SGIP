@@ -14,6 +14,7 @@ import '../../estilos/catalogo.css'
  * Quien ofrezca el crédito mirando solo el precio se queda corto por el
  * importe del impuesto.
  */
+// Precio con sus anotaciones en texto (con IVA, cerca del umbral, escrito a mano...). `anotaciones` en ayudas.js decide cuáles aplican.
 export default function PrecioAnotado({ precio, total, cerca, base, cruza = false }) {
   const notas = anotaciones(precio, total, cerca, base)
   return (

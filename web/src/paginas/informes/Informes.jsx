@@ -15,6 +15,7 @@ import { fechaCompleta } from './piezas.jsx'
 import '../../estilos/informes.css'
 
 /** Cada informe: su pestaña, su componente y los filtros que viajan en la URL (y al servidor). */
+// Los cuatro informes: cada uno con su pestaña, componente y los filtros que admite (de la URL).
 const INFORMES = [
   { id: 'inventario-valorizado', titulo: 'Inventario valorizado', Componente: InformeInventario, filtros: ['categoriaId', 'q'] },
   { id: 'sin-movimiento', titulo: 'Sin movimiento', Componente: InformeSinMovimiento, filtros: ['desde', 'hasta', 'categoriaId'] },
@@ -24,6 +25,7 @@ const INFORMES = [
 const PESTANAS = INFORMES.map(({ id, titulo }) => ({ id, titulo }))
 
 /** Qué valores acepta cada filtro. Lo demás que traiga la URL se descarta: nunca se envía ni se muestra. */
+// Validación de cada filtro leído de la URL: un valor inválido se descarta en lugar de mandarse al servidor.
 const VALIDOS = {
   desde: fechaCompleta,
   hasta: fechaCompleta,
@@ -50,12 +52,15 @@ export default function Informes() {
   return <InformesDelAdministrador />
 }
 
+/** El estado vive en la URL (informe, filtros y página): se puede recargar o compartir el enlace. */
 function InformesDelAdministrador() {
   const [params, setParams] = useSearchParams()
   // Las categorías se piden una vez aquí: las usan dos pestañas y sirven para validar ?categoriaId=.
   const categoriasPedidas = useDatos(() => api.categorias(), [])
   const categorias = categoriasPedidas.datos ?? []
 
+  // 1. Informe elegido (el primero por omisión); 2. se toman de la URL solo los filtros válidos de ese informe;
+  // 3. la URL se «normaliza» (se reemplaza por su versión limpia) si traía basura.
   const informe = INFORMES.find((i) => i.id === params.get('informe')) ?? INFORMES[0]
   const categoriaPedida = informe.filtros.includes('categoriaId') && params.has('categoriaId')
   // Hasta saber qué categorías existen no se puede decir si la de la URL vale; sin lista (falló), se acepta un número.
@@ -80,6 +85,7 @@ function InformesDelAdministrador() {
     if (sucia && !esperandoCategorias) setParams(canonica, { replace: true })
   }, [sucia, esperandoCategorias, JSON.stringify(canonica)])
 
+  // Cambiar informe, filtros o página = escribir la URL; la pantalla reacciona a ella.
   const escribir = (siguientes, opciones) => {
     setParams(Object.fromEntries(Object.entries({ informe: informe.id, ...siguientes }).filter(([, v]) => v)), opciones)
   }

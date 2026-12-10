@@ -31,6 +31,7 @@ export default function TablaOTarjetas({ columnas, filas, claveFila, etiqueta })
       <tbody role="rowgroup">
         {filas.map((fila) => (
           <tr key={claveFila(fila)} role="row">
+            {/* Cada celda se pinta con `render(fila)` si la columna lo define, o con el campo `fila[clave]`. */}
             {columnas.map((c) => {
               const clase = [c.numerica && 'numerica', c.clase].filter(Boolean).join(' ') || undefined
               const contenido = c.render ? c.render(fila) : fila[c.clave]

@@ -7,6 +7,7 @@ import ListaUsuarios from './ListaUsuarios.jsx'
 
 // Con `key` por usuario, ir de una ficha a otra no arrastra avisos ni
 // confirmaciones de la anterior.
+// Rutas de Usuarios: lista, nuevo, ficha (`/usuarios/:usuarioId`) y edición.
 function Ficha() {
   const { usuarioId } = useParams()
   return <DetalleUsuario key={usuarioId} usuarioId={usuarioId} />

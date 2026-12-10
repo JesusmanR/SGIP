@@ -36,6 +36,10 @@ const ALTO = 180
 const EJE = ALTO / 2
 const HUECO = 2
 
+/**
+ * @param dias lista de `{ fecha, ingresos, egresos }`, solo con los días que tuvieron movimiento.
+ *        Si está vacía se muestra un texto en lugar del gráfico.
+ */
 export default function GraficoMovimiento({ dias }) {
   if (!dias || dias.length === 0) {
     return (
@@ -45,6 +49,7 @@ export default function GraficoMovimiento({ dias }) {
     )
   }
 
+  // 1. Totales para el resumen que lee el lector de pantalla.
   const totalIngresos = dias.reduce((s, d) => s + d.ingresos, 0)
   const totalEgresos = dias.reduce((s, d) => s + d.egresos, 0)
 
@@ -52,6 +57,7 @@ export default function GraficoMovimiento({ dias }) {
   // separado: con una escala por serie, un día de dos ingresos y
   // doscientos egresos dibujaría las dos barras del mismo tamaño y el
   // gráfico diría lo contrario de lo que pasó.
+  // 2. Escala común: la altura de cada barra es proporcional a `techo`.
   const techo = Math.max(1, ...dias.map((d) => Math.max(d.ingresos, d.egresos)))
 
   // Treinta columnas de ancho fijo, no una por dato. Con quince días de
@@ -71,6 +77,7 @@ export default function GraficoMovimiento({ dias }) {
   // gráfico mentiría sobre cuándo pasó cada cosa.
   const hoy = new Date()
   hoy.setHours(0, 0, 0, 0)
+  // 3. Posición horizontal de cada día según cuántos días atrás ocurrió (0 = hoy, a la derecha).
   const posicion = (iso) => {
     const d = new Date(`${iso}T00:00:00`)
     const atras = Math.round((hoy - d) / 86400000)

@@ -4,6 +4,7 @@ import { fechaCorta } from '../../servicios/formato.js'
 import { BarraDeFiltros, Cifras, Nota, Resultado, TablaPaginada, unidades, useInforme } from './piezas.jsx'
 import '../../estilos/informes.css'
 
+// Informe de encargos pendientes de reposición: lo vendido sin existencia que aún espera mercancía.
 export const NOMBRE = 'pendientes-reposicion'
 
 const VACIO = {
@@ -29,6 +30,7 @@ const COLUMNAS = [
 /** Encargos por reponer o que ya llegaron (RF-69). */
 export default function InformePendientes({ filtros, pagina, alCambiar, alCambiarPagina }) {
   const consulta = useInforme(NOMBRE, filtros, pagina)
+  // Estado mostrado: pendientes por omisión, o los que ya llegaron.
   const estado = filtros.estado === 'LLEGO' ? 'LLEGO' : 'PENDIENTE'
 
   return (

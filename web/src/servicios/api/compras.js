@@ -9,6 +9,7 @@ export const PRODUCTOS_POR_BUSQUEDA = 8
  * y un `estado`. No hay ruta para anular ni para editar una orden.
  */
 export function listarOrdenes({ estado = '', limite } = {}) {
+  // Solo viajan los filtros que se eligieron.
   const partes = []
   if (estado) partes.push(`estado=${encodeURIComponent(estado)}`)
   if (limite) partes.push(`limite=${limite}`)

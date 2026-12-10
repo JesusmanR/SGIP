@@ -11,6 +11,7 @@ import '../../estilos/catalogo.css'
  * Las acciones son las de hoy (editar, galería, imagen) y las del administrador
  * siguen siendo solo suyas.
  */
+// Un producto como tarjeta (vista de celular o elegida): muestra lo mismo que una fila de la tabla y delega las acciones (editar, galería, subir imagen) en Catalogo.jsx.
 export default function TarjetaProducto({
   producto: p, esAdmin, reservadoId, alEditar, alAbrirGaleria, alSubir, alFallar,
 }) {

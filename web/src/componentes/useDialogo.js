@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 
+// Selector de los elementos a los que se puede llegar con Tab dentro de un diálogo.
 const FOCALIZABLES = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), '
   + 'select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
@@ -33,11 +34,14 @@ export default function useDialogo(onCerrar) {
   const ref = useRef(null)
 
   useEffect(() => {
+    // 1. Al abrir: se recuerda quién tenía el foco y se lo lleva al diálogo.
+    // 2. Al cerrar (cleanup): se devuelve el foco a quien abrió el diálogo, si sigue en pantalla.
     const previo = document.activeElement
     ref.current?.focus()
     return () => { if (previo?.isConnected) previo.focus?.() }
   }, [])
 
+  /** Manejador de teclado del diálogo: Escape lo cierra y Tab/Shift+Tab giran dentro de él. */
   function alTeclear(evento) {
     if (evento.key === 'Escape') {
       evento.stopPropagation()
@@ -45,6 +49,7 @@ export default function useDialogo(onCerrar) {
       return
     }
     if (evento.key !== 'Tab' || !ref.current) return
+    // Tab: se buscan los elementos enfocables visibles; en el último, Tab vuelve al primero (y Shift+Tab al revés).
     const dentro = [...ref.current.querySelectorAll(FOCALIZABLES)].filter(seEnfoca)
     if (dentro.length === 0) return
     const primero = dentro[0]

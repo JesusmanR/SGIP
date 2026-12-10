@@ -24,10 +24,13 @@ export function useDatos(cargar, dependencias = []) {
   // `cargar` suele ser una función nueva en cada render: lo que decide si
   // se vuelve a pedir son las dependencias que la pantalla declara.
   useEffect(() => {
+    // 1. `vigente` marca si esta petición sigue siendo la última; el cleanup de abajo lo apaga.
     let vigente = true
+    // 2. Si cambió solo `intento` es un «recargar»: se conservan los datos a la vista mientras llegan los nuevos.
     const esRecarga = intento !== intentoAnterior.current
     intentoAnterior.current = intento
     setEstado((previo) => ({ datos: esRecarga ? previo.datos : null, cargando: true, error: null, deps: dependencias }))
+    // 3. Se pide con `cargar`; al llegar la respuesta (o el error) solo se guarda si la petición sigue vigente.
     Promise.resolve()
       .then(cargar)
       .then((datos) => { if (vigente) setEstado({ datos, cargando: false, error: null, deps: dependencias }) })
@@ -35,6 +38,7 @@ export function useDatos(cargar, dependencias = []) {
     return () => { vigente = false }
   }, [...dependencias, intento])
 
+  // `recargar` cambia `intento`, lo que vuelve a disparar el efecto con las mismas dependencias.
   const recargar = useCallback(() => setIntento((n) => n + 1), [])
 
   // El efecto corre después de pintar: en el render en que cambian las

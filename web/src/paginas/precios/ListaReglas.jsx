@@ -30,6 +30,7 @@ function EstadoRegla({ regla, hoy }) {
   return <InsigniaEstado tono={TONO_DE_VIGENCIA[estado]}>{texto}</InsigniaEstado>
 }
 
+/** Acciones de la fila según la vigencia: corregir/retirar (aún no empieza), reemplazar/cerrar (vigente) o ninguna (cerrada). */
 function Acciones({ regla, hoy, alCerrar }) {
   const estado = estadoDeVigencia(regla, hoy)
   const donde = textoDeAlcance(regla)
@@ -73,6 +74,7 @@ export default function ListaReglas() {
   const pagina = useRef(null)
   const hoy = hoyISO()
 
+  /** Cierra una regla (sin fecha: deja de aplicar hoy), recarga la lista y anuncia el resultado. */
   async function cerrar(regla, hasta) {
     if (enCurso.current) return
     enCurso.current = true
@@ -106,6 +108,7 @@ export default function ListaReglas() {
     { clave: 'acciones', titulo: 'Acciones', render: (r) => <Acciones regla={r} hoy={hoy} alCerrar={setCerrando} /> },
   ]
 
+  // Qué mostrar: sin permiso, error, cargando, sin reglas (no son obligatorias) o la tabla con su resumen.
   let cuerpo
   if (sinPermiso) cuerpo = <EstadoSinPermiso />
   else if (error) cuerpo = <EstadoError error={error} alReintentar={recargar} />

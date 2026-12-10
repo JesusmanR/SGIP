@@ -18,6 +18,7 @@ import '../estilos/acceso.css'
  */
 export default function Acceso() {
   useEffect(() => {
+    // Efecto: pone el título de la pestaña mientras la pantalla está visible.
     document.title = 'Acceso · SGIP'
     // El armazón no pone título en la primera carga: sin esto se quedaría el de acceso.
     return () => { document.title = 'SGIP' }
@@ -38,6 +39,7 @@ export default function Acceso() {
     navegar(location.pathname, { replace: true, state: null })
   }, [aviso, navegar, location.pathname])
 
+  /** Inicia sesión: 1. manda correo y clave a la API, 2. guarda la sesión que responde, 3. navega al inicio según el rol. */
   async function enviar(evento) {
     evento.preventDefault()
     setError(null)

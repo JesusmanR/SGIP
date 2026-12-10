@@ -5,8 +5,10 @@ import {
 } from './piezas.jsx'
 import '../../estilos/informes.css'
 
+// Informe de ventas netas por periodo, agrupadas por producto o por vendedor.
 export const NOMBRE = 'ventas-netas'
 
+/** Las columnas cambian según se agrupe por producto o por vendedor. */
 function columnasDe(agrupar) {
   return [
     { clave: 'nombre', titulo: agrupar === 'vendedor' ? 'Vendedor' : 'Producto', principal: true },

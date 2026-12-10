@@ -2,6 +2,7 @@ import { fechaDia } from '../../servicios/fechas.js'
 import { PESOS } from '../../servicios/formato.js'
 import '../../estilos/caja.css'
 
+/** Una fila «rótulo ... importe» del recibo. */
 const fila = (rotulo, valor, clase = '') => (
   <p className={`recibo-fila ${clase}`.trim()}>{rotulo}<span className="cifra">{PESOS.format(valor)}</span></p>
 )

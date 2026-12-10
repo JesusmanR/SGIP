@@ -8,6 +8,7 @@ import { idValido } from './movimientos.js'
 import ProductoNoEncontrado from './ProductoNoEncontrado.jsx'
 
 // Con `key` por producto, ir de un historial a otro no arrastra el estado del anterior.
+// Rutas de Inventario: lista, ingreso, ajuste y kárdex por producto (`/inventario/productos/:productoId`).
 function Historial() {
   const { productoId } = useParams()
   if (!idValido(productoId)) {

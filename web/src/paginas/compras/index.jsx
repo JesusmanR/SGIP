@@ -9,6 +9,7 @@ import NuevaOrden from './NuevaOrden.jsx'
  * Punto de entrada de la sección. App.jsx la registra una sola vez como
  * «<ruta>/*»; las subrutas se declaran aquí, con este mismo <Routes>.
  */
+// Rutas de la sección Compras: lista, nueva orden y detalle (`/compras/:ordenId`).
 export default function Seccion() {
   return (
     <Routes>

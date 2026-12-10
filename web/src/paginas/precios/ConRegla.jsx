@@ -12,6 +12,7 @@ import { estadoDeVigencia, hoyISO } from '../../servicios/fechas.js'
 const VOLVER = <Link to="/precios">Volver a las reglas</Link>
 
 // Un identificador de regla es un entero positivo. Lo demás no se manda al servidor.
+// Envoltorio de las pantallas de corregir/reemplazar: carga la regla por su id y solo muestra el formulario si el estado de vigencia lo permite.
 const ES_ID = /^[1-9]\d{0,9}$/
 
 /**
@@ -26,6 +27,7 @@ export default function ConRegla({ reglaId, modo, hijos }) {
     [reglaId],
   )
 
+  // Reglas: corregir solo vale para reglas que aún no empiezan; reemplazar, para las vigentes; las cerradas no se tocan (se conservan como historial).
   let cuerpo
   if (!valido || error?.estado === 404) {
     cuerpo = <EstadoVacio titulo="No encontramos esa regla" detalle="Puede que ya no exista." accion={VOLVER} />

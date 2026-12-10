@@ -1,5 +1,6 @@
 import '../../estilos/comun.css'
 
+/** Mensaje para un 403 del servidor: la persona no tiene permiso para ver esta información. */
 export default function EstadoSinPermiso() {
   return (
     <div className="estado-comun">

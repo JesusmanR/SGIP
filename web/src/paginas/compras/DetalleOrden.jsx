@@ -16,6 +16,7 @@ import FormularioRecepcion from './FormularioRecepcion.jsx'
 
 const volver = <Link to="/compras">Volver a órdenes de compra</Link>
 
+// Columnas de la tabla de productos de la orden: pedido, recibido, pendiente y costo.
 const COLUMNAS = [
   {
     clave: 'producto', titulo: 'Producto', principal: true,
@@ -36,6 +37,7 @@ function Orden({ inicial, creada }) {
   const aviso = useRef(null)
   useEffect(() => { if (mensaje) aviso.current?.focus() }, [mensaje])
 
+  // Tras recibir: la orden se reemplaza con la que devolvió el servidor (nuevas cantidades y estado) y se anuncia el resultado.
   const alRecibir = (actualizada) => {
     setOrden(actualizada)
     setMensaje({ texto: `Recepción registrada. La orden quedó: ${nombreDeEstado(actualizada.estado)}.` })
@@ -43,6 +45,7 @@ function Orden({ inicial, creada }) {
 
   // Si el servidor rechazó la entrega, lo más probable es que la orden cambiara:
   // se vuelve a pedir para no seguir mostrando pendientes viejos.
+  // Si el servidor rechazó la recepción (por ejemplo, la orden cambió), se recarga la orden para mostrar sus datos actuales.
   const alRechazar = async () => {
     try {
       setOrden(await verOrden(orden.ordenId))
@@ -83,6 +86,7 @@ function Orden({ inicial, creada }) {
   )
 }
 
+/** Pide la orden por el id de la URL y decide qué mostrar: sin permiso, no existe (404), error, cargando o la orden. */
 export default function DetalleOrden() {
   const { ordenId } = useParams()
   const { state } = useLocation()

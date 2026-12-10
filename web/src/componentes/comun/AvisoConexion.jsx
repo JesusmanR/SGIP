@@ -19,6 +19,7 @@ export default function AvisoConexion() {
   const [estado, setEstado] = useState(() => (navigator.onLine === false ? 'sin' : 'normal'))
 
   useEffect(() => {
+    // Se escuchan los eventos del navegador `offline` y `online` para avisar de los cambios de conexión.
     const alPerder = () => setEstado('sin')
     // Volver solo se avisa si antes se perdió.
     const alVolver = () => setEstado((previo) => (previo === 'sin' ? 'volvio' : previo))
@@ -31,6 +32,7 @@ export default function AvisoConexion() {
   }, [])
 
   useEffect(() => {
+    // El aviso «Conexión restablecida» se retira solo a los 5 segundos.
     if (estado !== 'volvio') return undefined
     const espera = setTimeout(() => setEstado('normal'), SE_QUITA_A_LOS)
     return () => clearTimeout(espera)

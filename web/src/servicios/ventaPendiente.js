@@ -12,6 +12,7 @@
  */
 export const CLAVE_VENTA_PENDIENTE = 'sgip.venta-pendiente'
 
+/** Guarda la venta ambigua para poder reintentarla aunque se recargue la pestaña. */
 export function guardarVentaPendiente(pendiente) {
   try {
     sessionStorage.setItem(CLAVE_VENTA_PENDIENTE, JSON.stringify(pendiente))
@@ -20,6 +21,7 @@ export function guardarVentaPendiente(pendiente) {
   }
 }
 
+/** Olvida la venta pendiente (ya se resolvió o se cerró la sesión). */
 export function borrarVentaPendiente() {
   try {
     sessionStorage.removeItem(CLAVE_VENTA_PENDIENTE)
@@ -31,6 +33,7 @@ export function borrarVentaPendiente() {
 /** Lo guardado, o null si no hay nada o no tiene la forma esperada (un valor ajeno no se confía). */
 export function leerVentaPendiente() {
   try {
+    // 1. Se lee el texto guardado; 2. se descompone; 3. se valida su forma antes de confiar en él.
     const crudo = sessionStorage.getItem(CLAVE_VENTA_PENDIENTE)
     if (!crudo) return null
     const { clave, cuerpo, motivos } = JSON.parse(crudo)

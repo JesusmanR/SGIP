@@ -13,6 +13,7 @@ import { etiquetaDeRol } from './roles.js'
 import '../../estilos/usuarios.css'
 
 /** Lo que cada acción con confirmación le dice a quien la va a hacer. */
+// Textos y llamada de cada acción que pide confirmación (desactivar y desbloquear); activar no la necesita.
 const CONFIRMACIONES = {
   desactivar: (u) => ({
     pregunta: `¿Desactivar la cuenta de ${u.nombre}?`,
@@ -31,6 +32,7 @@ const CONFIRMACIONES = {
   }),
 }
 
+/** Ficha de un usuario con sus acciones: editar, activar, desactivar y desbloquear. */
 function Ficha({ usuario, recargar, avisoInicial }) {
   const [confirmando, setConfirmando] = useState(null)
   const [enviando, setEnviando] = useState(false)
@@ -39,6 +41,7 @@ function Ficha({ usuario, recargar, avisoInicial }) {
   const pagina = useRef(null)
   const enCurso = useRef(false)
 
+  /** Ejecuta una acción sobre la cuenta: evita doble envío, la llama, recarga la ficha y anuncia el resultado (o el error). */
   async function ejecutar(llamar, mensajeExito) {
     if (enCurso.current) return
     enCurso.current = true

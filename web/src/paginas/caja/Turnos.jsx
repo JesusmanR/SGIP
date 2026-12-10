@@ -33,6 +33,7 @@ export default function Turnos() {
   const titulo = admin ? 'Turnos de caja' : 'Mis cierres'
   const [desde, setDesde] = useState(() => sumarDias(hoyISO(), -30))
   const [hasta, setHasta] = useState(() => hoyISO())
+  // El administrador ve los turnos de todos; el vendedor solo los suyos (lo decide el servidor). Se consulta por rango de fechas (30 días por omisión).
   const turnos = useDatos(
     () => (desde && hasta ? listarTurnos({ desde, hasta }) : Promise.resolve([])),
     [desde, hasta],
@@ -54,6 +55,7 @@ export default function Turnos() {
     { clave: 'observacion', titulo: 'Observación', render: (t) => t.observacion || '—' },
   ]
 
+  // Qué mostrar: cargando, sin permiso, error, sin turnos en el rango o la tabla.
   let cuerpo
   if (turnos.cargando) cuerpo = <EstadoCarga />
   else if (turnos.sinPermiso) cuerpo = <EstadoSinPermiso />

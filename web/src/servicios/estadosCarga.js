@@ -7,6 +7,7 @@ export const ESTADOS_CARGA = {
   RECHAZADA: { rotulo: 'Descartada', tono: 'apagado' },
 }
 
+/** Rótulo y tono de un estado; si llega uno desconocido se muestra tal cual con tono neutro (no rompe la pantalla). */
 export function estadoDeCarga(estado) {
   return ESTADOS_CARGA[estado] ?? { rotulo: estado, tono: 'neutro' }
 }

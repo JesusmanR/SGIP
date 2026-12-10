@@ -29,6 +29,7 @@ export default function SubirImagen({
   multiple = false,
   ayuda,
 }) {
+  // Estado: `objeto` es la URL temporal de la imagen descargada con token; `version` fuerza volver a pedirla tras reemplazarla.
   const entrada = useRef(null)
   const [subiendo, setSubiendo] = useState(false)
   const [version, setVersion] = useState(0)
@@ -40,6 +41,8 @@ export default function SubirImagen({
       setObjeto(null)
       return undefined
     }
+    // 1. Sin `src` no hay nada que mostrar. 2. Con `src`, se descarga la imagen con el token.
+    // 3. Al terminar se muestra; si el componente ya cambió de imagen, se descarta. 4. Si falla, se marca `fallo`.
     let vigente = true
     let creada = null
 
@@ -72,6 +75,7 @@ export default function SubirImagen({
     // cambiarla cambia el src y esto ni se usa.
   }, [src, version])
 
+  /** Se eligieron archivos: se entregan a `onSubir` (que decide qué hacer con ellos) y se refresca la miniatura. */
   async function elegido(evento) {
     const archivos = Array.from(evento.target.files ?? [])
     // Limpiar el valor permite volver a elegir los MISMOS archivos

@@ -35,6 +35,7 @@ function conImpuesto(precio, total) {
  *     esto, la leyenda diría de él que se calcula sobre el costo. La vista
  *     lo deja sin base, y un producto sin regla no tiene ni base ni precio.
  */
+// Se junta, en orden, cada nota que aplique: con IVA, cerca del umbral, calculado sobre el precio o precio escrito a mano.
 export function anotaciones(precio, total, cerca, base) {
   const partes = []
   if (conImpuesto(precio, total)) partes.push(`con IVA ${PESOS.format(total)}`)
@@ -50,6 +51,7 @@ export function anotaciones(precio, total, cerca, base) {
  * texto, porque los colores de estado se confunden en escala de grises
  * (ADR-0009).
  */
+// Texto y tono de cada estado de existencias (siempre con rótulo escrito además del color).
 export const ESTADOS = { ACTIVO: 'Disponible', CRITICO: 'Stock bajo', AGOTADO: 'Agotado' }
 export const TONO_DE_STOCK = { ACTIVO: 'exito', CRITICO: 'aviso', AGOTADO: 'peligro' }
 
@@ -72,6 +74,7 @@ export function textoCuenta(n) {
  * en el mismo mostrador no se pisan la preferencia. Un almacenamiento
  * bloqueado o con un valor ajeno deja la tabla, que es la vista de siempre.
  */
+// La preferencia de vista (tabla/tarjetas) se guarda en localStorage por usuario; si el almacenamiento falla, se usa «tabla».
 const claveVista = () => `sgip.catalogo.vista.${leerSesion()?.usuarioId ?? 'sin-sesion'}`
 
 export function leerVista() {

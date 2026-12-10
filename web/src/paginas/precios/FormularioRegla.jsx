@@ -18,6 +18,7 @@ import {
   porcentajeAFactor, textoDeAlcance,
 } from './reglas.js'
 
+// Un mismo formulario para tres modos: crear una regla, corregir una que aún no empieza o reemplazar la vigente (cierra la actual y abre la nueva).
 const TITULOS = {
   crear: 'Nueva regla de ganancia',
   corregir: 'Corregir la regla',
@@ -57,6 +58,7 @@ function armarCuerpo(modo, regla, d) {
   }
 }
 
+/** Resultado de la simulación: los productos que cambiarían de tratamiento de IVA con la regla (o el motivo de error). */
 function Resultado({ simulacion }) {
   if (!simulacion) return null
   if (simulacion.cargando) return <p role="status" className="nota">Buscando los productos que cambiarían…</p>
@@ -112,10 +114,12 @@ function Formulario({ modo, regla, categorias = [], proveedores = [] }) {
   const formulario = useRef(null)
   const aviso = useRef(null)
   const enCurso = useRef(false)
+  // `turnoSimulacion` descarta respuestas de simulaciones viejas si el usuario cambió algo mientras llegaban.
   const turnoSimulacion = useRef(0)
 
   const categoriaId = modo === 'crear' ? aNumero(datos.categoria) : regla.categoriaId
   const proveedorId = modo === 'crear' ? aNumero(datos.proveedor) : regla.proveedorId
+  // Alcance: cuántos productos toca esta categoría/proveedor, para avisar el efecto antes de guardar.
   const { datos: alcance } = useDatos(
     () => apiPrecios.alcance(categoriaId, proveedorId),
     [categoriaId, proveedorId],
@@ -140,6 +144,7 @@ function Formulario({ modo, regla, categorias = [], proveedores = [] }) {
     setDatos((d) => ({ ...d, [campo]: valor }))
   }
 
+  /** Pide al servidor qué productos cruzarían el umbral de IVA con esta regla, sin guardar nada. */
   async function simular() {
     setIntentos((n) => n + 1)
     if (hayFallos) return
@@ -155,6 +160,7 @@ function Formulario({ modo, regla, categorias = [], proveedores = [] }) {
     }
   }
 
+  /** Guarda según el modo (crear, corregir o reemplazar): valida, llama a la API correspondiente y vuelve a la lista con un aviso. */
   async function enviar(e) {
     e.preventDefault()
     if (enCurso.current) return

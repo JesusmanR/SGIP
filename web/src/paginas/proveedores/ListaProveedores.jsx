@@ -14,6 +14,7 @@ import { textoDePlazo } from './plazo.js'
 
 const SIN_DATO = 'No registrado'
 
+/** Lista de proveedores activos con un resumen (cuántos son de contado) y acceso a su ficha y al alta. */
 export default function ListaProveedores() {
   const { datos, cargando, error, sinPermiso, recargar } = useDatos(() => listarProveedores(), [])
 

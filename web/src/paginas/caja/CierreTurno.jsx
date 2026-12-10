@@ -40,6 +40,7 @@ function ResumenDelTurno({ turno }) {
   )
 }
 
+/** Pantalla final tras cerrar: efectivo contado, diferencia y observación. */
 function Cerrado({ turno }) {
   return (
     <TarjetaSeccion titulo="Turno cerrado" className="caja-cerrado">
@@ -70,8 +71,10 @@ export default function CierreTurno() {
 
   const resumen = turno.datos
   const valido = ENTERO.test(contado.trim())
+  // Diferencia entre lo contado y lo esperado (positiva sobra, negativa falta); con diferencia, la observación es obligatoria.
   const diferencia = resumen && valido ? Number(contado.trim()) - Number(resumen.efectivoEsperado) : null
 
+  /** Cierra el turno: 1. valida el efectivo contado, 2. exige explicación si hay diferencia, 3. manda el cierre y muestra el resultado. */
   async function enviar(evento) {
     evento.preventDefault()
     setFallo(null)
@@ -92,6 +95,7 @@ export default function CierreTurno() {
     }
   }
 
+  // Qué mostrar: cierre hecho, cargando, sin permiso, sin turno abierto, error o el formulario de cierre.
   let cuerpo
   if (cerrado) cuerpo = <Cerrado turno={cerrado} />
   else if (turno.cargando) cuerpo = <EstadoCarga />

@@ -5,8 +5,10 @@ import '../../estilos/caja.css'
 import { puedeCobrar } from './venta.js'
 
 const ENTERO = /^\d{1,12}$/
+// Contador para dar una clave única a cada pago agregado.
 let consecutivo = 0
 
+/** Suma los montos de los pagos (opcionalmente solo los que cumplan el filtro). */
 const sumar = (pagos, filtro = () => true) => pagos.filter(filtro).reduce((a, p) => a + p.monto, 0)
 
 /**
@@ -25,6 +27,7 @@ export default function Cobro({
   congelado = false, esperando = false, alCobrar,
   titulo = 'Resumen de la venta', rotulo = 'Resumen', desglose = true, totalRotulo = 'Total a cobrar',
 }) {
+  // Cálculos del cobro: cuánto del saldo a favor queda, qué medios se ofrecen, cuánto se ha pagado y cuánto falta.
   const saldoUsado = sumar(pagos, (p) => p.tipo === 'SALDO_A_FAVOR')
   const saldoDisponible = Math.max(0, saldo - saldoUsado)
   const opciones = medios.filter((m) => m.tipo !== 'SALDO_A_FAVOR' && m.activo !== false)
@@ -44,10 +47,12 @@ export default function Cobro({
   const [error, setError] = useState(null)
 
   // Sugiere lo que falta por pagar: el caso normal es un solo pago por el total.
+  // El monto a agregar se rellena con lo que falta por pagar.
   useEffect(() => { setMonto(String(pendiente)) }, [pendiente])
 
   const medio = opciones.find((m) => String(m.id) === String(medioId)) ?? opciones[0]
 
+  /** Agrega un pago: valida el monto y los datos que pide cada medio (efectivo: recibido; tarjeta/transferencia: referencia; saldo: tope disponible). */
   function agregar() {
     setError(null)
     if (!medio) return setError('No hay medios de pago activos. Pídele al administrador que los configure.')
@@ -75,6 +80,7 @@ export default function Cobro({
   }
 
   // Con la venta congelada (resultado ambiguo) solo se reintenta: «Cobrar» queda quieto.
+  // El botón «Cobrar» solo se habilita con la misma regla que usa la pantalla de la caja (`puedeCobrar`).
   const habilitado = puedeCobrar({ bloqueo, vista, pagos, contraEntrega, sinConexion, enviando: enviando || congelado || esperando })
   const mensaje = bloqueo ?? (sinConexion ? 'Sin conexión: no se puede cobrar.' : '')
   const textoBoton = contraEntrega ? 'Registrar para cobrar en la entrega' : enviando ? 'Cobrando…' : 'Cobrar'

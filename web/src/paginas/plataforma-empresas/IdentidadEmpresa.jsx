@@ -5,6 +5,7 @@ import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import { apiPlataformaEmpresas } from '../../servicios/api/plataforma-empresas.js'
 import '../../estilos/plataforma-empresas.css'
 
+// Cambio de identidad legal (tipo y número de documento, razón social). Solo la plataforma lo hace y exige un motivo de 10 a 200 caracteres para el historial.
 const CAMPO_POR_TIPO = {
   'urn:sgip:empresa:documento-invalido': 'numero',
   'urn:sgip:nit-repetido': 'numero',
@@ -65,6 +66,7 @@ export default function IdentidadEmpresa({ empresa, alExito }) {
     setTimeout(() => formulario.current?.querySelector('[aria-invalid="true"]')?.focus(), 0)
   }
 
+  /** Guarda la identidad: valida, manda el cambio con el motivo y avisa del éxito; documento inválido o repetido se marca en el campo. */
   async function enviar(e) {
     e.preventDefault()
     if (enCurso.current) return

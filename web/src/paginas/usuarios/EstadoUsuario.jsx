@@ -9,6 +9,7 @@ import '../../estilos/usuarios.css'
  * cambio de contraseña pendiente, así que cada condición lleva su propia
  * etiqueta en lugar de elegir una sola.
  */
+// Insignias de estado de la cuenta: activa o desactivada y, si aplica, bloqueada por intentos fallidos.
 export default function EstadoUsuario({ usuario }) {
   return (
     <span className="estados-usuario">
