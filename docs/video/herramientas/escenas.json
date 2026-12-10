@@ -45,8 +45,8 @@
       "visual": { "tipo": "lamina", "plantilla": "portada" },
       "frases": [
         { "texto": "Este es SGIP, el Sistema de Gestión de Inventario de Productos." },
-        { "texto": "Es el proyecto final del programa Tecnología en Análisis y Desarrollo de Software del SENA, ficha 3234206.",
-          "voz": "Es el proyecto final del programa Tecnología en Análisis y Desarrollo de Software del Sena, ficha tres, dos, tres, cuatro, dos, cero, seis." },
+        { "texto": "Es el proyecto final del programa Tecnología en Análisis y Desarrollo de Software del SENA.",
+          "voz": "Es el proyecto final del programa Tecnología en Análisis y Desarrollo de Software del Sena." },
         { "texto": "En la primera parte verá cómo funciona; en la segunda, cómo está construido el código." }
       ]
     },
@@ -65,7 +65,7 @@
         ]
       },
       "frases": [
-        { "texto": "SGIP es una plataforma para pequeños comercios: tiendas de barrio, minimercados y negocios que venden productos físicos." },
+        { "texto": "SGIP es una plataforma para pequeños comercios, como tiendas de barrio y minimercados." },
         { "texto": "Cada empresa tiene su propio catálogo, sus clientes, sus precios y sus usuarios, y ninguna ve los datos de otra." },
         { "texto": "Con él se vende en la caja, se cotiza, se devuelve, se controla el inventario y se sacan informes." }
       ]
@@ -99,9 +99,8 @@
         ]
       },
       "frases": [
-        { "texto": "Estos son los tres programas, como muestra el diagrama de despliegue." },
-        { "texto": "La base de datos MySQL, con su propia carpeta de datos en el puerto 3307, para no tocar ninguna base que el equipo ya tenga.",
-          "voz": "La base de datos mai ese cu ele, con su propia carpeta de datos en el puerto tres mil trescientos siete, para no tocar ninguna base que el equipo ya tenga." },
+        { "texto": "Son tres programas. La base de datos MySQL usa su propia carpeta de datos y el puerto 3307, para no tocar otras bases del equipo.",
+          "voz": "Son tres programas. La base de datos mai ese cu ele usa su propia carpeta de datos y el puerto tres mil trescientos siete, para no tocar otras bases del equipo." },
         { "texto": "El back: la aplicación en Java con Spring Boot, que atiende en el puerto 8080.",
           "voz": "El bak: la aplicación en Yava con Espring But, que atiende en el puerto ocho mil ochenta." },
         { "texto": "Y el front: un pequeño servidor de Node en el puerto 5173, que entrega la pantalla al navegador y le pasa al back cada petición de la API.",
@@ -135,7 +134,7 @@
         { "pantalla": "docs/manual-de-usuario/img/catalogo.png",
           "texto": "El catálogo muestra cada producto con su imagen, su precio de venta y su existencia, con filtros por categoría, proveedor y existencia." },
         { "pantalla": "docs/manual-de-usuario/img/catalogo-galeria.png",
-          "texto": "Cada producto puede tener hasta cinco imágenes, y una de ellas es la principal." },
+          "texto": "Cada producto puede tener hasta cinco imágenes; una es la principal." },
         { "pantalla": "docs/manual-de-usuario/img/catalogo-nuevo-producto.png",
           "texto": "Al crear un producto, el administrador escribe el costo y el porcentaje de ganancia o el precio de venta, y el otro valor se calcula solo." }
       ]
@@ -147,7 +146,7 @@
       "visual": { "tipo": "pantallas" },
       "frases": [
         { "pantalla": "docs/manual-de-usuario/img/importar-precios-vista-previa.png",
-          "texto": "Los costos también se actualizan en bloque: el administrador sube la lista de precios del proveedor en Excel o CSV." },
+          "texto": "Los costos también se actualizan en bloque, subiendo la lista de precios del proveedor en Excel o CSV." },
         { "texto": "Antes de cambiar nada, el sistema muestra una vista previa fila por fila, con el costo actual, el nuevo y la variación. Solo al aplicarla cambia el catálogo." }
       ]
     },
@@ -246,7 +245,7 @@
         ]
       },
       "frases": [
-        { "texto": "Ahora, el código. Este es el diagrama de componentes." },
+        { "texto": "Ahora, el código, empezando por sus componentes." },
         { "texto": "El front está hecho en React. Cada pantalla habla con el back por una API REST en JSON, y cada petición lleva el token de la sesión.",
           "voz": "El front está hecho en Riact. Cada pantalla habla con el bak por una a pe i rest en yéison, y cada petición lleva el token de la sesión." },
         { "texto": "El back, en Java 25 con Spring Boot 4, está ordenado en capas: api recibe la petición, logica aplica las reglas del negocio, datos habla con la base y modelo tiene las entidades.",
