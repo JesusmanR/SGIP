@@ -331,7 +331,7 @@ describe('catálogo de productos', () => {
       vi.useRealTimers()
       const teclado = userEvent.setup()
       guardarSesion({ token: 't', nombre: 'Jesús Manuel', rol: 'ADMINISTRADOR' })
-      // Estando en la página 2 de 3: la lista se recarga desde la 0 con el producto nuevo y un total más.
+      // Estando en la página 2 de 2 (total 30, de a 25): la lista se recarga desde la 0 con el producto nuevo y un total más.
       api.catalogoPagina.mockResolvedValue(pagina([CEL], { pagina: 0, total: 30 }))
       api.proveedores.mockResolvedValue(PROVEEDORES)
       api.crearProducto.mockResolvedValue(PC)

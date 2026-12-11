@@ -369,6 +369,7 @@ describe('el catálogo por páginas (RF-16)', () => {
     await pasarLaEspera()
     await waitFor(() => expect(api.catalogoPagina).toHaveBeenCalled())
     expect(api.catalogoPagina).toHaveBeenCalledTimes(1)
+    for (const [consulta] of api.catalogoPagina.mock.calls) expect(consulta.pagina).toBe(0)
     expect(ultimaLlamada()).toEqual(expect.objectContaining({ busqueda: 'lenovo', pagina: 0 }))
   })
 
@@ -384,6 +385,37 @@ describe('el catálogo por páginas (RF-16)', () => {
     await waitFor(() => expect(api.catalogoPagina).toHaveBeenCalled())
     expect(api.catalogoPagina).toHaveBeenCalledTimes(1)
     expect(ultimaLlamada()).toEqual(expect.objectContaining({ estado: '', pagina: 0 }))
+  })
+
+  it('quitar la categoría filtrada desde el panel de Categorías vuelve a la página 0', async () => {
+    montar()
+    await conFilas()
+    await teclado().selectOptions(screen.getByLabelText('Categoría'), '1')
+    await pasarLaEspera()
+    api.catalogoPagina.mockResolvedValue(pagina([otro], { pagina: 1, total: 60 }))
+    await teclado().click(screen.getByRole('button', { name: 'Siguiente' }))
+    await screen.findByText(/OTRO-077/)
+    api.catalogoPagina.mockClear()
+    api.categorias.mockResolvedValue(CATEGORIAS.filter((c) => c.id !== 1))
+
+    await teclado().click(screen.getByRole('button', { name: 'Categorías' }))
+    await pasarLaEspera()
+    await waitFor(() => expect(api.catalogoPagina).toHaveBeenCalled())
+    expect(api.catalogoPagina).toHaveBeenCalledTimes(1)
+    expect(ultimaLlamada()).toEqual(expect.objectContaining({ categoria: '', pagina: 0 }))
+  })
+
+  it('limpiar los filtros pide en seguida, aunque el texto ya se hubiera pedido', async () => {
+    montar()
+    await conFilas()
+    await teclado().type(screen.getByLabelText(/buscar/i), 'lenovo')
+    await pasarLaEspera()
+    await waitFor(() => expect(ultimaLlamada()).toEqual(expect.objectContaining({ busqueda: 'lenovo' })))
+    api.catalogoPagina.mockClear()
+    await teclado().click(within(screen.getByRole('search')).getByRole('button', { name: /limpiar filtros/i }))
+    await act(async () => { await vi.advanceTimersByTimeAsync(50) })
+    expect(api.catalogoPagina).toHaveBeenCalledTimes(1)
+    expect(ultimaLlamada()).toEqual(expect.objectContaining({ busqueda: '', pagina: 0 }))
   })
 
   it('una página vacía con productos en total vuelve a la página 0', async () => {

@@ -115,6 +115,8 @@ export default function Catalogo() {
   const hayFiltro = Boolean(busqueda || categoria || proveedor || estado)
   // Acciones pequeñas de la pantalla: limpiar filtros, abrir galería, cambiar de vista (tabla/tarjetas) y reintentar.
   const limpiarFiltros = () => {
+    // Ya no hay texto que esperar: la lista se pide en seguida.
+    textoPedido.current = ''
     setBusqueda(''); setCategoria(''); setProveedor(''); setEstado(''); setPagina(0)
   }
   // Un filtro nuevo parte de la primera página, en el mismo manejador: así no sale una petición con filtro nuevo y página vieja.
@@ -381,8 +383,9 @@ export default function Catalogo() {
             // Si la categoría por la que se estaba filtrando dejó de
             // existir, el filtro se suelta: mantenerlo dejaría la tabla
             // vacía sin explicar por qué.
-            setCategoria((actual) =>
-              actual && !frescas.some((c) => String(c.id) === String(actual)) ? '' : actual)
+            if (categoria && !frescas.some((c) => String(c.id) === String(categoria))) {
+              alFiltrar(setCategoria, '')
+            }
           }}
         />
       )}
