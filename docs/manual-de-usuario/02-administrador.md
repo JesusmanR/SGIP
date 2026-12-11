@@ -48,7 +48,7 @@ Casos de uso [CU-04](../casos-de-uso/CU-04-registrar-producto.md), [CU-05](../ca
 
 ![Catálogo](img/catalogo.png)
 
-**Buscar y filtrar.** Escribe en «Buscar por nombre, código o SKU» o usa los filtros **Categoría**, **Proveedor** y **Existencia** (Disponible, Stock bajo, Agotado). «Tabla» y «Tarjetas» cambian la forma de verlos.
+**Buscar y filtrar.** Escribe en «Buscar por nombre, código o SKU» o usa los filtros **Categoría**, **Proveedor** y **Existencia** (Disponible, Stock bajo, Agotado). «Tabla» y «Tarjetas» cambian la forma de verlos. La lista va por páginas de 25 productos, en orden alfabético: abajo se ve cuántos productos hay y los botones «Anterior» y «Siguiente». Al cambiar la búsqueda o un filtro se vuelve a la primera página. El enlace «Ver todas las existencias críticas» del Panel abre el Catálogo ya filtrado por «Stock bajo».
 
 **Crear un producto.**
 

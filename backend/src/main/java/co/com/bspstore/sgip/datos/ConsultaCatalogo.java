@@ -104,8 +104,9 @@ public class ConsultaCatalogo {
      * Cada uno se anula a sí mismo cuando llega nulo, con el patrón «:x IS NULL OR …». Eso deja una sola sentencia
      * en lugar de una por combinación, y una sentencia que el motor puede preparar una vez.
      *
-     * Los identificadores se comparan contra las columnas que la V17 añadió a la vista. Filtrar por el nombre de la
-     * categoría habría obligado a comparar cadenas, que se rompe con un acento o con un cambio de nombre.
+     * Los identificadores se comparan contra columnas de `productos`, que la vista expone con el mismo nombre.
+     * Filtrar por el nombre de la categoría habría obligado a comparar cadenas, que se rompe con un acento o con un
+     * cambio de nombre.
      */
     private static final String FILTROS = """
             WHERE empresa_id = :empresa

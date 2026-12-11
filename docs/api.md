@@ -195,6 +195,7 @@ Los medios de pago de la empresa (RF-43).
 | Método | Ruta | Rol | Qué hace | Entrada | Respuesta |
 |---|---|---|---|---|---|
 | `GET` | `/api/v1/productos` | cualquier usuario de empresa | Lista el catálogo con precios (pantalla P-03). Filtros opcionales: `busqueda`, `categoria`, `proveedor`, `estado`, `limite`. Lee de la vista `v_precios_producto`; el cliente no ve costos. | query `busqueda`?, `categoria`?, `proveedor`?, `estado`?, `limite`? | `List<VistaDeProducto>` |
+| `GET` | `/api/v1/productos/lista` | cualquier usuario de empresa | Página del catálogo (RF-16), ordenada por `nombre` y `productoId`; el total es el de los filtros aplicados. Mismos filtros que la lista corta (`busqueda`, `categoria`, `proveedor`, `estado`) más `pagina` (desde 0, por omisión 0) y `tamano` (1 a 100, por omisión 25). Fuera de rango responde 400 («El tamaño de página va de 1 a 100.», «La página no puede ser negativa.»): a diferencia de clientes y cotizaciones, que recortan el valor, aquí se rechaza. El vendedor recibe elementos sin costo (`ProductoParaVenta`). | query `busqueda`?, `categoria`?, `proveedor`?, `estado`?, `pagina`?, `tamano`? | `PaginaDeProductos` |
 | `GET` | `/api/v1/productos/{productoId}` | cualquier usuario de empresa | Un producto con sus precios (P-04). | ruta `{productoId}` | `VistaDeProducto` |
 | `GET` | `/api/v1/productos/barras/{codigoBarras}` | cualquier usuario de empresa | Un producto por su código de barras (P-10). | ruta `{codigoBarras}` | `VistaDeProducto` |
 | `POST` | `/api/v1/productos` | ADMINISTRADOR | Crea un producto (P-05). El cuerpo trae `contado` y, opcional, `credito` (`SolicitudPrecio`: el porcentaje de ganancia o el precio, ADR-0025). Admin. | cuerpo `SolicitudProducto` | `ProductoEnCatalogo` |
@@ -460,6 +461,7 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **OrdenDeCompra** — `ordenId`: Long, `consecutivo`: String, `proveedorId`: Integer, `proveedor`: String, `usuarioId`: Integer, `usuario`: String, `estado`: String, `fecha`: LocalDateTime, `observacion`: String, `total`: BigDecimal, `items`: List<LineaDeOrden>
 - **PaginaDeClientes** — `elementos`: List<ClienteEnLista>, `pagina`: int, `tamano`: int, `total`: long
 - **PaginaDeCotizaciones** — `elementos`: List<CotizacionEnLista>, `pagina`: int, `tamano`: int, `total`: long
+- **PaginaDeProductos** — `elementos`: List<VistaDeProducto> (el vendedor recibe `ProductoParaVenta`, sin costo), `pagina`: int, `tamano`: int, `total`: long
 - **Pago** — `medioId`: Integer, `medio`: String, `tipo`: TipoMedio, `monto`: BigDecimal
 - **PagoDeRecibo** — `medio`: String, `tipo`: TipoMedio, `monto`: BigDecimal, `recibido`: BigDecimal, `referencia`: String
 - **PagoSolicitado** — `medioId`: Integer, `monto`: BigDecimal, `recibido`: BigDecimal, `referencia`: String

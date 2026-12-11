@@ -204,6 +204,8 @@ posterior. Las cadenas no se mezclan: no hay migración nueva en `database/migra
 La **V51 no existe a propósito**: su número quedó reservado para otra rama de trabajo, y Flyway admite huecos en la
 numeración.
 
+La página del catálogo (RF-16, `GET /api/v1/productos/lista`) la sirve el índice V54 `ix_productos_empresa_nombre` (`empresa_id, nombre, producto_id`); la prueba de rendimiento de CI afirma, con `EXPLAIN`, que la página usa `ix_productos_empresa_nombre`.
+
 Scripts de verificación en `database/`: `verificar_aislamiento.sh`, `verificar_caja.sh`, `verificar_caja_guardas.sh`, `verificar_codificacion.sh`,
 `verificar_importacion.sh`, `verificar_kardex.sh`, `verificar_panel.sh`, `verificar_precios.sh`,
 `verificar_puesta_a_punto.sh` y `verificar_tributacion.sh` (todos con `bash`, contra una base desechable).
