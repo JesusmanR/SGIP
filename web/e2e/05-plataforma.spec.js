@@ -54,7 +54,7 @@ test('alta de empresa, su acceso, desactivarla y activarla', async ({ page, entr
   })
   expect(r.status(), 'una empresa desactivada no registra cambios').toBe(403)
 
-  await page.getByRole('button', { name: 'Activar' }).click()
+  await page.getByRole('button', { name: 'Activar', exact: true }).click()
   await page.getByRole('button', { name: 'Sí, activar' }).click()
   await expect(page.getByText('Empresa activada.')).toBeVisible()
   const r2 = await request.post('/api/v1/categorias', {
