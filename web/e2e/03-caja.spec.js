@@ -1,4 +1,6 @@
-import { test, expect, pesos } from './soporte/fixtures.js'
+import { test, expect, esMovil, pesos } from './soporte/fixtures.js'
+import { Api } from './soporte/api.js'
+import { CUENTAS } from './soporte/cuentas.js'
 import {
   abrirTurno, agregarPago, autorizarSiLaPide, cobrar, consecutivoDelRecibo, crearCliente, escanear, filaDe,
   identificarCliente, precioDe, totalACobrar,
@@ -260,4 +262,35 @@ test('el administrador sin turno devuelve, pero nunca en efectivo', async ({ pag
   const devuelta = page.getByRole('heading', { name: 'Devolución registrada' })
   await autorizarSiLaPide(page, devuelta)
   await expect(devuelta).toBeVisible()
+})
+
+// PNG de 8 x 8 píxeles, válido para el servidor (que lo decodifica y lo normaliza).
+const LOGO_PRUEBA = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGM4ISeHFTEMLQkAkL9BAbKfPiIAAAAASUVORK5CYII=',
+  'base64',
+)
+
+test('el recibo muestra el logo que subió el administrador (RF-64)', async ({ page, api, prefijo, entrar, request }, info) => {
+  // Cambia un dato de toda la empresa y no hay ruta para borrar el logo: queda subido en la empresa de e2e
+  // (ninguna otra prueba depende de que no lo tenga). Solo en escritorio, para no subirlo dos veces a la vez.
+  test.skip(esMovil(info), 'Cambia un dato compartido; corre solo en escritorio')
+
+  const sesionAdmin = await Api.entrar(request, CUENTAS.administrador.correo, CUENTAS.administrador.clave)
+  await entrar(page, sesionAdmin, '/empresa')
+  await page.locator('input[type="file"]').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: LOGO_PRUEBA })
+  await expect(page.getByRole('status').filter({ hasText: 'Logo actualizado.' })).toBeVisible()
+
+  const { productos } = await api.surtido(prefijo, 1)
+  const vendedor = await api.crearUsuario(prefijo)
+  // Sesión nueva del vendedor: la caja trae el logo de la empresa al abrirse.
+  await entrar(page, vendedor.sesion)
+  await abrirTurno(page)
+  await escanear(page, productos[0])
+  const total = Math.round(precioDe(productos[0].costo) * 1.19)
+  await agregarPago(page, { medio: 'Efectivo', recibido: total })
+  await cobrar(page)
+
+  const logo = page.getByRole('article', { name: 'Recibo de venta' }).locator('.recibo-logo')
+  await expect(logo).toBeVisible()
+  expect(await logo.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0)
 })
