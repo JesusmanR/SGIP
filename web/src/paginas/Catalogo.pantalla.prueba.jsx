@@ -16,11 +16,11 @@ import Catalogo from './Catalogo.jsx'
 import { api } from '../servicios/api.js'
 import { guardarSesion } from '../servicios/sesion.js'
 import { subirImagenes } from '../servicios/subidas.js'
-import { CATEGORIAS, CEL, MON, PC, PROVEEDORES, fila } from '../prueba/productos.js'
+import { CATEGORIAS, CEL, MON, PC, PROVEEDORES, fila, pagina } from '../prueba/productos.js'
 
 vi.mock('../servicios/api.js', () => ({
   api: {
-    catalogo: vi.fn(),
+    catalogoPagina: vi.fn(),
     categorias: vi.fn(),
     proveedores: vi.fn(),
     imagenesDe: vi.fn(),
@@ -34,7 +34,7 @@ vi.mock('../servicios/subidas.js', () => ({
   subirImagenes: vi.fn(),
 }))
 
-const montar = () => render(<MemoryRouter><Catalogo /></MemoryRouter>)
+const montar = (ruta = '/catalogo') => render(<MemoryRouter initialEntries={[ruta]}><Catalogo /></MemoryRouter>)
 const pasarLaEspera = () => act(async () => { await vi.advanceTimersByTimeAsync(400) })
 async function conFilas() {
   await pasarLaEspera()
@@ -47,7 +47,7 @@ describe('pantalla del catálogo', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     sessionStorage.clear()
     guardarSesion({ token: 't', nombre: 'Ana', rol: 'ADMINISTRADOR' })
-    api.catalogo.mockResolvedValue([PC, CEL, MON])
+    api.catalogoPagina.mockResolvedValue(pagina([PC, CEL, MON]))
     api.categorias.mockResolvedValue(CATEGORIAS)
     api.proveedores.mockResolvedValue(PROVEEDORES)
     api.imagenesDe.mockResolvedValue([])
@@ -83,7 +83,7 @@ describe('pantalla del catálogo', () => {
 
   describe('estados', () => {
     it('mientras carga dice que está cargando y no muestra una tabla vacía', async () => {
-      api.catalogo.mockReturnValue(new Promise(() => {}))
+      api.catalogoPagina.mockReturnValue(new Promise(() => {}))
       montar()
       await pasarLaEspera()
       expect(screen.getByRole('status')).toHaveTextContent(/cargando/i)
@@ -92,7 +92,7 @@ describe('pantalla del catálogo', () => {
     })
 
     it('si falla dice qué pasó y deja reintentar', async () => {
-      api.catalogo.mockRejectedValueOnce(new Error('El servidor no respondió.'))
+      api.catalogoPagina.mockRejectedValueOnce(new Error('El servidor no respondió.'))
       montar()
       await pasarLaEspera()
       const alerta = await screen.findByRole('alert')
@@ -102,11 +102,11 @@ describe('pantalla del catálogo', () => {
       await pasarLaEspera()
       await waitFor(() => expect(fila(screen, 'PC-001')).toBeInTheDocument())
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-      expect(api.catalogo).toHaveBeenCalledTimes(2)
+      expect(api.catalogoPagina).toHaveBeenCalledTimes(2)
     })
 
     it('un catálogo vacío lo dice y no ofrece limpiar filtros que no hay', async () => {
-      api.catalogo.mockResolvedValue([])
+      api.catalogoPagina.mockResolvedValue(pagina([]))
       montar()
       await pasarLaEspera()
       expect(await screen.findByText(/catálogo está vacío/i)).toBeInTheDocument()
@@ -114,14 +114,14 @@ describe('pantalla del catálogo', () => {
     })
 
     it('sin coincidencias con filtros ofrece quitarlos, y al quitarlos vuelve a consultar', async () => {
-      api.catalogo.mockResolvedValueOnce([PC, CEL, MON]).mockResolvedValueOnce([])
+      api.catalogoPagina.mockResolvedValueOnce(pagina([PC, CEL, MON])).mockResolvedValueOnce(pagina([]))
       montar()
       await conFilas()
       await teclado().type(screen.getByLabelText(/buscar/i), 'zzz')
       await pasarLaEspera()
       expect(await screen.findByText(/ningún producto coincide/i)).toBeInTheDocument()
 
-      api.catalogo.mockResolvedValue([PC, CEL, MON])
+      api.catalogoPagina.mockResolvedValue(pagina([PC, CEL, MON]))
       // El único «Limpiar filtros» es el de la barra (el vacío ya no repite el botón).
       await teclado().click(within(screen.getByRole('search')).getByRole('button', { name: /limpiar filtros/i }))
       await pasarLaEspera()
@@ -234,7 +234,7 @@ describe('lo que oye y lee quien vende', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     sessionStorage.clear()
     guardarSesion({ token: 't', nombre: 'Luis', rol: 'VENDEDOR' })
-    api.catalogo.mockResolvedValue([PC, CEL, MON])
+    api.catalogoPagina.mockResolvedValue(pagina([PC, CEL, MON]))
     api.categorias.mockResolvedValue(CATEGORIAS)
     api.proveedores.mockResolvedValue(PROVEEDORES)
   })
@@ -263,7 +263,7 @@ describe('lo que oye y lee quien vende', () => {
   })
 
   it('no se le ofrece añadir imágenes, que no puede; ver sí, si hay', async () => {
-    api.catalogo.mockResolvedValue([PC, { ...CEL, tieneImagen: 1, imagenPrincipalId: 5 }])
+    api.catalogoPagina.mockResolvedValue(pagina([PC, { ...CEL, tieneImagen: 1, imagenPrincipalId: 5 }]))
     montar()
     await conFilas()
     expect(screen.queryByRole('button', { name: /añadir/i })).not.toBeInTheDocument()
@@ -276,7 +276,7 @@ describe('el recuadro de imagen del administrador', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     sessionStorage.clear()
     guardarSesion({ token: 't', nombre: 'Ana', rol: 'ADMINISTRADOR' })
-    api.catalogo.mockResolvedValue([PC, CEL, MON])
+    api.catalogoPagina.mockResolvedValue(pagina([PC, CEL, MON]))
     api.categorias.mockResolvedValue(CATEGORIAS)
     api.proveedores.mockResolvedValue(PROVEEDORES)
   })
@@ -287,5 +287,135 @@ describe('el recuadro de imagen del administrador', () => {
     await conFilas()
     expect(within(fila(screen, 'PC-001')).getByRole('button', { name: /subir imágenes.*Portátil Lenovo V15/i }))
       .toBeInTheDocument()
+  })
+})
+
+describe('el catálogo por páginas (RF-16)', () => {
+  const otro = { ...CEL, productoId: 77, codigo: 'OTRO-077', nombre: 'Cable largo' }
+  const ultimaLlamada = () => api.catalogoPagina.mock.calls.at(-1)[0]
+
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    sessionStorage.clear()
+    guardarSesion({ token: 't', nombre: 'Ana', rol: 'ADMINISTRADOR' })
+    api.catalogoPagina.mockResolvedValue(pagina([PC, CEL, MON], { total: 60 }))
+    api.categorias.mockResolvedValue(CATEGORIAS)
+    api.proveedores.mockResolvedValue(PROVEEDORES)
+  })
+  afterEach(() => { vi.useRealTimers(); vi.clearAllMocks() })
+
+  it('pide la página 0 y anuncia el total bajo la lista', async () => {
+    montar()
+    await conFilas()
+    expect(ultimaLlamada()).toEqual(expect.objectContaining({ pagina: 0 }))
+    expect(screen.getByText('60 productos')).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Páginas del catálogo' })).toHaveTextContent('Página 1 de 3')
+  })
+
+  it('con un solo producto dice «1 producto» y no ofrece páginas', async () => {
+    api.catalogoPagina.mockResolvedValue(pagina([PC]))
+    montar()
+    await conFilas()
+    expect(screen.getByText('1 producto')).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Páginas del catálogo' })).not.toBeInTheDocument()
+  })
+
+  it('«Siguiente» pide la página 1 en seguida, sin esperar el retardo del texto', async () => {
+    montar()
+    await conFilas()
+    api.catalogoPagina.mockClear()
+    api.catalogoPagina.mockResolvedValue(pagina([otro], { pagina: 1, total: 60 }))
+    await teclado().click(screen.getByRole('button', { name: 'Siguiente' }))
+    await waitFor(() => expect(api.catalogoPagina).toHaveBeenCalledTimes(1))
+    expect(ultimaLlamada()).toEqual(expect.objectContaining({ pagina: 1 }))
+    expect(await screen.findByText(/OTRO-077/)).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Páginas del catálogo' })).toHaveTextContent('Página 2 de 3')
+  })
+
+  it('mientras llega la página siguiente se conserva la anterior', async () => {
+    montar()
+    await conFilas()
+    api.catalogoPagina.mockReturnValue(new Promise(() => {}))
+    await teclado().click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(screen.getByText(/PC-001/)).toBeInTheDocument()
+  })
+
+  it('un filtro de lista desplegable devuelve a la página 0 sin una petición con la página vieja', async () => {
+    montar()
+    await conFilas()
+    api.catalogoPagina.mockResolvedValue(pagina([otro], { pagina: 2, total: 60 }))
+    await teclado().click(screen.getByRole('button', { name: 'Siguiente' }))
+    await teclado().click(screen.getByRole('button', { name: 'Siguiente' }))
+    await screen.findByText(/OTRO-077/)
+    api.catalogoPagina.mockClear()
+
+    await teclado().selectOptions(screen.getByLabelText(/existencia/i), 'AGOTADO')
+    await waitFor(() => expect(api.catalogoPagina).toHaveBeenCalled())
+    await pasarLaEspera()
+    expect(api.catalogoPagina).toHaveBeenCalledTimes(1)
+    expect(ultimaLlamada()).toEqual(expect.objectContaining({ estado: 'AGOTADO', pagina: 0 }))
+  })
+
+  it('escribir rápido en la página 3 pide solo la página 0 con el texto final', async () => {
+    montar()
+    await conFilas()
+    api.catalogoPagina.mockResolvedValue(pagina([otro], { pagina: 2, total: 60 }))
+    await teclado().click(screen.getByRole('button', { name: 'Siguiente' }))
+    await teclado().click(screen.getByRole('button', { name: 'Siguiente' }))
+    await screen.findByText(/OTRO-077/)
+    api.catalogoPagina.mockClear()
+
+    await teclado().type(screen.getByLabelText(/buscar/i), 'lenovo')
+    await pasarLaEspera()
+    await waitFor(() => expect(api.catalogoPagina).toHaveBeenCalled())
+    expect(api.catalogoPagina).toHaveBeenCalledTimes(1)
+    expect(ultimaLlamada()).toEqual(expect.objectContaining({ busqueda: 'lenovo', pagina: 0 }))
+  })
+
+  it('limpiar los filtros también vuelve a la página 0', async () => {
+    montar('/catalogo?estado=CRITICO')
+    await conFilas()
+    api.catalogoPagina.mockResolvedValue(pagina([otro], { pagina: 1, total: 60 }))
+    await teclado().click(screen.getByRole('button', { name: 'Siguiente' }))
+    await screen.findByText(/OTRO-077/)
+    api.catalogoPagina.mockClear()
+    await teclado().click(within(screen.getByRole('search')).getByRole('button', { name: /limpiar filtros/i }))
+    await pasarLaEspera()
+    await waitFor(() => expect(api.catalogoPagina).toHaveBeenCalled())
+    expect(api.catalogoPagina).toHaveBeenCalledTimes(1)
+    expect(ultimaLlamada()).toEqual(expect.objectContaining({ estado: '', pagina: 0 }))
+  })
+
+  it('una página vacía con productos en total vuelve a la página 0', async () => {
+    montar()
+    await conFilas()
+    api.catalogoPagina.mockResolvedValueOnce(pagina([], { pagina: 1, total: 60 }))
+    await teclado().click(screen.getByRole('button', { name: 'Siguiente' }))
+    await waitFor(() => expect(ultimaLlamada()).toEqual(expect.objectContaining({ pagina: 0 })))
+    expect(api.catalogoPagina).toHaveBeenCalledTimes(3)
+    expect(await screen.findByText(/PC-001/)).toBeInTheDocument()
+    expect(screen.queryByText(/ningún producto coincide/i)).not.toBeInTheDocument()
+  })
+
+  it('?estado=CRITICO filtra al entrar y deja el selector en «Stock bajo»', async () => {
+    montar('/catalogo?estado=CRITICO')
+    await conFilas()
+    expect(api.catalogoPagina).toHaveBeenCalledTimes(1)
+    expect(ultimaLlamada()).toEqual(expect.objectContaining({ estado: 'CRITICO', pagina: 0 }))
+    expect(screen.getByLabelText(/existencia/i)).toHaveValue('CRITICO')
+  })
+
+  it('?estado=basura se ignora y no se manda al servidor', async () => {
+    montar('/catalogo?estado=basura')
+    await conFilas()
+    expect(ultimaLlamada()).toEqual(expect.objectContaining({ estado: '' }))
+    expect(screen.getByLabelText(/existencia/i)).toHaveValue('')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('?estado=toString (una propiedad heredada) tampoco vale', async () => {
+    montar('/catalogo?estado=toString')
+    await conFilas()
+    expect(ultimaLlamada()).toEqual(expect.objectContaining({ estado: '' }))
   })
 })

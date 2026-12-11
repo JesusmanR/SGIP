@@ -20,7 +20,7 @@ describe('cliente del API', () => {
 
   it('no manda cabecera de autorización si no hay sesión', async () => {
     responder(200, [])
-    await api.catalogo()
+    await api.catalogoPagina()
     const [, opciones] = global.fetch.mock.calls[0]
     expect(opciones.headers.Authorization).toBeUndefined()
   })
@@ -28,7 +28,7 @@ describe('cliente del API', () => {
   it('manda el token cuando hay sesión', async () => {
     guardarSesion({ token: 'abc123', nombre: 'Ana' })
     responder(200, [])
-    await api.catalogo()
+    await api.catalogoPagina()
     const [, opciones] = global.fetch.mock.calls[0]
     expect(opciones.headers.Authorization).toBe('Bearer abc123')
   })
@@ -36,7 +36,7 @@ describe('cliente del API', () => {
   it('un 401 cierra la sesión local', async () => {
     guardarSesion({ token: 'caducado', nombre: 'Ana' })
     responder(401, {})
-    await expect(api.catalogo()).rejects.toBeInstanceOf(ErrorApi)
+    await expect(api.catalogoPagina()).rejects.toBeInstanceOf(ErrorApi)
     expect(haySesion()).toBe(false)
   })
 
@@ -165,9 +165,9 @@ describe('cliente del API', () => {
 
   it('el texto de búsqueda se codifica antes de ponerlo en la ruta', async () => {
     responder(200, [])
-    await api.catalogo({ busqueda: 'arroz & panela' })
+    await api.catalogoPagina({ busqueda: 'arroz & panela' })
     const [ruta] = global.fetch.mock.calls[0]
-    expect(ruta).toBe('/api/v1/productos?busqueda=arroz%20%26%20panela')
+    expect(ruta).toBe('/api/v1/productos/lista?busqueda=arroz%20%26%20panela')
   })
 
   it('los filtros vacíos no viajan en la consulta', async () => {
@@ -175,23 +175,31 @@ describe('cliente del API', () => {
     // Mandar «categoria=» no es lo mismo que no mandarla: el backend
     // recibiría una cadena en vez de nulo y el filtro dejaría de
     // anularse a sí mismo.
-    await api.catalogo({ busqueda: '', categoria: '', proveedor: null, estado: undefined })
+    await api.catalogoPagina({ busqueda: '', categoria: '', proveedor: null, estado: undefined })
     const [ruta] = global.fetch.mock.calls[0]
-    expect(ruta).toBe('/api/v1/productos')
+    expect(ruta).toBe('/api/v1/productos/lista')
   })
 
   it('los filtros que sí tienen valor se combinan', async () => {
     responder(200, [])
-    await api.catalogo({ busqueda: 'arroz', categoria: 4, proveedor: 9, estado: 'AGOTADO' })
+    await api.catalogoPagina({ busqueda: 'arroz', categoria: 4, proveedor: 9, estado: 'AGOTADO' })
     const [ruta] = global.fetch.mock.calls[0]
-    expect(ruta).toBe('/api/v1/productos?busqueda=arroz&categoria=4&proveedor=9&estado=AGOTADO')
+    expect(ruta).toBe('/api/v1/productos/lista?busqueda=arroz&categoria=4&proveedor=9&estado=AGOTADO')
   })
 
-  it('sin argumentos pide el catálogo entero', async () => {
+  it('sin argumentos pide la lista del servidor sin filtros ni página', async () => {
     responder(200, [])
-    await api.catalogo()
+    await api.catalogoPagina()
     const [ruta] = global.fetch.mock.calls[0]
-    expect(ruta).toBe('/api/v1/productos')
+    expect(ruta).toBe('/api/v1/productos/lista')
+  })
+
+  it('la página viaja con los filtros, también la 0', async () => {
+    responder(200, {})
+    await api.catalogoPagina({ estado: 'CRITICO', pagina: 3 })
+    await api.catalogoPagina({ pagina: 0 })
+    expect(global.fetch.mock.calls[0][0]).toBe('/api/v1/productos/lista?estado=CRITICO&pagina=3')
+    expect(global.fetch.mock.calls[1][0]).toBe('/api/v1/productos/lista?pagina=0')
   })
 
   it('editar un producto va por PUT con el cuerpo en JSON', async () => {

@@ -19,11 +19,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Catalogo from './Catalogo.jsx'
 import { api } from '../servicios/api.js'
 import { guardarSesion } from '../servicios/sesion.js'
-import { CATEGORIAS, CEL, MON, PC, PROVEEDORES, fila } from '../prueba/productos.js'
+import { CATEGORIAS, CEL, MON, PC, PROVEEDORES, fila, pagina } from '../prueba/productos.js'
 
 vi.mock('../servicios/api.js', () => ({
   api: {
-    catalogo: vi.fn(),
+    catalogoPagina: vi.fn(),
     categorias: vi.fn(),
     proveedores: vi.fn(),
     editarProducto: vi.fn(),
@@ -61,7 +61,7 @@ describe('catálogo de productos', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     sessionStorage.clear()
     guardarSesion({ token: 't', nombre: 'Jesús Manuel', rol: 'ADMINISTRADOR' })
-    api.catalogo.mockResolvedValue([PC, CEL, MON])
+    api.catalogoPagina.mockResolvedValue(pagina([PC, CEL, MON]))
     api.categorias.mockResolvedValue(CATEGORIAS)
     api.proveedores.mockResolvedValue(PROVEEDORES)
   })
@@ -134,14 +134,14 @@ describe('catálogo de productos', () => {
     }
 
     it('dice que los impuestos no están configurados', async () => {
-      api.catalogo.mockResolvedValue([PC, SIN_REGLA])
+      api.catalogoPagina.mockResolvedValue(pagina([PC, SIN_REGLA]))
       montar()
       await conFilas()
       expect(fila(screen, 'SRV-009')).toHaveTextContent('Impuestos sin configurar')
     })
 
     it('no dice ni sugiere que el producto no se pueda vender', async () => {
-      api.catalogo.mockResolvedValue([PC, SIN_REGLA])
+      api.catalogoPagina.mockResolvedValue(pagina([PC, SIN_REGLA]))
       montar()
       await conFilas()
       // Se vende al precio: el aviso informa, no bloquea. El precio sigue ahí.
@@ -151,7 +151,7 @@ describe('catálogo de productos', () => {
     })
 
     it('la leyenda explica la consecuencia con palabras', async () => {
-      api.catalogo.mockResolvedValue([PC, SIN_REGLA])
+      api.catalogoPagina.mockResolvedValue(pagina([PC, SIN_REGLA]))
       montar()
       await conFilas()
       // El título de una insignia no llega al teclado ni al tacto: lo que
@@ -163,7 +163,7 @@ describe('catálogo de productos', () => {
       // Configurar los impuestos es del administrador: un aviso que quien
       // vende no puede atender solo le estorba delante del cliente.
       guardarSesion({ token: 't', nombre: 'Ana', rol: 'VENDEDOR' })
-      api.catalogo.mockResolvedValue([PC, SIN_REGLA])
+      api.catalogoPagina.mockResolvedValue(pagina([PC, SIN_REGLA]))
       montar()
       await conFilas()
       expect(fila(screen, 'SRV-009')).toBeInTheDocument()
@@ -202,7 +202,7 @@ describe('catálogo de productos', () => {
     })
 
     it('la leyenda no se queda sola cuando no hay productos', async () => {
-      api.catalogo.mockResolvedValue([])
+      api.catalogoPagina.mockResolvedValue(pagina([]))
       montar()
       await pasarLaEspera()
       await waitFor(() => expect(screen.getByText(/catálogo está vacío/i)).toBeInTheDocument())
@@ -230,13 +230,13 @@ describe('catálogo de productos', () => {
       const teclado = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
       montar()
       await conFilas()
-      api.catalogo.mockClear()
+      api.catalogoPagina.mockClear()
 
       await teclado.type(screen.getByLabelText(/buscar/i), 'lenovo')
       // Cinco letras y, con la espera, una sola consulta.
       await pasarLaEspera()
-      await waitFor(() => expect(api.catalogo).toHaveBeenCalledTimes(1))
-      expect(api.catalogo).toHaveBeenLastCalledWith(
+      await waitFor(() => expect(api.catalogoPagina).toHaveBeenCalledTimes(1))
+      expect(api.catalogoPagina).toHaveBeenLastCalledWith(
         expect.objectContaining({ busqueda: 'lenovo' }))
     })
 
@@ -245,11 +245,11 @@ describe('catálogo de productos', () => {
         const teclado = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
         montar()
         await conFilas()
-        api.catalogo.mockClear()
+        api.catalogoPagina.mockClear()
 
         await teclado.selectOptions(screen.getByLabelText(/existencia/i), 'AGOTADO')
         await pasarLaEspera()
-        await waitFor(() => expect(api.catalogo).toHaveBeenLastCalledWith(
+        await waitFor(() => expect(api.catalogoPagina).toHaveBeenLastCalledWith(
           expect.objectContaining({ estado: 'AGOTADO' })))
       })
   })
@@ -279,7 +279,7 @@ describe('catálogo de productos', () => {
 
     beforeEach(() => {
       guardarSesion({ token: 't', nombre: 'Ana', rol: 'VENDEDOR' })
-      api.catalogo.mockResolvedValue([PC, CEL, MON].map(paraVenta))
+      api.catalogoPagina.mockResolvedValue(pagina([PC, CEL, MON].map(paraVenta)))
       api.proveedores.mockRejectedValue(new Error('403'))
     })
 
@@ -310,7 +310,7 @@ describe('catálogo de productos', () => {
 
     it('un administrador sí los pide, y ve el costo y el filtro', async () => {
       guardarSesion({ token: 't', nombre: 'Jesús Manuel', rol: 'ADMINISTRADOR' })
-      api.catalogo.mockResolvedValue([PC, CEL, MON])
+      api.catalogoPagina.mockResolvedValue(pagina([PC, CEL, MON]))
       api.proveedores.mockResolvedValue(PROVEEDORES)
       montar()
       await conFilas()
@@ -327,16 +327,21 @@ describe('catálogo de productos', () => {
       expect(screen.queryByRole('button', { name: 'Nuevo producto' })).not.toBeInTheDocument()
     })
 
-    it('un administrador crea un producto y su fila aparece en el catálogo', async () => {
+    it('un administrador crea un producto: vuelve a la página 0 y el total sube en 1', async () => {
       vi.useRealTimers()
       const teclado = userEvent.setup()
       guardarSesion({ token: 't', nombre: 'Jesús Manuel', rol: 'ADMINISTRADOR' })
-      api.catalogo.mockResolvedValue([CEL])
+      // Estando en la página 2 de 3: la lista se recarga desde la 0 con el producto nuevo y un total más.
+      api.catalogoPagina.mockResolvedValue(pagina([CEL], { pagina: 0, total: 30 }))
       api.proveedores.mockResolvedValue(PROVEEDORES)
       api.crearProducto.mockResolvedValue(PC)
       montar()
       await screen.findByText(/CEL-002/)
       await screen.findByRole('option', { name: PROVEEDORES[0].razonSocial })
+      api.catalogoPagina.mockResolvedValue(pagina([CEL], { pagina: 1, total: 30 }))
+      await teclado.click(screen.getByRole('button', { name: 'Siguiente' }))
+      await waitFor(() => expect(api.catalogoPagina).toHaveBeenLastCalledWith(
+        expect.objectContaining({ pagina: 1 })))
 
       await teclado.click(screen.getByRole('button', { name: 'Nuevo producto' }))
       const panel = screen.getByRole('dialog', { name: 'Nuevo producto' })
@@ -346,9 +351,12 @@ describe('catálogo de productos', () => {
       await teclado.type(within(panel).getByLabelText('Código'), PC.codigo)
       await teclado.type(within(panel).getByLabelText('Costo'), '2100000')
       await teclado.type(within(panel).getByLabelText('% de ganancia de contado'), '20')
+      api.catalogoPagina.mockResolvedValue(pagina([PC, CEL], { pagina: 0, total: 31 }))
       await teclado.click(within(panel).getByRole('button', { name: 'Crear producto' }))
 
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(await screen.findByText('31 productos')).toBeInTheDocument()
+      expect(api.catalogoPagina).toHaveBeenLastCalledWith(expect.objectContaining({ pagina: 0 }))
       expect(fila(screen, 'PC-001')).toHaveTextContent('2.520.000')
       expect(fila(screen, 'CEL-002')).toBeInTheDocument()
     })
@@ -363,7 +371,7 @@ describe('catálogo de productos', () => {
 
     it('un administrador ve el margen de contado y el de crédito si difiere', async () => {
       guardarSesion({ token: 't', nombre: 'Jesús Manuel', rol: 'ADMINISTRADOR' })
-      api.catalogo.mockResolvedValue([PC, { ...CEL, margenCredito: 20 }])
+      api.catalogoPagina.mockResolvedValue(pagina([PC, { ...CEL, margenCredito: 20 }]))
       api.proveedores.mockResolvedValue(PROVEEDORES)
       montar()
       await conFilas()
@@ -378,7 +386,7 @@ describe('catálogo de productos', () => {
 
     it('un margen negativo se ve negativo', async () => {
       guardarSesion({ token: 't', nombre: 'Jesús Manuel', rol: 'ADMINISTRADOR' })
-      api.catalogo.mockResolvedValue([{ ...PC, margenContado: -10 }])
+      api.catalogoPagina.mockResolvedValue(pagina([{ ...PC, margenContado: -10 }]))
       api.proveedores.mockResolvedValue(PROVEEDORES)
       montar()
       await conFilas()
@@ -387,11 +395,11 @@ describe('catálogo de productos', () => {
 
     it('sin precio dice que falta, en vez de un margen de cero', async () => {
       guardarSesion({ token: 't', nombre: 'Jesús Manuel', rol: 'ADMINISTRADOR' })
-      api.catalogo.mockResolvedValue([{
+      api.catalogoPagina.mockResolvedValue(pagina([{
         ...PC, precioContado: null, precioCredito: null, totalContado: null, totalCredito: null,
         margenContado: null, margenCredito: null, cruzaUmbralEnCredito: 0, cercaUmbral: 0,
         baseContado: null, baseCredito: null,
-      }])
+      }]))
       api.proveedores.mockResolvedValue(PROVEEDORES)
       montar()
       await conFilas()
@@ -403,9 +411,9 @@ describe('catálogo de productos', () => {
 
     it('un precio escrito se anota, y la leyenda dice qué significa', async () => {
       guardarSesion({ token: 't', nombre: 'Jesús Manuel', rol: 'ADMINISTRADOR' })
-      api.catalogo.mockResolvedValue([
+      api.catalogoPagina.mockResolvedValue(pagina([
         { ...PC, baseContado: null, precioFijoContado: 2500000, precioContado: 2500000 },
-      ])
+      ]))
       montar()
       await conFilas()
       expect(fila(screen, 'PC-001')).toHaveTextContent('precio escrito')
@@ -413,9 +421,9 @@ describe('catálogo de productos', () => {
     })
 
     it('a quien vende la leyenda le explica el precio escrito sin nombrar el costo', async () => {
-      api.catalogo.mockResolvedValue([
+      api.catalogoPagina.mockResolvedValue(pagina([
         { ...PC, baseContado: null, precioFijoContado: 2500000, precioContado: 2500000 },
-      ])
+      ]))
       montar()
       await conFilas()
       expect(screen.getByText(/«precio escrito» indica que el producto se vende a esa cifra/i))
@@ -425,7 +433,7 @@ describe('catálogo de productos', () => {
 
     it('si los proveedores fallan, el administrador conserva las categorías', async () => {
       guardarSesion({ token: 't', nombre: 'Jesús Manuel', rol: 'ADMINISTRADOR' })
-      api.catalogo.mockResolvedValue([PC, CEL, MON])
+      api.catalogoPagina.mockResolvedValue(pagina([PC, CEL, MON]))
       montar()
       await conFilas()
       expect(screen.getByRole('option', { name: 'Monitores' })).toBeInTheDocument()
@@ -477,7 +485,7 @@ describe('catálogo de productos', () => {
   })
 
   it('un fallo del servidor se dice, no se queda en una tabla vacía', async () => {
-    api.catalogo.mockRejectedValue(new Error('El servidor no respondió.'))
+    api.catalogoPagina.mockRejectedValue(new Error('El servidor no respondió.'))
     montar()
     await pasarLaEspera()
     await waitFor(() => expect(screen.getByRole('alert'))
@@ -502,7 +510,7 @@ describe('el aviso de costo pendiente (producto nuevo de la caja)', () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     sessionStorage.clear()
-    api.catalogo.mockResolvedValue([PC, PROVISIONAL])
+    api.catalogoPagina.mockResolvedValue(pagina([PC, PROVISIONAL]))
     api.categorias.mockResolvedValue(CATEGORIAS)
     api.proveedores.mockResolvedValue(PROVEEDORES)
   })
@@ -548,7 +556,7 @@ describe('el proveedor reservado «Sin proveedor»', () => {
   it('catalogoMarcaYFiltraSinProveedor', async () => {
     const teclado = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     api.proveedores.mockResolvedValue([...PROVEEDORES, RESERVADO])
-    api.catalogo.mockResolvedValue([PC, HUERFANO])
+    api.catalogoPagina.mockResolvedValue(pagina([PC, HUERFANO]))
     montar()
     await conFilas()
 
@@ -557,10 +565,10 @@ describe('el proveedor reservado «Sin proveedor»', () => {
     expect(fila(screen, 'PC-001')).not.toHaveTextContent('Sin proveedor')
 
     // El filtro de proveedor ya ofrece «Sin proveedor» y manda su id.
-    api.catalogo.mockClear()
+    api.catalogoPagina.mockClear()
     await teclado.selectOptions(screen.getByLabelText(/proveedor/i), '9')
     await pasarLaEspera()
-    await waitFor(() => expect(api.catalogo).toHaveBeenCalledWith(
+    await waitFor(() => expect(api.catalogoPagina).toHaveBeenCalledWith(
       expect.objectContaining({ proveedor: '9' })))
   })
 
@@ -568,7 +576,7 @@ describe('el proveedor reservado «Sin proveedor»', () => {
     sessionStorage.clear()
     guardarSesion({ token: 't', nombre: 'Ana', rol: 'VENDEDOR' })
     api.proveedores.mockRejectedValue(new Error('403'))
-    api.catalogo.mockResolvedValue([HUERFANO])
+    api.catalogoPagina.mockResolvedValue(pagina([HUERFANO]))
     montar()
     await pasarLaEspera()
     await waitFor(() => expect(screen.getByText('HUE-004', { exact: false })).toBeInTheDocument())

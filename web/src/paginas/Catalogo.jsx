@@ -1,4 +1,5 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import Categorias from '../componentes/Categorias.jsx'
 import BarraFiltros from '../componentes/comun/BarraFiltros.jsx'
 import EncabezadoPagina from '../componentes/comun/EncabezadoPagina.jsx'
@@ -6,6 +7,7 @@ import EstadoCarga from '../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../componentes/comun/EstadoError.jsx'
 import EstadoVacio from '../componentes/comun/EstadoVacio.jsx'
 import InsigniaEstado from '../componentes/comun/InsigniaEstado.jsx'
+import Paginacion from '../componentes/comun/Paginacion.jsx'
 import TablaOTarjetas from '../componentes/comun/TablaOTarjetas.jsx'
 import FormularioProducto from '../componentes/FormularioProducto.jsx'
 import Galeria from '../componentes/Galeria.jsx'
@@ -18,20 +20,31 @@ import AvisosProducto from './catalogo/AvisosProducto.jsx'
 import PrecioAnotado from './catalogo/PrecioAnotado.jsx'
 import TarjetaProducto from './catalogo/TarjetaProducto.jsx'
 import {
-  ESTADOS, TONO_DE_STOCK, esCostoProvisional, guardarVista, leerVista, textoCuenta,
+  ESTADOS, TONO_DE_STOCK, esCostoProvisional, guardarVista, leerVista,
 } from './catalogo/ayudas.js'
 import '../estilos/catalogo.css'
 
 /** Pantalla P-03 · Catálogo de productos. */
 
 export default function Catalogo() {
-  const [productos, setProductos] = useState([])
+  // Una sola respuesta del servidor: { elementos, pagina, tamano, total }. Hasta que llega la primera es null.
+  const [respuesta, setRespuesta] = useState(null)
+  const productos = respuesta?.elementos ?? []
+  // La página (desde 0) vive aquí y no en la URL: «Atrás» se comporta como siempre.
+  const [pagina, setPagina] = useState(0)
+  // Último texto ya pedido: el retardo solo hace falta cuando el texto cambió desde entonces.
+  const textoPedido = useRef('')
   const [busqueda, setBusqueda] = useState('')
   // Los tres filtros del RF-16. Vacío significa «sin filtrar», y el
   // cliente del API los descarta antes de armar la consulta.
   const [categoria, setCategoria] = useState('')
   const [proveedor, setProveedor] = useState('')
-  const [estado, setEstado] = useState('')
+  // El Panel enlaza a /catalogo?estado=CRITICO: solo vale un estado conocido, y la URL no se vuelve a tocar.
+  const [params] = useSearchParams()
+  const [estado, setEstado] = useState(() => {
+    const deLaUrl = params.get('estado')
+    return deLaUrl !== null && Object.hasOwn(ESTADOS, deLaUrl) ? deLaUrl : ''
+  })
   // Cada filtro se asocia a su etiqueta con for/id y va fuera de ella: si la etiqueta envuelve un <select>,
   // Chromium suma la opción elegida al nombre («Categoría Todas») y no se encuentra por su etiqueta (O-4).
   const idFiltro = useId()
@@ -75,19 +88,25 @@ export default function Catalogo() {
 
   useEffect(() => {
     let vigente = true
-    // Se espera a que el usuario deje de escribir: una consulta por
-    // pulsación castiga a la base de datos sin que nadie lo note en
-    // desarrollo, y sí en una tienda con el inventario cargado.
-    // 3. Consulta del catálogo: `vigente` descarta respuestas de peticiones ya reemplazadas por un filtro nuevo.
+    // Se espera a que el usuario deje de escribir: una consulta por pulsación castiga a la base de datos sin
+    // que nadie lo note en desarrollo, y sí en una tienda con el inventario cargado. Cambiar de página o de
+    // lista desplegable pide en seguida.
+    const espera = busqueda === textoPedido.current ? 0 : 300
+    // 3. Consulta de la página: `vigente` descarta respuestas de peticiones ya reemplazadas por un filtro o página nuevos.
     const temporizador = setTimeout(() => {
+      textoPedido.current = busqueda
       setCargando(true)
-      api.catalogo({ busqueda, categoria, proveedor, estado })
-        .then((filas) => { if (vigente) { setProductos(filas); setError(null) } })
-        .catch((e) => { if (vigente) setError(e.message) })
-        .finally(() => { if (vigente) setCargando(false) })
-    }, 300)
+      api.catalogoPagina({ busqueda, categoria, proveedor, estado, pagina })
+        .then((r) => {
+          if (!vigente) return
+          // Una página que ya no existe (se borraron productos) no es «catálogo vacío»: se vuelve a la primera.
+          if (r.elementos.length === 0 && r.total > 0 && pagina > 0) { setPagina(0); return }
+          setRespuesta(r); setError(null); setCargando(false)
+        })
+        .catch((e) => { if (vigente) { setError(e.message); setCargando(false) } })
+    }, espera)
     return () => { vigente = false; clearTimeout(temporizador) }
-  }, [busqueda, categoria, proveedor, estado, intento])
+  }, [busqueda, categoria, proveedor, estado, pagina, intento])
 
   // El proveedor reservado agrupa lo que nació sin proveedor (p. ej. un producto
   // creado al vender). Solo el administrador recibe la lista de proveedores, así que
@@ -96,8 +115,12 @@ export default function Catalogo() {
   const hayFiltro = Boolean(busqueda || categoria || proveedor || estado)
   // Acciones pequeñas de la pantalla: limpiar filtros, abrir galería, cambiar de vista (tabla/tarjetas) y reintentar.
   const limpiarFiltros = () => {
-    setBusqueda(''); setCategoria(''); setProveedor(''); setEstado('')
+    setBusqueda(''); setCategoria(''); setProveedor(''); setEstado(''); setPagina(0)
   }
+  // Un filtro nuevo parte de la primera página, en el mismo manejador: así no sale una petición con filtro nuevo y página vieja.
+  const alFiltrar = (poner, valor) => { poner(valor); setPagina(0) }
+  const cambiarFilas = (cambio) =>
+    setRespuesta((r) => r && { ...r, elementos: cambio(r.elementos) })
   const abrirGaleria = (p) => setGaleria({ id: p.productoId, nombre: p.nombre })
   const cambiarVista = (siguiente) => { setVista(siguiente); guardarVista(siguiente) }
   const reintentar = () => { setError(null); setCargando(true); setIntento((n) => n + 1) }
@@ -117,7 +140,7 @@ export default function Catalogo() {
       await api.hacerPrincipal(primera.id)
     }
     if (primera) {
-      setProductos((filas) => filas.map((f) =>
+      cambiarFilas((filas) => filas.map((f) =>
         f.productoId === p.productoId
           ? { ...f, tieneImagen: 1, imagenPrincipalId: primera.id }
           : f))
@@ -304,7 +327,7 @@ export default function Catalogo() {
             // que algo cambió: es el identificador el que forma la
             // dirección de la miniatura.
             const principal = frescas.find((i) => i.principal)
-            setProductos((filas) => filas.map((f) =>
+            cambiarFilas((filas) => filas.map((f) =>
               f.productoId === galeria.id
                 ? { ...f, tieneImagen: frescas.length > 0 ? 1 : 0,
                   imagenPrincipalId: principal?.id ?? null }
@@ -322,14 +345,14 @@ export default function Catalogo() {
             // Se trajeron los datos vigentes tras un conflicto: la fila los
             // muestra aunque luego se cancele, y la próxima edición parte de
             // la versión nueva en lugar de dar otro conflicto.
-            setProductos((filas) => filas.map((f) =>
+            cambiarFilas((filas) => filas.map((f) =>
               f.productoId === actual.productoId ? actual : f))
           }}
           onGuardado={(fresco) => {
             // Se reemplaza la fila con lo que devolvió el servidor, no
             // con lo que se envió: cambiar el costo cambia el precio de
             // venta, y ese lo calcula la vista.
-            setProductos((filas) => filas.map((f) =>
+            cambiarFilas((filas) => filas.map((f) =>
               f.productoId === fresco.productoId ? fresco : f))
             setEditando(null)
           }}
@@ -341,12 +364,12 @@ export default function Catalogo() {
           categorias={categorias}
           proveedores={proveedores}
           onCerrar={() => setCreando(false)}
-          onGuardado={(nuevo) => {
-            // Arriba y sin volver a consultar, aunque los filtros lo dejarían
-            // fuera: quien acaba de crearlo tiene que ver que quedó, y con
-            // qué precio. La próxima consulta lo pone en su sitio.
-            setProductos((filas) => [nuevo, ...filas])
+          onGuardado={() => {
+            // Se vuelve a la primera página y se recarga: así el total y los filtros quedan bien,
+            // y el orden por nombre lo pone el servidor.
             setCreando(false)
+            setPagina(0)
+            setIntento((n) => n + 1)
           }}
         />
       )}
@@ -386,12 +409,12 @@ export default function Catalogo() {
         >
           <div className="campo">
             <label htmlFor={`${idFiltro}-busqueda`}><span>Buscar por nombre, código o SKU</span></label>
-            <input id={`${idFiltro}-busqueda`} value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+            <input id={`${idFiltro}-busqueda`} value={busqueda} onChange={(e) => alFiltrar(setBusqueda, e.target.value)} />
           </div>
 
           <div className="campo">
             <label htmlFor={`${idFiltro}-categoria`}><span>Categoría</span></label>
-            <select id={`${idFiltro}-categoria`} value={categoria} onChange={(e) => setCategoria(e.target.value)}>
+            <select id={`${idFiltro}-categoria`} value={categoria} onChange={(e) => alFiltrar(setCategoria, e.target.value)}>
               <option value="">Todas</option>
               {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
             </select>
@@ -402,7 +425,7 @@ export default function Catalogo() {
           {esAdmin && (
             <div className="campo">
               <label htmlFor={`${idFiltro}-proveedor`}><span>Proveedor</span></label>
-              <select id={`${idFiltro}-proveedor`} value={proveedor} onChange={(e) => setProveedor(e.target.value)}>
+              <select id={`${idFiltro}-proveedor`} value={proveedor} onChange={(e) => alFiltrar(setProveedor, e.target.value)}>
                 <option value="">Todos</option>
                 {proveedores.map((p) => (
                   <option key={p.id} value={p.id}>{p.razonSocial ?? p.nombre}</option>
@@ -413,7 +436,7 @@ export default function Catalogo() {
 
           <div className="campo">
             <label htmlFor={`${idFiltro}-existencia`}><span>Existencia</span></label>
-            <select id={`${idFiltro}-existencia`} value={estado} onChange={(e) => setEstado(e.target.value)}>
+            <select id={`${idFiltro}-existencia`} value={estado} onChange={(e) => alFiltrar(setEstado, e.target.value)}>
               <option value="">Cualquiera</option>
               {Object.entries(ESTADOS).map(([valor, texto]) => (
                 <option key={valor} value={valor}>{texto}</option>
@@ -444,7 +467,6 @@ export default function Catalogo() {
         {!error && productos.length > 0 && (
           <>
             <div className="catalogo-herramientas">
-              <p className="catalogo-cuenta">{cargando ? '' : textoCuenta(productos.length)}</p>
               <div className="catalogo-vista" role="group" aria-label="Vista de la lista">
                 {[['tabla', 'Tabla'], ['tarjetas', 'Tarjetas']].map(([valor, texto]) => (
                   <button
@@ -481,6 +503,18 @@ export default function Catalogo() {
                 filas={productos}
                 claveFila={(p) => p.productoId}
                 columnas={columnas}
+              />
+            )}
+
+            {respuesta && (
+              <Paginacion
+                etiqueta="Páginas del catálogo"
+                pagina={respuesta.pagina}
+                total={respuesta.total}
+                tamano={respuesta.tamano}
+                singular="producto"
+                plural="productos"
+                alCambiar={setPagina}
               />
             )}
 

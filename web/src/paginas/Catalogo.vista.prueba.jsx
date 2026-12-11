@@ -14,11 +14,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Catalogo from './Catalogo.jsx'
 import { api } from '../servicios/api.js'
 import { guardarSesion } from '../servicios/sesion.js'
-import { CATEGORIAS, CEL, MON, PC, PROVEEDORES } from '../prueba/productos.js'
+import { CATEGORIAS, CEL, MON, PC, PROVEEDORES, pagina } from '../prueba/productos.js'
 
 vi.mock('../servicios/api.js', () => ({
   api: {
-    catalogo: vi.fn(),
+    catalogoPagina: vi.fn(),
     categorias: vi.fn(),
     proveedores: vi.fn(),
     imagenesDe: vi.fn(),
@@ -49,7 +49,7 @@ describe('vista de tarjetas del catálogo', () => {
     sessionStorage.clear()
     localStorage.clear()
     entrarComo('ADMINISTRADOR')
-    api.catalogo.mockResolvedValue([PC, CEL, MON])
+    api.catalogoPagina.mockResolvedValue(pagina([PC, CEL, MON]))
     api.categorias.mockResolvedValue(CATEGORIAS)
     api.proveedores.mockResolvedValue(PROVEEDORES)
     api.imagenesDe.mockResolvedValue([])
@@ -129,7 +129,7 @@ describe('vista de tarjetas del catálogo', () => {
   })
 
   it('un precio de crédito que falta se dice con una raya, como en la fila', async () => {
-    api.catalogo.mockResolvedValue([{ ...CEL, precioCredito: null, totalCredito: null }])
+    api.catalogoPagina.mockResolvedValue(pagina([{ ...CEL, precioCredito: null, totalCredito: null }]))
     montar()
     await pasarLaEspera()
     await screen.findByText('CEL-002', { exact: false })
@@ -149,7 +149,7 @@ describe('vista de tarjetas del catálogo', () => {
 
   it('vendedorEnTarjetasNoVeCostoNiAlertas', async () => {
     entrarComo('VENDEDOR')
-    api.catalogo.mockResolvedValue([conAlertas, PC])
+    api.catalogoPagina.mockResolvedValue(pagina([conAlertas, PC]))
     montar()
     await pasarLaEspera()
     await screen.findByText('CEL-002', { exact: false })
@@ -164,7 +164,7 @@ describe('vista de tarjetas del catálogo', () => {
   })
 
   it('adminEnTarjetasVeSusAlertas, el costo y Editar', async () => {
-    api.catalogo.mockResolvedValue([conAlertas, PC])
+    api.catalogoPagina.mockResolvedValue(pagina([conAlertas, PC]))
     montar()
     await pasarLaEspera()
     await screen.findByText('CEL-002', { exact: false })
@@ -193,7 +193,7 @@ describe('vista de tarjetas del catálogo', () => {
   })
 
   it('imagenesDiferidas: loading lazy y decoding async, sin pedir nada nuevo a la API', async () => {
-    api.catalogo.mockResolvedValue([conImagen])
+    api.catalogoPagina.mockResolvedValue(pagina([conImagen]))
     montar()
     await pasarLaEspera()
     const enTabla = await screen.findByRole('img', { name: /Imagen de Portátil/ })
@@ -202,7 +202,7 @@ describe('vista de tarjetas del catálogo', () => {
     const enTarjeta = await screen.findByRole('img', { name: /Imagen de Portátil/ })
     expect(enTarjeta).toHaveAttribute('loading', 'lazy')
     expect(enTarjeta).toHaveAttribute('decoding', 'async')
-    expect(api.catalogo).toHaveBeenCalledTimes(1)
+    expect(api.catalogoPagina).toHaveBeenCalledTimes(1)
   })
 
   it('cruzaElUmbralEnTarjetaLleva su explicación en el title', async () => {
@@ -216,7 +216,7 @@ describe('vista de tarjetas del catálogo', () => {
   it('sinProveedorEnTarjetas: lo ve el administrador y no quien vende', async () => {
     const reservado = { id: 9, nit: 'SIN-PROVEEDOR', razonSocial: 'Sin proveedor' }
     api.proveedores.mockResolvedValue([...PROVEEDORES, reservado])
-    api.catalogo.mockResolvedValue([conAlertas, PC])
+    api.catalogoPagina.mockResolvedValue(pagina([conAlertas, PC]))
     montar()
     await pasarLaEspera()
     await screen.findByText('CEL-002', { exact: false })
@@ -240,37 +240,28 @@ describe('vista de tarjetas del catálogo', () => {
     }))
 
     it('dice «1 producto» y «3 productos» con la cifra real', async () => {
-      api.catalogo.mockResolvedValue([PC])
+      api.catalogoPagina.mockResolvedValue(pagina([PC]))
       const uno = montar()
       await conFilas()
       expect(screen.getByText('1 producto')).toBeInTheDocument()
       uno.unmount()
-      api.catalogo.mockResolvedValue([PC, CEL, MON])
+      api.catalogoPagina.mockResolvedValue(pagina([PC, CEL, MON]))
       montar()
       await conFilas()
       expect(screen.getByText('3 productos')).toBeInTheDocument()
     })
 
-    it('con 50 el servicio pudo cortar la lista: no afirma un total', async () => {
-      api.catalogo.mockResolvedValue(muchos(50))
+    it('dice «N productos» con el total del servidor, no con las filas de la página', async () => {
+      api.catalogoPagina.mockResolvedValue(pagina(muchos(25), { total: 60 }))
       montar()
       await pasarLaEspera()
-      expect(await screen.findByText(/Se muestran los primeros 50; afina la búsqueda o los filtros/)).toBeInTheDocument()
-      expect(screen.queryByText('50 productos')).not.toBeInTheDocument()
-    })
-
-    it('no se muestra mientras carga', async () => {
-      montar()
-      await conFilas()
-      api.catalogo.mockReturnValue(new Promise(() => {}))
-      await teclado().type(screen.getByLabelText(/buscar/i), 'x')
-      await pasarLaEspera()
-      expect(screen.queryByText(/\d+ productos?$/)).not.toBeInTheDocument()
+      expect(await screen.findByText('60 productos')).toBeInTheDocument()
+      expect(screen.queryByText(/Se muestran los primeros/)).not.toBeInTheDocument()
     })
   })
 
   it('sinResultadosConFiltros: un solo «Limpiar filtros», el de la barra', async () => {
-    api.catalogo.mockResolvedValueOnce([PC, CEL, MON]).mockResolvedValueOnce([])
+    api.catalogoPagina.mockResolvedValueOnce(pagina([PC, CEL, MON])).mockResolvedValueOnce(pagina([]))
     montar()
     await conFilas()
     await teclado().type(screen.getByLabelText(/buscar/i), 'zzz')
@@ -282,7 +273,7 @@ describe('vista de tarjetas del catálogo', () => {
   })
 
   it('desdeLaTarjetaSeAbrenElFormularioYLaGaleria', async () => {
-    api.catalogo.mockResolvedValue([{ ...PC, tieneImagen: 1, imagenPrincipalId: 5 }])
+    api.catalogoPagina.mockResolvedValue(pagina([{ ...PC, tieneImagen: 1, imagenPrincipalId: 5 }]))
     montar()
     await conFilas()
     await pasarATarjetas()
