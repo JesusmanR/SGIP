@@ -21,7 +21,7 @@ Buscar y filtrar productos con sus precios y existencias.
 
 1. Menú «Catálogo».
 2. Escribe en «Buscar por nombre, código o SKU» o usa los filtros Categoría y Existencia (Disponible, Stock bajo, Agotado). El administrador también filtra por Proveedor.
-3. Cambia entre «Tabla» y «Tarjetas».
+3. Cambia entre «Tabla» y «Tarjetas». La lista va de 25 en 25, en orden alfabético, con su total; «Anterior» y «Siguiente» pasan de página, y cambiar un filtro vuelve a la primera.
 4. El administrador lee costo, ganancia, precio de contado y de crédito, existencias, estado y acciones. El vendedor lee producto, categoría, precios de contado y de crédito, existencias y estado.
 5. El administrador puede ver o añadir las imágenes de cada producto; el vendedor solo ve las que ya existen.
 

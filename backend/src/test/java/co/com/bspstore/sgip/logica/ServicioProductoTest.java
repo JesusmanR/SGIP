@@ -19,6 +19,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
@@ -45,6 +47,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
@@ -380,6 +383,77 @@ class ServicioProductoTest {
         servicio.listar(null, null, null, "   ", null);
 
         verify(catalogo).listar(3, null, null, null, null, 50);
+    }
+
+    // ── El catálogo por páginas (RF-16) ──────────────────────────────
+    @Test
+    void laPaginaPideALaConsultaDesdeElPrimerProductoDeEsaPagina() {
+        comoEmpresa(3);
+        when(catalogo.pagina(eq(3), any(), any(), any(), any(), anyLong(), anyInt())).thenReturn(List.of());
+        when(catalogo.contar(eq(3), any(), any(), any(), any())).thenReturn(80L);
+
+        ServicioProducto.PaginaDelCatalogo pagina = servicio.pagina("arroz", 4, 9, "critico", 2, 25);
+
+        // Página 2 de 25: se saltan 50. El estado viaja normalizado, como en la lista corta.
+        verify(catalogo).pagina(3, "arroz", 4, 9, "CRITICO", 50L, 25);
+        verify(catalogo).contar(3, "arroz", 4, 9, "CRITICO");
+        assertEquals(2, pagina.pagina());
+        assertEquals(25, pagina.tamano());
+        assertEquals(80L, pagina.total());
+    }
+
+    @Test
+    void unaPaginaMasAllaDelFinalVienePeroConElTotalReal() {
+        comoEmpresa(3);
+        when(catalogo.pagina(eq(3), any(), any(), any(), any(), anyLong(), anyInt())).thenReturn(List.of());
+        when(catalogo.contar(eq(3), any(), any(), any(), any())).thenReturn(60L);
+
+        ServicioProducto.PaginaDelCatalogo pagina = servicio.pagina(null, null, null, null, 3, 25);
+
+        assertTrue(pagina.elementos().isEmpty());
+        assertEquals(60L, pagina.total());
+    }
+
+    @Test
+    void elPrimerProductoDeUnaPaginaLejanaNoDesbordaElEntero() {
+        comoEmpresa(3);
+        when(catalogo.pagina(eq(3), any(), any(), any(), any(), anyLong(), anyInt())).thenReturn(List.of());
+        when(catalogo.contar(eq(3), any(), any(), any(), any())).thenReturn(0L);
+
+        servicio.pagina(null, null, null, null, Integer.MAX_VALUE, 100);
+
+        verify(catalogo).pagina(3, null, null, null, null, Integer.MAX_VALUE * 100L, 100);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, -1, 101, 1000})
+    void unTamanoFueraDeUnoACienEsUnFiltroInvalidoYNoSeRecorta(int tamano) {
+        comoEmpresa(3);
+
+        // El RF-16 pide 400 para «una petición mayor»: aquí no se recorta como en clientes o cotizaciones.
+        FiltroInvalidoException e = assertThrows(FiltroInvalidoException.class,
+                () -> servicio.pagina(null, null, null, null, 0, tamano));
+        assertEquals("El tamaño de página va de 1 a 100.", e.getMessage());
+        verifyNoInteractions(catalogo);
+    }
+
+    @Test
+    void unaPaginaNegativaEsUnFiltroInvalido() {
+        comoEmpresa(3);
+
+        FiltroInvalidoException e = assertThrows(FiltroInvalidoException.class,
+                () -> servicio.pagina(null, null, null, null, -1, 25));
+        assertEquals("La página no puede ser negativa.", e.getMessage());
+        verifyNoInteractions(catalogo);
+    }
+
+    @Test
+    void laPaginaTambienRechazaUnEstadoInventado() {
+        comoEmpresa(3);
+
+        assertThrows(FiltroInvalidoException.class,
+                () -> servicio.pagina(null, null, null, "AGOTADOS", 0, 25));
+        verifyNoInteractions(catalogo);
     }
 
     // ── Edición (RF-15) ──────────────────────────────────────────────

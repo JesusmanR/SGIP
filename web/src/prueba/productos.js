@@ -83,3 +83,8 @@ export function fila(pantalla, codigo) {
   return pantalla.getAllByRole('row')
     .find((f) => f.textContent.includes(codigo))
 }
+
+/** Una página del catálogo como la devuelve GET /productos/lista. */
+export function pagina(elementos, { pagina: numero = 0, tamano = 25, total = elementos.length } = {}) {
+  return { elementos, pagina: numero, tamano, total }
+}

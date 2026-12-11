@@ -258,8 +258,9 @@ export const api = {
   // borre, y equivocarse al teclear no debe echar a nadie.
   cambiarClave: (claveActual, claveNueva) =>
     pedir('/auth/clave', { method: 'POST', body: { claveActual, claveNueva } }),
-  catalogo: ({ busqueda, categoria, proveedor, estado } = {}) =>
-    pedir(`/productos${consulta({ busqueda, categoria, proveedor, estado })}`),
+  // Una página del catálogo: { elementos, pagina, tamano, total }. La página empieza en 0.
+  catalogoPagina: ({ busqueda, categoria, proveedor, estado, pagina } = {}) =>
+    pedir(`/productos/lista${consulta({ busqueda, categoria, proveedor, estado, pagina })}`),
   producto: (productoId) => pedir(`/productos/${productoId}`),
   crearProducto: (datos) => pedir('/productos', { method: 'POST', body: datos }),
   editarProducto: (productoId, datos) =>

@@ -54,12 +54,11 @@
 /* La leyenda explica las anotaciones de la lista: va pegada a ella. */
 .seccion-catalogo .leyenda { margin-top: var(--espacio-3); }
 
-/* ── Selector de vista y cuenta ───────────────────────────────────────── */
+/* ── Selector de vista ───────────────────────────────────────── */
 .catalogo-herramientas {
-  display: flex; align-items: center; justify-content: space-between;
+  display: flex; align-items: center; justify-content: flex-end;
   gap: var(--espacio-3); margin-bottom: var(--espacio-3);
 }
-.catalogo-cuenta { margin: 0; color: var(--tinta-2); font-size: var(--t-cuerpo); }
 .catalogo-vista {
   display: inline-flex; border: 1px solid var(--borde-control);
   border-radius: var(--radio-control); overflow: hidden; background: var(--tarjeta);

@@ -58,18 +58,6 @@ export const TONO_DE_STOCK = { ACTIVO: 'exito', CRITICO: 'aviso', AGOTADO: 'peli
 export const esCostoProvisional = (p) => p.costoProvisional === true || p.costoProvisional === 1
 
 /**
- * El servicio corta la lista en 50 y el front no pide más: con 50 filas no se
- * sabe cuántos productos hay, así que no se afirma un total que sería falso.
- */
-const LIMITE_DEL_SERVICIO = 50
-export function textoCuenta(n) {
-  if (n >= LIMITE_DEL_SERVICIO) {
-    return `Se muestran los primeros ${LIMITE_DEL_SERVICIO}; afina la búsqueda o los filtros.`
-  }
-  return n === 1 ? '1 producto' : `${n} productos`
-}
-
-/**
  * La vista elegida (tabla o tarjetas) se recuerda por persona: dos personas
  * en el mismo mostrador no se pisan la preferencia. Un almacenamiento
  * bloqueado o con un valor ajeno deja la tabla, que es la vista de siempre.
