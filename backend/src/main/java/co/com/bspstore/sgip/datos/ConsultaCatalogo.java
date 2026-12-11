@@ -125,7 +125,7 @@ public class ConsultaCatalogo {
      * proveedor) garantizan que existen. Si alguna vez dejaran de hacerlo, la página y el total diferirían de la
      * lista corta; {@code CatalogoPaginadoConBaseTest} compara los tres.
      */
-    private static final String FILTROS_SOBRE_PRODUCTOS = FILTROS + "  AND activo = 1\n";
+    private static final String FILTROS_SOBRE_PRODUCTOS = FILTROS + "  AND activo = 1 ";
 
     /**
      * La página del catálogo, a la vista de las pruebas: el {@code EXPLAIN} de rendimiento examina esta misma
