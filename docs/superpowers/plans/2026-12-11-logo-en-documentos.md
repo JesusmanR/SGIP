@@ -74,7 +74,7 @@ no repite sus reglas.
   `reader.read(0)`; aplanar dibujando sobre un `TYPE_INT_RGB` rellenado de blanco. Atrapar `IOException` y
   `RuntimeException`; `log.warn("Logo de la empresa {} no utilizable ({})", empresaId, e.getClass().getSimpleName())`.
   `deLaEmpresaActual()` lee la empresa de la sesión con el mismo camino que `ServicioImagenes.empresaActual()`.
-- [ ] **Step 5: verde** — el mismo comando pasa; luego `./mvnw -q test` completo sin fallos.
+- [ ] **Step 5: verde** — el mismo comando pasa; luego `./mvnw -q test -DexcludedGroups=conBase` completo sin fallos.
 - [ ] **Step 6: commit** — `git add` de los cuatro archivos; `feat: logo de la empresa listo para los PDF (RF-64)`.
 
 ### Task 2: el logo en `ReciboPdf` y `CotizacionPdf`, y los controladores
@@ -84,8 +84,7 @@ no repite sus reglas.
 - Modify: `backend/src/main/java/co/com/bspstore/sgip/api/VentasControlador.java` (`reciboEnPdf`),
   `CotizacionesControlador.java` (`pdf`)
 - Test: `ReciboPdfTest.java`, `CotizacionPdfTest.java` (existentes) y una prueba con base nueva
-  `backend/src/test/java/co/com/bspstore/sgip/api/LogoEnDocumentosConBaseTest.java` (seguir el patrón de los
-  `*ConBaseTest` existentes)
+  `backend/src/test/java/co/com/bspstore/sgip/logica/LogoDeEmpresaConBaseTest.java` (`@Tag("conBase")`)
 
 **Interfaces:**
 - Consumes: `CajaDeLogo.encajar`, `CajaDeLogo.mm`, `LogoDeEmpresa.deLaEmpresaActual()` (Task 1).
@@ -102,16 +101,19 @@ no repite sus reglas.
   está presente. Cotización con logo: página 1 con 1 imagen, demás con 0; el nombre comercial sigue en el texto. Una
   cotización larga con logo: todas las líneas presentes y la ordenada de la primera fila (posición del texto del
   primer código, con un `PDFTextStripper` que registre `TextPosition`) queda por debajo del borde inferior del logo.
-- [ ] **Step 3: prueba con base roja** `LogoEnDocumentosConBaseTest`: dos empresas, logos PNG de color sólido
-  distinto (rojo para A, azul para B) subidos por `POST /api/v1/empresa/logo` con cada administrador; el
-  `recibo.pdf` de una venta de A y el PDF de una cotización de A contienen una imagen cuyo píxel central es rojo, y
-  los de B, azul.
-- [ ] **Step 4: correr y ver fallar** — `./mvnw -q test -Dtest='ReciboPdfTest,CotizacionPdfTest,LogoEnDocumentosConBaseTest'`.
+- [ ] **Step 3: prueba con base** `LogoDeEmpresaConBaseTest` *(ruling: el aislamiento se prueba donde se decide, en
+  `LogoDeEmpresa.deLaEmpresaActual()`, no montando ventas por HTTP)*: dos empresas con `logo_ruta` apuntando a PNG
+  de color sólido distinto (rojo para A, azul para B) escritos en un `@TempDir` que se fija como
+  `sgip.archivos.raiz` con `@DynamicPropertySource` (nunca la carpeta `archivos` del cwd). Con el contexto de
+  empresa fijado a A devuelve la imagen roja; a B, la azul. Para crear las empresas, reutilizar el montaje de
+  `datos/CopiaDeEmpresaEnVentaConBaseTest` o `api/EmpresaConBaseTest`. Rojo y verde de esta clase: en el CI.
+- [ ] **Step 4: correr y ver fallar** — `./mvnw -q test -Dtest='ReciboPdfTest,CotizacionPdfTest'` (sin la de base).
 - [ ] **Step 5: implementar** según el spec §4.2 (pieza de imagen en la `Hoja` del recibo, centrada, antes del
   nombre, separada por `SEPARACION`; encabezado de la cotización con el alto del logo dentro de
   `arriba = Math.max(izquierda, derecha) + 6f`; `LosslessFactory.createFromImage` una vez por documento). Los
   controladores llaman a `LogoDeEmpresa.deLaEmpresaActual()`. Corregir los Javadoc que nombra el spec §6.
-- [ ] **Step 6: verde** — el comando del paso 4 y luego `./mvnw -q test` completo.
+- [ ] **Step 6: verde** — el comando del paso 4 y luego `./mvnw -q test -DexcludedGroups=conBase` completo. La
+  clase `conBase` se confirma en el CI de la rama (el orquestador lo revisa antes de unir).
 - [ ] **Step 7: commit** — `feat: el recibo y la cotización en PDF llevan el logo de la empresa (RF-64)`.
 
 ### Task 3: el logo en el recibo de la caja (front)
@@ -125,7 +127,8 @@ no repite sus reglas.
   `Caja` si ya tiene prueba de los botones
 
 **Interfaces:**
-- Produces: `logoEnMemoria.js` → `vaciarLogo(): void`, `estadoDelLogo()` (lectura para `logo.js`). `logo.js` →
+- Produces: `logoEnMemoria.js` → `vaciarLogo(): void` (sube la generación y revoca la URL guardada),
+  `estadoDelLogo(): { usuarioId, promesa, url, generacion }` y `guardarLogo({ usuarioId, promesa, url }): void`. `logo.js` →
   `obtenerLogo(logoUrl: string|null): Promise<string|null>`. `imprimir.js` → `imprimirRecibo(): Promise<void>`.
   `ReciboImprimible` → prop nueva `logo` (`string|null`).
 
@@ -140,12 +143,18 @@ no repite sus reglas.
   `imprimirRecibo` (temporizadores falsos): con una `<img>` sin cargar, llama a `window.print` a los 2 s y no antes;
   con la imagen que dispara `load`, imprime en seguida; dos llamadas seguidas → un solo `print` y la misma promesa;
   si `print` lanza, la promesa se rechaza y no quedan `.recibo-impresion` ni el `style[data-impresion-recibo]`.
-  Adaptar la prueba existente que usa `expect(() => imprimirRecibo()).toThrow()` a `rejects`.
+  **Todas** las pruebas existentes de `imprimir.prueba.js` pasan a `await imprimirRecibo()`; la de
+  `toThrow()` pasa a `rejects`. Sin imágenes pendientes no hay demora más allá del `await`. «En curso» dura hasta
+  que `window.print()` retorna o lanza; la promesa se resuelve o rechaza ahí, y una llamada posterior imprime de
+  nuevo.
 - [ ] **Step 3: correr y ver fallar** — `cd web && npx vitest run src/servicios src/paginas/caja`.
 - [ ] **Step 4: implementar** según el spec §4.3. CSS: `.recibo-logo { display: block; width: 50mm; height: 20mm;
   object-fit: contain; margin: 0 auto 2mm; background: <blanco del papel> }`, válido también en `@media print`.
   En `Caja.jsx`, efecto sobre `empresa.datos?.logoUrl` → `obtenerLogo` → estado `logo`; los dos botones llaman
-  `imprimirRecibo().catch(...)` y muestran el error con el aviso de error que la caja ya usa.
+  `imprimirRecibo().catch(...)`; el rechazo guarda un estado local nuevo `falloImpresion` que pinta, en la pantalla
+  del recibo, `<Aviso tipo="peligro">No se pudo abrir la impresión. Intenta de nuevo.</Aviso>` (se limpia al volver
+  a imprimir y en «Nueva venta»). «Descargar PDF» sigue poniendo `impreso` en `true` antes de imprimir: la nota
+  dice cómo guardar como PDF y vale igual si la impresión falla.
 - [ ] **Step 5: verde** — `npx vitest run` completo y `npm run lint` limpios.
 - [ ] **Step 6: commit** — `feat: el recibo de la caja muestra el logo de la empresa (RF-64)`.
 
@@ -159,7 +168,11 @@ no repite sus reglas.
 - [ ] **Step 1: e2e** «el recibo muestra el logo que subió el administrador»: el administrador sube un PNG pequeño
   de prueba en «Mi empresa» (archivo generado en la prueba o guardado en `web/e2e/soporte/`), hace una venta y
   `page.locator('.recibo .recibo-logo')` es visible con `naturalWidth > 0` (`evaluate`). Solo Chrome. Debe correr
-  contra la base de e2e del proyecto, nunca contra `C:/dev/SGIP-muestra`.
+  contra la base de e2e del proyecto, nunca contra `C:/dev/SGIP-muestra`. La venta usa los ayudantes de
+  `web/e2e/soporte/caja.js` y `api.js`, como `03-caja.spec.js`. *Ruling:* no hay ruta para borrar un logo, así que
+  la prueba no lo restaura; el logo de prueba queda en la empresa de e2e y ninguna otra prueba depende de que no lo
+  tenga (comprobarlo con `grep recibo-logo web/e2e`). Va al final del archivo para no cambiar lo que ven las
+  anteriores.
 - [ ] **Step 2: correr** la prueba nueva y el archivo completo donde vive; verde.
 - [ ] **Step 3: documentación** según el spec §6 (sin tocar el informe).
 - [ ] **Step 4: commit** — `test(e2e): ...` y `docs: el logo ya sale en el recibo y en la cotización (RF-64)`.
