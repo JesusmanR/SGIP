@@ -8,6 +8,7 @@ import co.com.bspstore.sgip.config.FiltroSesion;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.datos.RepositorioPlataforma;
 import co.com.bspstore.sgip.datos.RepositorioTurnos;
+import co.com.bspstore.sgip.logica.LogoDeEmpresa;
 import co.com.bspstore.sgip.logica.ReciboPdf;
 import co.com.bspstore.sgip.logica.ServicioAutorizacion;
 import co.com.bspstore.sgip.logica.ServicioCajaProductos;
@@ -211,6 +212,7 @@ class CajaRolesTest {
     @MockitoBean ServicioConsultaDeVentas consultaDeVentas;
     @MockitoBean ServicioRecibos recibos;
     @MockitoBean ReciboPdf reciboPdf;
+    @MockitoBean LogoDeEmpresa logo;
     @MockitoBean ServicioCajaProductos productos;
     @MockitoBean ServicioMediosPago mediosPago;
     @MockitoBean ServicioAutorizacion autorizacion;

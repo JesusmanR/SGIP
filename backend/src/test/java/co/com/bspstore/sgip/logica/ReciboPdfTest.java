@@ -23,6 +23,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -91,7 +92,7 @@ class ReciboPdfTest {
 
     @Test
     void elPdfImprimeLaDireccionYElTelefonoDeLaEmpresaBajoElDocumento() throws IOException {
-        String t = texto(pdf.generar(conEmpresa("NIT", "Calle 5 # 6-7, Cali", "3001234567")));
+        String t = texto(pdf.generar(conEmpresa("NIT", "Calle 5 # 6-7, Cali", "3001234567"), Optional.empty()));
 
         int documento = t.indexOf("NIT 900123456-7");
         assertTrue(documento >= 0, t);
@@ -104,7 +105,7 @@ class ReciboPdfTest {
 
     @Test
     void sinDireccionNiTelefonoElPdfNoImprimeRenglonesVacios() throws IOException {
-        String t = texto(pdf.generar(conEmpresa("NIT", null, "  ")));
+        String t = texto(pdf.generar(conEmpresa("NIT", null, "  "), Optional.empty()));
 
         assertFalse(t.contains("Tel."), t);
         assertTrue(t.contains("NIT 900123456-7"), t);
@@ -112,7 +113,7 @@ class ReciboPdfTest {
 
     @Test
     void unaEmpresaConCedulaSeImprimeConCcNoConNit() throws IOException {
-        String t = texto(pdf.generar(conEmpresa("CC", null, null)));
+        String t = texto(pdf.generar(conEmpresa("CC", null, null), Optional.empty()));
 
         assertTrue(t.contains("CC 900123456-7"), t);
         assertFalse(t.contains("NIT 900123456-7"), t);
@@ -122,7 +123,7 @@ class ReciboPdfTest {
 
     @Test
     void elPdfMideOchentaMilimetrosDeAncho() throws IOException {
-        byte[] bytes = pdf.generar(recibo(lineas(3), d("3610.00"), List.of()));
+        byte[] bytes = pdf.generar(recibo(lineas(3), d("3610.00"), List.of()), Optional.empty());
 
         try (PDDocument documento = abrir(bytes)) {
             assertEquals(1, documento.getNumberOfPages(), "el recibo es una sola tirilla");
@@ -132,8 +133,8 @@ class ReciboPdfTest {
 
     @Test
     void elAltoSaleDelContenidoYSigueSiendoUnaPagina() throws IOException {
-        byte[] corto = pdf.generar(recibo(lineas(1), d("3610.00"), List.of()));
-        byte[] largo = pdf.generar(recibo(lineas(60), d("3610.00"), List.of()));
+        byte[] corto = pdf.generar(recibo(lineas(1), d("3610.00"), List.of()), Optional.empty());
+        byte[] largo = pdf.generar(recibo(lineas(60), d("3610.00"), List.of()), Optional.empty());
 
         try (PDDocument a = abrir(corto); PDDocument b = abrir(largo)) {
             assertEquals(1, b.getNumberOfPages());
@@ -150,7 +151,7 @@ class ReciboPdfTest {
 
         // en frío: una instancia nueva dentro del cronómetro, sin calentamiento previo en esta prueba
         long inicio = System.nanoTime();
-        byte[] bytes = new ReciboPdf().generar(recibo);
+        byte[] bytes = new ReciboPdf().generar(recibo, Optional.empty());
         Duration tardo = Duration.ofNanos(System.nanoTime() - inicio);
 
         assertTrue(bytes.length > 0);
@@ -174,7 +175,7 @@ class ReciboPdfTest {
 
     @Test
     void elPdfIncrustaUnaFuenteTrueTypeYNoUsaLasEstandar() throws IOException {
-        byte[] bytes = pdf.generar(recibo(lineas(2), d("3610.00"), List.of("Domicilio")));
+        byte[] bytes = pdf.generar(recibo(lineas(2), d("3610.00"), List.of("Domicilio")), Optional.empty());
 
         try (PDDocument documento = abrir(bytes)) {
             List<COSName> nombres = new ArrayList<>();
@@ -197,7 +198,7 @@ class ReciboPdfTest {
         try {
             olvidarElMapeadorDeFuentes();
 
-            byte[] bytes = new ReciboPdf().generar(recibo(lineas(3), d("3610.00"), List.of("Domicilio")));
+            byte[] bytes = new ReciboPdf().generar(recibo(lineas(3), d("3610.00"), List.of("Domicilio")), Optional.empty());
 
             assertTrue(bytes.length > 0);
             assertEquals(null, mapeadorDeFuentes(), "el recibo pidió el mapeador de fuentes de PDFBox, que recorre el sistema");
@@ -215,7 +216,7 @@ class ReciboPdfTest {
 
     @Test
     void traeLosDatosDelReciboEnFechaDeDocumentoYTerminaConLaFraseDeLaFactura() throws IOException {
-        String t = texto(pdf.generar(recibo(lineas(2), d("3610.00"), List.of("Domicilio"))));
+        String t = texto(pdf.generar(recibo(lineas(2), d("3610.00"), List.of("Domicilio")), Optional.empty()));
 
         assertTrue(t.contains("Black Steel Parts S.A.S."), t);
         assertTrue(t.contains("900123456-7"), t);
@@ -231,7 +232,7 @@ class ReciboPdfTest {
 
     @Test
     void elImporteVaEnLaMismaLineaQueSuRotulo() throws IOException {
-        byte[] bytes = pdf.generar(recibo(lineas(1), d("3610.00"), List.of()));
+        byte[] bytes = pdf.generar(recibo(lineas(1), d("3610.00"), List.of()), Optional.empty());
 
         try (PDDocument documento = abrir(bytes)) {
             PDFTextStripper porPosicion = new PDFTextStripper();
@@ -245,9 +246,9 @@ class ReciboPdfTest {
 
     @Test
     void sinIvaElPdfNoTraeLaFilaDeIva() throws IOException {
-        String con = texto(pdf.generar(recibo(lineas(1), d("3610.00"), List.of())));
+        String con = texto(pdf.generar(recibo(lineas(1), d("3610.00"), List.of()), Optional.empty()));
         String sin = texto(pdf.generar(recibo(List.of(new LineaDeRecibo("Libro", 1, d("100.00"), d("0.00"), null,
-                d("100.00"))), null, List.of())));
+                d("100.00"))), null, List.of()), Optional.empty()));
 
         assertTrue(con.contains("IVA"), con);
         assertFalse(sin.contains("IVA"), sin);
@@ -255,7 +256,7 @@ class ReciboPdfTest {
 
     @Test
     void losImportesSeEscribenConPuntoDeMiles() throws IOException {
-        String t = texto(pdf.generar(recibo(lineas(1), d("3610.00"), List.of())));
+        String t = texto(pdf.generar(recibo(lineas(1), d("3610.00"), List.of()), Optional.empty()));
 
         assertTrue(t.contains("$22.610"), t);
     }
@@ -265,7 +266,7 @@ class ReciboPdfTest {
     @Test
     void celularEconomicoConAcentoSeEscribeSinExcepcion() throws IOException {
         byte[] bytes = assertDoesNotThrow(() -> pdf.generar(
-                recibo(List.of(linea("Celular económico")), d("3610.00"), List.of("¿Ñandú? ¡Sí! Año"))));
+                recibo(List.of(linea("Celular económico")), d("3610.00"), List.of("¿Ñandú? ¡Sí! Año")), Optional.empty()));
 
         String t = texto(bytes);
         assertTrue(t.contains("Celular económico"), t);
@@ -277,7 +278,7 @@ class ReciboPdfTest {
         List<LineaDeRecibo> raras = List.of(linea("Funda 📱 económico ñandú ¿qué? ¡sí! 日本語"),
                 linea("Cable USB con espacios raros	 y tabulación"), linea(""));
 
-        byte[] bytes = assertDoesNotThrow(() -> pdf.generar(recibo(raras, d("3610.00"), List.of("Entrega: Calle 1 😀"))));
+        byte[] bytes = assertDoesNotThrow(() -> pdf.generar(recibo(raras, d("3610.00"), List.of("Entrega: Calle 1 😀")), Optional.empty()));
 
         String t = texto(bytes);
         assertTrue(t.contains("Funda ? económico ñandú ¿qué? ¡sí! ???"), t);
@@ -287,7 +288,7 @@ class ReciboPdfTest {
 
     @Test
     void unaVentaMuyLargaSigueEnPaginasDe80MilimetrosSinPasarElMaximoDeUnaPagina() throws IOException {
-        byte[] bytes = pdf.generar(recibo(lineas(1000), d("3610.00"), List.of("Domicilio")));
+        byte[] bytes = pdf.generar(recibo(lineas(1000), d("3610.00"), List.of("Domicilio")), Optional.empty());
 
         try (PDDocument documento = abrir(bytes)) {
             assertTrue(documento.getNumberOfPages() > 1, "mil líneas caben en una página de más de 14 400 pt");
@@ -305,13 +306,101 @@ class ReciboPdfTest {
     @Test
     void unNombreLargoSinEspaciosSeParteYNoSaleDeLaTirilla() throws IOException {
         String largo = "X".repeat(300);
-        byte[] bytes = pdf.generar(recibo(List.of(linea(largo)), d("3610.00"), List.of()));
+        byte[] bytes = pdf.generar(recibo(List.of(linea(largo)), d("3610.00"), List.of()), Optional.empty());
 
         try (PDDocument documento = abrir(bytes)) {
             assertEquals(OCHENTA_MM, documento.getPage(0).getMediaBox().getWidth(), 0.01f);
         }
         // el importe de la línea va a la derecha del primer trozo: se cuentan las letras, no la cadena entera
         assertEquals(largo.length(), texto(bytes).chars().filter(c -> c == 'X').count());
+    }
+
+    // ------------------------------------------------------- el logo de la empresa (RF-64)
+
+    @Test
+    void sinLogoNingunaPaginaTieneImagenes() throws IOException {
+        try (PDDocument documento = abrir(pdf.generar(recibo(lineas(3), d("3610.00"), List.of()), Optional.empty()))) {
+            assertEquals(List.of(0), ImagenesEnPdf.imagenesPorPagina(documento));
+        }
+    }
+
+    @Test
+    void conLogoLaPaginaTieneExactamenteUnaImagenYElTextoNoCambia() throws IOException {
+        Recibo recibo = recibo(lineas(3), d("3610.00"), List.of("Domicilio"));
+
+        byte[] conLogo = pdf.generar(recibo, Optional.of(ImagenesEnPdf.logo(400, 160)));
+        byte[] sinLogo = pdf.generar(recibo, Optional.empty());
+
+        try (PDDocument documento = abrir(conLogo)) {
+            assertEquals(List.of(1), ImagenesEnPdf.imagenesPorPagina(documento));
+        }
+        assertEquals(texto(sinLogo), texto(conLogo), "el logo no agrega ni quita texto");
+    }
+
+    @Test
+    void elLogoSeEncajaEnLaCajaDe50x20MmCentradoYAntesDelNombreDeLaEmpresa() throws IOException {
+        byte[] bytes = pdf.generar(recibo(lineas(1), d("3610.00"), List.of()),
+                Optional.of(ImagenesEnPdf.logo(400, 160)));
+
+        try (PDDocument documento = abrir(bytes)) {
+            ImagenesEnPdf.Colocacion logo = ImagenesEnPdf.colocacionDelLogo(documento.getPage(0));
+            assertTrue(logo.ancho() <= CajaDeLogo.mm(50) + 0.01f, "ancho " + logo.ancho());
+            assertTrue(logo.alto() <= CajaDeLogo.mm(20) + 0.01f, "alto " + logo.alto());
+            assertEquals(400f / 160f, logo.ancho() / logo.alto(), 0.01f, "se conserva la proporción");
+            assertEquals(OCHENTA_MM / 2, logo.x() + logo.ancho() / 2, 0.5f, "centrado en la tirilla");
+            assertTrue(ImagenesEnPdf.alturaDelTexto(documento, 1, "S.A.S.") > logo.abajo(),
+                    "el nombre de la empresa va debajo del logo");
+        }
+    }
+
+    @Test
+    void unLogoAltoTambienCabeEnLaCajaSinDeformarse() throws IOException {
+        byte[] bytes = pdf.generar(recibo(lineas(1), d("3610.00"), List.of()),
+                Optional.of(ImagenesEnPdf.logo(40, 400)));
+
+        try (PDDocument documento = abrir(bytes)) {
+            ImagenesEnPdf.Colocacion logo = ImagenesEnPdf.colocacionDelLogo(documento.getPage(0));
+            assertEquals(CajaDeLogo.mm(20), logo.alto(), 0.01f);
+            assertEquals(40f / 400f, logo.ancho() / logo.alto(), 0.001f);
+        }
+    }
+
+    @Test
+    void laPaginaCreceLoQueMideElLogoMasLaSeparacion() throws IOException {
+        Recibo recibo = recibo(lineas(2), d("3610.00"), List.of());
+
+        try (PDDocument sin = abrir(pdf.generar(recibo, Optional.empty()));
+             PDDocument con = abrir(pdf.generar(recibo, Optional.of(ImagenesEnPdf.logo(400, 160))))) {
+            float altoDelLogo = ImagenesEnPdf.colocacionDelLogo(con.getPage(0)).alto();
+            assertEquals(sin.getPage(0).getMediaBox().getHeight() + altoDelLogo + 4f,
+                    con.getPage(0).getMediaBox().getHeight(), 0.01f);
+        }
+    }
+
+    @Test
+    void unReciboLargoConLogoLlevaElLogoSoloEnLaPrimeraPaginaYNoCortaLaUltimaLinea() throws IOException {
+        byte[] bytes = pdf.generar(recibo(lineas(1000), d("3610.00"), List.of("Domicilio")),
+                Optional.of(ImagenesEnPdf.logo(400, 160)));
+
+        try (PDDocument documento = abrir(bytes)) {
+            int paginas = documento.getNumberOfPages();
+            assertTrue(paginas > 1, "mil líneas deben pasar a otra página");
+            List<Integer> esperado = new ArrayList<>();
+            esperado.add(1);
+            for (int i = 1; i < paginas; i++) {
+                esperado.add(0);
+            }
+            assertEquals(esperado, ImagenesEnPdf.imagenesPorPagina(documento));
+            for (int i = 0; i < paginas; i++) {
+                assertTrue(documento.getPage(i).getMediaBox().getHeight() <= ReciboPdf.ALTO_MAXIMO,
+                        "la página " + (i + 1) + " pasa del máximo");
+            }
+            assertTrue(new PDFTextStripper().getText(documento).contains("Producto de prueba número 1000"),
+                    "falta la última línea");
+            float altoDeLaUltima = documento.getPage(paginas - 1).getMediaBox().getHeight();
+            assertTrue(ImagenesEnPdf.alturaDelTexto(documento, paginas, "factura") < altoDeLaUltima,
+                    "el pie quedó fuera de la última página");
+        }
     }
 
     // ------------------------------------------------------- varios recibos a la vez
@@ -341,7 +430,7 @@ class ReciboPdfTest {
                                 base.subtotal(), base.descuento(), base.iva(), base.total(), base.pagos(),
                                 base.cambio(), base.marcas(), base.tipoDocumentoEmpresa(), base.direccionEmpresa(),
                                 base.telefonoEmpresa());
-                        String t = texto(pdf.generar(suyo));
+                        String t = texto(pdf.generar(suyo, Optional.empty()));
                         if (t.contains("Venta " + consecutivo) && t.contains("Celular económico " + consecutivo)) {
                             bien++;
                         }

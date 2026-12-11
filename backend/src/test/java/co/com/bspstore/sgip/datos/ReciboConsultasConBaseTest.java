@@ -20,6 +20,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -95,7 +96,7 @@ class ReciboConsultasConBaseTest {
     private long sentenciasDelPdf(int lineas) {
         VentaRegistrada v = vender(lineas);
         Mockito.clearInvocations(jdbc);
-        new ReciboPdf().generar(recibos.recibo(v.id()));
+        new ReciboPdf().generar(recibos.recibo(v.id()), Optional.empty());
         return sentencias();
     }
 

@@ -15,6 +15,7 @@ import co.com.bspstore.sgip.datos.RepositorioPlataforma;
 import co.com.bspstore.sgip.logica.CotizacionNoAnulableException;
 import co.com.bspstore.sgip.logica.CotizacionPdf;
 import co.com.bspstore.sgip.logica.FiltroInvalidoException;
+import co.com.bspstore.sgip.logica.LogoDeEmpresa;
 import co.com.bspstore.sgip.logica.RecursoNoEncontradoException;
 import co.com.bspstore.sgip.logica.ServicioCotizaciones;
 import co.com.bspstore.sgip.logica.ServicioEmpresa;
@@ -95,6 +96,7 @@ class CotizacionesControladorTest {
     @MockitoBean ServicioCotizaciones servicio;
     @MockitoBean ServicioEmpresa empresa;
     @MockitoBean CotizacionPdf pdf;
+    @MockitoBean LogoDeEmpresa logo;
     @MockitoBean ServicioSesion sesiones;
     @MockitoBean RepositorioPlataforma plataforma;
 
@@ -466,7 +468,7 @@ class CotizacionesControladorTest {
     void elPdfSaleComoAdjuntoConElNumeroGuardadoEnElNombre(String rol) throws Exception {
         when(servicio.detalle(4, 12L)).thenReturn(DETALLE);
         when(empresa.resumen()).thenReturn(EMPRESA);
-        when(pdf.generar(DETALLE, EMPRESA)).thenReturn(BYTES_DEL_PDF);
+        when(pdf.generar(DETALLE, EMPRESA, Optional.empty())).thenReturn(BYTES_DEL_PDF);
 
         mvc.perform(get(RUTA + "/12/pdf").with(como(rol)))
                 .andExpect(status().isOk())
@@ -480,7 +482,7 @@ class CotizacionesControladorTest {
     void elPdfSePideConCualquierAccept() throws Exception {
         when(servicio.detalle(4, 12L)).thenReturn(DETALLE);
         when(empresa.resumen()).thenReturn(EMPRESA);
-        when(pdf.generar(DETALLE, EMPRESA)).thenReturn(BYTES_DEL_PDF);
+        when(pdf.generar(DETALLE, EMPRESA, Optional.empty())).thenReturn(BYTES_DEL_PDF);
 
         mvc.perform(get(RUTA + "/12/pdf").accept(MediaType.APPLICATION_JSON).with(como("VENDEDOR")))
                 .andExpect(status().isOk())

@@ -27,6 +27,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -219,7 +220,7 @@ class RecibosConBaseTest {
         Integer a = caja.producto("A", 10, "10000");
         VentaRegistrada v = vender(List.of(linea(a, 1)), List.of(efectivo("10000", null)));
 
-        byte[] pdf = new ReciboPdf().generar(recibos.recibo(v.id()));
+        byte[] pdf = new ReciboPdf().generar(recibos.recibo(v.id()), Optional.empty());
 
         try (PDDocument documento = Loader.loadPDF(pdf)) {
             assertEquals(1, documento.getNumberOfPages());

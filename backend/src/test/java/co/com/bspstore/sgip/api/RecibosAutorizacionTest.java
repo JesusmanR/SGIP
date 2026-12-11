@@ -9,6 +9,7 @@ import co.com.bspstore.sgip.config.FiltroEmpresaActiva;
 import co.com.bspstore.sgip.config.FiltroSesion;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.datos.RepositorioPlataforma;
+import co.com.bspstore.sgip.logica.LogoDeEmpresa;
 import co.com.bspstore.sgip.logica.ReciboPdf;
 import co.com.bspstore.sgip.logica.RecursoNoEncontradoException;
 import co.com.bspstore.sgip.logica.ServicioConsultaDeVentas;
@@ -80,6 +81,7 @@ class RecibosAutorizacionTest {
 
     @MockitoBean ServicioRecibos recibos;
     @MockitoBean ReciboPdf pdf;
+    @MockitoBean LogoDeEmpresa logo;
     @MockitoBean ServicioVentas ventas;
     @MockitoBean ServicioConsultaDeVentas consulta;
     @MockitoBean ServicioSesion sesiones;
@@ -122,7 +124,7 @@ class RecibosAutorizacionTest {
     void elAdministradorYElVendedorRecibenElReciboEnPdf(String rol) throws Exception {
         byte[] contenido = "%PDF-1.7 de prueba".getBytes(StandardCharsets.US_ASCII);
         when(recibos.recibo(9L)).thenReturn(RECIBO);
-        when(pdf.generar(RECIBO)).thenReturn(contenido);
+        when(pdf.generar(RECIBO, Optional.empty())).thenReturn(contenido);
 
         byte[] respuesta = mvc.perform(get(PDF).with(como(rol)))
                 .andExpect(status().isOk())
@@ -135,7 +137,7 @@ class RecibosAutorizacionTest {
     @Test
     void elPdfNoSeGuardaEnLaCache() throws Exception {
         when(recibos.recibo(9L)).thenReturn(RECIBO);
-        when(pdf.generar(RECIBO)).thenReturn(new byte[]{'%', 'P', 'D', 'F'});
+        when(pdf.generar(RECIBO, Optional.empty())).thenReturn(new byte[]{'%', 'P', 'D', 'F'});
 
         mvc.perform(get(PDF).with(como("VENDEDOR")))
                 .andExpect(header().string("Cache-Control", containsString("no-store")));

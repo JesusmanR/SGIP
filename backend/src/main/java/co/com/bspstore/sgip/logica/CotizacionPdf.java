@@ -8,9 +8,12 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
+import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.pdmodel.graphics.state.RenderingMode;
 import org.springframework.stereotype.Component;
 
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -21,8 +24,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 
+import static co.com.bspstore.sgip.logica.CajaDeLogo.mm;
 import static co.com.bspstore.sgip.logica.TextoDePdf.ancho;
 import static co.com.bspstore.sgip.logica.TextoDePdf.cargarFuente;
 import static co.com.bspstore.sgip.logica.TextoDePdf.limpiar;
@@ -42,9 +47,16 @@ import static co.com.bspstore.sgip.logica.TextoDePdf.renglones;
  * y los totales van juntos, en la última tabla, una sola vez. Se compone en una pasada sobre una lista de piezas por
  * página y se dibuja al final, cuando ya se sabe cuántas páginas son.
  *
- * Una cotización vencida, convertida o anulada lo dice en el encabezado de cada página. El nombre comercial ocupa el
- * lugar del logo mientras la empresa no pueda subirlo (spec de cotizaciones, §3); si no lo tiene, sale la razón
- * social. Las fechas van en español de Colombia sea cual sea el idioma de la máquina.
+ * Una cotización vencida, convertida o anulada lo dice en el encabezado de cada página. Las fechas van en español de
+ * Colombia sea cual sea el idioma de la máquina.
+ *
+ * <h2>El logo y el nombre</h2>
+ *
+ * Con logo (RF-64), el encabezado de la primera página lleva a la izquierda el logo, encajado sin deformarse ni
+ * recortarse en una caja de 60 x 22 mm ({@link CajaDeLogo}), y debajo el nombre comercial en 12 pt negrita en vez de
+ * 20 pt; las páginas siguientes siguen con su encabezado de una línea. Sin logo, el nombre comercial va grande como
+ * siempre (si la empresa no lo tiene, sale la razón social). Esta clase recibe el logo ya leído y aplanado sobre blanco
+ * ({@link LogoDeEmpresa}): no lee disco ni sesión. Se incrusta una sola vez por documento, sin pérdida.
  */
 @Component
 public class CotizacionPdf {
@@ -59,6 +71,8 @@ public class CotizacionPdf {
     private static final float TAMANO = 9.5f;
     private static final float TAMANO_PEQUENO = 8.5f;
     private static final float TAMANO_NOMBRE = 20f;
+    private static final float TAMANO_NOMBRE_CON_LOGO = 12f;
+    private static final float SEPARACION_DEL_LOGO = 4f;
     private static final float TAMANO_TITULO = 16f;
     private static final float INTERLINEADO = 1.3f;
     private static final float TRAZO_DE_NEGRITA = 0.035f;
@@ -90,13 +104,15 @@ public class CotizacionPdf {
      *
      * @param cotizacion la cotización ya leída, con sus líneas y totales
      * @param empresa    los datos de «Mi empresa» que van en el encabezado
+     * @param logo       el logo de la empresa, ya aplanado sobre blanco, o vacío para una cotización sin logo
      * @return los bytes del PDF
      */
-    public byte[] generar(CotizacionDetalle cotizacion, EmpresaResumen empresa) {
+    public byte[] generar(CotizacionDetalle cotizacion, EmpresaResumen empresa, Optional<BufferedImage> logo) {
         // 1. Se carga la fuente, se compone el documento en páginas de piezas (textos, rayas y rellenos) y recién entonces se dibuja y se guarda.
         try (PDDocument documento = new PDDocument()) {
             PDFont fuente = cargarFuente(documento);
-            Composicion composicion = new Composicion(fuente, cotizacion, empresa);
+            PDImageXObject imagen = logo.isPresent() ? LosslessFactory.createFromImage(documento, logo.get()) : null;
+            Composicion composicion = new Composicion(fuente, cotizacion, empresa, imagen);
             composicion.componer();
             documento.getDocumentInformation().setTitle(limpiar("Cotización " + cotizacion.numero(), fuente));
             composicion.dibujar(documento);
@@ -116,6 +132,9 @@ public class CotizacionPdf {
     /** Una línea horizontal. */
     private record Raya(float x1, float x2, float arriba, float grosor) {}
 
+    /** El logo ya colocado: la imagen y su posición y tamaño en puntos (la altura se mide desde arriba de la página). */
+    private record Logo(PDImageXObject imagen, float x, float arriba, float ancho, float alto) {}
+
     /** Un rectángulo relleno de gris, para el encabezado de la tabla. */
     private record Relleno(float x, float arriba, float ancho, float alto, float gris) {}
 
@@ -125,13 +144,15 @@ public class CotizacionPdf {
         private final PDFont fuente;
         private final CotizacionDetalle c;
         private final EmpresaResumen empresa;
+        private final PDImageXObject logo;
         private final List<List<Object>> paginas = new ArrayList<>();
         private float arriba = MARGEN;
 
-        Composicion(PDFont fuente, CotizacionDetalle c, EmpresaResumen empresa) {
+        Composicion(PDFont fuente, CotizacionDetalle c, EmpresaResumen empresa, PDImageXObject logo) {
             this.fuente = fuente;
             this.c = c;
             this.empresa = empresa;
+            this.logo = logo;
             paginas.add(new ArrayList<>());
         }
 
@@ -147,12 +168,20 @@ public class CotizacionPdf {
             observaciones();
         }
 
-        /** Nombre y datos de la empresa a la izquierda, título, número y estado de la cotización a la derecha, y una raya debajo. */
+        /** El logo (si hay) y el nombre y datos de la empresa a la izquierda, título, número y estado de la cotización a la derecha, y una raya debajo. */
         private void encabezado() {
             float izquierda = MARGEN;
-            for (String renglon : renglones(l(nombreDeLaEmpresa()), fuente, TAMANO_NOMBRE, 320f)) {
-                texto(renglon, true, TAMANO_NOMBRE, MARGEN, izquierda);
-                izquierda += TAMANO_NOMBRE * INTERLINEADO;
+            float tamanoDelNombre = TAMANO_NOMBRE;
+            if (logo != null) {
+                // El alto del logo ya encajado entra en lo que mide el bloque izquierdo, y con él `arriba` baja la tabla.
+                CajaDeLogo caja = CajaDeLogo.encajar(logo.getWidth(), logo.getHeight(), mm(60), mm(22));
+                actual().add(new Logo(logo, MARGEN, izquierda, caja.ancho(), caja.alto()));
+                izquierda += caja.alto() + SEPARACION_DEL_LOGO;
+                tamanoDelNombre = TAMANO_NOMBRE_CON_LOGO;
+            }
+            for (String renglon : renglones(l(nombreDeLaEmpresa()), fuente, tamanoDelNombre, 320f)) {
+                texto(renglon, true, tamanoDelNombre, MARGEN, izquierda);
+                izquierda += tamanoDelNombre * INTERLINEADO;
             }
             izquierda = lineaSuelta(identificacionDeLaEmpresa(), izquierda);
             izquierda = lineaSuelta(direccionDeLaEmpresa(), izquierda);
@@ -482,6 +511,8 @@ public class CotizacionPdf {
                                 contenido.stroke();
                                 contenido.setStrokingColor(0f);
                             }
+                            case Logo l -> contenido.drawImage(l.imagen(), l.x(), ALTO_PAGINA - l.arriba() - l.alto(),
+                                    l.ancho(), l.alto());
                             case Texto t -> dibujarTexto(contenido, t);
                             default -> throw new IllegalStateException("Pieza desconocida: " + pieza);
                         }
