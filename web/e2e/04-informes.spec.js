@@ -95,6 +95,12 @@ test('existencia crítica: el producto bajo su mínimo aparece en el panel y en 
   await expect(page.locator('main')).toContainText(String(panel.cifras.enExistenciaCritica))
   await page.getByRole('link', { name: 'Ver todas las existencias críticas' }).click()
   await expect(page).toHaveURL(/\/catalogo\?estado=CRITICO/)
+  // El enlace llega con el filtro ya puesto: el selector dice «Stock bajo» y ninguna fila visible trae otra
+  // insignia de existencia. No se exige que el producto aparezca sin buscar (la base de e2e es compartida).
+  await expect(page.getByRole('status').filter({ hasText: /^[0-9.]+ productos?$/ })).toBeVisible()
+  await expect(page.getByLabel('Existencia', { exact: true }).locator('option:checked')).toHaveText('Stock bajo')
+  const otraInsignia = page.getByRole('row').filter({ hasText: /\b(Disponible|Agotado)\b/ })
+  await expect(otraInsignia).toHaveCount(0)
   await page.getByLabel('Buscar por nombre, código o SKU').fill(productos[0].nombre)
   await expect(page.getByRole('row').filter({ hasText: productos[0].nombre })).toBeVisible()
 })
