@@ -75,6 +75,18 @@ describe('imprimirRecibo', () => {
     expect(window.print).toHaveBeenCalledTimes(1)
   })
 
+  it('al vencer el plazo de 2 s quita los oyentes load y error de la imagen pendiente', async () => {
+    vi.useFakeTimers()
+    const img = imagenSinCargar()
+    const quitar = vi.spyOn(img, 'removeEventListener')
+    const promesa = imprimirRecibo()
+    expect(quitar).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(2000)
+    await promesa
+    const tipos = quitar.mock.calls.map(([tipo]) => tipo)
+    expect(tipos).toEqual(expect.arrayContaining(['load', 'error']))
+  })
+
   it('si la imagen dispara load, imprime en seguida', async () => {
     vi.useFakeTimers()
     const img = imagenSinCargar()

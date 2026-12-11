@@ -54,8 +54,9 @@ import static co.com.bspstore.sgip.logica.TextoDePdf.renglones;
  * Con logo (RF-64), el encabezado de la primera página lleva a la izquierda el logo, encajado sin deformarse ni
  * recortarse en una caja de 60 x 22 mm ({@link CajaDeLogo}), y debajo el nombre comercial en 12 pt negrita en vez de
  * 20 pt; las páginas siguientes siguen con su encabezado de una línea. Sin logo, el nombre comercial va grande como
- * siempre (si la empresa no lo tiene, sale la razón social). Esta clase recibe el logo ya leído y aplanado sobre blanco
- * ({@link LogoDeEmpresa}): no lee disco ni sesión. Se incrusta una sola vez por documento, sin pérdida ({@link LogoEnPdf}); si no se puede, la cotización sale sin logo.
+ * siempre (si la empresa no lo tiene, sale la razón social). Esta clase recibe el logo ya leído y aplanado sobre
+ * blanco ({@link LogoDeEmpresa}): no lee disco ni sesión. Se incrusta una sola vez por documento, sin pérdida
+ * ({@link LogoEnPdf}); si no se puede, la cotización sale sin logo.
  */
 @Component
 public class CotizacionPdf {
@@ -131,7 +132,10 @@ public class CotizacionPdf {
     /** Una línea horizontal. */
     private record Raya(float x1, float x2, float arriba, float grosor) {}
 
-    /** El logo ya colocado: la imagen y su posición y tamaño en puntos (la altura se mide desde arriba de la página). */
+    /**
+     * El logo ya colocado: la imagen y su posición y tamaño en puntos (la altura se mide desde arriba de la
+     * página).
+     */
     private record Logo(PDImageXObject imagen, float x, float arriba, float ancho, float alto) {}
 
     /** Un rectángulo relleno de gris, para el encabezado de la tabla. */
@@ -167,7 +171,10 @@ public class CotizacionPdf {
             observaciones();
         }
 
-        /** El logo (si hay) y el nombre y datos de la empresa a la izquierda, título, número y estado de la cotización a la derecha, y una raya debajo. */
+        /**
+         * El logo (si hay) y el nombre y datos de la empresa a la izquierda, título, número y estado de la
+         * cotización a la derecha, y una raya debajo.
+         */
         private void encabezado() {
             float izquierda = MARGEN;
             float tamanoDelNombre = TAMANO_NOMBRE;

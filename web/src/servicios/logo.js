@@ -13,8 +13,9 @@ import { leerSesion } from './sesion.js'
 export function obtenerLogo(logoUrl) {
   if (!logoUrl) return Promise.resolve(null)
   const usuarioId = leerSesion()?.usuarioId ?? null
-  if (estadoDelLogo().promesa && estadoDelLogo().usuarioId !== usuarioId) vaciarLogo()
-  if (estadoDelLogo().promesa) return estadoDelLogo().promesa
+  const previo = estadoDelLogo()
+  if (previo.promesa && previo.usuarioId !== usuarioId) vaciarLogo()
+  else if (previo.promesa) return previo.promesa
 
   const { generacion } = estadoDelLogo()
   const promesa = imagenAutenticada(logoUrl).then(

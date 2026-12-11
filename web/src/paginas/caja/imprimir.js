@@ -25,8 +25,12 @@ function esperarImagenes(recibo) {
   if (pendientes.length === 0) return Promise.resolve()
   return new Promise((resolver) => {
     let faltan = pendientes.length
-    const plazo = setTimeout(resolver, PLAZO_DE_IMAGENES_MS)
-    const terminada = () => {
+    const quitarOyentes = () => pendientes.forEach((img) => {
+      img.removeEventListener('load', terminada)
+      img.removeEventListener('error', terminada)
+    })
+    const plazo = setTimeout(() => { quitarOyentes(); resolver() }, PLAZO_DE_IMAGENES_MS)
+    function terminada() {
       faltan -= 1
       if (faltan === 0) { clearTimeout(plazo); resolver() }
     }

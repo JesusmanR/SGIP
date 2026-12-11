@@ -309,6 +309,11 @@ describe('caja: logo e impresión del recibo', () => {
     await userEvent.click(screen.getByRole('button', { name: /^imprimir$/i }))
     await waitFor(() => expect(screen.queryByText(/no se pudo abrir la impresión/i)).not.toBeInTheDocument())
     window.dispatchEvent(new Event('afterprint'))
+    window.print = vi.fn(() => { throw new Error('x') })
+    await userEvent.click(screen.getByRole('button', { name: /^imprimir$/i }))
+    expect(await screen.findByText(/no se pudo abrir la impresión/i)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /nueva venta/i }))
+    expect(screen.queryByText(/no se pudo abrir la impresión/i)).not.toBeInTheDocument()
   })
 })
 

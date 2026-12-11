@@ -92,9 +92,8 @@ public class VentasControlador {
      * errores, que son JSON ({@code ManejadorErrores}). El tipo se pone en la respuesta, y nada se guarda en caché:
      * es un documento de una venta de la empresa. El recibo se lee en su transacción de solo lectura, que termina
      * al volver; el logo se lee del disco sin transacción; el PDF se arma después, sin tener una conexión de la base
-     * ocupada. El logo es
-     * el actual de la empresa de la sesión (la misma de la venta, que ya se busca filtrada por ella), y si falta o
-     * no se puede leer el recibo sale sin él: nunca falla por el logo.
+     * ocupada. El logo es el actual de la empresa de la sesión (la misma de la venta, que ya se busca filtrada por
+     * ella), y si falta o no se puede leer el recibo sale sin él: nunca falla por el logo.
      */
     @GetMapping("/{id}/recibo.pdf")
     public ResponseEntity<byte[]> reciboEnPdf(@PathVariable Long id) {
