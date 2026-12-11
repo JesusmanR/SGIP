@@ -56,6 +56,15 @@ public class ServicioProducto {
     /** Un listado sin tope puede traer el inventario entero a la memoria. */
     private static final int LIMITE_MAXIMO = 200;
 
+    /** El tamaño máximo de una página del catálogo (RF-16); uno mayor se rechaza, no se recorta. */
+    static final int TAMANO_MAXIMO_DE_PAGINA = 100;
+
+    /**
+     * Una página del catálogo ya leída: los productos completos (la forma por rol la decide quien responde),
+     * la página y el tamaño aplicados, y cuántos productos cumplen los filtros en total.
+     */
+    public record PaginaDelCatalogo(List<ProductoEnCatalogo> elementos, int pagina, int tamano, long total) {}
+
     private final ProductoRepositorio productos;
     private final CategoriaRepositorio categorias;
     private final ProveedorRepositorio proveedores;
@@ -94,6 +103,33 @@ public class ServicioProducto {
         int tope = (limite == null || limite <= 0) ? 50 : Math.min(limite, LIMITE_MAXIMO);
         return catalogo.listar(ContextoEmpresa.empresaActual(), busqueda,
                 categoriaId, proveedorId, normalizarEstado(estadoStock), tope);
+    }
+
+    /**
+     * Una página del catálogo de la empresa de la sesión, con los mismos filtros que {@link #listar} y su total (RF-16).
+     *
+     * A diferencia de clientes y cotizaciones, que recortan un tamaño excesivo, aquí el RF-16 manda un 400 para «una
+     * petición mayor», y también para uno menor que 1 o una página negativa. Una página más allá del final no es un
+     * error: viene vacía con el total real.
+     */
+    @Transactional(readOnly = true)
+    public PaginaDelCatalogo pagina(String busqueda, Integer categoriaId, Integer proveedorId,
+                                    String estadoStock, int pagina, int tamano) {
+        if (tamano < 1 || tamano > TAMANO_MAXIMO_DE_PAGINA) {
+            throw new FiltroInvalidoException("El tamaño de página va de 1 a " + TAMANO_MAXIMO_DE_PAGINA + ".");
+        }
+        if (pagina < 0) {
+            throw new FiltroInvalidoException("La página no puede ser negativa.");
+        }
+        Integer empresa = ContextoEmpresa.empresaActual();
+        String estado = normalizarEstado(estadoStock);
+        // En long: una página muy lejana por un tamaño de 100 se saldría del entero.
+        long desde = (long) pagina * tamano;
+        // Dos lecturas dentro de la misma transacción de solo lectura: el total y la página ven los mismos datos.
+        List<ProductoEnCatalogo> elementos =
+                catalogo.pagina(empresa, busqueda, categoriaId, proveedorId, estado, desde, tamano);
+        long total = catalogo.contar(empresa, busqueda, categoriaId, proveedorId, estado);
+        return new PaginaDelCatalogo(elementos, pagina, tamano, total);
     }
 
     /**

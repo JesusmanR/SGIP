@@ -98,45 +98,103 @@ public class ConsultaCatalogo {
     }
 
     /**
-     * El catálogo con sus filtros (RF-16).
+     * Los cuatro filtros opcionales del catálogo (RF-16), tal como los comparten la lista corta, la página y el
+     * total: así los tres cuentan siempre lo mismo.
      *
-     * Los cuatro filtros son opcionales y se combinan: cada uno se anula
-     * a sí mismo cuando llega nulo, con el patrón «:x IS NULL OR …». Eso
-     * deja una sola sentencia en lugar de una por combinación, y una
-     * sentencia que el motor puede preparar una vez.
+     * Cada uno se anula a sí mismo cuando llega nulo, con el patrón «:x IS NULL OR …». Eso deja una sola sentencia
+     * en lugar de una por combinación, y una sentencia que el motor puede preparar una vez.
      *
-     * Los identificadores se comparan contra las columnas que la V17
-     * añadió a la vista. Filtrar por el nombre de la categoría habría
-     * obligado a comparar cadenas, que se rompe con un acento o con un
-     * cambio de nombre.
+     * Los identificadores se comparan contra las columnas que la V17 añadió a la vista. Filtrar por el nombre de la
+     * categoría habría obligado a comparar cadenas, que se rompe con un acento o con un cambio de nombre.
+     */
+    private static final String FILTROS = """
+            WHERE empresa_id = :empresa
+              AND (:patron IS NULL
+                   OR nombre LIKE :patron
+                   OR codigo LIKE :patron
+                   OR sku    LIKE :patron)
+              AND (:categoria IS NULL OR categoria_id = :categoria)
+              AND (:proveedor IS NULL OR proveedor_id = :proveedor)
+              AND (:estado    IS NULL OR estado_stock = :estado)
+            """;
+
+    /**
+     * La página del catálogo, a la vista de las pruebas: el {@code EXPLAIN} de rendimiento examina esta misma
+     * sentencia y no una copia que pudiera dejar de parecérsele.
+     *
+     * El desempate por {@code producto_id} no es decoración: con nombres iguales el motor puede devolver las filas
+     * empatadas en otro orden en cada consulta, y un producto se repetiría en una página y faltaría en la
+     * siguiente.
+     */
+    static final String SQL_PAGINA = """
+            SELECT %s FROM v_precios_producto v
+            %s ORDER BY nombre, producto_id
+             LIMIT :tamano OFFSET :desde
+            """.formatted(COLUMNAS, FILTROS);
+
+    private static final String SQL_CONTAR = """
+            SELECT COUNT(*) FROM v_precios_producto v
+            %s""".formatted(FILTROS);
+
+    /**
+     * El catálogo con sus filtros (RF-16), en una sola sentencia y en el mismo orden que la página: nombre y, a
+     * igual nombre, identificador.
      */
     public List<ProductoEnCatalogo> listar(Integer empresaId, String busqueda,
                                            Integer categoriaId, Integer proveedorId,
                                            String estadoStock, int limite) {
-        // El comodín se arma aquí y se pasa como parámetro, no se concatena
-        // dentro de la sentencia: el texto lo escribe quien usa la pantalla.
-        String patron = (busqueda == null || busqueda.isBlank()) ? null : "%" + busqueda.trim() + "%";
         return jdbc.sql("""
                         SELECT %s FROM v_precios_producto v
-                         WHERE empresa_id = :empresa
-                           AND (:patron IS NULL
-                                OR nombre LIKE :patron
-                                OR codigo LIKE :patron
-                                OR sku    LIKE :patron)
-                           AND (:categoria IS NULL OR categoria_id = :categoria)
-                           AND (:proveedor IS NULL OR proveedor_id = :proveedor)
-                           AND (:estado    IS NULL OR estado_stock = :estado)
-                         ORDER BY nombre
+                        %s ORDER BY nombre, producto_id
                          LIMIT :limite
-                        """.formatted(COLUMNAS))
+                        """.formatted(COLUMNAS, FILTROS))
                 .param("empresa", empresaId)
-                .param("patron", patron)
+                .param("patron", patronDe(busqueda))
                 .param("categoria", categoriaId)
                 .param("proveedor", proveedorId)
                 .param("estado", estadoStock)
                 .param("limite", limite)
                 .query(ProductoEnCatalogo.class)
                 .list();
+    }
+
+    /**
+     * Una página del catálogo con los mismos filtros que {@link #listar}: {@code desde} filas saltadas y a lo sumo
+     * {@code tamano} devueltas. Pasada la última fila no devuelve nada; no es un error.
+     */
+    public List<ProductoEnCatalogo> pagina(Integer empresaId, String busqueda, Integer categoriaId,
+                                           Integer proveedorId, String estadoStock, long desde, int tamano) {
+        return jdbc.sql(SQL_PAGINA)
+                .param("empresa", empresaId)
+                .param("patron", patronDe(busqueda))
+                .param("categoria", categoriaId)
+                .param("proveedor", proveedorId)
+                .param("estado", estadoStock)
+                .param("desde", desde)
+                .param("tamano", tamano)
+                .query(ProductoEnCatalogo.class)
+                .list();
+    }
+
+    /** Cuántos productos cumplen los filtros, sin importar la página. */
+    public long contar(Integer empresaId, String busqueda, Integer categoriaId, Integer proveedorId,
+                       String estadoStock) {
+        return jdbc.sql(SQL_CONTAR)
+                .param("empresa", empresaId)
+                .param("patron", patronDe(busqueda))
+                .param("categoria", categoriaId)
+                .param("proveedor", proveedorId)
+                .param("estado", estadoStock)
+                .query(Long.class)
+                .single();
+    }
+
+    /**
+     * El comodín se arma aquí y se pasa como parámetro, no se concatena dentro de la sentencia: el texto lo escribe
+     * quien usa la pantalla.
+     */
+    private static String patronDe(String busqueda) {
+        return (busqueda == null || busqueda.isBlank()) ? null : "%" + busqueda.trim() + "%";
     }
 
     /**

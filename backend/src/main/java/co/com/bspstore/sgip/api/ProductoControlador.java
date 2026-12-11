@@ -1,5 +1,6 @@
 package co.com.bspstore.sgip.api;
 
+import co.com.bspstore.sgip.api.dto.PaginaDeProductos;
 import co.com.bspstore.sgip.api.dto.ProductoEnCatalogo;
 import co.com.bspstore.sgip.api.dto.ProductoParaVenta;
 import co.com.bspstore.sgip.api.dto.SolicitudEdicionProducto;
@@ -9,6 +10,7 @@ import co.com.bspstore.sgip.config.ContextoEmpresa;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.logica.RecursoNoEncontradoException;
 import co.com.bspstore.sgip.logica.ServicioProducto;
+import co.com.bspstore.sgip.logica.ServicioProducto.PaginaDelCatalogo;
 import co.com.bspstore.sgip.modelo.Producto;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -60,18 +62,33 @@ public class ProductoControlador {
                                         @RequestParam(required = false) Integer proveedor,
                                         @RequestParam(required = false) String estado,
                                         @RequestParam(required = false) Integer limite) {
-        // 1. Saber si quien pregunta es administrador: de eso depende qué campos puede ver.
-        boolean completa = veTodo();
-        // 2. Filtrar por proveedor es del administrador; para otros roles es 403.
-        if (proveedor != null && !completa) {
-            // El texto no llega a quien llama: recibe el 403 fijo de
-            // ManejadorErrores.
-            throw new AccessDeniedException("Filtrar por proveedor es del administrador.");
-        }
-        // 3. Consultar con los filtros y recortar cada producto a la forma que corresponde al rol.
+        // 1. Saber si quien pregunta puede filtrar así y qué campos puede ver (403 si filtra por proveedor sin poder).
+        boolean completa = verCompletoOProhibirProveedor(proveedor);
+        // 2. Consultar con los filtros y recortar cada producto a la forma que corresponde al rol.
         return servicio.listar(busqueda, categoria, proveedor, estado, limite).stream()
                 .map(p -> segunQuienPregunta(p, completa))
                 .toList();
+    }
+
+    /**
+     * Pantalla P-03, por páginas (RF-16): los mismos filtros que {@link #listar}, más {@code pagina} (desde 0) y
+     * {@code tamano} (25 por omisión, 100 como máximo; uno fuera de rango es un 400). Devuelve también el total que
+     * cumple los filtros. La lista corta sigue siendo la de los buscadores de compras, impuestos e inventario.
+     */
+    @GetMapping("/lista")
+    public PaginaDeProductos lista(@RequestParam(required = false) String busqueda,
+                                   @RequestParam(required = false) Integer categoria,
+                                   @RequestParam(required = false) Integer proveedor,
+                                   @RequestParam(required = false) String estado,
+                                   @RequestParam(defaultValue = "0") int pagina,
+                                   @RequestParam(defaultValue = "25") int tamano) {
+        // El 403 del proveedor se decide aquí, antes de que el servicio valide el tamaño y dé un 400.
+        boolean completa = verCompletoOProhibirProveedor(proveedor);
+        PaginaDelCatalogo leida = servicio.pagina(busqueda, categoria, proveedor, estado, pagina, tamano);
+        List<VistaDeProducto> elementos = leida.elementos().stream()
+                .map(p -> segunQuienPregunta(p, completa))
+                .toList();
+        return new PaginaDeProductos(elementos, leida.pagina(), leida.tamano(), leida.total());
     }
 
     /** Pantalla P-04. */
@@ -105,6 +122,19 @@ public class ProductoControlador {
                 .map(UsuarioAutenticado::rol)
                 .filter(ROL_ADMINISTRADOR::equals)
                 .isPresent();
+    }
+
+    /**
+     * Si quien pregunta es administrador, y 403 si filtra por proveedor sin serlo: aunque la respuesta no lo
+     * muestre, «los productos de este proveedor» dice a quién se le compra cada cosa.
+     */
+    private static boolean verCompletoOProhibirProveedor(Integer proveedor) {
+        boolean completa = veTodo();
+        if (proveedor != null && !completa) {
+            // El texto no llega a quien llama: recibe el 403 fijo de ManejadorErrores.
+            throw new AccessDeniedException("Filtrar por proveedor es del administrador.");
+        }
+        return completa;
     }
 
     /** Devuelve el producto completo (con costo) al administrador, o la forma de venta (sin costo) a cualquier otro. */
