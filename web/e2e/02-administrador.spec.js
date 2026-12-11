@@ -156,7 +156,7 @@ test('usuarios: crea un vendedor y lo desactiva; ya no puede entrar', async ({ p
   })
   await page.getByRole('button', { name: 'Desactivar', exact: true }).click()
   await page.getByRole('button', { name: 'Sí, desactivar' }).click()
-  await expect(page.getByRole('status')).toContainText('Cuenta desactivada.')
+  await expect(page.getByRole('status').filter({ hasText: 'Cuenta desactivada.' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Activar', exact: true })).toBeVisible()
   expect((await request.post('/api/v1/auth/login', { data: { correo, clave } })).status()).toBe(401)
 })
