@@ -3,7 +3,9 @@ package co.com.bspstore.sgip.datos;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.logica.ServicioProducto;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -57,13 +59,23 @@ class CatalogoPaginadoRendimientoConBaseTest {
         siembra = new SiembraDeCatalogo(plataforma, jdbc);
         empresa = siembra.sembrar(PRODUCTOS, 1);
         siembra.analizar();
-        comoAdministradorDe(empresa.id());
     }
 
     @AfterAll
     void borrar() {
-        SecurityContextHolder.clearContext();
         siembra.borrar();
+    }
+
+    // En cada prueba y no en @BeforeAll: spring-security-test limpia el contexto antes de cada método, así que
+    // el administrador puesto antes se perdía y el servicio fallaba con «No hay usuario autenticado».
+    @BeforeEach
+    void ponerAlAdministrador() {
+        comoAdministradorDe(empresa.id());
+    }
+
+    @AfterEach
+    void quitarAlAdministrador() {
+        SecurityContextHolder.clearContext();
     }
 
     private static void comoAdministradorDe(Integer empresaId) {
@@ -114,8 +126,18 @@ class CatalogoPaginadoRendimientoConBaseTest {
                         + Arrays.toString(Arrays.stream(ordenados, 195, 200).map(t -> t / 1_000_000).toArray()));
     }
 
+    /**
+     * El plan de la página sin filtro, en el formato JSON del motor (MySQL 9: {@code table_name}, {@code index_name},
+     * {@code key_columns}, {@code estimated_rows}; las versiones anteriores decían {@code key}, {@code used_key_parts}
+     * y {@code rows_examined_per_scan}, y se aceptan también).
+     *
+     * La sentencia ordena y corta sobre `productos` (alias {@code pg}) antes de unirse a la vista de precios; esa es
+     * la lectura que tiene que entrar por la empresa y en el orden de la página, o cada página recorre y ordena el
+     * catálogo entero. De las lecturas de `productos` que mencione el plan, la de más filas es la de la página: las
+     * demás, dentro de la vista y de las subconsultas, buscan una fila por clave.
+     */
     @Test
-    void laPaginaSinFiltroEntraAProductosPorUnIndiceQueEmpiezaPorLaEmpresa() {
+    void laPaginaSinFiltroOrdenaSobreProductosPorElIndiceDeLaEmpresa() {
         String plan = jdbc.sql("EXPLAIN FORMAT=JSON " + ConsultaCatalogo.SQL_PAGINA)
                 .param("empresa", empresa.id())
                 .param("patron", null)
@@ -127,25 +149,24 @@ class CatalogoPaginadoRendimientoConBaseTest {
                 .query(String.class)
                 .single();
 
-        JsonNode mayor = elAccesoMayorAProductos(JsonMapper.builder().build().readTree(plan), null);
+        JsonNode acceso = elAccesoMayorAProductos(JsonMapper.builder().build().readTree(plan), null);
 
-        assertTrue(mayor != null, "El plan no menciona la tabla productos: " + plan);
-        JsonNode partes = mayor.path("used_key_parts");
-        assertTrue(partes.size() > 0,
-                "El acceso mayor a productos no usa ningún índice: " + mayor);
-        assertEquals("empresa_id", partes.get(0).asString(),
-                "El índice del acceso mayor a productos debe empezar por empresa_id: " + mayor);
+        assertTrue(acceso != null, "El plan no menciona la tabla productos: " + plan);
+        String indice = acceso.hasNonNull("index_name") ? acceso.path("index_name").asString()
+                : acceso.path("key").asString("");
+        JsonNode columnas = acceso.has("key_columns") ? acceso.path("key_columns") : acceso.path("used_key_parts");
+        assertEquals("ix_productos_empresa_nombre", indice,
+                "La página debe leer productos por el índice de la V54. Plan: " + plan);
+        assertTrue(columnas.size() > 0 && "empresa_id".equals(columnas.get(0).asString()),
+                "El índice debe usarse desde empresa_id: " + acceso + ". Plan: " + plan);
     }
 
-    /**
-     * Entre todos los pasos del plan que leen `productos` (la vista la llama {@code p}), el que más filas lee: el
-     * recorrido de la página. Los demás son búsquedas de una fila por clave dentro de las subconsultas.
-     */
+    /** Entre las lecturas de `productos` (alias {@code pg} o el nombre real), la que más filas estima. */
     private static JsonNode elAccesoMayorAProductos(JsonNode nodo, JsonNode mayorHastaAhora) {
         JsonNode mayor = mayorHastaAhora;
         if (nodo.isObject() && nodo.has("table_name")) {
             String tabla = nodo.path("table_name").asString();
-            if (("p".equals(tabla) || "productos".equals(tabla))
+            if (("pg".equals(tabla) || "productos".equals(tabla))
                     && (mayor == null || filas(nodo) > filas(mayor))) {
                 mayor = nodo;
             }
@@ -157,6 +178,6 @@ class CatalogoPaginadoRendimientoConBaseTest {
     }
 
     private static double filas(JsonNode paso) {
-        return paso.path("rows_examined_per_scan").asDouble(0);
+        return Math.max(paso.path("estimated_rows").asDouble(0), paso.path("rows_examined_per_scan").asDouble(0));
     }
 }

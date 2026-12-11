@@ -119,22 +119,42 @@ public class ConsultaCatalogo {
             """;
 
     /**
+     * Los mismos filtros leídos de `productos` y no de la vista, para la página y el total: la vista solo muestra
+     * productos activos, de modo que se añade {@code activo = 1}. Los joins de la vista con `categorias` y
+     * `proveedores` no descartan nada: las claves foráneas compuestas de la V11 (empresa y categoría, empresa y
+     * proveedor) garantizan que existen. Si alguna vez dejaran de hacerlo, la página y el total diferirían de la
+     * lista corta; {@code CatalogoPaginadoConBaseTest} compara los tres.
+     */
+    private static final String FILTROS_SOBRE_PRODUCTOS = FILTROS + "  AND activo = 1\n";
+
+    /**
      * La página del catálogo, a la vista de las pruebas: el {@code EXPLAIN} de rendimiento examina esta misma
      * sentencia y no una copia que pudiera dejar de parecérsele.
+     *
+     * Ordena y corta primero sobre `productos`, por el índice (empresa_id, nombre, producto_id) de la V54, y solo
+     * después se une a la vista de precios para esas veinticinco filas. Ordenar sobre la vista dejaba al motor
+     * elegir por dónde entrar (entraba por `categorias`) y calcular el precio de todos los productos de la empresa
+     * antes de cortar. La columna de la subconsulta no se llama {@code producto_id} para no chocar con la de la
+     * vista en la lista de columnas.
      *
      * El desempate por {@code producto_id} no es decoración: con nombres iguales el motor puede devolver las filas
      * empatadas en otro orden en cada consulta, y un producto se repetiría en una página y faltaría en la
      * siguiente.
      */
     static final String SQL_PAGINA = """
-            SELECT %s FROM v_precios_producto v
-            %s ORDER BY nombre, producto_id
-             LIMIT :tamano OFFSET :desde
-            """.formatted(COLUMNAS, FILTROS);
+            SELECT %s FROM (
+                SELECT pg.producto_id AS id_de_la_pagina FROM productos pg
+                %s ORDER BY nombre, producto_id
+                 LIMIT :tamano OFFSET :desde
+            ) AS pagina
+            JOIN v_precios_producto v ON v.producto_id = pagina.id_de_la_pagina
+             AND v.empresa_id = :empresa
+            ORDER BY v.nombre, v.producto_id
+            """.formatted(COLUMNAS, FILTROS_SOBRE_PRODUCTOS);
 
     private static final String SQL_CONTAR = """
-            SELECT COUNT(*) FROM v_precios_producto v
-            %s""".formatted(FILTROS);
+            SELECT COUNT(*) FROM productos
+            %s""".formatted(FILTROS_SOBRE_PRODUCTOS);
 
     /**
      * El catálogo con sus filtros (RF-16), en una sola sentencia y en el mismo orden que la página: nombre y, a

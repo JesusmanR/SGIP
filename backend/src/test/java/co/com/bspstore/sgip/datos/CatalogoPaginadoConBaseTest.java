@@ -153,4 +153,24 @@ class CatalogoPaginadoConBaseTest {
         ordenados.sort(Integer::compare);
         assertEquals(ordenados, ids);
     }
+
+    /**
+     * La página ordena sobre `productos` y el total cuenta sobre `productos`, mientras la lista corta lee la vista:
+     * los tres tienen que dejar fuera lo mismo, un producto inactivo.
+     */
+    @Test
+    void unProductoInactivoNoEstaEnLaPaginaNiEnElTotalNiEnLaListaCorta() {
+        SiembraDeCatalogo.Empresa c = siembra.sembrar(10, 1);
+        jdbc.sql("UPDATE productos SET activo = 0 WHERE empresa_id = :e AND codigo = 'VOL-4'")
+                .param("e", c.id()).update();
+
+        List<Integer> pagina = catalogo.pagina(c.id(), null, null, null, null, 0, TAMANO).stream()
+                .map(ProductoEnCatalogo::productoId).toList();
+
+        assertEquals(9, catalogo.contar(c.id(), null, null, null, null));
+        assertEquals(9, pagina.size());
+        assertEquals(9, catalogo.listar(c.id(), null, null, null, null, 200).size());
+        assertEquals(catalogo.listar(c.id(), null, null, null, null, 200).stream()
+                .map(ProductoEnCatalogo::productoId).toList(), pagina, "mismo orden que la lista corta");
+    }
 }
