@@ -56,9 +56,8 @@ import java.util.Optional;
  * sobre blanco ({@link LogoDeEmpresa}): no lee disco ni sesión. Es siempre el logo <b>actual</b> de la empresa,
  * también al reimprimir una venta vieja: los textos del recibo son los de la fecha de la venta, pero el recibo no
  * es documento fiscal y guardar una copia del logo por venta no aporta nada hoy. Se incrusta una sola vez por
- * documento
- * ({@link LogoEnPdf}, sin pérdida) y, como la fuente, no se comparte entre hilos. Si no se puede incrustar, el
- * recibo sale sin logo.
+ * documento ({@link LogoEnPdf}, sin pérdida) y, como la fuente, no se comparte entre hilos. Si no se puede
+ * incrustar, el recibo sale sin logo.
  *
  * La negrita es falsa: la misma fuente con trazo (modo {@code FILL_STROKE}) de {@value #TRAZO_DE_NEGRITA} veces el
  * tamaño. Se prefirió a usar la fuente normal un poco más grande porque el trazo conserva el ancho de las letras,

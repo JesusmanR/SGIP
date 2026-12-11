@@ -292,5 +292,6 @@ test('el recibo muestra el logo que subió el administrador (RF-64)', async ({ p
 
   const logo = page.getByRole('article', { name: 'Recibo de venta' }).locator('.recibo-logo')
   await expect(logo).toBeVisible()
-  expect(await logo.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0)
+  // La caja del logo mide lo mismo cargada o no: se espera a que el blob termine de llegar.
+  await expect.poll(() => logo.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0)
 })
