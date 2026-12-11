@@ -177,7 +177,7 @@ Caso de uso [CU-29](../casos-de-uso/CU-29-administrar-los-datos-de-mi-empresa.md
 - Edita nombre comercial, dirección, ciudad, teléfono y correo: salen en el encabezado de los recibos nuevos.
 - «Días que vale una cotización» (de 1 a 365).
 - «Mi PIN de autorización» (de 4 a 6 números): el PIN que autoriza descuentos, encargos y devoluciones de los vendedores. «Guardar PIN».
-- El **logo** de la empresa: toca el logo, elige una imagen JPEG, PNG o WebP (se ajusta sola) y verás «Logo actualizado.». Solo el administrador lo cambia. Por ahora solo se sube y se guarda: todavía no aparece en el recibo ni en el PDF.
+- El **logo** de la empresa: toca el logo, elige una imagen JPEG, PNG o WebP (se ajusta sola) y verás «Logo actualizado.». Solo el administrador lo cambia. Una vez subido, aparece arriba en el recibo y en el PDF de la cotización; no se puede quitar, solo reemplazar.
 - El NIT y la razón social solo los cambia la plataforma.
 
 ![Mi empresa](img/mi-empresa.png)

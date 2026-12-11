@@ -224,7 +224,7 @@ Ningún método recibe la empresa.
 | `GET` | `/api/v1/imagenes/{imagenId}` | cualquier usuario de empresa | Sirve el archivo de una imagen. Binario. | ruta `{imagenId}` | archivo binario |
 | `GET` | `/api/v1/imagenes/{imagenId}/miniatura` | cualquier usuario de empresa | La versión pequeña de una imagen, para el catálogo. Binario. | ruta `{imagenId}` | archivo binario |
 | `GET` | `/api/v1/empresa` | cualquier usuario de empresa | Datos de la empresa de la sesión: `id`, `nit`, `razonSocial`, `tipoDocumento`, `nombreComercial`, `direccion`, `ciudad`, `telefono`, `correoContacto`, `logoUrl`. Cualquier rol de empresa. | — | `EmpresaResumen` |
-| `POST` | `/api/v1/empresa/logo` | ADMINISTRADOR | Sube el logo de la empresa (multipart, `archivo`), normalizado a 400 px. **El logo se guarda y se sirve, pero ni el recibo ni la cotización en PDF lo imprimen todavía.** | multipart `archivo` | `EmpresaResumen` |
+| `POST` | `/api/v1/empresa/logo` | ADMINISTRADOR | Sube el logo de la empresa (multipart, `archivo`), normalizado a 400 px. **El logo se guarda, se sirve y se imprime: `recibo.pdf` y el PDF de la cotización lo llevan arriba cuando la empresa tiene uno (RF-64); sin logo salen como antes.** | multipart `archivo` | `EmpresaResumen` |
 | `GET` | `/api/v1/empresa/logo` | cualquier usuario de empresa | Sirve el logo de la empresa. Binario. | — | archivo binario |
 
 ### `/api/v1/proveedores` (ProveedorControlador)
@@ -524,6 +524,5 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **Factura electrónica** (RF de facturación, ADR-0005): ninguna ruta la emite. La tabla `facturas_electronicas` existe en el esquema sin uso; el recibo lleva la frase «Este recibo no es una factura electrónica».
 - **Envío** (RF-38): no hay ruta para cotizar ni cobrar envío; `ventas.envio` queda en 0. Los **domicilios** sí existen (entrega y cobro contra entrega), pero los hace un tercero.
 - **Compras por proveedor** (RF-60): no hay informe; sí hay órdenes de compra y recepciones.
-- **Logo en documentos** (RF-64): el logo se sube desde «Mi empresa» y se sirve (`/empresa/logo`), pero ni el recibo ni el PDF de la cotización lo imprimen todavía.
 - **Retenciones**, **sincronización sin conexión** (`cola_sincronizacion`) y **listas de precios por servicio web**: previstas en el esquema, sin rutas.
 

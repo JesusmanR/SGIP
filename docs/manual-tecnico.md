@@ -331,7 +331,7 @@ Cada decisión de arquitectura tiene su archivo en [`decisiones/`](decisiones/RE
 | [0014](decisiones/ADR-0014-venta-sin-existencia.md) | La existencia negativa es la deuda de reposición. | Construido. |
 | [0015](decisiones/ADR-0015-suscripcion-y-estados-de-empresa.md) | Un mes gratis y tres estados de empresa. | Construido. |
 | [0016](decisiones/ADR-0016-tributacion-en-dos-capas.md) | La tributación se reparte en dos capas (global y por empresa). | Construido. |
-| [0017](decisiones/ADR-0017-imagenes-normalizadas-y-direcciones-inmutables.md) | Imágenes normalizadas al subirlas y servidas por direcciones inmutables. | Construido (el logo se sube desde «Mi empresa»; el recibo y la cotización aún no lo imprimen). |
+| [0017](decisiones/ADR-0017-imagenes-normalizadas-y-direcciones-inmutables.md) | Imágenes normalizadas al subirlas y servidas por direcciones inmutables. | Construido (el logo se sube desde «Mi empresa» y sale en el recibo y en el PDF de la cotización, RF-64). |
 | [0018](decisiones/ADR-0018-versiones-de-java-y-spring-boot.md) | Java 25 y Spring Boot 4.1. | Construido. |
 | [0019](decisiones/ADR-0019-la-deuda-de-reposicion-no-se-resta-del-inventario.md) | La deuda de reposición se declara aparte, no se resta del inventario. | Construido. |
 | [0020](decisiones/ADR-0020-la-plataforma-no-entra-en-las-empresas.md) | La plataforma administra las empresas desde fuera. | Construido. |
@@ -359,7 +359,6 @@ Cada decisión de arquitectura tiene su archivo en [`decisiones/`](decisiones/RE
 | Factura electrónica (ADR-0005; diagrama [`05c`](diagramas/png/05c_estados_factura.png)) | La tabla `facturas_electronicas` está prevista en el esquema (V4), sin clases ni endpoints. La venta termina en su recibo. Quedan solo las propiedades `sgip.facturacion.*` en el ejemplo de configuración. |
 | Envío y su umbral (RF-38, ADR-0006) | No construido. |
 | Compras automáticas por proveedor (RF-60) | No construido. Sí existen las órdenes de compra y su recepción (`ServicioCompras`). |
-| Logo en el recibo y la cotización (RF-64) | «Mi empresa» sube el logo (`POST /empresa/logo`) y la API lo sirve; falta imprimirlo en el recibo y en el PDF de la cotización. |
 | Retenciones | Existe la tabla `venta_retenciones`; ningún código del back la usa. |
 | Operación sin conexión (ADR-0012) | Existen las tablas `cola_sincronizacion` y `descuadres_existencia`, que ningún código del back usa; no hay servicio de sincronización ni cola en el cliente. La idempotencia de venta y devolución sí está. |
 | Clientes de escritorio y móvil (React Native) | Solo una carpeta con un README. |

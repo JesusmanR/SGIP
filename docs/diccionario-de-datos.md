@@ -200,7 +200,7 @@ El inquilino de la plataforma: cada comercio es una fila (ADR-0011). Estado PRUE
 | `empresa_id` | `int` (auto-incremento) | no | — | PK | Empresa dueña de la fila (aislamiento multiempresa, ADR-0011). |
 | `nit` | `varchar(20)` | no | — | UQ | Número con que se identifica la empresa, sin puntos ni dígito de verificación. Único. |
 | `razon_social` | `varchar(160)` | no | — |  |  |
-| `logo_ruta` | `varchar(255)` | sí | — |  | Ruta del logo normalizado (cabe en 400 px). Hoy no lo imprimen ni el recibo ni la cotización. |
+| `logo_ruta` | `varchar(255)` | sí | — |  | Ruta del logo normalizado (cabe en 400 px). Se imprime arriba en el recibo y en el PDF de la cotización (RF-64). |
 | `correo_contacto` | `varchar(120)` | sí | — |  |  |
 | `telefono` | `varchar(20)` | sí | — |  |  |
 | `ciudad` | `varchar(80)` | sí | — |  |  |
