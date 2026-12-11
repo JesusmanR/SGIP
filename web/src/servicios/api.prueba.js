@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api, ErrorApi, imagenAutenticada } from './api.js'
+import { estadoDelLogo, guardarLogo } from './logoEnMemoria.js'
 import { guardarSesion, haySesion } from './sesion.js'
 
 describe('cliente del API', () => {
@@ -232,6 +233,17 @@ describe('cliente del API', () => {
     expect(opciones.headers['Content-Type']).toBeUndefined()
     expect(opciones.headers.Authorization).toBe('Bearer abc')
     expect(opciones.body).toBeInstanceOf(FormData)
+  })
+
+  it('subir el logo con éxito vacía el logo en memoria; si falla, lo conserva', async () => {
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    guardarLogo({ usuarioId: 1, promesa: Promise.resolve('blob:a'), url: 'blob:a' })
+    responder(400, { detail: 'x' })
+    await expect(api.subirLogo(new File(['x'], 'a.png'))).rejects.toThrow()
+    expect(estadoDelLogo().url).toBe('blob:a')
+    responder(200, {})
+    await api.subirLogo(new File(['x'], 'a.png'))
+    expect(estadoDelLogo()).toMatchObject({ promesa: null, url: null })
   })
 
   it('la subida manda el archivo bajo el nombre que espera el backend', async () => {

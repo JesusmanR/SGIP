@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { estadoDelLogo, guardarLogo } from './logoEnMemoria.js'
 import {
   borrarSesion, esAdministrador, guardarSesion, haySesion, inicioSegunRol, leerSesion,
 } from './sesion.js'
@@ -29,6 +30,13 @@ describe('sesión del navegador', () => {
     guardarSesion({ token: 'abc' })
     borrarSesion()
     expect(sessionStorage.getItem('sgip.venta-pendiente')).toBeNull()
+  })
+
+  it('borrar vacía el logo en memoria: no pasa a quien entre después', () => {
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    guardarLogo({ usuarioId: 1, promesa: Promise.resolve('blob:a'), url: 'blob:a' })
+    borrarSesion()
+    expect(estadoDelLogo()).toMatchObject({ promesa: null, url: null })
   })
 
   it('borrar deja la sesión vacía', () => {

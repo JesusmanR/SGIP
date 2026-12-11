@@ -4,11 +4,12 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
-  abrirTurno, CLAVE_EN_USO, mediosDePago, productoPorCodigo, productosPorTexto, registrarVenta, saldoDeCliente, turnoActual,
+  abrirTurno, CLAVE_EN_USO, datosDeLaEmpresa, mediosDePago, productoPorCodigo, productosPorTexto, registrarVenta, saldoDeCliente, turnoActual,
 } from '../../servicios/api/caja.js'
 import { CLAVE_VENTA_PENDIENTE } from '../../servicios/ventaPendiente.js'
 import { ANA, LLAVE_A, LLAVE_B, MEDIOS, PINTURA, TORNILLO, entrar, errorApi, pesos, prepararApi, ventaDelServidor, esperarCabeceraComun } from './ayuda.js'
 import Caja from './Caja.jsx'
+import * as logoServicio from '../../servicios/logo.js'
 
 vi.mock('../../servicios/api/caja.js')
 
@@ -270,16 +271,44 @@ describe('caja: cobro', () => {
     expect(screen.getByText(/V-0001/)).toBeInTheDocument()
     expect(await screen.findByText('Black Steel Parts')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /^imprimir$/i }))
-    expect(window.print).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(window.print).toHaveBeenCalledTimes(1))
     expect(document.head.querySelector('style[data-impresion-recibo]')?.textContent).toMatch(/@page\s*\{\s*size:\s*80mm\s+\d/)
     window.dispatchEvent(new Event('afterprint'))
     await userEvent.click(screen.getByRole('button', { name: /descargar pdf/i }))
-    expect(window.print).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(window.print).toHaveBeenCalledTimes(2))
     window.dispatchEvent(new Event('afterprint'))
     // Nueva venta: carrito vacío y el foco en el buscador.
     await userEvent.click(screen.getByRole('button', { name: /nueva venta/i }))
     expect(screen.queryByLabelText('Cantidad de Tornillo M6')).not.toBeInTheDocument()
     await waitFor(() => expect(buscador()).toHaveFocus())
+  })
+})
+
+describe('caja: logo e impresión del recibo', () => {
+  async function hastaElRecibo() {
+    await abrir()
+    await agregar()
+    await pagarTodo({ recibido: 20000 })
+    await userEvent.click(cobrar())
+    await screen.findByText(/venta registrada/i)
+  }
+
+  it('si la empresa tiene logo, el recibo lo muestra', async () => {
+    vi.mocked(datosDeLaEmpresa).mockResolvedValue({ razonSocial: 'Black Steel Parts', logoUrl: '/api/v1/empresa/logo' })
+    vi.spyOn(logoServicio, 'obtenerLogo').mockResolvedValue('blob:logo')
+    await hastaElRecibo()
+    await waitFor(() => expect(document.querySelector('.recibo .recibo-logo')).toHaveAttribute('src', 'blob:logo'))
+  })
+
+  it('si no se pudo abrir la impresión lo dice y se limpia al volver a imprimir y en «Nueva venta»', async () => {
+    window.print = vi.fn(() => { throw new Error('x') })
+    await hastaElRecibo()
+    await userEvent.click(screen.getByRole('button', { name: /^imprimir$/i }))
+    expect(await screen.findByText(/no se pudo abrir la impresión/i)).toBeInTheDocument()
+    window.print = vi.fn()
+    await userEvent.click(screen.getByRole('button', { name: /^imprimir$/i }))
+    await waitFor(() => expect(screen.queryByText(/no se pudo abrir la impresión/i)).not.toBeInTheDocument())
+    window.dispatchEvent(new Event('afterprint'))
   })
 })
 

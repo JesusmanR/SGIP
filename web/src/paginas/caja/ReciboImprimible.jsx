@@ -13,13 +13,17 @@ const fila = (rotulo, valor, clase = '') => (
  * registrar la venta; la pantalla no recalcula nada aquí. Sale por la impresora de
  * tirilla de 80 mm (ver `@media print` en caja.css) y no sustituye a la factura
  * electrónica.
+ *
+ * `logo` es la URL (de blob) del logo de la empresa, o `null`. El `alt` va vacío: el nombre
+ * de la empresa está escrito justo debajo y un lector de pantalla lo leería dos veces.
  */
-export default function ReciboImprimible({ recibo }) {
+export default function ReciboImprimible({ recibo, logo = null }) {
   const { empresa, domicilio } = recibo
   const fecha = recibo.fecha ?? ''
   return (
     <article className="recibo" aria-label="Recibo de venta">
       <header className="recibo-cabecera">
+        {logo && <img className="recibo-logo" alt="" src={logo} />}
         <p className="recibo-empresa">{empresa.nombre}</p>
         {empresa.nit && <p>{empresa.tipoDocumento ?? 'NIT'} {empresa.nit}</p>}
         {empresa.direccion && <p>{empresa.direccion}</p>}
