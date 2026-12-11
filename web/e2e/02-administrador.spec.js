@@ -147,9 +147,17 @@ test('usuarios: crea un vendedor y lo desactiva; ya no puede entrar', async ({ p
   await expect(page).toHaveURL(/\/usuarios\/\d+$/)
   expect((await request.post('/api/v1/auth/login', { data: { correo, clave } })).status()).toBe(200)
 
-  await page.getByRole('button', { name: 'Desactivar' }).click()
+  // La desactivación se retrasa a propósito: así la prueba solo pasa si espera la respuesta del
+  // servidor antes de intentar entrar. Sin `exact`, «Activar» también encaja con «Sí, desactivar»
+  // (subcadena, sin mayúsculas), y la espera se cumplía antes de que la cuenta quedara inactiva.
+  await page.route('**/api/v1/usuarios/*/desactivar', async (ruta) => {
+    await new Promise((listo) => setTimeout(listo, 300))
+    await ruta.continue()
+  })
+  await page.getByRole('button', { name: 'Desactivar', exact: true }).click()
   await page.getByRole('button', { name: 'Sí, desactivar' }).click()
-  await expect(page.getByRole('button', { name: 'Activar' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Cuenta desactivada.' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Activar', exact: true })).toBeVisible()
   expect((await request.post('/api/v1/auth/login', { data: { correo, clave } })).status()).toBe(401)
 })
 

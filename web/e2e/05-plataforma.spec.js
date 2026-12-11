@@ -40,7 +40,7 @@ test('alta de empresa, su acceso, desactivarla y activarla', async ({ page, entr
   const primera = await Api.entrar(request, correo, clave)
   expect(primera.debeCambiarClave).toBe(true)
 
-  await page.getByRole('button', { name: 'Desactivar' }).click()
+  await page.getByRole('button', { name: 'Desactivar', exact: true }).click()
   await page.getByRole('button', { name: 'Sí, desactivar' }).click()
   await expect(page.getByText('Empresa desactivada.')).toBeVisible()
   await expect(page.locator('main')).toContainText('Desactivada')
@@ -54,7 +54,7 @@ test('alta de empresa, su acceso, desactivarla y activarla', async ({ page, entr
   })
   expect(r.status(), 'una empresa desactivada no registra cambios').toBe(403)
 
-  await page.getByRole('button', { name: 'Activar' }).click()
+  await page.getByRole('button', { name: 'Activar', exact: true }).click()
   await page.getByRole('button', { name: 'Sí, activar' }).click()
   await expect(page.getByText('Empresa activada.')).toBeVisible()
   const r2 = await request.post('/api/v1/categorias', {
