@@ -32,64 +32,95 @@ filtros» (`catalogo/ayudas.js`, `textoCuenta`). Con más de 50 productos, el re
 
 | Enfoque | Veredicto |
 |---|---|
-| **A. Ruta nueva `GET /api/v1/productos/lista` que devuelve una página**, como `GET /clientes/lista` y `GET /cotizaciones` (patrón `PaginaDeClientes`) | **Elegido** *(decisión del orquestador)*: sigue el patrón del proyecto y no rompe a los buscadores que usan la lista corta |
-| B. Cambiar `GET /productos` para que devuelva una página | Descartado: obliga a cambiar compras, impuestos e inventario sin beneficio |
+| **A. Ruta nueva `GET /api/v1/productos/lista` que devuelve una página**, como `GET /api/v1/caja/clientes/lista` y `GET /api/v1/cotizaciones` (forma `PaginaDeClientes`) | **Elegido** *(decisión del orquestador)*: sigue el patrón del proyecto y no rompe a los buscadores que usan la lista corta |
+| B. Cambiar `GET /productos` para que devuelva una página | Descartado: obliga a cambiar compras, impuestos, inventario y la caja sin beneficio |
 | C. Paginar solo en el front sobre una lista grande | Descartado: no cumple el tiempo ni el máximo de 100 del RF-16 |
 
 ## 4. Diseño
 
+Revisión 2: incorpora la revisión EGM (detalles de código).
+
 ### 4.1 Servidor
 
 - **Ruta:** `GET /api/v1/productos/lista` con `busqueda`, `categoria`, `proveedor`, `estado` (los mismos de hoy) y
-  `pagina` (desde 0, por omisión 0) y `tamano` (por omisión **25**, máximo **100**).
-- **Validación:** `tamano` menor que 1 o mayor que 100, o `pagina` negativa → **400** con el formato de errores de
-  siempre. *(decisión del orquestador: el RF-16 pide 400 para «una petición mayor»; no se recorta en silencio)*.
-- **Reglas por rol:** las de `listar` hoy: filtrar por proveedor es del administrador (403 para los demás) y cada
-  elemento se recorta con `segunQuienPregunta`. Se reutiliza el mismo código, no se copia.
-- **Respuesta:** `PaginaDeProductos(List<VistaDeProducto> elementos, int pagina, int tamano, long total)`, como
-  `PaginaDeClientes`.
-- **Consulta:** `ConsultaCatalogo` gana una lectura paginada sobre `v_precios_producto` con los mismos filtros que
-  `listar` y `ORDER BY nombre, producto_id` (el desempate evita A1) con `LIMIT :tamano OFFSET :desde`, y un
-  `COUNT(*)` con los mismos filtros. Ambas con `empresa_id = :empresa` de la sesión (A3). La lista corta de hoy
-  también pasa a `ORDER BY nombre, producto_id` (sin costo y quita el mismo riesgo).
+  `pagina` (desde 0, por omisión 0) y `tamano` (por omisión **25**, máximo **100**). La ruta literal no choca con
+  `/productos/{productoId}` ni con `/productos/barras/{codigo}`.
+- **Validación** *(decisión del orquestador, divergencia deliberada)*: clientes y cotizaciones **recortan** un tamaño
+  mayor que el máximo; aquí el RF-16 exige **400** para «una petición mayor». En `ServicioProducto`, con
+  `FiltroInvalidoException` (el 400 con ProblemDetail de `ManejadorErrores`): `tamano` < 1 o > 100, o `pagina` < 0.
+  Textos: «El tamaño de página va de 1 a 100.» y «La página no puede ser negativa.». Un valor no numérico ya da 400
+  por `MethodArgumentTypeMismatchException`. Orden: el 403 del filtro por proveedor (controlador) va antes que el
+  400 (servicio).
+- **Reglas por rol:** las de `listar` hoy. En el controlador se extrae un método privado que aplica el 403 del
+  proveedor y devuelve si quien pregunta ve todo; lo usan `listar` y `lista`. Cada elemento pasa por el mismo
+  `segunQuienPregunta`. El servicio nuevo usa el mismo `normalizarEstado`.
+- **Respuesta:** `PaginaDeProductos(List<VistaDeProducto> elementos, int pagina, int tamano, long total)`.
+- **Consulta:** `ConsultaCatalogo` gana **dos métodos nuevos** sin tocar la firma de `listar` (la usan
+  `ServicioProducto` y `ServicioCajaProductos`, y muchos simulacros de prueba): `pagina(empresaId, busqueda,
+  categoriaId, proveedorId, estado, desde, tamano)` con `ORDER BY nombre, producto_id LIMIT :tamano OFFSET :desde`
+  y `contar(...)` con los mismos filtros (`COUNT(*)`). Ambos con `empresa_id = :empresa` de la sesión (A3). La
+  página nueva usa dos sentencias; `listar` sigue siendo una. `listar` también pasa a `ORDER BY nombre,
+  producto_id`: la caja verá el mismo orden salvo entre nombres iguales, y sus pruebas deben seguir verdes.
 - Una página más allá del final devuelve `elementos` vacío con el `total` real (no es error), como cotizaciones.
+- **Índice:** hoy no hay `(empresa_id, nombre)`. El implementador **mide primero** con la prueba de rendimiento; si
+  el percentil 95 no baja de 1 s, o el `EXPLAIN` muestra un recorrido de productos de todas las empresas, añade la
+  migración Flyway siguiente (`V54__…`, en `backend/src/main/resources/db/migration/`) con un índice
+  `(empresa_id, nombre, producto_id)` y lo deja anotado en el comentario de la migración con la medida de antes y
+  después. Si no hace falta, no se añade.
 
 ### 4.2 Pantalla del catálogo
 
-- `api.catalogoPagina({ busqueda, categoria, proveedor, estado, pagina })` → `GET /productos/lista`.
-- `Catalogo.jsx` pide la página en vez de la lista. **La página vive en la URL** (`?pagina=`, desde 0, como
-  `ListaCotizaciones`) para que «Atrás» del navegador funcione; **cualquier cambio de filtro vuelve a la página 0**
-  (A4). Si llega una página vacía con `total > 0` (por ejemplo, alguien borró productos), se vuelve a la última
-  página que existe, como `ListaCotizaciones` con `fueraDeRango`.
-- Bajo la tabla o las tarjetas va el componente común `Paginacion` (total + Anterior / Siguiente), con etiqueta
-  «Páginas del catálogo», singular «producto», plural «productos». El texto «Se muestran los primeros 50…» y
-  `LIMITE_DEL_SERVICIO` desaparecen: `Paginacion` ya anuncia el total.
+- `api.catalogo` lo usa solo `Catalogo.jsx`: se **reemplaza** por `api.catalogoPagina({ busqueda, categoria,
+  proveedor, estado, pagina })` → `GET /productos/lista`, y sus pruebas en `api.prueba.js` se adaptan (sin código
+  muerto).
+- **Modelo de estado** *(decisión del orquestador; lo mínimo)*: los cuatro filtros siguen en estado local, como hoy.
+  La **página también es estado local** (no va a la URL; «Atrás» se comporta como hoy). Un solo estado guarda la
+  respuesta completa `{ elementos, pagina, tamano, total }`.
+  - Cambiar cualquier filtro pone la página en 0 **en el mismo manejador** que cambia el filtro (un solo render, sin
+    una petición con filtro nuevo y página vieja).
+  - El retardo de 300 ms sigue solo para el texto de búsqueda; cambiar de página o un `<select>` pide en seguida.
+  - Mientras llega la página siguiente se conserva la anterior en pantalla (con el indicador de carga de hoy);
+    `Paginacion` se muestra solo cuando hay respuesta.
+  - Una página vacía con `total > 0` vuelve a la página 0, como `ListaCotizaciones`.
+  - Al crear un producto ya no se antepone en la lista: se vuelve a la página 0 y se recarga (así el total y los
+    filtros quedan bien). Las ediciones en el sitio de una fila siguen como hoy.
+- Bajo la tabla o las tarjetas va `Paginacion` con etiqueta «Páginas del catálogo», singular «producto», plural
+  «productos». `textoCuenta` y `LIMITE_DEL_SERVICIO` desaparecen (y su prueba): `Paginacion` anuncia el total.
 - **Filtro de estado desde la URL** *(decisión del orquestador; arreglo de paso)*: el Panel enlaza a
-  `/catalogo?estado=CRITICO` («Ver todas las existencias críticas»), pero hoy la pantalla no lee la URL y muestra
-  todo. Con este cambio, `estado` se toma de la URL al entrar.
-- Al cambiar de página, el foco va al título de la lista (o al primer elemento enfocable de la tabla), como hacen las
-  otras listas paginadas, y la página vuelve arriba.
+  `/catalogo?estado=CRITICO`, pero hoy la pantalla no lee la URL. Al entrar, `estado` se toma de la URL **si es uno
+  de `ESTADOS`**; si no, se ignora. Después la URL no se sincroniza con los filtros. `?producto=` (otro enlace del
+  Panel) queda fuera de este cambio.
+- **Foco al paginar:** fuera de alcance. Ninguna lista paginada del proyecto mueve el foco hoy; se deja igual.
 
 ## 5. Pruebas (TDD)
 
 - **Servidor sin base:** el controlador: valores por omisión (0 y 25), 400 con `tamano=0`, `tamano=101` y
-  `pagina=-1`, 403 al vendedor que filtra por proveedor, y el vendedor recibe los elementos recortados (sin costo).
-- **Con base (`@Tag("conBase")`):** dos empresas; 60 productos en A (varios con el mismo nombre) y 5 en B: las tres
-  páginas de 25 de A juntan los 60 identificadores **sin repetir ni faltar**; `total` = 60; nada de B aparece; los
-  filtros reducen el total igual que la lista corta.
-- **Rendimiento (`@Tag("conBase")`, como `InformesRendimientoConBaseTest`):** 10 000 productos en una empresa;
-  200 peticiones de página con filtros variados (texto, categoría, estado, página alta); el percentil 95 del tiempo
-  de la consulta (página + total) es menor de 1 s.
-- **Front:** `Catalogo` pide `/productos/lista` con `pagina` de la URL; cambiar un filtro quita `pagina` de la URL;
-  muestra `Paginacion` con el total; `?estado=CRITICO` filtra al entrar; página vacía con total > 0 vuelve a la
-  última; las pruebas viejas del texto de 50 se retiran.
-- **E2E:** el recorrido existente «Ver todas las existencias críticas» (04-informes) comprueba además que la lista
-  muestra solo productos en estado crítico.
+  `pagina=-1` (con su texto), 403 al vendedor que filtra por proveedor (antes que el 400), y el vendedor recibe
+  `ProductoParaVenta` (sin costo) en `elementos`.
+- **Con base (`@Tag("conBase")`), sobre la siembra de `PreciosPorEmpresaConBaseTest` o una propia del mismo
+  estilo:** dos empresas; 60 productos en A (varios con el mismo nombre) y 5 en B: las tres páginas de 25 de A
+  juntan los 60 identificadores **sin repetir ni faltar**; `total` = 60; nada de B aparece; los filtros reducen el
+  total igual que la lista corta.
+- **Rendimiento (`@Tag("conBase")`):** 10 000 productos en una empresa (inserción por lotes) y `ANALYZE TABLE`.
+  Se mide el servicio (página + total, lo que pide la pantalla). 10 llamadas de calentamiento que no cuentan; luego
+  **200** en este orden fijo: 50 sin filtro (páginas 0, 8, 16, …, 392), 50 con texto (un patrón distinto por llamada
+  que coincida con parte de los nombres, página 0), 50 por categoría (página `i % 10`), 50 por estado (alternando
+  dos estados, página 0). Se ordenan los 200 tiempos y el percentil 95 es la muestra en la posición 190 (base 1):
+  debe ser < 1 s. Además una aserción del `EXPLAIN` de la página sin filtro: el acceso a `productos` usa un índice
+  que empieza por `empresa_id`.
+- **Front:** `Catalogo` pide `/productos/lista` con la página del estado; un filtro devuelve a la página 0 sin una
+  petición intermedia; `Paginacion` con el total; `?estado=CRITICO` filtra al entrar y `?estado=basura` se ignora;
+  página vacía con total > 0 vuelve a 0; crear un producto recarga la página 0. Los simulacros de `api.catalogo`
+  (que devolvían listas) pasan a devolver `{ elementos, pagina, tamano, total }`.
+- **E2E:** en el recorrido existente «Ver todas las existencias críticas» (04-informes), antes de escribir en el
+  buscador se comprueba que el selector de existencia muestra «Stock bajo» y que ninguna fila visible tiene otra
+  insignia de existencia; después, con el buscador, la fila del producto, como hoy. No se exige que el producto
+  aparezca sin buscar (la base de e2e es compartida). Los demás e2e que usan `GET /productos` no cambian.
 
 ## 6. Documentación
 
-`docs/api.md` (fila nueva y modelo `PaginaDeProductos`), el caso de uso del catálogo si menciona el tope de 50, el
-manual de usuario del catálogo y `docs/manual-tecnico.md` si lista RF-16 como parcial. El informe no se toca.
+`docs/api.md` (fila nueva y modelo `PaginaDeProductos`; la nota del 400 frente al recorte), el manual de usuario del
+catálogo y `docs/manual-tecnico.md` si lista RF-16 como parcial. El informe no se toca.
 
 ## 7. Lo que queda al implementador
 
