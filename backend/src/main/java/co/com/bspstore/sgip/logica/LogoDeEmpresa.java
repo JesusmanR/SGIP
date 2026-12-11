@@ -5,7 +5,6 @@ import co.com.bspstore.sgip.datos.EmpresaRepositorio;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -22,8 +21,10 @@ import java.util.Optional;
 /**
  * El logo de una empresa listo para dibujarlo en un PDF.
  *
- * Nunca lanza: un logo que falta, está dañado o es desmesurado deja el documento sin logo, no sin documento
- * (una venta no puede quedar sin recibo por una imagen). Por eso los topes de tamaño y el aviso al registro.
+ * {@link #de} nunca lanza: un logo que falta, está dañado o es desmesurado deja el documento sin logo, no sin
+ * documento (una venta no puede quedar sin recibo por una imagen). Por eso los topes de tamaño y el aviso al
+ * registro. {@link #deLaEmpresaActual} solo lanza cuando no hay una sesión de empresa (sin usuario, o de la
+ * plataforma): es la precondición de los controladores que lo llaman, que ya exigen un usuario de empresa.
  */
 @Component
 public class LogoDeEmpresa {
@@ -42,12 +43,16 @@ public class LogoDeEmpresa {
         this.empresas = empresas;
     }
 
-    /** El logo de la empresa de la sesión, o vacío si no tiene o no se puede usar. */
-    @Transactional(readOnly = true)
+    /**
+     * El logo de la empresa de la sesión, o vacío si no tiene o no se puede usar. No es transaccional a propósito:
+     * {@code findById} abre y cierra la suya, y la lectura del disco y la decodificación no deben tener una conexión
+     * de la base ocupada.
+     */
     public Optional<BufferedImage> deLaEmpresaActual() {
         Integer empresaId = ContextoEmpresa.empresaActual();
         return empresas.findById(empresaId)
-                .flatMap(empresa -> de(empresaId, empresa.getLogoRuta()));
+                .map(empresa -> de(empresaId, empresa.getLogoRuta()))
+                .orElseGet(() -> noUtilizable(empresaId, "EmpresaInexistente"));
     }
 
     /**
@@ -96,10 +101,13 @@ public class LogoDeEmpresa {
         BufferedImage plana = new BufferedImage(
                 origen.getWidth(), origen.getHeight(), BufferedImage.TYPE_INT_RGB);
         Graphics2D g = plana.createGraphics();
-        g.setColor(Color.WHITE);
-        g.fillRect(0, 0, plana.getWidth(), plana.getHeight());
-        g.drawImage(origen, 0, 0, null);
-        g.dispose();
+        try {
+            g.setColor(Color.WHITE);
+            g.fillRect(0, 0, plana.getWidth(), plana.getHeight());
+            g.drawImage(origen, 0, 0, null);
+        } finally {
+            g.dispose();
+        }
         return plana;
     }
 

@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -348,6 +349,22 @@ class CotizacionPdfTest {
     }
 
     // ------------------------------------------------------- el logo de la empresa (RF-64)
+
+    @Test
+    void unaImagenQueNoSePuedeIncrustarDejaLaCotizacionSinLogoEnVezDeFallar() throws IOException {
+        BufferedImage rara = new BufferedImage(40, 20, BufferedImage.TYPE_INT_RGB) {
+            @Override public int[] getRGB(int x, int y, int ancho, int alto, int[] destino, int desde, int paso) {
+                throw new IllegalStateException("imagen dañada");
+            }
+        };
+
+        byte[] bytes = assertDoesNotThrow(() -> pdf.generar(cotizacion("VIGENTE"), empresa(), Optional.of(rara)));
+
+        try (PDDocument documento = Loader.loadPDF(bytes)) {
+            assertEquals(List.of(0), ImagenesEnPdf.imagenesPorPagina(documento));
+        }
+        assertEquals(texto(pdf.generar(cotizacion("VIGENTE"), empresa(), Optional.empty())), texto(bytes));
+    }
 
     @Test
     void sinLogoNingunaPaginaTieneImagenes() throws IOException {

@@ -13,6 +13,7 @@ import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
@@ -316,6 +317,24 @@ class ReciboPdfTest {
     }
 
     // ------------------------------------------------------- el logo de la empresa (RF-64)
+
+    @Test
+    void unaImagenQueNoSePuedeIncrustarDejaElReciboSinLogoEnVezDeFallar() throws IOException {
+        Recibo recibo = recibo(lineas(2), d("3610.00"), List.of());
+        // una imagen cuyos píxeles no se pueden leer: createFromImage lanza
+        BufferedImage rara = new BufferedImage(40, 20, BufferedImage.TYPE_INT_RGB) {
+            @Override public int[] getRGB(int x, int y, int ancho, int alto, int[] destino, int desde, int paso) {
+                throw new IllegalStateException("imagen dañada");
+            }
+        };
+
+        byte[] bytes = assertDoesNotThrow(() -> pdf.generar(recibo, Optional.of(rara)));
+
+        try (PDDocument documento = abrir(bytes)) {
+            assertEquals(List.of(0), ImagenesEnPdf.imagenesPorPagina(documento));
+        }
+        assertEquals(texto(pdf.generar(recibo, Optional.empty())), texto(bytes));
+    }
 
     @Test
     void sinLogoNingunaPaginaTieneImagenes() throws IOException {

@@ -190,6 +190,20 @@ class LogoDeEmpresaTest {
     }
 
     @Test
+    void deLaEmpresaActualDeUnaEmpresaQueNoExisteNoHayLogoYSeAvisaConSuIdentificador() {
+        EmpresaRepositorio empresas = mock(EmpresaRepositorio.class);
+        when(empresas.findById(7)).thenReturn(Optional.empty());
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                new UsuarioAutenticado(1, "ana@tienda.co", "ADMINISTRADOR", 7), null, List.of()));
+
+        assertTrue(new LogoDeEmpresa(almacen, empresas).deLaEmpresaActual().isEmpty());
+
+        assertEquals(1, avisos.list.size());
+        assertEquals(Level.WARN, avisos.list.get(0).getLevel());
+        assertTrue(avisos.list.get(0).getFormattedMessage().contains("empresa 7"));
+    }
+
+    @Test
     void deLaEmpresaActualSinLogoNoHayLogo() {
         Empresa empresa = mock(Empresa.class);
         EmpresaRepositorio empresas = mock(EmpresaRepositorio.class);

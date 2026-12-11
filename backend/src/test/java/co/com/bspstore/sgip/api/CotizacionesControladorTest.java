@@ -40,6 +40,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import java.awt.image.BufferedImage;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collections;
@@ -476,6 +477,19 @@ class CotizacionesControladorTest {
                 .andExpect(header().string("Content-Disposition", "attachment; filename=\"cotizacion-COT-00000012.pdf\""))
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(content().bytes(BYTES_DEL_PDF));
+    }
+
+    @Test
+    void elPdfSeArmaConElLogoActualDeLaEmpresa() throws Exception {
+        BufferedImage imagen = new BufferedImage(40, 20, BufferedImage.TYPE_INT_RGB);
+        when(servicio.detalle(4, 12L)).thenReturn(DETALLE);
+        when(empresa.resumen()).thenReturn(EMPRESA);
+        when(logo.deLaEmpresaActual()).thenReturn(Optional.of(imagen));
+        when(pdf.generar(DETALLE, EMPRESA, Optional.of(imagen))).thenReturn(BYTES_DEL_PDF);
+
+        mvc.perform(get(RUTA + "/12/pdf").with(como("ADMINISTRADOR"))).andExpect(status().isOk());
+
+        verify(pdf).generar(DETALLE, EMPRESA, Optional.of(imagen));
     }
 
     @Test

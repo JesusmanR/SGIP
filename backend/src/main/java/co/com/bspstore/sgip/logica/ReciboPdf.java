@@ -9,7 +9,6 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
-import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.pdmodel.graphics.state.RenderingMode;
 import org.springframework.stereotype.Component;
@@ -57,7 +56,7 @@ import java.util.Optional;
  * blanco ({@link LogoDeEmpresa}): no lee disco ni sesión. Es siempre el logo <b>actual</b> de la empresa, también al
  * reimprimir una venta vieja: los textos del recibo son los de la fecha de la venta, pero el recibo no es documento
  * fiscal y guardar una copia del logo por venta no aporta nada hoy. Se incrusta una sola vez por documento
- * ({@link LosslessFactory}, sin pérdida) y, como la fuente, no se comparte entre hilos.
+ * ({@link LogoEnPdf}, sin pérdida) y, como la fuente, no se comparte entre hilos. Si no se puede incrustar, el recibo sale sin logo.
  *
  * La negrita es falsa: la misma fuente con trazo (modo {@code FILL_STROKE}) de {@value #TRAZO_DE_NEGRITA} veces el
  * tamaño. Se prefirió a usar la fuente normal un poco más grande porque el trazo conserva el ancho de las letras,
@@ -101,7 +100,7 @@ public class ReciboPdf {
         try (PDDocument documento = new PDDocument()) {
             PDFont fuente = cargarFuente(documento);
             Hoja hoja = new Hoja(fuente);
-            PDImageXObject imagen = logo.isPresent() ? LosslessFactory.createFromImage(documento, logo.get()) : null;
+            PDImageXObject imagen = LogoEnPdf.incrustar(documento, logo);
             componer(hoja, recibo, imagen);
             documento.getDocumentInformation().setTitle(limpiar("Recibo " + recibo.consecutivo(), fuente));
             hoja.dibujar(documento);

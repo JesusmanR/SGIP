@@ -8,7 +8,6 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
-import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.pdmodel.graphics.state.RenderingMode;
 import org.springframework.stereotype.Component;
@@ -56,7 +55,7 @@ import static co.com.bspstore.sgip.logica.TextoDePdf.renglones;
  * recortarse en una caja de 60 x 22 mm ({@link CajaDeLogo}), y debajo el nombre comercial en 12 pt negrita en vez de
  * 20 pt; las páginas siguientes siguen con su encabezado de una línea. Sin logo, el nombre comercial va grande como
  * siempre (si la empresa no lo tiene, sale la razón social). Esta clase recibe el logo ya leído y aplanado sobre blanco
- * ({@link LogoDeEmpresa}): no lee disco ni sesión. Se incrusta una sola vez por documento, sin pérdida.
+ * ({@link LogoDeEmpresa}): no lee disco ni sesión. Se incrusta una sola vez por documento, sin pérdida ({@link LogoEnPdf}); si no se puede, la cotización sale sin logo.
  */
 @Component
 public class CotizacionPdf {
@@ -111,7 +110,7 @@ public class CotizacionPdf {
         // 1. Se carga la fuente, se compone el documento en páginas de piezas (textos, rayas y rellenos) y recién entonces se dibuja y se guarda.
         try (PDDocument documento = new PDDocument()) {
             PDFont fuente = cargarFuente(documento);
-            PDImageXObject imagen = logo.isPresent() ? LosslessFactory.createFromImage(documento, logo.get()) : null;
+            PDImageXObject imagen = LogoEnPdf.incrustar(documento, logo);
             Composicion composicion = new Composicion(fuente, cotizacion, empresa, imagen);
             composicion.componer();
             documento.getDocumentInformation().setTitle(limpiar("Cotización " + cotizacion.numero(), fuente));

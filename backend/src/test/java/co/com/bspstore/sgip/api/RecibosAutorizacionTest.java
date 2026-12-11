@@ -32,6 +32,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import java.awt.image.BufferedImage;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
@@ -132,6 +133,18 @@ class RecibosAutorizacionTest {
                 .andReturn().getResponse().getContentAsByteArray();
 
         assertEquals(new String(contenido, StandardCharsets.US_ASCII), new String(respuesta, StandardCharsets.US_ASCII));
+    }
+
+    @Test
+    void elPdfDelReciboSeArmaConElLogoActualDeLaEmpresa() throws Exception {
+        BufferedImage imagen = new BufferedImage(40, 20, BufferedImage.TYPE_INT_RGB);
+        when(recibos.recibo(9L)).thenReturn(RECIBO);
+        when(logo.deLaEmpresaActual()).thenReturn(Optional.of(imagen));
+        when(pdf.generar(RECIBO, Optional.of(imagen))).thenReturn(new byte[]{'%', 'P', 'D', 'F'});
+
+        mvc.perform(get(PDF).with(como("ADMINISTRADOR"))).andExpect(status().isOk());
+
+        verify(pdf).generar(RECIBO, Optional.of(imagen));
     }
 
     @Test
