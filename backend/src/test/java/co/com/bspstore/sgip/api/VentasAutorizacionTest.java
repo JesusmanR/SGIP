@@ -12,6 +12,7 @@ import co.com.bspstore.sgip.datos.RepositorioPlataforma;
 import co.com.bspstore.sgip.logica.AutorizacionRequeridaException;
 import co.com.bspstore.sgip.logica.ClaveDeIdempotenciaEnUsoException;
 import co.com.bspstore.sgip.logica.ExistenciaInsuficienteException;
+import co.com.bspstore.sgip.logica.LogoDeEmpresa;
 import co.com.bspstore.sgip.logica.RecursoNoEncontradoException;
 import co.com.bspstore.sgip.logica.ResultadoDeVenta;
 import co.com.bspstore.sgip.logica.ServicioSesion;
@@ -99,6 +100,7 @@ class VentasAutorizacionTest {
     @MockitoBean ServicioConsultaDeVentas consulta;
     @MockitoBean ServicioRecibos recibos;
     @MockitoBean ReciboPdf reciboPdf;
+    @MockitoBean LogoDeEmpresa logo;
     @MockitoBean ServicioSesion sesiones;
     @MockitoBean RepositorioPlataforma plataforma;
 

@@ -224,7 +224,7 @@ Ningún método recibe la empresa.
 | `GET` | `/api/v1/imagenes/{imagenId}` | cualquier usuario de empresa | Sirve el archivo de una imagen. Binario. | ruta `{imagenId}` | archivo binario |
 | `GET` | `/api/v1/imagenes/{imagenId}/miniatura` | cualquier usuario de empresa | La versión pequeña de una imagen, para el catálogo. Binario. | ruta `{imagenId}` | archivo binario |
 | `GET` | `/api/v1/empresa` | cualquier usuario de empresa | Datos de la empresa de la sesión: `id`, `nit`, `razonSocial`, `tipoDocumento`, `nombreComercial`, `direccion`, `ciudad`, `telefono`, `correoContacto`, `logoUrl`. Cualquier rol de empresa. | — | `EmpresaResumen` |
-| `POST` | `/api/v1/empresa/logo` | ADMINISTRADOR | Sube el logo de la empresa (multipart, `archivo`), normalizado a 400 px. **El logo se guarda y se sirve, pero ni el recibo ni la cotización en PDF lo imprimen todavía.** | multipart `archivo` | `EmpresaResumen` |
+| `POST` | `/api/v1/empresa/logo` | ADMINISTRADOR | Sube el logo de la empresa (multipart, `archivo`), normalizado a 400 px. **El logo se guarda, se sirve y se imprime: `recibo.pdf` y el PDF de la cotización lo llevan arriba cuando la empresa tiene uno (RF-64); sin logo salen como antes.** | multipart `archivo` | `EmpresaResumen` |
 | `GET` | `/api/v1/empresa/logo` | cualquier usuario de empresa | Sirve el logo de la empresa. Binario. | — | archivo binario |
 
 ### `/api/v1/proveedores` (ProveedorControlador)
@@ -305,7 +305,7 @@ Las cotizaciones (RF-37).
 | `GET` | `/api/v1/cotizaciones` | ADMINISTRADOR, VENDEDOR | Lista paginada, la más reciente primero. Filtros `estado` y `q` (número, o nombre o documento del cliente). | query `estado`?, `q`?, `pagina`?, `tamano`? | `PaginaDeCotizaciones` |
 | `GET` | `/api/v1/cotizaciones/{id}` | ADMINISTRADOR, VENDEDOR | La cotización con sus líneas. Una vencida trae además el precio de hoy de cada línea. | ruta `{id}` | `CotizacionDetalle` |
 | `GET` | `/api/v1/cotizaciones/numero/{numero}` | ADMINISTRADOR, VENDEDOR | Lo mismo, por número escrito como sea (`12`, `cot-12`, `COT-00000012`). | ruta `{numero}` | `CotizacionDetalle` |
-| `GET` | `/api/v1/cotizaciones/{id}/pdf` | ADMINISTRADOR, VENDEDOR | La cotización en PDF carta (RF-39), adjunto `cotizacion-COT-00000012.pdf`. También se descarga en modo consulta. | ruta `{id}` | archivo binario |
+| `GET` | `/api/v1/cotizaciones/{id}/pdf` | ADMINISTRADOR, VENDEDOR | La cotización en PDF carta (RF-39), adjunto `cotizacion-COT-00000012.pdf`. Lleva el logo actual de la empresa si lo tiene (RF-64). También se descarga en modo consulta. | ruta `{id}` | archivo binario |
 | `POST` | `/api/v1/cotizaciones/{id}/anulacion` | ADMINISTRADOR, VENDEDOR | Anula una cotización vigente o vencida, con un motivo. La anula el administrador o quien la creó. 409 si ya está anulada o convertida. | cuerpo `SolicitudAnulacion`; ruta `{id}` | `CotizacionDetalle` |
 
 ## Caja
@@ -350,7 +350,7 @@ Las ventas del mostrador.
 | `POST` | `/api/v1/caja/ventas` | ADMINISTRADOR, VENDEDOR | Registra una venta (RF-41). El servidor calcula los precios; el cliente nunca los envía. 201 con la venta nueva, o 200 con la misma si la `claveIdempotencia` ya la había registrado. Los pagos, el descuento de toda la compra, las ventas sin existencia, el encargo, el domicilio y la cotización cargada van en el cuerpo; lo que requiere autorización lleva `autorizacion` (PIN de un administrador). | cuerpo `SolicitudVenta` | `VentaRegistrada` |
 | `GET` | `/api/v1/caja/ventas` | ADMINISTRADOR, VENDEDOR | La venta por `consecutivo` (`V-00000001`) con sus líneas, lo devuelto y sus pagos, para devolverla (RF-68). Sin costo ni utilidad. | query `consecutivo` | `VentaConsultada` |
 | `GET` | `/api/v1/caja/ventas/{id}/recibo` | ADMINISTRADOR, VENDEDOR | El recibo de una venta en JSON, para reimprimirlo (RF-70). | ruta `{id}` | `Recibo` |
-| `GET` | `/api/v1/caja/ventas/{id}/recibo.pdf` | ADMINISTRADOR, VENDEDOR | El recibo en PDF de tirilla de 80 mm (RF-70, ADR-0035). | ruta `{id}` | archivo binario |
+| `GET` | `/api/v1/caja/ventas/{id}/recibo.pdf` | ADMINISTRADOR, VENDEDOR | El recibo en PDF de tirilla de 80 mm (RF-70, ADR-0035). Lleva el logo actual de la empresa si lo tiene (RF-64). | ruta `{id}` | archivo binario |
 
 ### `/api/v1/caja/domicilios` (DomiciliosControlador)
 
@@ -524,6 +524,5 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **Factura electrónica** (RF de facturación, ADR-0005): ninguna ruta la emite. La tabla `facturas_electronicas` existe en el esquema sin uso; el recibo lleva la frase «Este recibo no es una factura electrónica».
 - **Envío** (RF-38): no hay ruta para cotizar ni cobrar envío; `ventas.envio` queda en 0. Los **domicilios** sí existen (entrega y cobro contra entrega), pero los hace un tercero.
 - **Compras por proveedor** (RF-60): no hay informe; sí hay órdenes de compra y recepciones.
-- **Logo en documentos** (RF-64): el logo se sube desde «Mi empresa» y se sirve (`/empresa/logo`), pero ni el recibo ni el PDF de la cotización lo imprimen todavía.
 - **Retenciones**, **sincronización sin conexión** (`cola_sincronizacion`) y **listas de precios por servicio web**: previstas en el esquema, sin rutas.
 

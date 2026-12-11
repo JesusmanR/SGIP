@@ -24,6 +24,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -207,7 +208,7 @@ class CopiaDeEmpresaEnVentaConBaseTest {
         Long id = vender().venta().id();
 
         Recibo r = recibos.recibo(id);
-        String texto = textoDelPdf(new ReciboPdf().generar(r));
+        String texto = textoDelPdf(new ReciboPdf().generar(r, Optional.empty()));
 
         assertEquals("Calle 5 # 6-7", r.direccionEmpresa());
         assertEquals("3001234567", r.telefonoEmpresa());

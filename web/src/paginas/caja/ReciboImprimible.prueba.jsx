@@ -49,6 +49,17 @@ describe('recibo', () => {
     expect(screen.getByText(/^Cambio/)).toHaveTextContent(pesos(3580))
   })
 
+  it('con logo lo pinta antes del nombre, con alt vacío; sin logo no hay nodo', () => {
+    const { container, rerender } = render(<ReciboImprimible recibo={RECIBO} logo="blob:x" />)
+    const img = container.querySelector('.recibo-logo')
+    expect(img).toHaveAttribute('src', 'blob:x')
+    expect(img).toHaveAttribute('alt', '')
+    const nombre = container.querySelector('.recibo-empresa')
+    expect(img.compareDocumentPosition(nombre) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    rerender(<ReciboImprimible recibo={RECIBO} logo={null} />)
+    expect(container.querySelector('.recibo-logo')).toBeNull()
+  })
+
   it('lleva las marcas de encargo y domicilio', () => {
     render(<ReciboImprimible recibo={RECIBO} />)
     expect(screen.getByText(/encargo — entrega estimada: 1 dic 2026/i)).toBeInTheDocument()
@@ -74,6 +85,15 @@ describe('hoja de estilos de la caja', () => {
     expect(css).not.toMatch(/size:\s*80mm\s+auto/)
     expect(css).toMatch(/@media print/)
     expect(css).toMatch(/display:\s*none/)
+  })
+
+  it('el logo se encaja en 50 × 20 mm conservando la proporción, sobre papel blanco', () => {
+    const regla = css.match(/\.recibo-logo\s*\{([^}]*)\}/)
+    expect(regla, 'falta la regla .recibo-logo').not.toBeNull()
+    expect(regla[1]).toMatch(/width:\s*50mm/)
+    expect(regla[1]).toMatch(/height:\s*20mm/)
+    expect(regla[1]).toMatch(/object-fit:\s*contain/)
+    expect(regla[1]).toMatch(/background:\s*var\(--tarjeta\)/)
   })
 
   it('el mensaje de por qué no se puede cobrar conserva su color de aviso y su peso', () => {

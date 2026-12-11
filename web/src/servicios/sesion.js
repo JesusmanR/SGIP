@@ -1,5 +1,6 @@
 // Sesión del usuario en el navegador: guarda, lee y borra el token y los datos del ingreso.
 // Lo consultan `api.js` (para la cabecera Authorization), el enrutador y la barra lateral.
+import { vaciarLogo } from './logoEnMemoria.js'
 import { borrarVentaPendiente } from './ventaPendiente.js'
 
 /**
@@ -41,6 +42,8 @@ export function borrarSesion() {
   sessionStorage.removeItem(CLAVE)
   // Una venta de la caja sin confirmar es de quien la hizo: no pasa a quien entre después.
   borrarVentaPendiente()
+  // El logo en memoria es de la empresa de quien salió.
+  vaciarLogo()
 }
 
 /** Si hay alguien con sesión abierta en esta pestaña. */

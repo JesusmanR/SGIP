@@ -14,6 +14,7 @@ import {
   abrirTurno, datosDeLaEmpresa, mediosDePago, saldoDeCliente, turnoActual,
 } from '../../servicios/api/caja.js'
 import { PESOS } from '../../servicios/formato.js'
+import { obtenerLogo } from '../../servicios/logo.js'
 import { esAdministrador, leerSesion } from '../../servicios/sesion.js'
 import '../../estilos/caja.css'
 import BuscadorProducto from './BuscadorProducto.jsx'
@@ -117,6 +118,9 @@ function Venta({ turno }) {
   const [abandonando, setAbandonando] = useState(false)
   const [recibo, setRecibo] = useState(null)
   const [impreso, setImpreso] = useState(false)
+  const [falloImpresion, setFalloImpresion] = useState(false)
+  // La URL del logo para el recibo; sin ella (o mientras llega) el recibo sale sin logo.
+  const [logo, setLogo] = useState(null)
   // Cada venta nueva estrena el formulario del cliente: no queda nada del anterior.
   const [epoca, setEpoca] = useState(0)
   // Cuántos escaneos siguen buscándose: mientras haya, no se cobra (podrían entrar a la venta).
@@ -125,6 +129,14 @@ function Venta({ turno }) {
   // Cada carga de cotización lleva su número: cerrar el diálogo (o pedir otra) invalida la que sigue en vuelo.
   const cargaN = useRef(0)
   const tituloRecibo = useRef(null)
+
+  // Se precarga al abrir la caja para que el recibo ya lo tenga cuando salga la venta.
+  const logoUrl = empresa.datos?.logoUrl ?? null
+  useEffect(() => {
+    let vigente = true
+    obtenerLogo(logoUrl).then((url) => { if (vigente) setLogo(url) })
+    return () => { vigente = false }
+  }, [logoUrl])
 
   // El foco vuelve al buscador al cargar, al cerrar un diálogo y al empezar otra venta.
   useEffect(() => {
@@ -393,23 +405,29 @@ function Venta({ turno }) {
     )
   }
 
+  const imprimir = () => {
+    setFalloImpresion(false)
+    imprimirRecibo().catch(() => setFalloImpresion(true))
+  }
+
   if (recibo) {
     return (
       <div className="caja-recibo-pantalla">
         <div className="caja-recibo-acciones">
           <h2 ref={tituloRecibo} tabIndex={-1}>Venta registrada</h2>
           <div className="caja-acciones">
-            <button type="button" className="boton" onClick={imprimirRecibo}>Imprimir</button>
-            <button type="button" className="boton secundario" onClick={() => { setImpreso(true); imprimirRecibo() }}>
+            <button type="button" className="boton" onClick={imprimir}>Imprimir</button>
+            <button type="button" className="boton secundario" onClick={() => { setImpreso(true); imprimir() }}>
               Descargar PDF
             </button>
-            <button type="button" className="boton secundario" onClick={() => { setRecibo(null); setImpreso(false) }}>
+            <button type="button" className="boton secundario" onClick={() => { setRecibo(null); setImpreso(false); setFalloImpresion(false) }}>
               Nueva venta
             </button>
           </div>
           {impreso && <p className="nota">En el cuadro de impresión elige «Guardar como PDF» como destino.</p>}
+          {falloImpresion && <Aviso tipo="peligro">No se pudo abrir la impresión. Intenta de nuevo.</Aviso>}
         </div>
-        <ReciboImprimible recibo={recibo} />
+        <ReciboImprimible recibo={recibo} logo={logo} />
       </div>
     )
   }

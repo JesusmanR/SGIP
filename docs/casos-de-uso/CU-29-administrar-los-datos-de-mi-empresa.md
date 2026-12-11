@@ -41,7 +41,7 @@ El administrador edita lo que sale en el recibo, los días de vigencia de las co
 ## Reglas de negocio
 
 - El NIT y la razón social solo los cambia la plataforma (CU-30).
-- El logo solo lo cambia el administrador. Por ahora solo se sube y se guarda: todavía no se dibuja en el recibo ni en el PDF (RF-64 construido a medias).
+- El logo solo lo cambia el administrador. Una vez subido, el logo sale arriba en el recibo (en pantalla, al imprimirlo y en el PDF) y en el PDF de la cotización (RF-64). Si la empresa no tiene logo, los documentos salen sin él, como antes. No hay forma de quitarlo: solo de reemplazarlo. Una caja que ya estaba abierta en otro equipo o pestaña sigue mostrando el logo anterior hasta que se recarga o se vuelve a entrar.
 
 ![Administrar los datos de Mi empresa](../manual-de-usuario/img/mi-empresa.png)
 

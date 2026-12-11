@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -23,6 +24,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -109,7 +111,7 @@ class CotizacionPdfTest {
 
     @Test
     void contieneLoQuePideRf39() throws IOException {
-        String t = texto(pdf.generar(cotizacion("VIGENTE"), empresa()));
+        String t = texto(pdf.generar(cotizacion("VIGENTE"), empresa(), Optional.empty()));
 
         assertTrue(t.contains("Black Steel Parts"), t);
         assertTrue(t.contains("NIT 900123456"), t);
@@ -132,14 +134,14 @@ class CotizacionPdfTest {
         EmpresaResumen sinComercial = new EmpresaResumen(4, "900123456", "Black Steel Parts S.A.S.", null,
                 TipoDocumentoEmpresa.NIT, null, null, null, null, null);
 
-        String t = texto(pdf.generar(cotizacion("VIGENTE"), sinComercial));
+        String t = texto(pdf.generar(cotizacion("VIGENTE"), sinComercial, Optional.empty()));
 
         assertTrue(t.contains("Black Steel Parts S.A.S."), t);
     }
 
     @Test
     void laDireccionYElTelefonoDeLaEmpresaSalenSiLosHay() throws IOException {
-        String t = texto(pdf.generar(cotizacion("VIGENTE"), empresa()));
+        String t = texto(pdf.generar(cotizacion("VIGENTE"), empresa(), Optional.empty()));
 
         assertTrue(t.contains("Calle 10 # 5-20"), t);
         assertTrue(t.contains("Tel. 3001234567"), t);
@@ -150,7 +152,7 @@ class CotizacionPdfTest {
         Locale anterior = Locale.getDefault();
         try {
             Locale.setDefault(Locale.US);
-            String t = texto(pdf.generar(cotizacion("VIGENTE"), empresa()));
+            String t = texto(pdf.generar(cotizacion("VIGENTE"), empresa(), Optional.empty()));
 
             assertTrue(t.contains("Válida hasta el 10 de abril de 2026"), t);
             assertFalse(t.contains("April"), t);
@@ -166,7 +168,7 @@ class CotizacionPdfTest {
         LineaDeCotizacion excluida = new LineaDeCotizacion(9, "C-3", "Libro técnico", 1, d("30000.00"),
                 d("0.0000"), "EXCLUIDO", d("30000.00"), d("0.00"), null, true, null, null, null, null);
 
-        String t = texto(pdf.generar(cotizacion("VIGENTE", List.of(discoDeCorte(), al5, excluida), null), empresa()));
+        String t = texto(pdf.generar(cotizacion("VIGENTE", List.of(discoDeCorte(), al5, excluida), null), empresa(), Optional.empty()));
 
         assertTrue(t.contains("IVA 19 %"), t);
         assertTrue(t.contains("IVA 5 %"), t);
@@ -180,7 +182,7 @@ class CotizacionPdfTest {
 
     @Test
     void paginaCarta() throws IOException {
-        byte[] bytes = pdf.generar(cotizacion("VIGENTE", lineas(60), "Para el taller"), empresa());
+        byte[] bytes = pdf.generar(cotizacion("VIGENTE", lineas(60), "Para el taller"), empresa(), Optional.empty());
 
         try (PDDocument documento = Loader.loadPDF(bytes)) {
             assertTrue(documento.getNumberOfPages() > 1);
@@ -196,14 +198,14 @@ class CotizacionPdfTest {
     void veinteLineasEnMenosDeTresSegundos() {
         CotizacionDetalle c = cotizacion("VIGENTE", lineas(20), null);
 
-        byte[] bytes = assertTimeoutPreemptively(Duration.ofSeconds(3), () -> new CotizacionPdf().generar(c, empresa()));
+        byte[] bytes = assertTimeoutPreemptively(Duration.ofSeconds(3), () -> new CotizacionPdf().generar(c, empresa(), Optional.empty()));
 
         assertTrue(bytes.length > 0);
     }
 
     @Test
     void muchasLineasPasanDePaginaYElTotalSaleUnaSolaVezEnLaUltima() throws IOException {
-        byte[] bytes = pdf.generar(cotizacion("VIGENTE", lineas(60), "Para el taller"), empresa());
+        byte[] bytes = pdf.generar(cotizacion("VIGENTE", lineas(60), "Para el taller"), empresa(), Optional.empty());
 
         try (PDDocument documento = Loader.loadPDF(bytes)) {
             int paginas = documento.getNumberOfPages();
@@ -223,7 +225,7 @@ class CotizacionPdfTest {
 
     @Test
     void lasSesentaLineasSalenTodasYEnOrden() throws IOException {
-        String t = texto(pdf.generar(cotizacion("VIGENTE", lineas(60), null), empresa()));
+        String t = texto(pdf.generar(cotizacion("VIGENTE", lineas(60), null), empresa(), Optional.empty()));
 
         for (int i = 1; i <= 60; i++) {
             assertTrue(t.contains("Producto de prueba número " + i), "falta la línea " + i);
@@ -236,21 +238,21 @@ class CotizacionPdfTest {
     @ParameterizedTest
     @ValueSource(strings = {"ANULADA", "VENCIDA", "CONVERTIDA"})
     void marcaElEstado(String estado) throws IOException {
-        String t = texto(pdf.generar(cotizacion(estado), empresa()));
+        String t = texto(pdf.generar(cotizacion(estado), empresa(), Optional.empty()));
 
         assertTrue(t.contains(estado), t);
     }
 
     @Test
     void unaVigenteNoLlevaMarca() throws IOException {
-        String t = texto(pdf.generar(cotizacion("VIGENTE"), empresa()));
+        String t = texto(pdf.generar(cotizacion("VIGENTE"), empresa(), Optional.empty()));
 
         assertFalse(t.contains("VENCIDA") || t.contains("ANULADA") || t.contains("CONVERTIDA"), t);
     }
 
     @Test
     void unaAnuladaDiceElMotivo() throws IOException {
-        String t = texto(pdf.generar(cotizacion("ANULADA"), empresa()));
+        String t = texto(pdf.generar(cotizacion("ANULADA"), empresa(), Optional.empty()));
 
         assertTrue(t.contains("Ya compró en otra parte"), t);
     }
@@ -285,7 +287,7 @@ class CotizacionPdfTest {
                 base.clienteIdentificacion(), base.usuarioId(), nombre, base.lineas(), base.subtotal(), base.iva(),
                 base.total(), base.observaciones(), base.ventaId(), base.motivoAnulacion(), false, null);
 
-        byte[] bytes = pdf.generar(c, empresa());
+        byte[] bytes = pdf.generar(c, empresa(), Optional.empty());
 
         float margenDerecho = PDRectangle.LETTER.getWidth() - 48f;
         assertTrue(masALaDerecha(bytes) <= margenDerecho + 0.5f, "el texto llega a " + masALaDerecha(bytes));
@@ -304,7 +306,7 @@ class CotizacionPdfTest {
                     base.fechaVencimiento(), base.vigenciaDias(), base.clienteId(), base.clienteNombre(),
                     base.clienteIdentificacion(), base.usuarioId(), base.creadaPor(), base.lineas(), base.subtotal(),
                     base.iva(), base.total(), base.observaciones(), base.ventaId(), "palabra ".repeat(palabras), false, null);
-            byte[] bytes = pdf.generar(c, empresa());
+            byte[] bytes = pdf.generar(c, empresa(), Optional.empty());
             try (PDDocument documento = Loader.loadPDF(bytes)) {
                 for (int p = 1; p <= documento.getNumberOfPages(); p++) {
                     String pagina = textoDeLaPagina(bytes, p);
@@ -326,7 +328,7 @@ class CotizacionPdfTest {
         LineaDeCotizacion noGravada = new LineaDeCotizacion(9, "C-3", "Servicio", 1, d("5000.00"), d("0.0000"),
                 "NO_GRAVADO", d("5000.00"), d("0.00"), null, true, null, null, null, null);
 
-        String t = texto(pdf.generar(cotizacion("VIGENTE", List.of(exenta, noGravada), null), empresa()));
+        String t = texto(pdf.generar(cotizacion("VIGENTE", List.of(exenta, noGravada), null), empresa(), Optional.empty()));
 
         assertTrue(t.contains("Exento"), t);
         assertTrue(t.contains("No gravado"), t);
@@ -336,13 +338,94 @@ class CotizacionPdfTest {
 
     @Test
     void laMarcaDelEstadoSaleTambienEnLasPaginasSiguientes() throws IOException {
-        byte[] bytes = pdf.generar(cotizacion("ANULADA", lineas(60), null), empresa());
+        byte[] bytes = pdf.generar(cotizacion("ANULADA", lineas(60), null), empresa(), Optional.empty());
 
         try (PDDocument documento = Loader.loadPDF(bytes)) {
             assertTrue(documento.getNumberOfPages() > 1);
             for (int p = 1; p <= documento.getNumberOfPages(); p++) {
                 assertTrue(textoDeLaPagina(bytes, p).contains("ANULADA"), "falta la marca en la página " + p);
             }
+        }
+    }
+
+    // ------------------------------------------------------- el logo de la empresa (RF-64)
+
+    @Test
+    void unaImagenQueNoSePuedeIncrustarDejaLaCotizacionSinLogoEnVezDeFallar() throws IOException {
+        BufferedImage rara = new BufferedImage(40, 20, BufferedImage.TYPE_INT_RGB) {
+            @Override public int[] getRGB(int x, int y, int ancho, int alto, int[] destino, int desde, int paso) {
+                throw new IllegalStateException("imagen dañada");
+            }
+        };
+
+        byte[] bytes = assertDoesNotThrow(() -> pdf.generar(cotizacion("VIGENTE"), empresa(), Optional.of(rara)));
+
+        try (PDDocument documento = Loader.loadPDF(bytes)) {
+            assertEquals(List.of(0), ImagenesEnPdf.imagenesPorPagina(documento));
+        }
+        assertEquals(texto(pdf.generar(cotizacion("VIGENTE"), empresa(), Optional.empty())), texto(bytes));
+    }
+
+    @Test
+    void sinLogoNingunaPaginaTieneImagenes() throws IOException {
+        try (PDDocument documento = Loader.loadPDF(pdf.generar(cotizacion("VIGENTE", lineas(60), null), empresa(),
+                Optional.empty()))) {
+            assertTrue(documento.getNumberOfPages() > 1);
+            assertEquals(0, ImagenesEnPdf.imagenesPorPagina(documento).stream().mapToInt(Integer::intValue).sum());
+        }
+    }
+
+    @Test
+    void conLogoLaPrimeraPaginaTieneUnaImagenYLasDemasNinguna() throws IOException {
+        byte[] bytes = pdf.generar(cotizacion("VIGENTE", lineas(60), null), empresa(),
+                Optional.of(ImagenesEnPdf.logo(400, 160)));
+
+        try (PDDocument documento = Loader.loadPDF(bytes)) {
+            int paginas = documento.getNumberOfPages();
+            assertTrue(paginas > 1);
+            List<Integer> esperado = new ArrayList<>();
+            esperado.add(1);
+            for (int i = 1; i < paginas; i++) {
+                esperado.add(0);
+            }
+            assertEquals(esperado, ImagenesEnPdf.imagenesPorPagina(documento));
+        }
+        assertTrue(texto(bytes).contains("Black Steel Parts"), "el nombre comercial sigue en el texto");
+    }
+
+    @Test
+    void elLogoSeEncajaEnLaCajaDe60x22MmALaIzquierdaYElNombreVaDebajo() throws IOException {
+        byte[] bytes = pdf.generar(cotizacion("VIGENTE"), empresa(), Optional.of(ImagenesEnPdf.logo(400, 160)));
+
+        try (PDDocument documento = Loader.loadPDF(bytes)) {
+            ImagenesEnPdf.Colocacion logo = ImagenesEnPdf.colocacionDelLogo(documento.getPage(0));
+            assertTrue(logo.ancho() <= CajaDeLogo.mm(60) + 0.01f, "ancho " + logo.ancho());
+            assertTrue(logo.alto() <= CajaDeLogo.mm(22) + 0.01f, "alto " + logo.alto());
+            assertEquals(400f / 160f, logo.ancho() / logo.alto(), 0.01f, "se conserva la proporción");
+            assertEquals(48f, logo.x(), 0.01f, "alineado al margen izquierdo");
+            assertTrue(ImagenesEnPdf.alturaDelTexto(documento, 1, "Steel") > logo.abajo(),
+                    "el nombre comercial va debajo del logo");
+        }
+    }
+
+    @Test
+    void conLogoLaTablaEmpiezaDebajoDelBloqueMasAltoYTodasLasFilasSalen() throws IOException {
+        CotizacionDetalle larga = cotizacion("VIGENTE", lineas(60), null);
+
+        byte[] bytes = pdf.generar(larga, empresa(), Optional.of(ImagenesEnPdf.logo(400, 160)));
+        byte[] sinLogo = pdf.generar(larga, empresa(), Optional.empty());
+
+        String t = texto(bytes);
+        for (int i = 1; i <= 60; i++) {
+            assertTrue(t.contains("Producto de prueba número " + i), "falta la línea " + i);
+        }
+        try (PDDocument con = Loader.loadPDF(bytes); PDDocument sin = Loader.loadPDF(sinLogo)) {
+            ImagenesEnPdf.Colocacion logo = ImagenesEnPdf.colocacionDelLogo(con.getPage(0));
+            float primeraFila = ImagenesEnPdf.alturaDelTexto(con, 1, "P-1");
+            assertTrue(primeraFila > logo.abajo(), "la primera fila (" + primeraFila + ") pisa el logo (hasta "
+                    + logo.abajo() + ")");
+            assertTrue(primeraFila > ImagenesEnPdf.alturaDelTexto(sin, 1, "P-1"),
+                    "con logo el encabezado ocupa más y la tabla baja");
         }
     }
 
@@ -358,7 +441,7 @@ class CotizacionPdfTest {
                 c.usuarioId(), c.creadaPor(), c.lineas(), c.subtotal(), c.iva(), c.total(), c.observaciones(),
                 c.ventaId(), c.motivoAnulacion(), false, null);
 
-        byte[] bytes = assertDoesNotThrow(() -> pdf.generar(conCliente, empresa()));
+        byte[] bytes = assertDoesNotThrow(() -> pdf.generar(conCliente, empresa(), Optional.empty()));
         String t = texto(bytes);
 
         assertTrue(t.contains("Entrega ? antes del lunes y sin falta ?"), t);
@@ -369,7 +452,7 @@ class CotizacionPdfTest {
     void unaObservacionMuyLargaSeParteEnRenglonesYSigueEnLaPagina() throws IOException {
         String larga = ("Condiciones de entrega y de pago acordadas con el cliente. ").repeat(40);
 
-        byte[] bytes = pdf.generar(cotizacion("VIGENTE", lineas(3), larga), empresa());
+        byte[] bytes = pdf.generar(cotizacion("VIGENTE", lineas(3), larga), empresa(), Optional.empty());
 
         try (PDDocument documento = Loader.loadPDF(bytes)) {
             assertTrue(texto(bytes).contains("Condiciones de entrega"));
@@ -381,7 +464,7 @@ class CotizacionPdfTest {
 
     @Test
     void elPdfIncrustaUnaFuenteTrueTypeYNoUsaLasEstandar() throws IOException {
-        try (PDDocument documento = Loader.loadPDF(pdf.generar(cotizacion("VENCIDA", lineas(2), null), empresa()))) {
+        try (PDDocument documento = Loader.loadPDF(pdf.generar(cotizacion("VENCIDA", lineas(2), null), empresa(), Optional.empty()))) {
             List<COSName> nombres = new ArrayList<>();
             documento.getPage(0).getResources().getFontNames().forEach(nombres::add);
             assertFalse(nombres.isEmpty());

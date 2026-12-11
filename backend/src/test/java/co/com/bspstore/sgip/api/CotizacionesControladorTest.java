@@ -15,6 +15,7 @@ import co.com.bspstore.sgip.datos.RepositorioPlataforma;
 import co.com.bspstore.sgip.logica.CotizacionNoAnulableException;
 import co.com.bspstore.sgip.logica.CotizacionPdf;
 import co.com.bspstore.sgip.logica.FiltroInvalidoException;
+import co.com.bspstore.sgip.logica.LogoDeEmpresa;
 import co.com.bspstore.sgip.logica.RecursoNoEncontradoException;
 import co.com.bspstore.sgip.logica.ServicioCotizaciones;
 import co.com.bspstore.sgip.logica.ServicioEmpresa;
@@ -39,6 +40,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import java.awt.image.BufferedImage;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collections;
@@ -95,6 +97,7 @@ class CotizacionesControladorTest {
     @MockitoBean ServicioCotizaciones servicio;
     @MockitoBean ServicioEmpresa empresa;
     @MockitoBean CotizacionPdf pdf;
+    @MockitoBean LogoDeEmpresa logo;
     @MockitoBean ServicioSesion sesiones;
     @MockitoBean RepositorioPlataforma plataforma;
 
@@ -466,7 +469,7 @@ class CotizacionesControladorTest {
     void elPdfSaleComoAdjuntoConElNumeroGuardadoEnElNombre(String rol) throws Exception {
         when(servicio.detalle(4, 12L)).thenReturn(DETALLE);
         when(empresa.resumen()).thenReturn(EMPRESA);
-        when(pdf.generar(DETALLE, EMPRESA)).thenReturn(BYTES_DEL_PDF);
+        when(pdf.generar(DETALLE, EMPRESA, Optional.empty())).thenReturn(BYTES_DEL_PDF);
 
         mvc.perform(get(RUTA + "/12/pdf").with(como(rol)))
                 .andExpect(status().isOk())
@@ -477,10 +480,23 @@ class CotizacionesControladorTest {
     }
 
     @Test
+    void elPdfSeArmaConElLogoActualDeLaEmpresa() throws Exception {
+        BufferedImage imagen = new BufferedImage(40, 20, BufferedImage.TYPE_INT_RGB);
+        when(servicio.detalle(4, 12L)).thenReturn(DETALLE);
+        when(empresa.resumen()).thenReturn(EMPRESA);
+        when(logo.deLaEmpresaActual()).thenReturn(Optional.of(imagen));
+        when(pdf.generar(DETALLE, EMPRESA, Optional.of(imagen))).thenReturn(BYTES_DEL_PDF);
+
+        mvc.perform(get(RUTA + "/12/pdf").with(como("ADMINISTRADOR"))).andExpect(status().isOk());
+
+        verify(pdf).generar(DETALLE, EMPRESA, Optional.of(imagen));
+    }
+
+    @Test
     void elPdfSePideConCualquierAccept() throws Exception {
         when(servicio.detalle(4, 12L)).thenReturn(DETALLE);
         when(empresa.resumen()).thenReturn(EMPRESA);
-        when(pdf.generar(DETALLE, EMPRESA)).thenReturn(BYTES_DEL_PDF);
+        when(pdf.generar(DETALLE, EMPRESA, Optional.empty())).thenReturn(BYTES_DEL_PDF);
 
         mvc.perform(get(RUTA + "/12/pdf").accept(MediaType.APPLICATION_JSON).with(como("VENDEDOR")))
                 .andExpect(status().isOk())

@@ -7,6 +7,7 @@
  * este mismo objeto con los endpoints de cada área (caja, compras, usuarios...).
  * Habla con `sesion.js` para leer el token y borrarlo cuando el servidor dice 401.
  */
+import { vaciarLogo } from './logoEnMemoria.js'
 import { leerSesion, borrarSesion } from './sesion.js'
 
 /**
@@ -308,7 +309,12 @@ export const api = {
   estadoPin: () => pedir('/perfil/pin'),
   fijarPin: (pinActual, pinNuevo) =>
     pedir('/perfil/pin', { method: 'PUT', body: { pinActual, pinNuevo } }),
-  subirLogo: (archivo) => subir('/empresa/logo', archivo),
+  subirLogo: async (archivo) => {
+    const empresa = await subir('/empresa/logo', archivo)
+    // El logo guardado en memoria ya es el viejo.
+    vaciarLogo()
+    return empresa
+  },
   subirImagen: (productoId, archivo) => subir(`/productos/${productoId}/imagenes`, archivo),
   imagenesDe: (productoId) => pedir(`/productos/${productoId}/imagenes`),
   borrarImagen: (imagenId) => pedir(`/imagenes/${imagenId}`, { method: 'DELETE' }),

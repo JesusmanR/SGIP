@@ -9,21 +9,25 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.pdmodel.graphics.state.RenderingMode;
 import org.springframework.stereotype.Component;
 
+import static co.com.bspstore.sgip.logica.CajaDeLogo.mm;
 import static co.com.bspstore.sgip.logica.TextoDePdf.ancho;
 import static co.com.bspstore.sgip.logica.TextoDePdf.cargarFuente;
 import static co.com.bspstore.sgip.logica.TextoDePdf.limpiar;
 import static co.com.bspstore.sgip.logica.TextoDePdf.pesos;
 import static co.com.bspstore.sgip.logica.TextoDePdf.renglones;
 
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * El recibo en PDF (RF-70, ADR-0035): páginas de 80 mm de ancho, como la tirilla de la impresora, con el alto que
@@ -44,6 +48,16 @@ import java.util.List;
  * fuentes del sistema y escribe una caché en la carpeta personal. Por eso esta clase no toca ninguna fuente al
  * construirse ni al cargarse. Cada recibo carga la suya (un {@code PDType0Font} guarda mapas que se llenan al usarlo
  * y PDFBox no es seguro entre hilos).
+ *
+ * <h2>El logo</h2>
+ *
+ * Si la empresa tiene logo, va centrado arriba del nombre, dentro de una caja de 50 x 20 mm (se encaja sin deformarse
+ * ni recortarse, {@link CajaDeLogo}), y solo en la primera página. Esta clase recibe el logo ya leído y aplanado
+ * sobre blanco ({@link LogoDeEmpresa}): no lee disco ni sesión. Es siempre el logo <b>actual</b> de la empresa,
+ * también al reimprimir una venta vieja: los textos del recibo son los de la fecha de la venta, pero el recibo no
+ * es documento fiscal y guardar una copia del logo por venta no aporta nada hoy. Se incrusta una sola vez por
+ * documento ({@link LogoEnPdf}, sin pérdida) y, como la fuente, no se comparte entre hilos. Si no se puede
+ * incrustar, el recibo sale sin logo.
  *
  * La negrita es falsa: la misma fuente con trazo (modo {@code FILL_STROKE}) de {@value #TRAZO_DE_NEGRITA} veces el
  * tamaño. Se prefirió a usar la fuente normal un poco más grande porque el trazo conserva el ancho de las letras,
@@ -79,14 +93,16 @@ public class ReciboPdf {
      * Genera el recibo de una venta en PDF, en el ancho de una impresora térmica de 80 mm. El alto de la página
      * se ajusta a lo que hay que imprimir.
      *
+     * @param logo el logo de la empresa, ya aplanado sobre blanco, o vacío para un recibo sin logo
      * @return los bytes del PDF
      */
-    public byte[] generar(Recibo recibo) {
+    public byte[] generar(Recibo recibo, Optional<BufferedImage> logo) {
         // 1. Se carga la fuente, se compone el recibo en una hoja (textos y rayas colocados) y luego se dibuja y se guarda.
         try (PDDocument documento = new PDDocument()) {
             PDFont fuente = cargarFuente(documento);
             Hoja hoja = new Hoja(fuente);
-            componer(hoja, recibo);
+            PDImageXObject imagen = LogoEnPdf.incrustar(documento, logo);
+            componer(hoja, recibo, imagen);
             documento.getDocumentInformation().setTitle(limpiar("Recibo " + recibo.consecutivo(), fuente));
             hoja.dibujar(documento);
             ByteArrayOutputStream salida = new ByteArrayOutputStream();
@@ -99,9 +115,12 @@ public class ReciboPdf {
 
     // ------------------------------------------------------------ la plantilla
 
-    /** Coloca en la hoja, de arriba abajo, todo lo que lleva el recibo. */
-    private static void componer(Hoja h, Recibo r) {
-        // 1. Encabezado: nombre de la empresa, documento, dirección y teléfono (los que existan).
+    /** Coloca en la hoja, de arriba abajo, todo lo que lleva el recibo. {@code logo} es nulo si no hay. */
+    private static void componer(Hoja h, Recibo r, PDImageXObject logo) {
+        // 1. Encabezado: el logo si hay, el nombre de la empresa, documento, dirección y teléfono (los que existan).
+        if (logo != null) {
+            h.imagen(logo, mm(50), mm(20));
+        }
         h.centrado(r.empresa(), Estilo.NEGRITA, TAMANO_TITULO);
         if (r.nitEmpresa() != null) {
             String tipo = r.tipoDocumentoEmpresa() == null ? "NIT" : r.tipoDocumentoEmpresa();
@@ -186,6 +205,8 @@ public class ReciboPdf {
 
         private record Raya(float arriba, int pagina) {}
 
+        private record Imagen(PDImageXObject imagen, float x, float arriba, float ancho, float alto, int pagina) {}
+
         private static final float UTIL = ANCHO - 2 * MARGEN;
         private static final float HOLGURA = 3 * SEPARACION;
 
@@ -240,6 +261,14 @@ public class ReciboPdf {
             y += SEPARACION;
         }
 
+        /** Una imagen centrada, encajada en la caja dada sin deformarse; baja lo que mide más la separación. */
+        void imagen(PDImageXObject imagen, float anchoMaximo, float altoMaximo) {
+            CajaDeLogo caja = CajaDeLogo.encajar(imagen.getWidth(), imagen.getHeight(), anchoMaximo, altoMaximo);
+            asegurar(caja.alto());
+            piezas.add(new Imagen(imagen, MARGEN + (UTIL - caja.ancho()) / 2, y, caja.ancho(), caja.alto(), pagina()));
+            y += caja.alto() + SEPARACION;
+        }
+
         /** Un texto alineado a la izquierda; si es largo, se parte en renglones. */
         void izquierda(String texto, Estilo estilo, float tamano) {
             for (String renglon : renglones(limpiar(texto, fuente), fuente, tamano, UTIL)) {
@@ -288,6 +317,8 @@ public class ReciboPdf {
                     for (Object pieza : piezas) {
                         if (pieza instanceof Texto t && t.pagina() == numero) {
                             dibujarTexto(contenido, t, alto);
+                        } else if (pieza instanceof Imagen i && i.pagina() == numero) {
+                            contenido.drawImage(i.imagen(), i.x(), alto - i.arriba() - i.alto(), i.ancho(), i.alto());
                         } else if (pieza instanceof Raya r && r.pagina() == numero) {
                             contenido.setLineWidth(0.5f);
                             contenido.setLineDashPattern(new float[]{2f, 2f}, 0);

@@ -4,6 +4,7 @@ import co.com.bspstore.sgip.api.dto.Recibo;
 import co.com.bspstore.sgip.api.dto.SolicitudVenta;
 import co.com.bspstore.sgip.api.dto.VentaConsultada;
 import co.com.bspstore.sgip.api.dto.VentaRegistrada;
+import co.com.bspstore.sgip.logica.LogoDeEmpresa;
 import co.com.bspstore.sgip.logica.ReciboPdf;
 import co.com.bspstore.sgip.logica.ResultadoDeVenta;
 import co.com.bspstore.sgip.logica.ServicioConsultaDeVentas;
@@ -25,6 +26,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.awt.image.BufferedImage;
+import java.util.Optional;
+
 /**
  * Las ventas del mostrador. Las usan el administrador y el vendedor; el cliente y el super administrador reciben
  * 403.
@@ -36,7 +40,8 @@ import org.springframework.web.bind.annotation.RestController;
  *       para devolverla. 404 si no es de la empresa de la sesión. Nunca lleva costo ni utilidad.</li>
  *   <li>{@code GET /{id}/recibo} y {@code GET /{id}/recibo.pdf} (RF-70): el recibo de una venta ya registrada,
  *       en JSON para reimprimirlo y en PDF de tirilla de 80 mm. Las mismas reglas que la consulta: 404 si la venta
- *       no es de la empresa de la sesión, y nunca lleva costo ni utilidad.</li>
+ *       no es de la empresa de la sesión, y nunca lleva costo ni utilidad. El PDF lleva el logo actual de la empresa
+ *       si lo tiene.</li>
  * </ul>
  */
 @RestController
@@ -48,13 +53,15 @@ public class VentasControlador {
     private final ServicioConsultaDeVentas consulta;
     private final ServicioRecibos recibos;
     private final ReciboPdf reciboPdf;
+    private final LogoDeEmpresa logo;
 
     public VentasControlador(ServicioVentas servicio, ServicioConsultaDeVentas consulta, ServicioRecibos recibos,
-                             ReciboPdf reciboPdf) {
+                             ReciboPdf reciboPdf, LogoDeEmpresa logo) {
         this.servicio = servicio;
         this.consulta = consulta;
         this.recibos = recibos;
         this.reciboPdf = reciboPdf;
+        this.logo = logo;
     }
 
     /** Registra una venta a partir de la solicitud del mostrador. */
@@ -84,15 +91,21 @@ public class VentasControlador {
      * El PDF no lleva {@code produces}: si lo llevara, un {@code Accept} que no lo admita convertiría en 406 los
      * errores, que son JSON ({@code ManejadorErrores}). El tipo se pone en la respuesta, y nada se guarda en caché:
      * es un documento de una venta de la empresa. El recibo se lee en su transacción de solo lectura, que termina
-     * al volver {@code recibo}; el PDF se arma después, sin tener una conexión de la base ocupada.
+     * al volver; el logo se lee del disco sin transacción; el PDF se arma después, sin tener una conexión de la base
+     * ocupada. El logo es el actual de la empresa de la sesión (la misma de la venta, que ya se busca filtrada por
+     * ella), y si falta o no se puede leer el recibo sale sin él: nunca falla por el logo.
      */
     @GetMapping("/{id}/recibo.pdf")
     public ResponseEntity<byte[]> reciboEnPdf(@PathVariable Long id) {
+        // 1. Leer el recibo (404 si la venta no es de la empresa) y el logo, antes de armar nada.
+        Recibo recibo = recibos.recibo(id);
+        Optional<BufferedImage> logoDeLaEmpresa = logo.deLaEmpresaActual();
+        // 2. Armar el PDF ya fuera de las transacciones y devolverlo, sin caché.
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.inline().filename("recibo-" + id + ".pdf").build().toString())
                 .cacheControl(CacheControl.noStore())
-                .body(reciboPdf.generar(recibos.recibo(id)));
+                .body(reciboPdf.generar(recibo, logoDeLaEmpresa));
     }
 }
