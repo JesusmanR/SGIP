@@ -179,7 +179,7 @@ Caso de uso [CU-25](../casos-de-uso/CU-25-gestionar-domicilios.md). Sirve para p
 
 ## Catálogo
 
-Caso de uso [CU-07](../casos-de-uso/CU-07-consultar-catalogo.md). El vendedor consulta productos, categorías, precios de contado y de crédito, existencias y estado. No ve el costo, la ganancia, el proveedor ni las acciones de editar: eso es del administrador. La lista va por páginas de 25 productos; abajo se ve el total y los botones «Anterior» y «Siguiente».
+Caso de uso [CU-07](../casos-de-uso/CU-07-consultar-catalogo.md). El vendedor consulta productos, categorías, precios de contado y de crédito, existencias y estado. No ve el costo, la ganancia, el proveedor ni las acciones de editar: eso es del administrador. La lista va por páginas de 25 productos; abajo se ve el total y, cuando hay más de una página, los botones «Anterior» y «Siguiente».
 
 ![Catálogo en el celular](img/movil-catalogo.png)
 

@@ -1,6 +1,6 @@
 # Diccionario de datos
 
-Esquema **final** de la base `sgip` (MySQL 9.7, motor InnoDB, `utf8mb4`): el resultado de aplicar en orden todas las migraciones, las V1 a V31 de `database/migrations/` (las aplica `database/aplicar.sh`, con la V8 de datos de demostración) y las V32 a V53 de `backend/src/main/resources/db/migration/` (las aplica Flyway; ver ADR-0023). Son **50 tablas, 6 vistas y 4 funciones**.
+Esquema **final** de la base `sgip` (MySQL 9.7, motor InnoDB, `utf8mb4`): el resultado de aplicar en orden todas las migraciones, las V1 a V31 de `database/migrations/` (las aplica `database/aplicar.sh`, con la V8 de datos de demostración) y las V32 a V54 de `backend/src/main/resources/db/migration/` (las aplica Flyway; ver ADR-0023). Son **50 tablas, 6 vistas y 4 funciones**.
 
 Este documento se generó leyendo el `information_schema` de una base construida con esas migraciones (lo que ve aquí es lo que hay, no lo que se planeó); el propósito de cada tabla sale de los comentarios de las migraciones y del código del back. Las tablas que el back construido todavía no usa se marcan **esquema previsto, sin uso en el back**.
 
@@ -429,7 +429,7 @@ El catálogo: un producto por fila y por empresa. La existencia puede ser negati
 - `uq_productos_empresa` `(empresa_id, producto_id)`
 - `uq_productos_sku` `(empresa_id, sku)`
 
-**Otros índices:** `ix_productos_categoria` `(categoria_id)`; `ix_productos_estado` `(estado_stock, activo)`; `ix_productos_nombre` `(nombre)`; `ix_productos_proveedor` `(proveedor_id)`.
+**Otros índices:** `ix_productos_categoria` `(categoria_id)`; `ix_productos_empresa_nombre` `(empresa_id, nombre, producto_id)` (V54: la página del catálogo, RF-16); `ix_productos_estado` `(estado_stock, activo)`; `ix_productos_nombre` `(nombre)`; `ix_productos_proveedor` `(proveedor_id)`.
 
 **Claves foráneas:**
 - `fk_productos_categoria_emp`: `(empresa_id, categoria_id)` → `categorias(empresa_id, categoria_id)`

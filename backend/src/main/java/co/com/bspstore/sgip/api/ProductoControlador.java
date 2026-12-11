@@ -48,7 +48,7 @@ public class ProductoControlador {
     }
 
     /**
-     * Pantalla P-03. Devuelve precios, no solo datos del producto.
+     * Lista corta para los buscadores; la pantalla P-03 usa {@code /productos/lista}. Devuelve precios, no solo datos del producto.
      *
      * Los cuatro filtros son opcionales y se combinan entre sí (RF-16).
      *

@@ -1,7 +1,7 @@
 # SGIP · Diagramas UML
 
 Los diagramas están escritos en PlantUML (texto) y generados como imagen PNG.
-Describen **el sistema construido** (rama `develop`, esquema V1 a V53), salvo
+Describen **el sistema construido** (rama `develop`, esquema V1 a V54), salvo
 donde dice «no construido».
 
 - `fuente/` el código PlantUML, editable en texto plano.
