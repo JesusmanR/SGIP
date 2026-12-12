@@ -67,7 +67,7 @@ test.describe('vendedor', () => {
     await api.surtido(prefijo, 1, { proveedorPropio: true })
     const sesion = await Api.entrar(request, CUENTAS.vendedor.correo, CUENTAS.vendedor.clave)
     await entrar(page, sesion, '/catalogo')
-    await page.getByRole('searchbox').or(page.getByLabel(/buscar/i)).first().fill(prefijo)
+    await page.getByRole('main').getByRole('searchbox').or(page.getByRole('main').getByLabel(/buscar/i)).first().fill(prefijo)
     await expect(page.getByText(`Articulo ${prefijo} 1`).first()).toBeVisible()
     const principal = page.locator('main')
     await expect(principal.getByText(/costo/i)).toHaveCount(0)

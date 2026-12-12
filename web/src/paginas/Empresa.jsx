@@ -9,6 +9,7 @@ import TarjetaSeccion from '../componentes/comun/TarjetaSeccion.jsx'
 import SubirImagen from '../componentes/SubirImagen.jsx'
 import { useDatos } from '../hooks/useDatos.js'
 import { api } from '../servicios/api.js'
+import { invalidarEmpresaActual } from '../servicios/empresaActual.js'
 import { prepararImagen } from '../servicios/imagenes.js'
 import { esAdministrador } from '../servicios/sesion.js'
 import '../estilos/empresa.css'
@@ -145,6 +146,8 @@ function DatosDeContacto({ empresa, puedeEditar, alGuardar, alFallar }) {
         CONTACTO.map(([campo]) => [campo, valores[campo].trim()]),
       ))
       setValores(textoDe(guardada))
+      // La barra lateral muestra el nombre: que lo vuelva a leer.
+      invalidarEmpresaActual()
       alGuardar(guardada)
     } catch (error) {
       alFallar(error.message || 'No se pudieron guardar los datos.')
@@ -211,6 +214,8 @@ export default function Empresa() {
     setFallo(null)
     setAviso(null)
     setReemplazo(await api.subirLogo(await prepararImagen(archivos[0])))
+    // `api.subirLogo` ya soltó el blob viejo; la barra lateral pide la empresa de nuevo.
+    invalidarEmpresaActual()
     setAviso('Logo actualizado.')
   }
 

@@ -241,6 +241,19 @@ public class RepositorioPlataforma {
                 .optional();
     }
 
+    /**
+     * El plan contratado de la empresa ({@code suscripciones.plan}), solo lectura.
+     * Vacío si no tiene suscripción. Es el mismo valor que {@link EmpresaEnPlataforma#plan()} saca con el
+     * {@code LEFT JOIN} de {@link #SELECCION}: {@code empresa_id} es UNIQUE en {@code suscripciones} (a lo
+     * sumo una fila por empresa) y {@code plan} es NOT NULL, de modo que «sin fila» es el único caso sin plan.
+     */
+    public Optional<String> planDe(Integer empresaId) {
+        return jdbc.sql("SELECT plan FROM suscripciones WHERE empresa_id = :empresa")
+                .param("empresa", empresaId)
+                .query(String.class)
+                .optional();
+    }
+
     // ---------------------------------------------------------------- escritura
 
     /** Una empresa NIT, que es lo que la columna asume por omisión. */

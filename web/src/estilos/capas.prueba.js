@@ -82,6 +82,19 @@ describe('menú móvil', () => {
   })
 })
 
+describe('la miga en el celular', () => {
+  const movil = armazon.slice(armazon.indexOf('@media (max-width'))
+
+  it('«Espacio de trabajo» se oculta con una regla que gana a `.migas li` y queda solo la página actual', () => {
+    expect(movil).toMatch(/\.migas \.miga-raiz[^{]*\{[^}]*display:\s*none/)
+    expect(movil).toMatch(/\.migas \.miga-raiz \+ li \.miga-separador[^{]*\{[^}]*display:\s*none/)
+  })
+
+  it('la miga actual sigue en una línea con puntos suspensivos', () => {
+    expect(regla(armazon, '.migas [aria-current="page"]')).toMatch(/white-space:\s*nowrap/)
+  })
+})
+
 describe('tabla sobre tarjeta', () => {
   it('en escritorio la caja es una tarjeta con borde que desplaza por dentro', () => {
     const caja = regla(comun, '.tabla-tarjetas-caja')

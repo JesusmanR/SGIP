@@ -6,10 +6,14 @@ import { Outlet, useLocation, useNavigate } from 'react-router'
 import { api } from '../servicios/api.js'
 import { seccionDe } from '../secciones.js'
 import { borrarSesion, leerSesion } from '../servicios/sesion.js'
+import BotonTema from './BotonTema.jsx'
+import BuscadorGlobal from './BuscadorGlobal.jsx'
+import Icono from './comun/Icono.jsx'
 import AvisoConexion from './comun/AvisoConexion.jsx'
 import ContadorPrueba from './ContadorPrueba.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
 import MenuLateral from './MenuLateral.jsx'
+import MenuNuevo from './MenuNuevo.jsx'
 import '../estilos/armazon.css'
 
 /**
@@ -169,12 +173,14 @@ export default function Armazon() {
             ref={boton}
             type="button"
             className="armazon-boton-menu"
+            aria-label="Menú"
             aria-expanded={abierto}
             aria-controls="menu-principal"
             onClick={() => setAbierto((a) => !a)}
           >
-            Menú
+            <Icono nombre="menu" tamano={20} />
           </button>
+          <ContadorPrueba rol={sesion?.rol} />
           <nav className="migas" aria-label="Ruta de navegación">
             <ol>
               <li className="miga-raiz">Espacio de trabajo</li>
@@ -186,7 +192,9 @@ export default function Armazon() {
               )}
             </ol>
           </nav>
-          <ContadorPrueba rol={sesion?.rol} />
+          <BuscadorGlobal rol={sesion?.rol} />
+          <BotonTema />
+          <MenuNuevo rol={sesion?.rol} />
         </header>
         <main ref={contenido} id="contenido-principal" className="armazon-contenido" tabIndex={-1}>
           <AvisoConexion />

@@ -48,9 +48,9 @@ export default function InformePendientes({ filtros, pagina, alCambiar, alCambia
         {(datos) => (
           <>
             <Cifras etiqueta="Cifras de los pendientes de reposición" items={[
-              { rotulo: 'Encargos pendientes', valor: unidades(datos.encargos), pie: 'Líneas de venta' },
-              { rotulo: 'Unidades por reponer', valor: unidades(datos.unidadesPorReponer), pie: 'Lo que pidieron los clientes' },
-              { rotulo: 'Unidades bajo cero en bodega', valor: unidades(datos.unidadesBajoCero), pie: 'Solo productos activos' },
+              { rotulo: 'Encargos pendientes', icono: 'invoice', tonoIcono: 'azul', valor: unidades(datos.encargos), pie: 'Líneas de venta' },
+              { rotulo: 'Unidades por reponer', icono: 'truck', tonoIcono: 'naranja', valor: unidades(datos.unidadesPorReponer), pie: 'Lo que pidieron los clientes' },
+              { rotulo: 'Unidades bajo cero en bodega', icono: 'box', tonoIcono: 'naranja', valor: unidades(datos.unidadesBajoCero), pie: 'Solo productos activos' },
             ]} />
             <Nota>
               Las dos cifras de faltantes pueden diferir: la primera suma lo que los clientes encargaron y la segunda,

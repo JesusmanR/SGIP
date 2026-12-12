@@ -41,10 +41,10 @@ function Resumen({ empresas }) {
     <ResumenCifras
       etiqueta="Resumen de empresas"
       cifras={[
-        { rotulo: 'Empresas', valor: NUMERO.format(empresas.length) },
-        { rotulo: 'Activas', valor: de('ACTIVA'), tono: 'exito' },
-        { rotulo: 'En prueba', valor: de('PRUEBA'), tono: 'aviso' },
-        { rotulo: 'Desactivadas', valor: de('DESACTIVADA') },
+        { rotulo: 'Empresas', icono: 'building', tonoIcono: 'morado', valor: NUMERO.format(empresas.length) },
+        { rotulo: 'Activas', icono: 'check', tonoIcono: 'verde', valor: de('ACTIVA'), tono: 'exito' },
+        { rotulo: 'En prueba', icono: 'clock', tonoIcono: 'naranja', valor: de('PRUEBA'), tono: 'aviso' },
+        { rotulo: 'Desactivadas', icono: 'close', tonoIcono: 'azul', valor: de('DESACTIVADA') },
       ]}
     />
   )

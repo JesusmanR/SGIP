@@ -24,7 +24,7 @@ vi.mock('react-router', async (original) => ({
 }))
 
 vi.mock('../servicios/api.js', () => ({
-  api: { salir: vi.fn() },
+  api: { salir: vi.fn(), empresa: vi.fn().mockResolvedValue({ nombreComercial: 'Tornillos del Sur', razonSocial: 'Tornillos del Sur S.A.S.', logoUrl: null, plan: null }) },
   ErrorApi: class extends Error {},
 }))
 
@@ -70,6 +70,16 @@ describe('armazón', () => {
     expect(await screen.findByRole('heading', { name: 'Inventario listo' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     vi.restoreAllMocks()
+  })
+
+  it('la barra superior lleva el botón de tema entre el buscador y «Nuevo»', () => {
+    montar('/caja')
+    const barra = screen.getByRole('banner')
+    const tema = within(barra).getByRole('button', { name: 'Activar modo oscuro' })
+    const nuevo = within(barra).getByRole('button', { name: /nuevo/i })
+    const buscador = within(barra).getByRole('search')
+    expect(buscador.compareDocumentPosition(tema) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(tema.compareDocumentPosition(nuevo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   // Es el único aviso de conexión de las pantallas con sesión: la caja no pinta otro (H-3).
@@ -140,6 +150,14 @@ describe('armazón', () => {
   })
 
   describe('menú del celular', () => {
+    it('el botón es de ícono y su nombre accesible sigue siendo «Menú»', () => {
+      montar()
+      const boton = screen.getByRole('button', { name: 'Menú' })
+      expect(boton).toHaveAttribute('aria-label', 'Menú')
+      expect(boton.querySelector('svg')).not.toBeNull()
+      expect(boton).toHaveTextContent('')
+    })
+
     it('se abre y se cierra con el botón', async () => {
       const teclado = userEvent.setup()
       montar()

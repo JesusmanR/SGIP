@@ -44,7 +44,8 @@ test('crea un producto en el catálogo y lo ve en el catálogo y en el inventari
 
   await page.goto('/inventario')
   await expect(page.getByRole('heading', { level: 1, name: 'Inventario' })).toBeVisible()
-  const buscador = page.getByRole('textbox', { name: /buscar|producto/i }).or(page.getByRole('searchbox')).first()
+  const principal = page.getByRole('main')
+  const buscador = principal.getByRole('textbox', { name: /buscar|producto/i }).or(principal.getByRole('searchbox')).first()
   await buscador.fill(`${prefijo}-N`)
   await buscador.press('Enter')
   await expect(page.locator('main')).toContainText(`Nuevo ${prefijo}`)

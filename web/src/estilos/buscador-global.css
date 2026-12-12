@@ -1,0 +1,36 @@
+/* Buscador de productos de la barra superior. El color sale solo de tokens.css.
+   En escritorio es un campo de 230 px; en el celular, un botón de ícono de 44 px
+   que despliega el campo en una fila propia. */
+
+.top-search-zona { margin-left: auto; display: flex; align-items: center; min-width: 0; }
+.top-search {
+  height: 37px; width: 230px; display: flex; align-items: center; gap: 8px; padding: 0 10px;
+  background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 9px; color: var(--tinta-3);
+}
+.top-search input {
+  min-width: 0; flex: 1; border: 0; background: transparent; padding: 0;
+  font: inherit; font-size: 12px; color: var(--tinta);
+}
+.top-search input::placeholder { color: var(--tinta-3); }
+.top-search:focus-within { border-color: var(--acento); outline: 2px solid var(--acento); outline-offset: 1px; }
+.top-search input:focus-visible { outline: none; }
+.top-search-boton { display: none; }
+
+@media (max-width: 48rem) {
+  .top-search-zona { flex-wrap: wrap; justify-content: flex-end; }
+  .top-search-boton {
+    display: grid; place-items: center; width: var(--toque-minimo); height: var(--toque-minimo);
+    background: transparent; border: 1px solid var(--borde-control); border-radius: var(--radio-control);
+    color: var(--tinta);
+  }
+  /* Cerrado, el campo ni se ve ni se alcanza con el teclado. */
+  .top-search { display: none; }
+  /* Abierto, ocupa su propia fila bajo la barra. */
+  .top-search-zona--abierta { flex-basis: 100%; order: 9; margin-left: 0; padding-bottom: var(--espacio-2); }
+  .top-search-zona--abierta .top-search { display: flex; flex: 1; width: auto; min-height: var(--toque-minimo); }
+  .top-search-zona--abierta .top-search-boton { margin-left: var(--espacio-2); }
+}
+
+@media (pointer: coarse) {
+  .top-search { min-height: var(--toque-minimo); }
+}

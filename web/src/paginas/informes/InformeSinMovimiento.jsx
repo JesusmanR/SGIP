@@ -35,8 +35,8 @@ export default function InformeSinMovimiento({ filtros, pagina, categorias, alCa
           <>
             <PeriodoUsado periodo={datos.periodo} />
             <Cifras etiqueta="Cifras de los productos sin movimiento" items={[
-              { rotulo: 'Referencias quietas', valor: unidades(datos.referencias) },
-              { rotulo: 'Capital inmovilizado', valor: pesos(datos.capital), pie: 'Existencia por costo' },
+              { rotulo: 'Referencias quietas', icono: 'clock', tonoIcono: 'azul', valor: unidades(datos.referencias) },
+              { rotulo: 'Capital inmovilizado', icono: 'cash', tonoIcono: 'verde', valor: pesos(datos.capital), pie: 'Existencia por costo' },
             ]} />
             {datos.totalFilas === 0 ? (
               <EstadoVacio titulo={`No hay productos sin ventas entre ${entreFechas(datos.periodo)}.`}

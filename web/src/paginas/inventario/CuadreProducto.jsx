@@ -48,9 +48,9 @@ export default function CuadreProducto({ cuadre }) {
       <ResumenCifras
         etiqueta="Existencia frente a movimientos"
         cifras={[
-          { rotulo: 'Existencia registrada', valor: NUMERO.format(existencia) },
-          { rotulo: 'Suma de los movimientos', valor: NUMERO.format(suma) },
-          ...(cuadra ? [] : [{ rotulo: 'Sin explicar', valor: conSigno(diferencia), tono: 'peligro' }]),
+          { rotulo: 'Existencia registrada', icono: 'box', tonoIcono: 'morado', valor: NUMERO.format(existencia) },
+          { rotulo: 'Suma de los movimientos', icono: 'swap', tonoIcono: 'azul', valor: NUMERO.format(suma) },
+          ...(cuadra ? [] : [{ rotulo: 'Sin explicar', icono: 'close', tonoIcono: 'naranja', valor: conSigno(diferencia), tono: 'peligro' }]),
         ]}
       />
     </section>

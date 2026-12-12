@@ -261,7 +261,7 @@ describe('pantalla de acceso', () => {
       }
       const regla = css.match(/\.acceso--ingreso \.acceso-descripcion\s*\{[^}]*color:\s*var\(--([\w-]+)\)/)
       expect(regla, 'la descripción debe declarar color con un token').not.toBeNull()
-      expect(regla[1]).toBe('sobre-acento')
+      expect(regla[1]).toBe('sobre-chrome')
       expect(razon(color(regla[1]), color('chrome'))).toBeGreaterThanOrEqual(4.5)
     })
   })

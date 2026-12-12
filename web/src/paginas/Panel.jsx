@@ -110,21 +110,21 @@ function PanelAdministrador() {
         etiqueta="Indicadores"
         cifras={[
           {
-            rotulo: 'Referencias activas', valor: NUMERO.format(cifras.referenciasActivas),
+            rotulo: 'Referencias activas', icono: 'box', tonoIcono: 'morado', valor: NUMERO.format(cifras.referenciasActivas),
             pie: cifras.altasDeLaSemana > 0
               ? `${NUMERO.format(cifras.altasDeLaSemana)} esta semana`
               : 'sin altas esta semana',
           },
           {
-            rotulo: 'Existencia crítica', valor: NUMERO.format(cifras.enExistenciaCritica),
+            rotulo: 'Existencia crítica', icono: 'trend', tonoIcono: 'naranja', valor: NUMERO.format(cifras.enExistenciaCritica),
             tono: 'aviso', pie: 'Requieren reposición',
           },
           {
-            rotulo: 'Agotadas', valor: NUMERO.format(cifras.agotadas),
+            rotulo: 'Agotadas', icono: 'close', tonoIcono: 'naranja', valor: NUMERO.format(cifras.agotadas),
             tono: 'peligro', pie: 'Sin unidades disponibles',
           },
           {
-            rotulo: 'Capital en inventario', valor: pesosAbreviados(cifras.capitalAlCosto),
+            rotulo: 'Capital en inventario', icono: 'cash', tonoIcono: 'verde', valor: pesosAbreviados(cifras.capitalAlCosto),
             pie: `Al costo · ${PESOS.format(cifras.capitalAlCosto)}`,
           },
         ]}

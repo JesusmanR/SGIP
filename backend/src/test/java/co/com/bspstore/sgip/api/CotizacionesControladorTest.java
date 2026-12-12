@@ -461,7 +461,7 @@ class CotizacionesControladorTest {
     // ------------------------------------------------------- el PDF
 
     private static final EmpresaResumen EMPRESA = new EmpresaResumen(4, "900123456", "Black Steel Parts S.A.S.", null,
-            TipoDocumentoEmpresa.NIT, "Black Steel Parts", null, null, null, null);
+            TipoDocumentoEmpresa.NIT, "Black Steel Parts", null, null, null, null, null);
     private static final byte[] BYTES_DEL_PDF = "%PDF-1.7 prueba".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
 
     @ParameterizedTest

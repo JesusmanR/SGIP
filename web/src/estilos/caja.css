@@ -103,7 +103,7 @@
 .caja-descuento-total-rotulo { display: grid; gap: 2px; }
 .caja-descuento-total-nota { margin: 0; color: var(--tinta-2); font-size: .78rem; line-height: 1.35; }
 /* Las líneas van dentro de su tarjeta, sin un segundo marco pesado. */
-.caja-carrito .tabla-tarjetas-caja { border-radius: 9px; }
+.caja-carrito .tabla-tarjetas-caja { border-radius: 9px; box-shadow: none; }
 .caja-carrito .tabla-tarjetas thead th { background: var(--lienzo); }
 /* En la tabla del carrito los encabezados no se parten y el nombre del producto conserva un ancho mínimo;
    el descuento, la cantidad y el relleno de las celdas ceden espacio para que la tabla quepa al lado del
@@ -220,7 +220,7 @@
    (la consulta mira el contenedor más cercano con ese nombre). */
 .caja-rejilla .caja-columna-principal { container: seccion-caja / inline-size; }
 @container seccion-caja (max-width: 41rem) {
-  .tabla-tarjetas-caja { background: none; border: 0; border-radius: 0; overflow: visible; }
+  .tabla-tarjetas-caja { background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
   .tabla-tarjetas, .tabla-tarjetas tbody, .tabla-tarjetas tr { display: block; }
   .tabla-tarjetas thead { display: none; }
   .tabla-tarjetas tr {

@@ -32,15 +32,19 @@ export default function Catalogo() {
   const productos = respuesta?.elementos ?? []
   // La página (desde 0) vive aquí y no en la URL: «Atrás» se comporta como siempre.
   const [pagina, setPagina] = useState(0)
+  // El buscador de la barra superior abre /catalogo?busqueda=<texto>: el texto se recorta y se limita a 100
+  // caracteres. La dirección conserva el parámetro (se puede compartir); escribir en el campo no la cambia.
+  const [params, setParams] = useSearchParams()
+  const busquedaDeLaUrl = (params.get('busqueda') ?? '').trim().slice(0, 100).trim()
   // Último texto ya pedido: el retardo solo hace falta cuando el texto cambió desde entonces.
-  const textoPedido = useRef('')
-  const [busqueda, setBusqueda] = useState('')
+  // Al abrir con una búsqueda en la dirección, la primera consulta no espera.
+  const textoPedido = useRef(busquedaDeLaUrl)
+  const [busqueda, setBusqueda] = useState(busquedaDeLaUrl)
   // Los tres filtros del RF-16. Vacío significa «sin filtrar», y el
   // cliente del API los descarta antes de armar la consulta.
   const [categoria, setCategoria] = useState('')
   const [proveedor, setProveedor] = useState('')
   // El Panel enlaza a /catalogo?estado=CRITICO: solo vale un estado conocido, y la URL no se vuelve a tocar.
-  const [params] = useSearchParams()
   const [estado, setEstado] = useState(() => {
     const deLaUrl = params.get('estado')
     return deLaUrl !== null && Object.hasOwn(ESTADOS, deLaUrl) ? deLaUrl : ''
@@ -63,6 +67,28 @@ export default function Catalogo() {
   const [creando, setCreando] = useState(false)
   const [panelCategorias, setPanelCategorias] = useState(false)
   const [vista, setVista] = useState(leerVista)
+
+  // Si el parámetro cambia con la pantalla ya abierta (se buscó desde la barra estando aquí), el campo toma el
+  // texto nuevo y corre la espera de siempre. Solo reacciona al parámetro, no a lo que se teclea.
+  useEffect(() => {
+    // Efecto 0: sincroniza el campo con ?busqueda= cuando la dirección cambia.
+    setBusqueda(busquedaDeLaUrl)
+    setPagina(0)
+  }, [busquedaDeLaUrl])
+
+  // El botón «Nuevo» de la barra abre /catalogo?nuevo=1: se abre el alta (solo el administrador crea productos)
+  // y se quita únicamente `nuevo` de la dirección, sin apilar historial y conservando busqueda y estado.
+  const pideAlta = params.get('nuevo') !== null
+  useEffect(() => {
+    // Efecto 0b: atiende ?nuevo= una sola vez y lo borra de la dirección.
+    if (!pideAlta) return
+    if (esAdmin) setCreando(true)
+    setParams((previos) => {
+      const siguientes = new URLSearchParams(previos)
+      siguientes.delete('nuevo')
+      return siguientes
+    }, { replace: true })
+  }, [pideAlta, esAdmin, setParams])
 
   // Las listas de los selectores se piden una sola vez: no cambian
   // mientras se teclea en el buscador.

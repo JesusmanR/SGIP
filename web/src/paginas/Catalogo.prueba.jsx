@@ -13,7 +13,7 @@
  */
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Catalogo from './Catalogo.jsx'
@@ -581,5 +581,162 @@ describe('el proveedor reservado «Sin proveedor»', () => {
     await pasarLaEspera()
     await waitFor(() => expect(screen.getByText('HUE-004', { exact: false })).toBeInTheDocument())
     expect(fila(screen, 'HUE-004')).not.toHaveTextContent('Sin proveedor')
+  })
+})
+
+describe('la búsqueda que llega por la dirección (?busqueda=)', () => {
+  function IrA({ destino, etiqueta }) {
+    const navegar = useNavigate()
+    return <button type="button" onClick={() => navegar(destino)}>{etiqueta}</button>
+  }
+
+  function montarEn(entrada) {
+    return render(
+      <MemoryRouter initialEntries={[entrada]}>
+        <IrA destino="/catalogo?busqueda=perno" etiqueta="Ir a pernos" />
+        <IrA destino="/catalogo?busqueda=%20%20%20" etiqueta="Ir a blanco" />
+        <Catalogo />
+      </MemoryRouter>,
+    )
+  }
+
+  const usuario = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+  const campo = () => screen.getByLabelText('Buscar por nombre, código o SKU')
+
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    sessionStorage.clear()
+    guardarSesion({ token: 't', nombre: 'Ana', rol: 'ADMINISTRADOR' })
+    api.catalogoPagina.mockResolvedValue(pagina([PC]))
+    api.categorias.mockResolvedValue(CATEGORIAS)
+    api.proveedores.mockResolvedValue(PROVEEDORES)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.clearAllMocks()
+  })
+
+  it('abierto con ?busqueda=tornillo, el campo vale «tornillo» y la consulta sale con ese texto', async () => {
+    montarEn('/catalogo?busqueda=tornillo')
+    await pasarLaEspera()
+
+    expect(campo()).toHaveValue('tornillo')
+    expect(api.catalogoPagina).toHaveBeenCalledWith(expect.objectContaining({ busqueda: 'tornillo' }))
+  })
+
+  it('si el parámetro cambia sin desmontar la pantalla, el campo y la consulta lo siguen', async () => {
+    montarEn('/catalogo?busqueda=tornillo')
+    await pasarLaEspera()
+
+    await usuario().click(screen.getByRole('button', { name: 'Ir a pernos' }))
+    await pasarLaEspera()
+
+    expect(campo()).toHaveValue('perno')
+    expect(api.catalogoPagina).toHaveBeenLastCalledWith(expect.objectContaining({ busqueda: 'perno' }))
+  })
+
+  it('recorta los espacios y limita el texto a 100 caracteres', async () => {
+    montarEn(`/catalogo?busqueda=${encodeURIComponent(`  ${'a'.repeat(150)}  `)}`)
+    await pasarLaEspera()
+
+    expect(campo()).toHaveValue('a'.repeat(100))
+  })
+
+  it('un parámetro en blanco deja el campo vacío', async () => {
+    montarEn('/catalogo?busqueda=tornillo')
+    await pasarLaEspera()
+
+    await usuario().click(screen.getByRole('button', { name: 'Ir a blanco' }))
+    await pasarLaEspera()
+
+    expect(campo()).toHaveValue('')
+  })
+
+  it('escribir en el campo del catálogo no toca la dirección', async () => {
+    let ubicacion
+    function Espia() { ubicacion = useLocation(); return null }
+    render(
+      <MemoryRouter initialEntries={['/catalogo?busqueda=tornillo']}>
+        <Espia />
+        <Catalogo />
+      </MemoryRouter>,
+    )
+    await pasarLaEspera()
+
+    await usuario().type(campo(), 'x')
+
+    expect(campo()).toHaveValue('tornillox')
+    expect(ubicacion.search).toBe('?busqueda=tornillo')
+  })
+})
+
+describe('el alta que llega por la dirección (?nuevo=1)', () => {
+  let ubicacion
+  function Espia() { ubicacion = useLocation(); return null }
+  function montarEn(entrada, rol = 'ADMINISTRADOR') {
+    sessionStorage.clear()
+    guardarSesion({ token: 't', nombre: 'Ana', rol })
+    return render(
+      <MemoryRouter initialEntries={[entrada]}>
+        <Espia />
+        <Catalogo />
+      </MemoryRouter>,
+    )
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    api.catalogoPagina.mockResolvedValue(pagina([PC]))
+    api.categorias.mockResolvedValue(CATEGORIAS)
+    api.proveedores.mockResolvedValue(PROVEEDORES)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.clearAllMocks()
+  })
+
+  it('abre «Nuevo producto» y quita solo `nuevo`, conservando los demás parámetros', async () => {
+    montarEn('/catalogo?nuevo=1&busqueda=tornillo&estado=CRITICO')
+    await pasarLaEspera()
+
+    expect(screen.getByRole('dialog', { name: 'Nuevo producto' })).toBeInTheDocument()
+    expect(ubicacion.search).toBe('?busqueda=tornillo&estado=CRITICO')
+    expect(screen.getByLabelText('Buscar por nombre, código o SKU')).toHaveValue('tornillo')
+  })
+
+  it('sin otros parámetros la dirección queda limpia', async () => {
+    montarEn('/catalogo?nuevo=1')
+    await pasarLaEspera()
+
+    expect(screen.getByRole('dialog', { name: 'Nuevo producto' })).toBeInTheDocument()
+    expect(ubicacion.search).toBe('')
+  })
+
+  it('una segunda visita a ?nuevo=1 con la pantalla ya abierta vuelve a abrir el alta, y el diálogo toma el foco', async () => {
+    function Ir() {
+      const navegar = useNavigate()
+      return <button type="button" onClick={() => navegar('/catalogo?nuevo=1')}>Ir a nuevo</button>
+    }
+    sessionStorage.clear()
+    guardarSesion({ token: 't', nombre: 'Ana', rol: 'ADMINISTRADOR' })
+    render(<MemoryRouter initialEntries={['/catalogo']}><Ir /><Catalogo /></MemoryRouter>)
+    await pasarLaEspera()
+    for (let i = 0; i < 2; i++) {
+      await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole('button', { name: 'Ir a nuevo' }))
+      const dialogo = await screen.findByRole('dialog', { name: 'Nuevo producto' })
+      expect(dialogo.contains(document.activeElement)).toBe(true)
+      await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Nuevo producto' })).not.toBeInTheDocument())
+    }
+  })
+
+  it('quien no es administrador no abre el alta, pero la dirección también se limpia', async () => {
+    montarEn('/catalogo?nuevo=1', 'VENDEDOR')
+    await pasarLaEspera()
+
+    expect(screen.queryByRole('dialog', { name: 'Nuevo producto' })).not.toBeInTheDocument()
+    expect(ubicacion.search).toBe('')
   })
 })

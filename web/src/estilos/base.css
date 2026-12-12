@@ -36,7 +36,7 @@ a      { color: var(--acento); }
 
 .tarjeta {
   background: var(--tarjeta); border: 1px solid var(--borde);
-  border-radius: 10px; padding: 1.25rem;
+  border-radius: var(--radio-panel); padding: 1.25rem;
 }
 
 /* El aviso lleva texto además de color: los colores de estado de Aurora

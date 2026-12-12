@@ -49,7 +49,7 @@ class CotizacionPdfTest {
 
     private static EmpresaResumen empresa() {
         return new EmpresaResumen(4, "900123456", "Black Steel Parts S.A.S.", null, TipoDocumentoEmpresa.NIT,
-                "Black Steel Parts", "Calle 10 # 5-20", "Medellín", "3001234567", "ventas@bsp.co");
+                "Black Steel Parts", "Calle 10 # 5-20", "Medellín", "3001234567", "ventas@bsp.co", null);
     }
 
     /** 1 x 12 345 al 19 %: el IVA con centavos (2 345,55) se redondea a 2 346, como en la venta. */
@@ -132,7 +132,7 @@ class CotizacionPdfTest {
     @Test
     void laEmpresaSinNombreComercialUsaLaRazonSocial() throws IOException {
         EmpresaResumen sinComercial = new EmpresaResumen(4, "900123456", "Black Steel Parts S.A.S.", null,
-                TipoDocumentoEmpresa.NIT, null, null, null, null, null);
+                TipoDocumentoEmpresa.NIT, null, null, null, null, null, null);
 
         String t = texto(pdf.generar(cotizacion("VIGENTE"), sinComercial, Optional.empty()));
 

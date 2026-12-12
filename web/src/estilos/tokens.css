@@ -13,6 +13,8 @@
    ===================================================================== */
 
 :root {
+  color-scheme: light;
+
   /* ── Superficie ─────────────────────────────────────────────────── */
   --lienzo:          #F7F7F9;
   --tarjeta:         #FFFFFF;
@@ -30,9 +32,13 @@
 
   /* ── Acento ─────────────────────────────────────────────────────── */
   --acento:          #6C54DF;
+  --acento-oscuro:   #5340BD;   /* fondo del botón «Nuevo» y del primario al pasar el cursor */
   --acento-claro:    #9B88F5;
   --acento-sutil:    #F2EFFF;   /* halo de foco y fondo de la zona de arrastre */
-  --sobre-acento:    #FFFFFF;   /* texto sobre acento, chrome y peligro */
+  --sobre-acento:    #FFFFFF;   /* texto sobre acento y peligro */
+  --sobre-chrome:    #FFFFFF;   /* texto sobre el panel oscuro de la pantalla de acceso, el sello y el avatar */
+  --sello-fondo:     #6C54DF;   /* fondo del sello SGIP del menú: el logo no cambia con el tema */
+  --avatar-fondo:    #252431;   /* avatar del pie del menú */
   --velo:            rgba(30, 27, 46, .45);   /* fondo tras un diálogo */
 
   /* ── Texto ──────────────────────────────────────────────────────── */
@@ -78,6 +84,21 @@
   /* Estado que no es éxito, aviso ni peligro: borrador, anulada, inactivo. */
   --neutro:          #4A4270;
   --neutro-fondo:    #ECEBF1;
+
+  /* ── Tonos de ficha ─────────────────────────────────────────────────
+     Fondo suave y trazo para el recuadro de un ícono (cifras del panel,
+     tarjetas de reporte). Son decorativos: el ícono acompaña a un texto.
+     El trazo llega a 3:1 sobre su fondo (elemento gráfico, WCAG 1.4.11);
+     los del modelo de Figma (verde #169b7d, naranja #e47e34, azul #3d83d6)
+     se oscurecieron hasta cumplirlo.                                    */
+  --tono-morado-fondo:  #EEEAFF;
+  --tono-morado-trazo:  #6C54DF;   /* igual a --acento */
+  --tono-verde-fondo:   #E7F7F2;
+  --tono-verde-trazo:   #11806A;
+  --tono-naranja-fondo: #FFF0E5;
+  --tono-naranja-trazo: #BF5F1B;
+  --tono-azul-fondo:    #EAF3FF;
+  --tono-azul-trazo:    #2F6DBB;
 
   /* ── Radio ──────────────────────────────────────────────────────────
      La diferencia entre 10 y 6 comunica jerarquía sin recurrir a la
@@ -139,4 +160,114 @@ input[type="number"] {
   outline: 2px solid var(--acento);
   outline-offset: 1px;
   box-shadow: 0 0 0 4px var(--acento-sutil);
+}
+
+/* ── Modo oscuro (R13) ──────────────────────────────────────────────────
+   Sigue al sistema hasta que la persona elige (servicios/tema.js pone
+   data-tema en <html>). Define TODOS los tokens de color: la prueba compara
+   las dos listas. Lienzo casi negro con matiz morado y tarjetas un escalón
+   más claras; el acento se aclara porque el morado de la marca no llega a
+   4,5:1 sobre fondo oscuro, y por eso el texto sobre acento pasa a ser
+   oscuro. Los estados invierten su par: texto claro sobre fondo oscuro. */
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+  --lienzo: #14121C;
+  --tarjeta: #1D1A29;
+  --chrome: #241D45;
+  --menu-fondo: #1D1A29;
+  --menu-hover: #272337;
+  --menu-activo: #2E2757;
+  --menu-activo-texto: #C9BFFF;
+  --menu-texto: #B0ABC4;
+  --menu-rotulo: #A39EB8;
+  --acento: #A594FF;
+  --acento-oscuro: #8F7CF5;
+  --acento-claro: #B6A8FF;
+  --acento-sutil: #2A2450;
+  --sobre-acento: #14121C;
+  --sobre-chrome: #F2F0FA;
+  --sello-fondo: #6C54DF;
+  --avatar-fondo: #3A3650;
+  --velo: rgba(0, 0, 0, .65);
+  --tinta: #ECEAF5;
+  --tinta-2: #C2BDDA;
+  --tinta-3: #A29DB8;
+  --borde: #34304A;
+  --borde-suave: #2A2638;
+  --borde-control: #7F7A96;
+  --salvia: #6F6A86;
+  --bruma: #4A465C;
+  --exito: #6FD4AE;
+  --exito-fondo: #13302A;
+  --aviso: #F0B565;
+  --aviso-fondo: #35280F;
+  --peligro: #FF9A92;
+  --peligro-fondo: #3A1B1A;
+  --info: #8DC4EC;
+  --info-fondo: #152A3B;
+  --neutro: #C2BDDA;
+  --neutro-fondo: #2B2838;
+  --tono-morado-fondo: #2A2450;
+  --tono-morado-trazo: #A594FF;
+  --tono-verde-fondo: #12312B;
+  --tono-verde-trazo: #5FD3B5;
+  --tono-naranja-fondo: #3A2412;
+  --tono-naranja-trazo: #F2A065;
+  --tono-azul-fondo: #14293F;
+  --tono-azul-trazo: #7DB4F0;
+  --sombra-panel: 0 3px 12px rgba(0, 0, 0, .4);
+}
+
+/* Al imprimir (el recibo de la caja) todo vuelve a los valores claros: papel
+   blanco, tinta oscura, sea cual sea el tema de la pantalla. El !important
+   gana al color-scheme que tema.js deja en línea. */
+@media print {
+  :root[data-tema="oscuro"] {
+    color-scheme: light !important;
+    --lienzo: #F7F7F9;
+    --tarjeta: #FFFFFF;
+    --chrome: #2B2250;
+    --menu-fondo: #FFFFFF;
+    --menu-hover: #F7F6FB;
+    --menu-activo: #F0EDFF;
+    --menu-activo-texto: #5E47CC;
+    --menu-texto: #67647A;
+    --menu-rotulo: #6A6778;
+    --acento: #6C54DF;
+    --acento-oscuro: #5340BD;
+    --acento-claro: #9B88F5;
+    --acento-sutil: #F2EFFF;
+    --sobre-acento: #FFFFFF;
+    --sobre-chrome: #FFFFFF;
+    --sello-fondo: #6C54DF;
+    --avatar-fondo: #252431;
+    --velo: rgba(30, 27, 46, .45);
+    --tinta: #1E1B2E;
+    --tinta-2: #4A4270;
+    --tinta-3: #625C74;
+    --borde: #DEDCE6;
+    --borde-suave: #E9E8ED;
+    --borde-control: #8A869A;
+    --salvia: #A39DB8;
+    --bruma: #B8B4C6;
+    --exito: #15624A;
+    --exito-fondo: #E6F0EB;
+    --aviso: #8A5214;
+    --aviso-fondo: #F7EEE0;
+    --peligro: #9C2F28;
+    --peligro-fondo: #F6E8E7;
+    --info: #2C5A78;
+    --info-fondo: #E7EEF3;
+    --neutro: #4A4270;
+    --neutro-fondo: #ECEBF1;
+    --tono-morado-fondo: #EEEAFF;
+    --tono-morado-trazo: #6C54DF;
+    --tono-verde-fondo: #E7F7F2;
+    --tono-verde-trazo: #11806A;
+    --tono-naranja-fondo: #FFF0E5;
+    --tono-naranja-trazo: #BF5F1B;
+    --tono-azul-fondo: #EAF3FF;
+    --tono-azul-trazo: #2F6DBB;
+    --sombra-panel: 0 3px 12px rgba(30, 27, 46, .07);
+  }
 }

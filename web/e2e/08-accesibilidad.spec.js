@@ -55,6 +55,29 @@ test('axe sin violaciones serias en la caja con una venta armada', async ({ page
   expect(await violaciones(page)).toEqual([])
 })
 
+// El modo oscuro sigue al sistema: con colorScheme 'dark' el contraste se mide con la paleta oscura.
+test.describe('modo oscuro', () => {
+  test.use({ colorScheme: 'dark' })
+
+  test('axe sin violaciones serias en /panel (administrador)', async ({ page, entrar, request }) => {
+    await entrar(page, await Api.entrar(request, CUENTAS.administrador.correo, CUENTAS.administrador.clave), '/panel')
+    await expect(page.locator('main h1').first()).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    await expect(page.locator('html')).toHaveAttribute('data-tema', 'oscuro')
+    expect(await violaciones(page)).toEqual([])
+  })
+
+  test('axe sin violaciones serias en la caja con una venta armada', async ({ page, api, prefijo, entrar }) => {
+    const { productos } = await api.surtido(prefijo, 1)
+    const vendedor = await api.crearUsuario(prefijo)
+    await entrar(page, vendedor.sesion)
+    await abrirTurno(page)
+    await escanear(page, productos[0])
+    await expect(page.locator('html')).toHaveAttribute('data-tema', 'oscuro')
+    expect(await violaciones(page)).toEqual([])
+  })
+})
+
 test.describe('a 200 % de zoom (683×384)', () => {
   test.use({ viewport: { width: 683, height: 384 }, isMobile: false, hasTouch: false, deviceScaleFactor: 2 })
 

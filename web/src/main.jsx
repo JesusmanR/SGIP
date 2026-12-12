@@ -17,6 +17,10 @@ import '@fontsource/manrope/latin-800.css'
 import './estilos/base.css'
 import './estilos/comun.css'
 import App from './App.jsx'
+import { iniciarTema } from './servicios/tema.js'
+
+// Tema claro u oscuro antes de pintar nada (index.html ya lo hizo con un script mínimo; esto cubre el modo de desarrollo).
+iniciarTema()
 
 // StrictMode ayuda a detectar efectos mal limpiados en desarrollo; BrowserRouter da las rutas a toda la app.
 createRoot(document.getElementById('raiz')).render(

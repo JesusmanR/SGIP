@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import FormularioCliente from '../../componentes/clientes/FormularioCliente.jsx'
 import BarraFiltros from '../../componentes/comun/BarraFiltros.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
@@ -30,6 +31,18 @@ export default function Clientes() {
   // null = sin formulario; { cliente } = alta (cliente null) o corrección de ese cliente.
   const [formulario, setFormulario] = useState(null)
   const panel = useRef(null)
+  // El botón «Nuevo» de la barra abre /clientes?nuevo=1: se abre el alta y se quita solo `nuevo` de la dirección.
+  const [params, setParams] = useSearchParams()
+  const pideAlta = params.get('nuevo') !== null
+  useEffect(() => {
+    if (!pideAlta) return
+    setFormulario({ cliente: null })
+    setParams((previos) => {
+      const siguientes = new URLSearchParams(previos)
+      siguientes.delete('nuevo')
+      return siguientes
+    }, { replace: true })
+  }, [pideAlta, setParams])
   // La lista se pide al servidor por página y texto de búsqueda; cambiar la consulta vuelve a pedirla.
   const lista = useDatos(() => listarClientes(consulta), [consulta])
 
