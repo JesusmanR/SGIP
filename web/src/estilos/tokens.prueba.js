@@ -67,6 +67,12 @@ describe('tokens de color', () => {
     expect(contraste(token(frente), token(fondo))).toBeGreaterThanOrEqual(4.5)
   })
 
+  it.each(['morado', 'verde', 'naranja', 'azul'])(
+    'el tono %s: el trazo sobre su fondo llega a 3:1', (t) => {
+      expect(contraste(token(`tono-${t}-trazo`), token(`tono-${t}-fondo`))).toBeGreaterThanOrEqual(3)
+    },
+  )
+
   it.each(['tarjeta', 'lienzo'])('el borde de un control llega a 3:1 sobre %s', (fondo) => {
     expect(contraste(token('borde-control'), token(fondo))).toBeGreaterThanOrEqual(3)
   })

@@ -79,6 +79,21 @@
   --neutro:          #4A4270;
   --neutro-fondo:    #ECEBF1;
 
+  /* ── Tonos de ficha ─────────────────────────────────────────────────
+     Fondo suave y trazo para el recuadro de un ícono (cifras del panel,
+     tarjetas de reporte). Son decorativos: el ícono acompaña a un texto.
+     El trazo llega a 3:1 sobre su fondo (elemento gráfico, WCAG 1.4.11);
+     los del modelo de Figma (verde #169b7d, naranja #e47e34, azul #3d83d6)
+     se oscurecieron hasta cumplirlo.                                    */
+  --tono-morado-fondo:  #EEEAFF;
+  --tono-morado-trazo:  #6C54DF;   /* igual a --acento */
+  --tono-verde-fondo:   #E7F7F2;
+  --tono-verde-trazo:   #11806A;
+  --tono-naranja-fondo: #FFF0E5;
+  --tono-naranja-trazo: #BF5F1B;
+  --tono-azul-fondo:    #EAF3FF;
+  --tono-azul-trazo:    #2F6DBB;
+
   /* ── Radio ──────────────────────────────────────────────────────────
      La diferencia entre 10 y 6 comunica jerarquía sin recurrir a la
      sombra: la tarjeta contiene, el control actúa.                     */
