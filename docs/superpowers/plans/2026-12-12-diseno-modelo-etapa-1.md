@@ -34,6 +34,7 @@
 2. **`/empresa` o el logo fallan, o tardan.** La barra lateral muestra las iniciales y el resto de la pantalla funciona. No hay pedidos repetidos en cada cambio de ruta.
 3. **Buscar estando ya en `/catalogo`.** El campo del catálogo toma el texto nuevo. Un texto en blanco no navega. Un texto de más de 100 caracteres se corta.
 4. **El menú «Nuevo» con teclado.** Abre con Enter o Espacio, se recorre con las flechas, se cierra con Esc y el foco vuelve al botón. El vendedor no ve «Nuevo producto» ni «Nuevo cliente».
+6. **Modo oscuro sin destello y con contraste.** Al recargar con el tema oscuro guardado no se ve un instante claro; ningún texto pierde contraste; el recibo impreso sale en claro.
 5. **Celular (390 px).** El cajón del menú, la barra superior sin desbordes (el buscador se reduce a un botón de ícono de 44 px que lo despliega) y la insignia corta.
 
 ---
@@ -192,8 +193,47 @@
 - [ ] **Step 4:** suite completa en verde y eslint limpio.
 - [ ] **Step 5:** commit `feat: tarjetas de cifras con ícono, miniatura de producto y píldoras con punto`.
 
-### Task 7: Verificación visual y e2e (orquestador)
+### Task 7: Modo oscuro (R13)
 
-- [ ] **Step 1:** con la muestra o el paquete, se toman capturas a 1440 y 390 px de panel, caja, catálogo y clientes, como administrador y como vendedor. Se comparan con el modelo con `impeccable` en modo *Operate*. Se corrige lo que se aleje.
+**Files:**
+- Modify: `web/src/estilos/tokens.css`, `web/src/estilos/tokens.prueba.js`, `web/src/main.jsx` (o `web/index.html`), `Armazon.jsx`, `armazon.css`, y las hojas que necesiten `@media print`.
+- Create: `web/src/servicios/tema.js` (+ prueba), `web/src/componentes/BotonTema.jsx` (+ prueba).
+
+**Interfaces:**
+- Consumes: `Icono`. Agrega `sun` y `moon` a `NOMBRES_ICONO`, con prueba.
+- Produces:
+  - `temaInicial()`: devuelve `'claro'` o `'oscuro'` según `localStorage['sgip.tema']` y, si no hay nada guardado, según `matchMedia('(prefers-color-scheme: dark)')`.
+  - `aplicarTema(tema)`: pone `data-tema` y `color-scheme` en `document.documentElement`.
+  - `guardarTema(tema)`.
+
+- [ ] **Step 1: Pruebas rojas.**
+  - **`tema.js`:**
+    - sin nada guardado y con el sistema oscuro, `temaInicial()` da `'oscuro'`;
+    - con `'claro'` guardado manda lo guardado;
+    - un valor guardado inválido se ignora;
+    - `aplicarTema('oscuro')` pone `data-tema="oscuro"` y el `color-scheme` oscuro.
+  - **`BotonTema`:**
+    - en claro, su nombre es «Activar modo oscuro»;
+    - al pulsarlo cambia el tema, lo guarda y su nombre pasa a «Activar modo claro».
+  - **`tokens.prueba.js`:**
+    - existe el bloque `:root[data-tema="oscuro"]` y define los mismos tokens de color que `:root`;
+    - la lista de pares de contraste se cumple también con los valores oscuros;
+    - `--acento` en claro sigue siendo exactamente `#6C54DF`. En oscuro el acento puede aclararse para cumplir el contraste.
+  - **Impresión:** una prueba de estilo comprueba que existe `@media print` con los tokens claros, o que se fuerza el tema claro, para el recibo.
+- [ ] **Step 2:** las pruebas fallan.
+- [ ] **Step 3: Implementar.**
+  - **Paleta oscura** con la identidad del modelo:
+    - lienzo casi negro con matiz morado (por ejemplo `#14121C`) y tarjetas un escalón más claras;
+    - texto claro y bordes sutiles;
+    - acento morado aclarado;
+    - tonos de ficha con fondo oscuro y trazo claro.
+  - **Sin destello:** el tema se aplica en `main.jsx` antes de `createRoot().render`, o con un script en línea en `index.html` si hace falta para no destellar.
+  - **Botón:** `BotonTema` va en la barra superior, junto al buscador.
+- [ ] **Step 4:** suite completa en verde y eslint limpio.
+- [ ] **Step 5:** commit `feat: modo oscuro que sigue al sistema y se puede cambiar`.
+
+### Task 8: Verificación visual y e2e (orquestador)
+
+- [ ] **Step 1:** con la muestra o el paquete, se toman capturas a 1440 y 390 px, en claro y en oscuro, de panel, caja, catálogo y clientes, como administrador y como vendedor. Se comparan con el modelo con `impeccable` en modo *Operate*. Se corrige lo que se aleje.
 - [ ] **Step 2:** e2e completo (`verificar_paquete`). Los selectores de e2e que cambien por texto o rol se actualizan, sin borrar pruebas.
 - [ ] **Step 3:** revisión final de la rama, CI en verde y unión con `--no-ff` a develop.

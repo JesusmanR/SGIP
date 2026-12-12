@@ -194,3 +194,20 @@ Estas reglas mandan sobre el texto de arriba cuando no coinciden.
   - `ResumenCifras` recibe el ícono por una prop nueva (`icono`, `tonoIcono`). `tono` sigue siendo el color del valor.
   - «Salir» puede verse solo como ícono, pero su nombre accesible sigue siendo «Salir».
   - La ruta «Espacio de trabajo / X» ya existe: solo cambia de estilo.
+
+## Revisión 3 — modo oscuro (pedido del usuario, 2026-12-12)
+
+- **R13 Modo oscuro.** El modelo no lo trae: se diseña con la misma identidad morada.
+  - **Tema inicial:**
+    - Al abrir SGIP sigue el ajuste del sistema operativo (`prefers-color-scheme`).
+    - Un botón de ícono sol/luna en la barra superior cambia entre claro y oscuro. Tiene `aria-label`: «Activar modo oscuro» o «Activar modo claro». Mide 44 px.
+    - La elección se guarda en el navegador (`localStorage` `sgip.tema`, valores `claro` u `oscuro`; no es dato sensible) y manda sobre el ajuste del sistema.
+  - **Aplicación:**
+    - El tema se aplica como `data-tema="oscuro"` en `<html>` antes de que React dibuje, para que no haya destello claro.
+    - `color-scheme` acompaña al tema, para que los controles nativos (selectores, barras de desplazamiento) también cambien.
+  - **Colores:**
+    - Están todos en `tokens.css`: un bloque `:root[data-tema="oscuro"]` redefine cada token de color, incluidos los tonos de las fichas y el velo.
+    - La lista de contraste de `tokens.prueba.js` se prueba también con los valores oscuros: textos 4,5:1, bordes de control y trazos de ícono 3:1.
+  - **Qué abarca:** todas las pantallas, incluida la de acceso, y las gráficas, que usan tokens. Las fotos y logos no cambian.
+  - **Qué no cambia:** lo impreso (recibo de la caja con `@media print`) y los PDF del servidor siguen en claro.
+  - **Verificación:** las capturas de cada etapa se toman en claro y en oscuro.
