@@ -49,6 +49,59 @@ test('salir cierra la sesión y las pantallas vuelven a pedir acceso', async ({ 
   await expect(page).toHaveURL(/\/acceso$/)
 })
 
+test('tras entrar por la pantalla el token no está al alcance de la página: va en una cookie httpOnly', async ({ page, context }) => {
+  await entrarPorFormulario(page, CUENTAS.vendedor.correo, CUENTAS.vendedor.clave)
+  await expect(page).toHaveURL(/\/caja$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Caja' })).toBeVisible()
+
+  const cookie = (await context.cookies()).find((c) => c.name === 'sgip_sesion')
+  expect(cookie, 'el ingreso deja la cookie de sesión').toBeDefined()
+  expect(cookie.httpOnly).toBe(true)
+  expect(cookie.sameSite).toBe('Strict')
+  expect(cookie.path).toBe('/api')
+
+  const guardada = await page.evaluate(() => sessionStorage.getItem('sgip.sesion'))
+  expect(guardada).not.toBeNull()
+  expect(Object.keys(JSON.parse(guardada))).not.toContain('token')
+  expect(guardada).not.toContain(cookie.value)
+  expect(await page.evaluate(() => document.cookie)).not.toContain('sgip_sesion')
+})
+
+test('salir y volver «atrás» no deja ver datos de la sesión cerrada', async ({ page, context }) => {
+  await entrarPorFormulario(page, CUENTAS.vendedor.correo, CUENTAS.vendedor.clave)
+  await expect(page).toHaveURL(/\/caja$/)
+  await abrirMenu(page)
+  await page.getByRole('button', { name: 'Salir' }).click()
+  await expect(page).toHaveURL(/\/acceso$/)
+  // El servidor borró la cookie al salir.
+  expect((await context.cookies()).some((c) => c.name === 'sgip_sesion' && c.value !== '')).toBe(false)
+
+  // «Atrás» no muestra la Caja (salir reemplaza la entrada del historial), y volver a pedirla lleva al acceso.
+  await page.goBack()
+  await expect(page.getByRole('heading', { level: 1, name: 'Caja' })).toHaveCount(0)
+  await page.goto('/caja')
+  await expect(page).toHaveURL(/\/acceso$/)
+})
+
+test('un segundo ingreso en otra pestaña del mismo navegador saca a la primera al acceso en su siguiente acción', async ({ page, context, api, prefijo }) => {
+  const otro = await api.crearUsuario(prefijo)
+  await entrarPorFormulario(page, CUENTAS.vendedor.correo, CUENTAS.vendedor.clave)
+  await expect(page).toHaveURL(/\/caja$/)
+
+  // Misma cookie para las dos pestañas: el último ingreso manda.
+  const segunda = await context.newPage()
+  await entrarPorFormulario(segunda, otro.correo, otro.clave)
+  await expect(segunda).toHaveURL(/\/caja$/)
+
+  // La primera aún guarda al usuario anterior: su siguiente petición lleva otro X-SGIP-Usuario que la cookie y recibe 401.
+  // Como con una sesión vencida, la pantalla lo dice, borra la sesión local y el siguiente paso lleva al acceso.
+  await page.reload()
+  await expect(page.getByText('La sesión expiró. Vuelve a entrar.')).toBeVisible()
+  expect(await page.evaluate(() => sessionStorage.getItem('sgip.sesion'))).toBeNull()
+  await page.goto('/catalogo')
+  await expect(page).toHaveURL(/\/acceso$/)
+})
+
 test('«¿Olvidaste tu contraseña?» pide el código y llega al paso de la contraseña nueva', async ({ page, api, prefijo }) => {
   const usuario = await api.crearUsuario(prefijo)
   await page.goto('/acceso')

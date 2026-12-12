@@ -74,6 +74,19 @@ beforeAll(async () => {
         respuesta.end(createHash('sha256').update(cuerpo).digest('hex'))
         return
       }
+      if (peticion.url.startsWith('/api/v1/auth/login')) {
+        respuesta.writeHead(200, {
+          'Content-Type': 'application/json',
+          'Set-Cookie': 'sgip_sesion=abc; HttpOnly; SameSite=Strict; Path=/api',
+        })
+        respuesta.end('{}')
+        return
+      }
+      if (peticion.url.startsWith('/api/v1/dos-cookies')) {
+        respuesta.writeHead(200, { 'Set-Cookie': ['a=1; Path=/api', 'b=2; HttpOnly; Path=/api'] })
+        respuesta.end()
+        return
+      }
       respuesta.writeHead(201, { 'Content-Type': 'application/json', 'X-Del-Back': 'si' })
       respuesta.end(JSON.stringify({ recibido: cuerpo.toString('utf8') }))
     })
@@ -187,15 +200,26 @@ describe('servidor-entrega: reenvío de /api al back', () => {
   it('conserva método, ruta, cabeceras, cuerpo y estado', async () => {
     const r = await pedir('/api/v1/productos?pagina=2', {
       metodo: 'PUT',
-      cabeceras: { 'Content-Type': 'application/json', Authorization: 'Bearer abc' },
+      cabeceras: { 'Content-Type': 'application/json', 'X-SGIP-Usuario': '7', Cookie: 'sgip_sesion=abc' },
       cuerpo: JSON.stringify({ nombre: 'Tornillo ñandú' }),
     })
     expect(r.estado).toBe(201)
     expect(r.cabeceras['x-del-back']).toBe('si')
     expect(ultimaPeticion.metodo).toBe('PUT')
     expect(ultimaPeticion.url).toBe('/api/v1/productos?pagina=2')
-    expect(ultimaPeticion.cabeceras.authorization).toBe('Bearer abc')
+    expect(ultimaPeticion.cabeceras['x-sgip-usuario']).toBe('7')
+    expect(ultimaPeticion.cabeceras.cookie).toBe('sgip_sesion=abc')
     expect(ultimaPeticion.cuerpo.toString('utf8')).toBe('{"nombre":"Tornillo ñandú"}')
+  })
+
+  it('devuelve el Set-Cookie del back tal cual: el origen único depende de eso', async () => {
+    const r = await pedir('/api/v1/auth/login', { metodo: 'POST', cuerpo: Buffer.from('{}') })
+    expect(r.cabeceras['set-cookie']).toEqual(['sgip_sesion=abc; HttpOnly; SameSite=Strict; Path=/api'])
+  })
+
+  it('reenvía dos Set-Cookie del back sin perder ninguno', async () => {
+    const r = await pedir('/api/v1/dos-cookies')
+    expect(r.cabeceras['set-cookie']).toEqual(['a=1; Path=/api', 'b=2; HttpOnly; Path=/api'])
   })
 
   it('reenvía una descarga binaria byte a byte con sus cabeceras', async () => {

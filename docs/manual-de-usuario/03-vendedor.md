@@ -6,6 +6,8 @@ Este capítulo también le sirve al administrador, que puede vender, devolver y 
 
 Para entrar y salir, mira el capítulo 2 ([CU-01](../casos-de-uso/CU-01-iniciar-sesion.md)). El vendedor llega directo a la **Caja**.
 
+**Un navegador, una sesión.** Si dos personas usan el mismo navegador a la vez, la última que entra se queda con la sesión y la otra pestaña vuelve a pedir el ingreso. Para atender con dos usuarios al mismo tiempo, usa dos navegadores distintos o una ventana privada. Al terminar el turno, pulsa **Salir**: cerrar solo la pestaña no cierra la sesión.
+
 ## Abrir el turno
 
 Caso de uso [CU-21](../casos-de-uso/CU-21-abrir-turno-de-caja.md). Antes de vender se cuenta el efectivo del cajón. Así, al final del día se sabe cuánto debería haber.

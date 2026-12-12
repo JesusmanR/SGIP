@@ -92,7 +92,7 @@ export default function CambiarClave() {
     try {
       await api.cambiarClave(actual, nueva)
       // El servidor conserva esta sesión y cierra las demás, así que el
-      // mismo token sigue valiendo. Basta con apagar la bandera local.
+      // la misma cookie sigue valiendo. Basta con apagar la bandera local.
       const sesion = { ...leerSesion(), debeCambiarClave: false }
       guardarSesion(sesion)
       navegar(inicioSegunRol(sesion), { replace: true })

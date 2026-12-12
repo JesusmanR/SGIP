@@ -7,6 +7,7 @@ import co.com.bspstore.sgip.modelo.Sesion;
 import co.com.bspstore.sgip.modelo.Usuario;
 import co.com.bspstore.sgip.util.Seguridad;
 import jakarta.servlet.FilterChain;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,7 @@ import org.mockito.quality.Strictness;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -74,6 +76,7 @@ class SesionYContadorDePruebaTest {
     void preparar() {
         Usuario usuario = new Usuario(new Rol("VENDEDOR", "Vendedor"), "Ana",
                 "ana@tienda.co", Seguridad.derivar("SgipDev2026"));
+        ReflectionTestUtils.setField(usuario, "id", 7);
         sesion = new Sesion(usuario, Seguridad.hashToken(TOKEN), INICIO,
                 INICIO.plusMinutes(MINUTOS), "origen", "dispositivo");
         when(repositorio.findByTokenHash(Seguridad.hashToken(TOKEN))).thenReturn(Optional.of(sesion));
@@ -95,6 +98,45 @@ class SesionYContadorDePruebaTest {
         boolean autenticada = SecurityContextHolder.getContext().getAuthentication() != null;
         SecurityContextHolder.clearContext();
         return autenticada;
+    }
+
+    /** Como {@link #pedir} pero como lo hace el navegador: la cookie más la cabecera del usuario. */
+    private boolean pedirPorCookie(String metodo, String ruta, LocalDateTime momento, String usuarioHeader)
+            throws Exception {
+        SecurityContextHolder.clearContext();
+        reloj.a(momento);
+        var peticion = new MockHttpServletRequest(metodo, ruta);
+        peticion.setCookies(new Cookie("sgip_sesion", TOKEN));
+        if (usuarioHeader != null) {
+            peticion.addHeader("X-SGIP-Usuario", usuarioHeader);
+        }
+        filtro.doFilter(peticion, new MockHttpServletResponse(), cadena);
+        boolean autenticada = SecurityContextHolder.getContext().getAuthentication() != null;
+        SecurityContextHolder.clearContext();
+        return autenticada;
+    }
+
+    @Test
+    void elContadorPorCookieValidaPeroNoAlargaLaSesion() throws Exception {
+        assertTrue(pedirPorCookie("GET", "/api/v1/empresa/prueba", INICIO.plusMinutes(10), "7"));
+
+        assertEquals(INICIO.plusMinutes(MINUTOS), sesion.getExpira(), "el contador por cookie no corrió la expiración");
+        assertFalse(pedirPorCookie("GET", "/api/v1/empresa/prueba", INICIO.plusMinutes(MINUTOS), "7"),
+                "y la sesión caduca cuando caducaría sin el contador");
+    }
+
+    @Test
+    void otraRutaPorCookieSiRenuevaLaSesion() throws Exception {
+        assertTrue(pedirPorCookie("GET", "/api/v1/productos", INICIO.plusMinutes(10), "7"));
+
+        assertEquals(INICIO.plusMinutes(10 + MINUTOS), sesion.getExpira());
+    }
+
+    @Test
+    void laCookieSinLaCabeceraNoRenuevaLaSesionDeNadie() throws Exception {
+        assertFalse(pedirPorCookie("GET", "/api/v1/productos", INICIO.plusMinutes(10), null));
+
+        assertEquals(INICIO.plusMinutes(MINUTOS), sesion.getExpira());
     }
 
     @Test

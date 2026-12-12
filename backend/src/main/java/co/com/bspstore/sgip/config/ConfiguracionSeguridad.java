@@ -18,8 +18,9 @@ import java.time.Clock;
 /**
  * Configuración central de Spring Security de la API.
  *
- * Define una API sin estado (no hay sesión HTTP ni cookies): cada petición trae su {@code Bearer <token>} y la cadena
- * de filtros la autentica y autoriza antes de llegar a los controladores del paquete {@code api}.
+ * Define una API sin estado (no hay sesión HTTP): cada petición trae su token, en {@code Bearer <token>} o en la
+ * cookie {@code sgip_sesion} con la cabecera {@code X-SGIP-Usuario}, y la cadena de filtros la autentica y autoriza antes de llegar a los
+ * controladores del paquete {@code api}.
  *
  * Orden de los filtros propios: {@link FiltroSesion} (quién eres) → {@link FiltroCambioClave} (¿debes cambiar la
  * clave?) → {@link FiltroEmpresaActiva} (¿tu empresa puede escribir?). {@code @EnableMethodSecurity} activa las
@@ -62,8 +63,9 @@ public class ConfiguracionSeguridad {
     }
 
     /**
-     * Arma la cadena de filtros HTTP: sin CSRF ni sesión, solo el ingreso y la recuperación son públicos y todo lo
-     * demás exige autenticación.
+     * Arma la cadena de filtros HTTP: sin CSRF ni sesión (la defensa contra CSRF es la cabecera
+     * {@code X-SGIP-Usuario} que exige la cookie, sin CORS, más {@code SameSite=Strict}); el ingreso, la salida y la
+     * recuperación son públicos y todo lo demás exige autenticación.
      * @return la cadena con los filtros de sesión, cambio de clave y empresa activa en ese orden
      */
     @Bean
@@ -75,6 +77,9 @@ public class ConfiguracionSeguridad {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                        // Salir es público para poder borrar siempre la cookie, también con la sesión ya caducada;
+                        // el controlador solo cierra la sesión si el filtro resolvió un token válido.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout").permitAll()
                         // La recuperación de la contraseña (RF-65) la pide quien no puede entrar.
                         // Dos rutas exactas, solo POST: nada de prefijos.
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/recuperacion").permitAll()

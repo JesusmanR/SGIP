@@ -1,11 +1,11 @@
 /**
  * Capa de acceso al backend (front -> API REST `/api/v1`).
  *
- * Aquí viven tres cosas: `pedir` (JSON con token), `subir`/`descargar` (archivos) y el
+ * Aquí viven tres cosas: `pedir` (JSON con la sesión), `subir`/`descargar` (archivos) y el
  * objeto `api`, que da un nombre de negocio a cada endpoint. Las pantallas nunca llaman
  * a `fetch` directamente: usan `api.xxx(...)`, y los módulos de `./api/*.js` extienden
  * este mismo objeto con los endpoints de cada área (caja, compras, usuarios...).
- * Habla con `sesion.js` para leer el token y borrarlo cuando el servidor dice 401.
+ * Habla con `sesion.js` para leer el usuario y borrar la sesión cuando el servidor dice 401.
  */
 import { vaciarLogo } from './logoEnMemoria.js'
 import { leerSesion, borrarSesion } from './sesion.js'
@@ -32,6 +32,15 @@ export class ErrorApi extends Error {
 }
 
 /**
+ * La cookie httpOnly lleva la sesión; el servidor solo la acepta junto con
+ * el usuario que la abrió, una cabecera que un formulario ajeno no puede fijar.
+ * Nunca se manda Authorization: el servidor lo prefiere a la cookie y no vuelve a ella.
+ */
+function cabecerasDeSesion(sesion) {
+  return sesion?.usuarioId != null ? { 'X-SGIP-Usuario': String(sesion.usuarioId) } : {}
+}
+
+/**
  * Subida de archivos. No pone Content-Type a propósito: con FormData lo
  * fija el navegador, y tiene que incluir el «boundary» que separa las
  * partes. Escribirlo a mano rompe la petición de una forma que el
@@ -43,12 +52,11 @@ async function subir(ruta, archivo) {
   const cuerpo = new FormData()
   cuerpo.append('archivo', archivo)
 
-  // 2. Solo se manda el token si hay sesión (la ruta puede ser pública).
-  const cabeceras = {}
-  if (sesion?.token) cabeceras.Authorization = `Bearer ${sesion.token}`
+  // 2. La sesión viaja en la cookie; el usuario se declara aparte (la ruta puede ser pública).
+  const cabeceras = cabecerasDeSesion(sesion)
 
   // 3. Se envía; un 401 cierra la sesión y cualquier otro fallo se traduce en un ErrorApi con el mensaje del servidor.
-  const respuesta = await fetch(`/api/v1${ruta}`, { method: 'POST', headers: cabeceras, body: cuerpo })
+  const respuesta = await fetch(`/api/v1${ruta}`, { method: 'POST', headers: cabeceras, credentials: 'same-origin', body: cuerpo })
   if (respuesta.status === 401) {
     borrarSesion()
     throw new ErrorApi(401, 'La sesión expiró. Vuelve a entrar.')
@@ -71,7 +79,7 @@ async function subir(ruta, archivo) {
  * Trae una imagen protegida y devuelve una URL que <img> puede usar.
  *
  * Hace falta porque una etiqueta <img src> no manda cabeceras: el
- * navegador la pide por su cuenta, sin Authorization, y el backend la
+ * navegador la pide por su cuenta, sin X-SGIP-Usuario, y el backend la
  * rechaza por anónima. Con fetch sí se puede autenticar, y el resultado
  * se envuelve en una URL de objeto.
  *
@@ -81,10 +89,9 @@ async function subir(ruta, archivo) {
  */
 export async function imagenAutenticada(ruta) {
   const sesion = leerSesion()
-  const cabeceras = {}
-  if (sesion?.token) cabeceras.Authorization = `Bearer ${sesion.token}`
+  const cabeceras = cabecerasDeSesion(sesion)
 
-  const respuesta = await fetch(ruta, { headers: cabeceras })
+  const respuesta = await fetch(ruta, { headers: cabeceras, credentials: 'same-origin' })
   if (!respuesta.ok) {
     // A diferencia del resto, un 401 aquí NO cierra la sesión. Una imagen
     // que no carga no demuestra que la sesión caducó, y echar al usuario
@@ -104,12 +111,11 @@ export async function imagenAutenticada(ruta) {
  */
 async function descargar(ruta, respaldo, falla) {
   const sesion = leerSesion()
-  const cabeceras = {}
-  if (sesion?.token) cabeceras.Authorization = `Bearer ${sesion.token}`
+  const cabeceras = cabecerasDeSesion(sesion)
 
-  // 1. Se pide el archivo con el token en la cabecera (un enlace normal no podría llevarlo).
+  // 1. Se pide el archivo con fetch (un enlace normal no podría llevar X-SGIP-Usuario).
   // 2. Si falla, se intenta leer el motivo del ProblemDetail para mostrarlo.
-  const respuesta = await fetch(ruta, { headers: cabeceras })
+  const respuesta = await fetch(ruta, { headers: cabeceras, credentials: 'same-origin' })
   if (!respuesta.ok) {
     let detalle = falla
     let tipo
@@ -154,15 +160,15 @@ function nombreDe(disposicion) {
 }
 
 /**
- * Rutas que se piden sin sesión: no llevan token y un 401 o un 400 en ellas
- * no cierra la que la pestaña aún guarde. Con un token viejo el servidor
- * autenticaría con él (y quien tiene el cambio de clave pendiente recibiría
+ * Rutas que se piden sin sesión: no llevan X-SGIP-Usuario y un 401 o un 400 en
+ * ellas no cierra la sesión que la pestaña aún guarde. Con una cookie viva el servidor
+ * podría autenticar con ella (y quien tiene el cambio de clave pendiente recibiría
  * un 403), justo cuando la persona intenta entrar o recuperar su acceso.
  */
 const RUTAS_PUBLICAS = new Set(['/auth/login', '/auth/recuperacion', '/auth/recuperacion/confirmar'])
 
 /**
- * Llamada JSON al backend: agrega el token, serializa el cuerpo y traduce los fallos.
+ * Llamada JSON al backend: agrega la cabecera del usuario, serializa el cuerpo y traduce los fallos.
  *
  * @param ruta ruta relativa a `/api/v1` (por ejemplo `/productos`).
  * @param opciones lo de `fetch` (`method`, `headers`) más `body`, que aquí es un objeto JS.
@@ -173,17 +179,18 @@ export async function pedir(ruta, opciones = {}) {
   const sesion = leerSesion()
   const cabeceras = { ...opciones.headers }
   if (opciones.body !== undefined) cabeceras['Content-Type'] = 'application/json'
-  // Las rutas públicas no llevan token (ver RUTAS_PUBLICAS): con el cambio de
+  // Las rutas públicas no llevan X-SGIP-Usuario (ver RUTAS_PUBLICAS): con el cambio de
   // contraseña pendiente (o la empresa en modo de consulta) el servidor
   // respondería 403 a quien intenta entrar de nuevo, como sí mismo o como otra cuenta.
   const publica = RUTAS_PUBLICAS.has(ruta)
-  if (sesion?.token && !publica) cabeceras.Authorization = `Bearer ${sesion.token}`
+  if (!publica) Object.assign(cabeceras, cabecerasDeSesion(sesion))
 
   // 1. Se manda la petición; el cuerpo, si existe, viaja como JSON.
   // 2. Se revisa la respuesta: un 401 (fuera de las rutas públicas) cierra la sesión y cualquier otro estado no 2xx se traduce en ErrorApi.
   const respuesta = await fetch(`/api/v1${ruta}`, {
     ...opciones,
     headers: cabeceras,
+    credentials: 'same-origin',
     body: opciones.body === undefined ? undefined : JSON.stringify(opciones.body),
   })
 
@@ -191,7 +198,7 @@ export async function pedir(ruta, opciones = {}) {
   // caducada». Si entrara aquí, un intento fallido borraría la sesión que
   // la pestaña ya tuviera; por eso cae en el tratamiento general de abajo.
   if (respuesta.status === 401 && !publica) {
-    // El token caducó o alguien cerró la sesión desde otro dispositivo.
+    // La sesión caducó o alguien cerró la sesión desde otro dispositivo.
     borrarSesion()
     throw new ErrorApi(401, 'La sesión expiró. Vuelve a entrar.')
   }

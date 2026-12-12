@@ -28,7 +28,7 @@ vi.mock('../servicios/api.js', async (original) => {
   return { api: { cambiarClave: vi.fn(), salir: vi.fn() }, ErrorApi: real.ErrorApi }
 })
 
-const PENDIENTE = { token: 'abc', nombre: 'Ana', rol: 'CLIENTE', debeCambiarClave: true }
+const PENDIENTE = { usuarioId: 5, nombre: 'Ana', rol: 'CLIENTE', debeCambiarClave: true }
 
 // El 400 de clave actual incorrecta se reconoce por el type del problema, no por el texto.
 const TIPO_ACTUAL_INCORRECTA = 'urn:sgip:clave-actual-incorrecta'
@@ -119,8 +119,9 @@ describe('cambio de contraseña obligatorio', () => {
       await waitFor(() => expect(screen.getByText('Pantalla del catálogo')).toBeInTheDocument())
       expect(api.cambiarClave).toHaveBeenCalledWith('Inicial2026', 'Nueva2026xyz')
       expect(leerSesion().debeCambiarClave).toBe(false)
-      // El token es el mismo: el servidor conserva esta sesión.
-      expect(leerSesion().token).toBe('abc')
+      // La sesión local conserva al usuario: el servidor mantiene la cookie de esta sesión.
+      expect(leerSesion().usuarioId).toBe(PENDIENTE.usuarioId)
+      expect(leerSesion().token).toBeUndefined()
     })
 
     it('el vendedor, al terminar, va a la caja', async () => {

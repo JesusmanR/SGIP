@@ -13,6 +13,35 @@ describe('sesión del navegador', () => {
     expect(haySesion()).toBe(true)
   })
 
+  it('no guarda el token aunque el ingreso lo traiga', () => {
+    guardarSesion({ token: 'secreto', usuarioId: 7, nombre: 'Ana' })
+    expect(leerSesion()).toEqual({ usuarioId: 7, nombre: 'Ana' })
+    expect(sessionStorage.getItem('sgip.sesion')).not.toContain('secreto')
+  })
+
+  it('una sesión guardada con token por una versión anterior se lee sin él', () => {
+    sessionStorage.setItem('sgip.sesion', JSON.stringify({ token: 'viejo', usuarioId: 7, nombre: 'Ana' }))
+    expect(leerSesion()).toEqual({ usuarioId: 7, nombre: 'Ana' })
+  })
+
+  it('una sesión vieja con token se vuelve a guardar sin él al leerla', () => {
+    sessionStorage.setItem('sgip.sesion', JSON.stringify({ token: 'viejo', usuarioId: 7, nombre: 'Ana' }))
+    leerSesion()
+    expect(JSON.parse(sessionStorage.getItem('sgip.sesion'))).toEqual({ usuarioId: 7, nombre: 'Ana' })
+  })
+
+  it('un "null" guardado no cuenta como sesión', () => {
+    sessionStorage.setItem('sgip.sesion', 'null')
+    expect(leerSesion()).toBeNull()
+    expect(haySesion()).toBe(false)
+  })
+
+  it('guardar una sesión nula no deja nada guardado', () => {
+    guardarSesion(null)
+    expect(sessionStorage.getItem('sgip.sesion')).toBeNull()
+    expect(haySesion()).toBe(false)
+  })
+
   it('sin sesión devuelve nulo', () => {
     expect(leerSesion()).toBeNull()
     expect(haySesion()).toBe(false)

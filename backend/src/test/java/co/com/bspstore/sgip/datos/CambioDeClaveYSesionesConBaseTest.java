@@ -123,8 +123,9 @@ class CambioDeClaveYSesionesConBaseTest {
     private void cambiarClave() {
         var peticion = new MockHttpServletRequest();
         peticion.setRemoteAddr("10.0.0.5");
-        controlador.cambiarClave(new SolicitudCambioClave(CLAVE, NUEVA),
-                "Bearer " + TOKEN_ACTUAL + marca, peticion);
+        // El filtro deja aquí el token que resolvió; esta prueba no pasa por él.
+        peticion.setAttribute("sgip.token", TOKEN_ACTUAL + marca);
+        controlador.cambiarClave(new SolicitudCambioClave(CLAVE, NUEVA), peticion);
     }
 
     @Test
