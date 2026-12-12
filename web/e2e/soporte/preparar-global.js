@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { CUENTAS } from './cuentas.js'
+import { ponerCookieDeSesion, sesionSinToken } from './sesion-navegador.js'
 
 /** El estado de la muestra de ESTE repositorio (el que contiene la suite), o null si no está arrancada. */
 const ESTADO_MUESTRA = new URL('../../../.muestra-datos/estado', import.meta.url)
@@ -58,9 +59,11 @@ export default async function prepararGlobal(config) {
 
   const navegador = await chromium.launch()
   try {
-    const pagina = await navegador.newPage({ baseURL: base })
+    const contexto = await navegador.newContext({ baseURL: base })
+    await ponerCookieDeSesion(contexto, base, sesion.token)
+    const pagina = await contexto.newPage()
     await pagina.goto('/acceso')
-    await pagina.evaluate((s) => sessionStorage.setItem('sgip.sesion', s), JSON.stringify(sesion))
+    await pagina.evaluate((s) => sessionStorage.setItem('sgip.sesion', s), sesionSinToken(sesion))
     for (const ruta of ['/panel', '/caja', '/caja/domicilios', '/caja/devoluciones', '/caja/encargos',
       '/caja/turnos', '/cotizaciones', '/informes', '/catalogo', '/clientes', '/proveedores', '/compras',
       '/inventario', '/precios', '/impuestos', '/usuarios', '/empresa', '/caja/medios-pago']) {

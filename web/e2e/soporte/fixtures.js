@@ -1,5 +1,6 @@
 import { test as base, expect } from '@playwright/test'
 import { Api } from './api.js'
+import { ponerCookieDeSesion, sesionSinToken } from './sesion-navegador.js'
 
 let contador = 0
 
@@ -7,8 +8,9 @@ let contador = 0
  * - `prefijo`: único por prueba y corrida (letras y números, corto: va en
  *   códigos, correos y nombres). Todo lo que la prueba crea lo lleva.
  * - `api`: el administrador de la muestra hablando con el backend, para preparar datos.
- * - `entrar(page, sesion)`: deja la pestaña con esa sesión sin pasar por el
- *   formulario de acceso (el acceso tiene sus propias pruebas).
+ * - `entrar(page, sesion)`: deja la pestaña con esa sesión (la que respondió el ingreso por API) sin
+ *   pasar por el formulario de acceso (el acceso tiene sus propias pruebas): el token va en la cookie
+ *   httpOnly del contexto y en sessionStorage queda la sesión sin token.
  */
 export const test = base.extend({
   // eslint-disable-next-line no-empty-pattern
@@ -20,11 +22,11 @@ export const test = base.extend({
   api: async ({ request }, usar) => {
     await usar(await Api.comoAdministrador(request))
   },
-  // eslint-disable-next-line no-empty-pattern
-  entrar: async ({}, usar) => {
+  entrar: async ({ baseURL }, usar) => {
     await usar(async (page, sesion, ruta) => {
+      await ponerCookieDeSesion(page.context(), baseURL, sesion.token)
       await page.goto('/acceso')
-      await page.evaluate((s) => sessionStorage.setItem('sgip.sesion', s), JSON.stringify(sesion))
+      await page.evaluate((s) => sessionStorage.setItem('sgip.sesion', s), sesionSinToken(sesion))
       if (ruta) await page.goto(ruta)
     })
   },
