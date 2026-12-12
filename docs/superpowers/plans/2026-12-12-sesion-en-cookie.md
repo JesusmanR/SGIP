@@ -47,8 +47,27 @@ choque). Léelo entero; este plan no repite sus reglas.
   `config/ConfiguracionSeguridad.java` (salir `permitAll`), `api/AutenticacionControlador.java` (ingreso emite la
   cookie; salir y cambiar clave leen `sgip.token`), `backend/src/main/resources/application.yml.ejemplo` (la propiedad)
 - Create: una clase pequeña que arme la cookie de emisión y la de borrado (nombre libre, en `config` o `api`)
-- Test: las pruebas MockMvc existentes de autenticación y del filtro (añadir casos) o una clase nueva
-  `api/SesionEnCookieTest.java`
+- Test: clase nueva `backend/src/test/java/co/com/bspstore/sgip/api/SesionEnCookieTest.java` con `@WebMvcTest`
+  copiando la cabecera de `AutorizacionPorRolTest` (`@Import` de `ConfiguracionSeguridad` y los filtros,
+  `@MockitoBean ServicioSesion`; la propiedad con `@TestPropertySource`): salir público con 204 y `Set-Cookie`,
+  `Set-Cookie` del ingreso, `Secure` con la propiedad en `true`, ingreso con cookie ajena viva. Casos del filtro
+  (Bearer caducado no cae a la cookie, cookie sin cabecera o de otro usuario, atributo `sgip.token`, contador de
+  prueba por cookie) en `config/FiltroSesionTest` / `SesionYContadorDePruebaTest` con `MockHttpServletRequest`
+  (`addHeader`, `setCookies`).
+- Reescribir: `AutenticacionControladorTest` (constructor y firmas nuevas), `RecuperacionControladorTest` y
+  `AutorizacionPorRolTest` (si sus `@Import` lo piden), `datos/CambioDeClaveYSesionesConBaseTest` (conBase: compila
+  en local, corre en CI).
+
+**Decisiones fijas de Task 1 (ruling del orquestador sobre la revisión del plan):**
+- La cookie se arma en una clase **sin bean** (métodos estáticos `emitir(String token, boolean segura)` y
+  `borrar(boolean segura)` que devuelven `ResponseCookie`).
+- El booleano entra al controlador con `@Value("${sgip.sesion.cookie-segura:false}") boolean cookieSegura` como
+  parámetro nuevo del constructor de `AutenticacionControlador`.
+- Firmas: `ingresar(..., HttpServletResponse respuesta)` añade el `Set-Cookie` y sigue devolviendo `RespuestaLogin`;
+  `salir(HttpServletRequest peticion, HttpServletResponse respuesta)` y `cambiarClave(solicitud, HttpServletRequest
+  peticion)` leen el token **solo** del atributo `sgip.token` (sin parámetro de cabecera).
+- `application.yml.ejemplo`: bajo `sgip:` un bloque `sesion:` con `cookie-segura: false` (hermano de `seguridad:`),
+  con un comentario de una línea: «true cuando el sitio va por HTTPS».
 
 **Interfaces:**
 - Produces: `Set-Cookie` en ingreso y salida; acepta `Cookie: sgip_sesion` + `X-SGIP-Usuario`; `Bearer` como hoy.
@@ -56,7 +75,7 @@ choque). Léelo entero; este plan no repite sus reglas.
 - [ ] **Step 1: pruebas rojas** — spec §5 «MockMvc» y Revisión 2 R1, R3, R4, más Review Focus 1–3. Incluye: el ingreso
   sigue devolviendo el token en el JSON; con `sgip.sesion.cookie-segura=true` la cookie lleva `Secure`; la ruta del
   contador de prueba no alarga la sesión cuando llega por cookie.
-- [ ] **Step 2: ver fallar** — `./mvnw -q test -Dtest='*Autenticacion*Test,*Sesion*Test,*Filtro*Test'`.
+- [ ] **Step 2: ver fallar** — `./mvnw -q test -DexcludedGroups=conBase -Dtest='AutenticacionControladorTest,FiltroSesionTest,SesionYContadorDePruebaTest,SesionEnCookieTest,RecuperacionControladorTest,AutorizacionPorRolTest'`.
 - [ ] **Step 3: implementar** según spec §4.1 y R1/R3/R4.
 - [ ] **Step 4: verde** — el comando del paso 2, luego `./mvnw -q test -DexcludedGroups=conBase` y
   `./mvnw -q test-compile`.
@@ -68,8 +87,12 @@ choque). Léelo entero; este plan no repite sus reglas.
 - Modify: `web/src/servicios/sesion.js` (sin token; quitar la nota de límite), `web/src/servicios/api.js`
   (`pedir`, `subir`, `descargar`, `imagenAutenticada`: `X-SGIP-Usuario` en vez de `Authorization`,
   `credentials: 'same-origin'` explícito, sin la cabecera en `RUTAS_PUBLICAS`)
-- Test: `web/src/servicios/api.prueba.js`, `web/src/servicios/sesion.prueba.js` si existe, y las que esperan
-  `Authorization` o leen `sesion.token` (R10): buscar con `grep -rn "Authorization\|\.token" web/src`.
+- Test: `web/src/servicios/api.prueba.js`, `web/src/servicios/sesion.prueba.js` si existe,
+  `web/servidor-entrega.prueba.js` (espera `Authorization: Bearer abc`; además una prueba nueva de que el proxy de
+  `servidor-entrega.mjs` reenvía `Cookie` y `Set-Cookie`, R5), y las que esperan `Authorization` o leen
+  `sesion.token` (R10): `grep -rn "Authorization\|\.token" web/src web/servidor-entrega.prueba.js`.
+- Regla fija: `X-SGIP-Usuario` sale solo si `sesion?.usuarioId != null` y nunca en `RUTAS_PUBLICAS`. Las pruebas que
+  guardan `{ token: 'abc' }` sin `usuarioId` siguen pasando sin cambios salvo las que comprueban cabeceras.
 
 **Interfaces:**
 - Consumes: Task 1 (`usuarioId` en la respuesta del ingreso, que ya existe).
@@ -83,7 +106,9 @@ choque). Léelo entero; este plan no repite sus reglas.
 ### Task 3: e2e y documentación
 
 **Files:**
-- Modify: `web/e2e/soporte/fixtures.js`, `web/e2e/soporte/preparar-global.js` (R2); un spec e2e existente de
+- Modify: `web/e2e/soporte/fixtures.js` (la base para `addCookies` sale de la fixture `baseURL` de Playwright),
+  `web/e2e/soporte/preparar-global.js` (la base de la misma constante o de `config.projects[0].use.baseURL`) (R2);
+  un spec e2e existente de
   ingreso (elegir el que ya prueba el ingreso por pantalla) para los casos nuevos
 - Create: `docs/decisiones/ADR-0037-la-sesion-va-en-una-cookie-httponly.md`
 - Modify: `docs/api.md`, `docs/manual-tecnico.md`, `docs/manual-de-usuario/03-vendedor.md`, `docs/decisiones/README.md`
