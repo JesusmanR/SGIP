@@ -35,7 +35,7 @@ Las fuentes están en `docs/diagramas/fuente/01*_cu_*.puml` y los PNG en `docs/d
 | CU-05 | [Editar producto](CU-05-editar-producto.md) | Administrador de empresa | Catálogo | RF-06, RF-16, RF-18, RF-27 | Construido |
 | CU-06 | Desactivar producto | Administrador de empresa | Catálogo | RF-09 | No construido |
 | CU-07 | [Consultar catálogo](CU-07-consultar-catalogo.md) | Administrador de empresa, vendedor (con menos columnas) | Catálogo | RF-07, RF-19, RF-32 | Construido |
-| CU-08 | [Consultar producto por código](CU-08-consultar-producto-por-codigo.md) | Vendedor, administrador de empresa | Catálogo / Caja | RF-08 | Construido |
+| CU-08 | [Consultar producto por código](CU-08-consultar-producto-por-codigo.md) | Vendedor, administrador de empresa | Catálogo / Caja | RF-08, RF-18 | Construido |
 | CU-09 | [Gestionar proveedores](CU-09-gestionar-proveedores.md) | Administrador de empresa | Abastecimiento | RF-10, RF-12 | Construido |
 | CU-10 | Configurar correspondencia de columnas | Administrador de empresa | Abastecimiento | RF-13 | No construido |
 | CU-11 | [Importar lista de precios](CU-11-importar-lista-de-precios.md) | Administrador de empresa | Abastecimiento | RF-11, RF-12, RF-14, RF-15, RF-16, RF-18, RF-28, RF-34 | Construido |
