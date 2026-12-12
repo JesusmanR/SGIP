@@ -143,24 +143,24 @@ describe('visibilidad por rol y por estado', () => {
     expect(contador()).toHaveTextContent('Plan Operador')
   })
 
-  it('con la empresa activa y plan null dice «Plan contratado» sin la palabra null', async () => {
+  it('con la empresa activa y plan null dice «Cuenta activa» sin repetir ni decir null', async () => {
     empresaConPlan(null)
     responde('ACTIVA')
     render(<ContadorPrueba rol="ADMINISTRADOR" />)
     await esperarPeticion()
 
-    expect(contador()).toHaveTextContent('PLAN CONTRATADO')
-    expect(contador()).toHaveTextContent('Plan contratado')
+    expect(contador()).toHaveTextContent('PLAN CONTRATADOCuenta activa')
+    expect(contador()).not.toHaveTextContent('Plan contratado')
     expect(contador()).not.toHaveTextContent(/null/i)
   })
 
-  it('si /empresa falla, la empresa activa sigue diciendo «Plan contratado»', async () => {
+  it('si /empresa falla, la empresa activa dice «Cuenta activa»', async () => {
     vi.mocked(api.empresa).mockRejectedValue(new Error('500'))
     responde('ACTIVA')
     render(<ContadorPrueba rol="ADMINISTRADOR" />)
     await esperarPeticion()
 
-    expect(contador()).toHaveTextContent('Plan contratado')
+    expect(contador()).toHaveTextContent('Cuenta activa')
   })
 
   it('con prueba vigente muestra «PRUEBA GRATUITA» y el texto del tiempo', async () => {

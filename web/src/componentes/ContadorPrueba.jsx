@@ -36,10 +36,10 @@ function tiempoCorto(segundos) {
   return horas > 0 ? `${horas} h ${minutos} min` : `${minutos} min`
 }
 
-/** El plan contratado, legible: «CRECE» → «Plan Crece». Sin plan conocido, «Plan contratado» a secas. */
+/** El plan contratado, legible: «CRECE» → «Plan Crece». Sin plan conocido, «Cuenta activa» (el rótulo ya dice «plan contratado»). */
 function textoDePlan(plan) {
   const nombre = typeof plan === 'string' ? plan.trim().replaceAll('_', ' ') : ''
-  if (!nombre) return 'Plan contratado'
+  if (!nombre) return 'Cuenta activa'
   const bonito = nombre.toLowerCase().replace(/(^|\s)\p{L}/gu, (letra) => letra.toUpperCase())
   return `Plan ${bonito}`
 }

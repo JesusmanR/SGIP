@@ -158,7 +158,8 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
   /* La insignia se acorta («Prueba · N días», «Plan X») y cabe en la misma fila que el menú y el buscador. */
   .armazon-barra .contador-prueba { margin-left: 0; }
   .migas { flex: 1; }
-  .miga-raiz, .miga-raiz + li .miga-separador { display: none; }
+  /* `.migas li` (0,1,1) pisaría a `.miga-raiz` (0,1,0): por eso el selector lleva `.migas`. */
+  .migas .miga-raiz, .migas .miga-raiz + li .miga-separador { display: none; }
 }
 
 /* Pantalla táctil de escritorio (la caja con tableta): enlaces del menú a tamaño de dedo. */
