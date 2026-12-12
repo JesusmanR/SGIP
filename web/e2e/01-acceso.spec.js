@@ -76,9 +76,11 @@ test('salir y volver «atrás» no deja ver datos de la sesión cerrada', async 
   // El servidor borró la cookie al salir.
   expect((await context.cookies()).some((c) => c.name === 'sgip_sesion' && c.value !== '')).toBe(false)
 
+  // «Atrás» no muestra la Caja (salir reemplaza la entrada del historial), y volver a pedirla lleva al acceso.
   await page.goBack()
-  await expect(page).toHaveURL(/\/acceso$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Caja' })).toHaveCount(0)
+  await page.goto('/caja')
+  await expect(page).toHaveURL(/\/acceso$/)
 })
 
 test('un segundo ingreso en otra pestaña del mismo navegador saca a la primera al acceso en su siguiente acción', async ({ page, context, api, prefijo }) => {
@@ -91,8 +93,12 @@ test('un segundo ingreso en otra pestaña del mismo navegador saca a la primera 
   await entrarPorFormulario(segunda, otro.correo, otro.clave)
   await expect(segunda).toHaveURL(/\/caja$/)
 
-  // La primera aún guarda al usuario anterior: su siguiente petición lleva otro X-SGIP-Usuario que la cookie, recibe 401 y vuelve al acceso.
+  // La primera aún guarda al usuario anterior: su siguiente petición lleva otro X-SGIP-Usuario que la cookie y recibe 401.
+  // Como con una sesión vencida, la pantalla lo dice, borra la sesión local y el siguiente paso lleva al acceso.
   await page.reload()
+  await expect(page.getByText('La sesión expiró. Vuelve a entrar.')).toBeVisible()
+  expect(await page.evaluate(() => sessionStorage.getItem('sgip.sesion'))).toBeNull()
+  await page.goto('/catalogo')
   await expect(page).toHaveURL(/\/acceso$/)
 })
 
