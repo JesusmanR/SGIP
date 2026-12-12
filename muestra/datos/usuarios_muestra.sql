@@ -1,6 +1,6 @@
 -- Usuarios de la muestra local de SGIP.
 --
--- Lo carga muestra/lib/muestra.sh en cada arranque, DESPUÉS de que el backend
+-- Lo carga muestra/lib/muestra.sh solo la primera vez, DESPUÉS de que el backend
 -- haya aplicado sus migraciones. Espera estas variables de sesión (el
 -- guion las calcula; los hashes salen con PBKDF2, igual que el backend):
 --   @correo_admin, @correo_vendedor, @correo_plataforma
@@ -10,8 +10,8 @@
 -- en muestra/lib/muestra.sh (que genera los hashes al vuelo). Este archivo no
 -- lleva ninguna clave, y nada de esto va a producción.
 --
--- Es repetible: cada alta se apoya en el correo, que es único, y al repetirla
--- repone nombre, rol, empresa, hash de la clave y estado de la cuenta.
+-- Es repetible por si una carga se corta: cada alta se apoya en el correo, que es
+-- único, y al repetirla deja nombre, rol, empresa, hash de la clave y estado de la cuenta.
 
 SET time_zone = '-05:00';
 
@@ -49,7 +49,7 @@ ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), rol_id = VALUES(rol_id),
   empresa_id = VALUES(empresa_id), clave_hash = VALUES(clave_hash),
   activo = 1, bloqueado = 0, intentos_fallidos = 0, cambio_clave_req = 0;
 
--- PIN del administrador (autorizaciones de la caja), también en cada arranque.
+-- PIN del administrador (autorizaciones de la caja), también solo la primera vez.
 -- La columna la trae la V42 de la caja. La rama de la muestra la tiene y
 -- verificar_muestra.sh exige que el PIN quede puesto; el chequeo de la
 -- columna solo permite que este archivo siga corriendo en una rama sin caja.

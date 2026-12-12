@@ -50,7 +50,8 @@ el lanzador detecta OneDrive, lo avisa en amarillo.
 - Ninguna cuenta obliga a cambiar la clave al entrar.
 - Estas claves y el PIN se ponen solo la primera vez que se enciende SGIP; después nada se repone solo
   (como en producción): si cambias una clave, esa clave sigue valiendo al reiniciar. Si un administrador
-  queda bloqueado por intentos fallidos, lo desbloquea la cuenta de plataforma. Para volver a empezar de
+  queda bloqueado por intentos fallidos, lo desbloquea la cuenta de plataforma; si se bloquea el PIN de la caja, espera unos
+  minutos y se libera solo. Para volver a empezar de
   fábrica, apaga SGIP y borra la carpeta `datos-sgip` (se pierde lo que hayas escrito).
 - La tienda de ejemplo es «Black Steel Parts» (Bucaramanga): vende equipos de cómputo y celulares, con
   productos, clientes, proveedores e inventario. Los precios están en pesos colombianos.
@@ -95,7 +96,7 @@ back exige sesión.
 | `backend\` | **Back**: Java 25 + Spring Boot 4. Código en `backend\src\main\java\co\com\bspstore\sgip\` (`api\` controladores REST, `logica\` servicios, `datos\` acceso a datos, `modelo\` entidades, `config\` seguridad). Pruebas en `backend\src\test\`. |
 | `database\migrations\` | **Base**: la cadena original de migraciones SQL (V1 a V31; `V8__datos_demo.sql` es la tienda de ejemplo). Se aplicaban con `database\aplicar.sh`. |
 | `backend\src\main\resources\db\migration\` | Migraciones de Flyway (V32 en adelante), que el back aplica solo al arrancar. |
-| `database\entrega\` | El volcado `sgip_entrega.sql` (esquema + datos, generado con la cadena anterior) que se carga la primera vez, y `usuarios_entrega.sql` (usuarios de ejemplo, en cada encendido). |
+| `database\entrega\` | El volcado `sgip_entrega.sql` (esquema + datos, generado con la cadena anterior) que se carga la primera vez, y `usuarios_entrega.sql` (usuarios de ejemplo, solo la primera vez). |
 | `entrega\` | Lo ya compilado: `backend\sgip.jar` (el back) y `java\` (el Java mínimo que lo ejecuta). |
 | `herramientas\sgip.ps1` | El lanzador (PowerShell) que usan `INICIAR-SGIP.cmd` y `DETENER-SGIP.cmd`. |
 | `docs\` | Documentación: decisiones de arquitectura (`decisiones\`, ADR), diagramas, informe y maquetas. |
