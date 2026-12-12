@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { obtenerEmpresaActual } from '../servicios/empresaActual.js'
+import { alInvalidarEmpresaActual, obtenerEmpresaActual } from '../servicios/empresaActual.js'
 import { leerSesion } from '../servicios/sesion.js'
 
 const SIN_EMPRESA = { empresa: null, cargando: false, error: null }
@@ -11,7 +11,11 @@ const SIN_EMPRESA = { empresa: null, cargando: false, error: null }
 export function useEmpresaActual(rol) {
   const aplica = Boolean(rol) && rol !== 'SUPER_ADMIN'
   const usuarioId = leerSesion()?.usuarioId ?? null
+  const [version, setVersion] = useState(0)
   const [estado, setEstado] = useState({ empresa: null, cargando: true, error: null, clave: usuarioId })
+
+  // Mi empresa cambió datos: se vuelve a pedir sin recargar la página.
+  useEffect(() => alInvalidarEmpresaActual(() => setVersion((v) => v + 1)), [])
 
   useEffect(() => {
     if (!aplica) return undefined
@@ -22,7 +26,7 @@ export function useEmpresaActual(rol) {
       (error) => { if (vigente) setEstado({ empresa: null, cargando: false, error, clave: usuarioId }) },
     )
     return () => { vigente = false }
-  }, [aplica, usuarioId])
+  }, [aplica, usuarioId, version])
 
   if (!aplica) return SIN_EMPRESA
   const { empresa, cargando, error } = estado
