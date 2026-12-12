@@ -5,7 +5,7 @@
 | Identificador | CU-08 |
 | Actor principal | Vendedor, administrador de empresa |
 | Módulo | Catálogo / Caja |
-| Requisitos relacionados | RF-08 |
+| Requisitos relacionados | RF-08, RF-18 |
 | Estado | Construido |
 | Manual de usuario | [Vendedor](../manual-de-usuario/03-vendedor.md) |
 
@@ -25,7 +25,7 @@ En la caja se encuentra un producto escribiendo su código, escaneándolo o busc
 ## Flujos alternos
 
 - A1. Si escribe un nombre y pulsa «Buscar», se listan los productos que coinciden; «Agregar» pone uno en el carrito.
-- A2. «Escanear con la cámara»: «Apunta al código de barras. Se lee solo.»
+- A2. «Escanear con la cámara»: «Apunta al código de barras o QR. Se lee solo.» La cámara lee EAN-13, EAN-8, UPC-A, UPC-E, Code 128, Code 39 y QR (RF-18). El texto del QR se busca igual que un código escrito: si no es el código de barras ni el código interno de un producto, se avisa como un código desconocido. La caja no ofrece crear el producto: eso es del administrador, desde el catálogo.
 
 ## Flujos de excepción
 

@@ -26,7 +26,7 @@ Casos de uso [CU-08](../casos-de-uso/CU-08-consultar-producto-por-codigo.md) y [
 
 ### Agregar productos
 
-1. En «Buscar producto o escanear código» escribe un código y pulsa Enter, o escanea con el lector de código de barras o con la cámara. El producto entra directo al carrito.
+1. En «Buscar producto o escanear código» escribe un código y pulsa Enter, o escanea con el lector de código de barras o con la cámara (la cámara lee también códigos QR). El producto entra directo al carrito.
 2. Si escribes un nombre (por ejemplo «celular») y pulsas «Buscar», aparecen los productos que coinciden. Pulsa «Agregar» en el que quieras.
 3. Cambia la cantidad si hace falta. «Quitar» saca la línea.
 
