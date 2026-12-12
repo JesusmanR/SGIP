@@ -10,7 +10,8 @@ continuar el desarrollo (2026-12-12); este cambio estaba en la hoja de ruta tras
 Hoy el token de sesión vive en `sessionStorage` (`web/src/servicios/sesion.js`) y viaja en `Authorization: Bearer`.
 El propio código lo anota como límite: cualquier guion que logre ejecutarse en la página (XSS) puede leer el token y
 usarlo desde otro equipo. La defensa es una cookie `HttpOnly`: el navegador la envía sola y JavaScript no la puede
-leer.
+leer. **Alcance honesto:** impide que un guion se **lleve** la sesión a otro equipo; no impide que la **use** desde la
+propia página mientras la pestaña vive (puede poner `X-SGIP-Usuario`, que es un marcador anti-CSRF, no un secreto).
 
 ## 2. Objetivos, no objetivos y antiobjetivos
 
@@ -73,8 +74,7 @@ leer.
 ### 4.3 Comportamiento que cambia para el usuario *(decisión del orquestador)*
 
 - **Un navegador, una sesión.** Hoy dos pestañas del mismo navegador pueden tener usuarios distintos; después, el
-  último ingreso manda y la otra pestaña vuelve al ingreso en su siguiente acción («Tu sesión terminó…», el texto de
-  hoy para un 401). Para dos usuarios a la vez en un equipo: dos navegadores o una ventana privada.
+  último ingreso manda y la otra pestaña vuelve al ingreso en su siguiente acción, en silencio, como hoy con un 401. Para dos usuarios a la vez en un equipo: dos navegadores o una ventana privada.
 - **Cerrar la pestaña** ya no basta para que la cookie muera; muere al cerrar el navegador, al salir o al caducar por
   inactividad. La pestaña nueva igual pide ingresar, porque no tiene los datos locales; el ingreso nuevo reemplaza la
   cookie. El manual del vendedor dirá «Salir» al terminar el turno (ya lo dice como buena práctica).
@@ -102,3 +102,39 @@ ADR-0037 (por qué cookie + cabecera propia y no token CSRF; riesgo residual; `S
 ## 7. Lo que queda al implementador
 
 Nombres internos, dónde se arma la cookie (una sola clase para ingreso y salida), y cómo MockMvc pone la cookie.
+
+## Revisión 2 (revisión EGM de detalles de código) — manda sobre lo anterior donde choque
+
+- **R1. Salir es público.** `POST /api/v1/auth/logout` pasa a `permitAll` en `ConfiguracionSeguridad`. Responde
+  **204 siempre** y **siempre** borra la cookie (`Max-Age=0`, mismos atributos). Cierra la sesión en la tabla solo si
+  el filtro resolvió un token válido (ver R3). Prueba MockMvc sin credenciales: 204 con el `Set-Cookie` de borrado.
+- **R2. Ayudas e2e de pantalla.** `web/e2e/soporte/fixtures.js` (`entrar`) y `web/e2e/soporte/preparar-global.js`
+  hoy escriben el token en `sessionStorage`. Pasan a: ingresar por API, poner la cookie en el contexto del navegador
+  con `context.addCookies([{ name: 'sgip_sesion', value: token, url: <base> }])` (con `httpOnly` y
+  `sameSite: 'Strict'`; la ruta `/api` sale de la URL) y escribir en `sessionStorage` la sesión **sin token** (con
+  `usuarioId`). `web/e2e/soporte/api.js` sigue con `Bearer`. `empaquetar/verificar_paquete.sh` usa `Bearer` con curl y
+  sigue valiendo.
+- **R3. Una sola fuente del token por petición.** El filtro: si viene `Authorization: Bearer`, se usa **solo** esa
+  cabecera (válida o no) y nunca se cae a la cookie; si no, la cookie con `X-SGIP-Usuario` igual al dueño. El token
+  resuelto y válido queda en el atributo de petición `sgip.token`; `cambiarClave` y `salir` leen **solo** ese
+  atributo (no vuelven a leer cabecera ni cookie).
+- **R4. Rutas públicas.** En las rutas públicas del front (`RUTAS_PUBLICAS` de `api.js`: ingreso y recuperación) no se
+  manda `X-SGIP-Usuario`; así una cookie viva, propia o ajena, no influye en el ingreso. Prueba MockMvc: ingresar con
+  la cookie de otro usuario viva da el mismo resultado que sin cookie.
+- **R5. Puertos.** Las cookies se comparten entre puertos del mismo host: dos instancias de SGIP en `localhost` con
+  puertos distintos comparten `sgip_sesion` (A2 aplica entre ellas). Se acepta y se documenta en el ADR y el manual
+  técnico; en el servidor hay un solo origen. Cada prueba e2e tiene su propio contexto de navegador, así que no se
+  pisan. `servidor-entrega.mjs` y el proxy de Vite reenvían `Cookie` y `Set-Cookie` tal cual: el «origen único»
+  depende de eso y queda dicho.
+- **R6. Mensaje del 401.** Se mantiene lo de hoy: un 401 de datos borra la sesión local y vuelve al ingreso sin aviso.
+  No se crea un aviso nuevo. El e2e de dos pestañas afirma solo que la primera termina en `/acceso`.
+- **R7. Imágenes y descargas.** `imagenAutenticada` y `descargar` siguen sin cerrar la sesión ante un 401 (como hoy);
+  una sesión reemplazada se detecta en la siguiente petición de datos. Queda escrito.
+- **R8. Nada de enlaces directos a la API.** Ningún `<a href>`, `<img src>` ni `window.open` a `/api`: faltaría
+  `X-SGIP-Usuario` y daría 401. Hoy no hay ninguno; queda como regla en el manual técnico.
+- **R9. Salir sin red.** Si `salir` falla, la sesión local se borra igual (como hoy) y la cookie vive hasta que caduque
+  por inactividad (30 min). Se documenta; no tiene arreglo desde JavaScript (es `HttpOnly`).
+- **R10. Pruebas existentes.** Se reescriben las que esperan `Authorization: Bearer` desde el front
+  (`api.prueba.js`, `servidor-entrega.prueba.js`, ayudas como `caja/ayuda.js`) y las que leen `sesion.token`
+  (`CambiarClave.prueba.jsx`). El ADR dice además que la defensa anti-CSRF depende de **no habilitar CORS** y de
+  `SameSite=Strict`.
