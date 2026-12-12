@@ -57,11 +57,12 @@ empresa).
 
 - **Protocolo:** HTTP con JSON. Todas las rutas del back cuelgan de `/api/v1`. La lista completa, con método, rol,
   entrada y respuesta, está en [`api.md`](api.md).
-- **Autenticación:** token opaco en la cabecera `Authorization: Bearer <token>`. El front lo obtiene en
-  `POST /api/v1/auth/login`, lo guarda en `sessionStorage` (muere al cerrar la pestaña, `web/src/servicios/sesion.js`)
-  y lo manda en cada petición (`pedir` en `web/src/servicios/api.js`). No hay cookies ni sesión en el servidor: la
-  política es `STATELESS` y CSRF está desactivado porque no hay cookie que abusar
-  (`config/ConfiguracionSeguridad`). Solo `login`, `recuperacion` y `recuperacion/confirmar` son públicas.
+- **Autenticación:** token opaco. El navegador lo recibe en una cookie `HttpOnly` (`sgip_sesion`) al ingresar con
+  `POST /api/v1/auth/login` y la envía solo; el front guarda en `sessionStorage` la sesión **sin el token**
+  (`web/src/servicios/sesion.js`) y manda `X-SGIP-Usuario` en cada petición (`pedir` en `web/src/servicios/api.js`).
+  Los clientes que no son navegador usan `Authorization: Bearer <token>`. La política es `STATELESS`; CSRF de Spring
+  está desactivado y la defensa es no habilitar CORS más `SameSite=Strict` ([ADR-0037](decisiones/ADR-0037-la-sesion-va-en-una-cookie-httponly.md),
+  `config/ConfiguracionSeguridad`). Solo `login`, `recuperacion` y `recuperacion/confirmar` son públicas.
 - **Errores:** el back responde en formato RFC 9457 (`ProblemDetail`, clase `api/ManejadorErrores`) con un `type` del
   tipo `urn:sgip:...`. El front los convierte en `ErrorApi`. Un 401 borra la sesión y devuelve a la pantalla de acceso.
 - **Proxy en desarrollo:** el front corre en `localhost:5173` y el back en `localhost:8080`. Vite reenvía `/api/*` al
@@ -170,12 +171,14 @@ aislamiento va por columna.
 | Tema | Cómo está construido | Dónde |
 |---|---|---|
 | Claves | PBKDF2 con HMAC-SHA256, 120 000 iteraciones y sal por clave ([ADR-0002](decisiones/ADR-0002-derivacion-de-contrasenas.md)). | `util/Seguridad` |
-| Token de sesión | Aleatorio y opaco. En la base solo se guarda su SHA-256 (`sesiones`); el token en claro se entrega una sola vez. La sesión caduca a los 30 minutos sin uso y cada petición la renueva. | `ServicioSesion`, `Sesion` |
+| Token de sesión | Aleatorio y opaco; en el navegador viaja solo en la cookie `HttpOnly`. En la base solo se guarda su SHA-256 (`sesiones`); el token en claro se entrega una sola vez. La sesión caduca a los 30 minutos sin uso y cada petición la renueva. | `ServicioSesion`, `Sesion` |
 | Bloqueo | Cinco intentos fallidos bloquean la cuenta 15 minutos; el bloqueo caduca y la plataforma puede levantarlo ([ADR-0028](decisiones/ADR-0028-el-bloqueo-de-una-cuenta-caduca.md)). Cada intento queda en `auditoria_accesos`. | `PoliticaDeBloqueo`, `ServicioAutenticacion` |
 | Cambio de clave | Una cuenta nueva o repuesta debe cambiar la clave: `FiltroCambioClave` rechaza todo lo demás con el código `CAMBIO_CLAVE_REQUERIDO`. | `FiltroCambioClave` |
 | PIN del administrador | De 4 a 6 dígitos, guardado como hash, con su propio contador de fallos. Autoriza en la caja descuentos, encargos (venta sin existencia) y devoluciones ([ADR-0032](decisiones/ADR-0032-autorizacion-con-pin.md)). | `ServicioAutorizacion`, `RepositorioPin` |
 | Recuperación de clave | Código de 6 dígitos enviado por correo, de un solo uso, con límite de intentos y de solicitudes ([ADR-0036](decisiones/ADR-0036-correo-saliente-y-recuperacion.md)). El correo tiene dos modos: SMTP real o «en registro» (el código se escribe en el log). | `ServicioRecuperacion`, `EnviadorDeCorreo` |
 | Roles | `SUPER_ADMIN`, `ADMINISTRADOR`, `VENDEDOR`, `CLIENTE`. Cada endpoint declara su rol; el front solo esconde lo que no corresponde. | [`api.md`](api.md) |
+| Cookie de sesión | `sgip_sesion`: `HttpOnly; SameSite=Strict; Path=/api`, sin `Max-Age`. Solo vale con `X-SGIP-Usuario` igual al dueño; `Bearer` tiene prioridad y no cae a la cookie ([ADR-0037](decisiones/ADR-0037-la-sesion-va-en-una-cookie-httponly.md)). **Propiedad `sgip.sesion.cookie-segura`:** `false` por omisión (el paquete local corre en `http://localhost`); **en producción con HTTPS debe ir en `true`** para que la cookie lleve `Secure`. Los puertos del mismo host comparten cookies: dos instancias en `localhost` comparten sesión. | `config/CookieDeSesion`, `FiltroSesion` |
+| Enlaces a la API | **Regla:** ningún `<a href>`, `<img src>` ni `window.open` apunta a `/api`: no llevarían `X-SGIP-Usuario` y darían 401. Imágenes y descargas van por `fetch` (`imagenAutenticada`, `descargar`). | `web/src/servicios/api.js` |
 | Cadena de filtros | `FiltroSesion` (valida el token) → `FiltroCambioClave` → `FiltroEmpresaActiva`. | `config/ConfiguracionSeguridad` |
 | Entradas | Validación con Bean Validation en los DTO; consultas parametrizadas (`JdbcClient`, JPA). `database/verificar_sql_del_backend.py` pasa por el analizador de MySQL todas las sentencias SQL escritas a mano en los repositorios. | `api/dto`, `datos` |
 | Secretos | Nada en el repositorio: `application.yml` no se versiona, se arma desde `application.yml.ejemplo` con variables de entorno (`SGIP_BD_USUARIO`, `SGIP_BD_CLAVE`...). | `backend/src/main/resources` |
@@ -353,6 +356,7 @@ Cada decisión de arquitectura tiene su archivo en [`decisiones/`](decisiones/RE
 | [0034](decisiones/ADR-0034-el-marco-de-la-app-pasa-al-diseno-nuevo.md) | El marco de la app pasa al diseño nuevo (menú blanco, barra con migas, DM Sans y Manrope). | Construido. |
 | [0035](decisiones/ADR-0035-el-pdf-del-recibo-con-pdfbox.md) | El PDF del recibo se genera con Apache PDFBox. | Construido. |
 | [0036](decisiones/ADR-0036-correo-saliente-y-recuperacion.md) | El correo saliente tiene dos modos y se envía fuera de la petición. | Construido. |
+| [0037](decisiones/ADR-0037-la-sesion-va-en-una-cookie-httponly.md) | La sesión del navegador va en una cookie httpOnly. | Construido. |
 
 ## 12. Lo que está planeado y no se construyó (fase siguiente)
 
