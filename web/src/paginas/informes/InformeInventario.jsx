@@ -49,11 +49,11 @@ export default function InformeInventario({ filtros, pagina, categorias, alCambi
               <section aria-labelledby="inf-bodega">
                 <h2 id="inf-bodega" className="informes-subtitulo">En bodega</h2>
                 <Cifras etiqueta="Cifras de lo que hay en bodega" items={[
-                  { rotulo: 'Referencias', valor: unidades(t.referencias) },
-                  { rotulo: 'Unidades', valor: unidades(t.unidades) },
-                  { rotulo: 'Valor al costo', valor: pesos(t.valorAlCosto) },
+                  { rotulo: 'Referencias', icono: 'box', tonoIcono: 'morado', valor: unidades(t.referencias) },
+                  { rotulo: 'Unidades', icono: 'catalog', tonoIcono: 'azul', valor: unidades(t.unidades) },
+                  { rotulo: 'Valor al costo', icono: 'cash', tonoIcono: 'verde', valor: pesos(t.valorAlCosto) },
                   {
-                    rotulo: 'Valor a precio (contado)', valor: pesos(t.valorAPrecio),
+                    rotulo: 'Valor a precio (contado)', icono: 'tag', tonoIcono: 'morado', valor: pesos(t.valorAPrecio),
                     pie: t.sinPrecio > 0 ? `${unidades(t.sinPrecio)} sin precio` : undefined,
                   },
                 ]} />
@@ -62,9 +62,9 @@ export default function InformeInventario({ filtros, pagina, categorias, alCambi
               <section aria-labelledby="inf-sin-existencia">
                 <h2 id="inf-sin-existencia" className="informes-subtitulo">Vendido sin existencia</h2>
                 <Cifras etiqueta="Cifras de lo vendido sin existencia" items={[
-                  { rotulo: 'Referencias en negativo', valor: unidades(t.referenciasNegativas) },
-                  { rotulo: 'Unidades bajo cero', valor: unidades(t.unidadesBajoCero) },
-                  { rotulo: 'Valor al costo', valor: pesos(t.valorPendienteAlCosto) },
+                  { rotulo: 'Referencias en negativo', icono: 'box', tonoIcono: 'naranja', valor: unidades(t.referenciasNegativas) },
+                  { rotulo: 'Unidades bajo cero', icono: 'swap', tonoIcono: 'naranja', valor: unidades(t.unidadesBajoCero) },
+                  { rotulo: 'Valor al costo', icono: 'cash', tonoIcono: 'verde', valor: pesos(t.valorPendienteAlCosto) },
                 ]} />
                 <Nota>
                   Esta sección cuenta solo productos activos, igual que el Panel, y nunca se resta de lo que hay en bodega.

@@ -461,15 +461,15 @@ function ImportacionAdministrador() {
             <ResumenCifras
               etiqueta="Resumen de la carga"
               cifras={[
-                { rotulo: 'Registros leídos', valor: NUMERO.format(carga.leidos), pie: carga.nombreArchivo },
+                { rotulo: 'Registros leídos', icono: 'invoice', tonoIcono: 'azul', valor: NUMERO.format(carga.leidos), pie: carga.nombreArchivo },
                 {
-                  rotulo: 'Aceptados', valor: NUMERO.format(carga.aceptados), tono: 'exito',
+                  rotulo: 'Aceptados', icono: 'check', tonoIcono: 'verde', valor: NUMERO.format(carga.aceptados), tono: 'exito',
                   pie: carga.leidos > 0
                     ? `${porcentaje((carga.aceptados / carga.leidos) * 100, { decimales: 1 })} del archivo`
                     : '—',
                 },
-                { rotulo: 'Rechazados', valor: NUMERO.format(carga.rechazados), pie: 'Con motivo registrado' },
-                { rotulo: 'Cruzan umbral', valor: NUMERO.format(cruces.length), tono: 'aviso', pie: 'Cambian de tratamiento de IVA' },
+                { rotulo: 'Rechazados', icono: 'close', tonoIcono: 'naranja', valor: NUMERO.format(carga.rechazados), pie: 'Con motivo registrado' },
+                { rotulo: 'Cruzan umbral', icono: 'percent', tonoIcono: 'morado', valor: NUMERO.format(cruces.length), tono: 'aviso', pie: 'Cambian de tratamiento de IVA' },
               ]}
             />
 

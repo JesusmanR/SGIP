@@ -38,9 +38,9 @@ export default function ListaProveedores() {
         <ResumenCifras
           etiqueta="Resumen de proveedores"
           cifras={[
-            { rotulo: 'Proveedores activos', valor: datos.length },
-            { rotulo: 'De contado', valor: deContado },
-            { rotulo: 'Con plazo de pago', valor: datos.length - deContado },
+            { rotulo: 'Proveedores activos', icono: 'truck', tonoIcono: 'morado', valor: datos.length },
+            { rotulo: 'De contado', icono: 'cash', tonoIcono: 'verde', valor: deContado },
+            { rotulo: 'Con plazo de pago', icono: 'clock', tonoIcono: 'azul', valor: datos.length - deContado },
           ]}
         />
         <TablaOTarjetas

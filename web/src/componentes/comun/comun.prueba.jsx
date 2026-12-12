@@ -187,6 +187,13 @@ describe('estados con el tono del diseño', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument()
   })
 
+  it('el vacío usa una ficha suave con el ícono grande, como el modelo', () => {
+    const { container } = render(<EstadoVacio titulo="Nada" />)
+    expect(container.querySelector('.estado-icono svg')).not.toBeNull()
+    const css = readFileSync('src/estilos/comun.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(css).toMatch(/\.estado-icono\s*\{[^}]*width:\s*64px/)
+  })
+
   it('el error ya no pinta toda la tarjeta de rojo: el texto basta', () => {
     expect(readFileSync('src/estilos/comun.css', 'utf8')).not.toMatch(/\.estado-error\s*\{[^}]*background/)
   })

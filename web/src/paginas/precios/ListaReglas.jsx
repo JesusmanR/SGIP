@@ -129,9 +129,9 @@ export default function ListaReglas() {
         <ResumenCifras
           etiqueta="Resumen de las reglas"
           cifras={[
-            { rotulo: 'Rigen hoy', valor: cuenta('rige'), tono: 'exito' },
-            { rotulo: 'Empiezan después', valor: cuenta('proxima') },
-            { rotulo: 'Cerradas', valor: cuenta('cerrada'), pie: 'Se conservan en el historial' },
+            { rotulo: 'Rigen hoy', icono: 'check', tonoIcono: 'verde', valor: cuenta('rige'), tono: 'exito' },
+            { rotulo: 'Empiezan después', icono: 'clock', tonoIcono: 'azul', valor: cuenta('proxima') },
+            { rotulo: 'Cerradas', icono: 'catalog', tonoIcono: 'morado', valor: cuenta('cerrada'), pie: 'Se conservan en el historial' },
           ]}
         />
         <TarjetaSeccion titulo="Reglas">

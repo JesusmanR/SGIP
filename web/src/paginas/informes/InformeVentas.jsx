@@ -47,11 +47,11 @@ export default function InformeVentas({ filtros, pagina, alCambiar, alCambiarPag
             <>
               <PeriodoUsado periodo={datos.periodo} />
               <Cifras etiqueta="Cifras de ventas netas" items={[
-                { rotulo: 'Vendido (con IVA)', valor: pesos(t.vendido) },
-                { rotulo: 'Devoluciones', valor: pesos(t.devoluciones) },
-                { rotulo: 'Ingreso neto', valor: pesos(t.neto) },
-                { rotulo: 'Descuentos', valor: pesos(t.descuentos) },
-                { rotulo: 'IVA incluido', valor: pesos(t.iva) },
+                { rotulo: 'Vendido (con IVA)', icono: 'cart', tonoIcono: 'morado', valor: pesos(t.vendido) },
+                { rotulo: 'Devoluciones', icono: 'return', tonoIcono: 'naranja', valor: pesos(t.devoluciones) },
+                { rotulo: 'Ingreso neto', icono: 'cash', tonoIcono: 'verde', valor: pesos(t.neto) },
+                { rotulo: 'Descuentos', icono: 'percent', tonoIcono: 'azul', valor: pesos(t.descuentos) },
+                { rotulo: 'IVA incluido', icono: 'tag', tonoIcono: 'morado', valor: pesos(t.iva) },
               ]} />
               {datos.totalFilas === 0 ? (
                 <EstadoVacio titulo={`No hubo ventas entre ${entreFechas(datos.periodo)}.`}

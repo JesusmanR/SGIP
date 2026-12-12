@@ -24,6 +24,16 @@ describe('InsigniaEstado', () => {
     expect(screen.getByText('Algo')).not.toHaveClass('insignia--bloque')
   })
 
+  it('lleva un punto decorativo delante del texto y conserva el texto', () => {
+    render(<InsigniaEstado tono="exito">Activo</InsigniaEstado>)
+    const el = screen.getByText('Activo')
+    const punto = el.querySelector('.insignia-punto')
+    expect(punto).not.toBeNull()
+    expect(punto).toHaveAttribute('aria-hidden', 'true')
+    expect(el.firstChild).toBe(punto)
+    expect(el).toHaveTextContent('Activo')
+  })
+
   it('bloque agrega la clase de bloque', () => {
     render(<InsigniaEstado tono="aviso" bloque>Umbral</InsigniaEstado>)
     expect(screen.getByText('Umbral')).toHaveClass('insignia--aviso', 'insignia--bloque')

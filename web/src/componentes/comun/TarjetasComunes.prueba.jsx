@@ -62,6 +62,25 @@ describe('ResumenCifras', () => {
     expect(screen.getByText('V')).toHaveClass('cifra-valor', clase)
   })
 
+  it('con icono dibuja la ficha svg dentro de un contenedor con la clase del tono', () => {
+    const { container } = render(<ResumenCifras cifras={[{ rotulo: 'R', valor: '1', icono: 'box', tonoIcono: 'verde' }]} />)
+    const ficha = container.querySelector('.cifra-icono')
+    expect(ficha).toHaveClass('cifra-icono--verde')
+    expect(ficha).toHaveAttribute('aria-hidden', 'true')
+    expect(ficha.querySelector('svg')).not.toBeNull()
+  })
+
+  it('sin tonoIcono la ficha es morada, y el tono del valor no la cambia', () => {
+    const { container } = render(<ResumenCifras cifras={[{ rotulo: 'R', valor: '1', icono: 'box', tono: 'peligro' }]} />)
+    expect(container.querySelector('.cifra-icono')).toHaveClass('cifra-icono--morado')
+    expect(screen.getByText('1')).toHaveClass('peligro-cifra')
+  })
+
+  it('sin icono no hay ficha', () => {
+    const { container } = render(<ResumenCifras cifras={[{ rotulo: 'R', valor: '1' }]} />)
+    expect(container.querySelector('.cifra-icono')).toBeNull()
+  })
+
   it.each([['0'], [0]])('un valor en cero (%j) no se pinta con el color del tono', (valor) => {
     render(<ResumenCifras cifras={[{ rotulo: 'R', valor, tono: 'exito' }]} />)
     expect(screen.getByText('0').className).not.toMatch(/exito|aviso-texto|peligro-cifra/)

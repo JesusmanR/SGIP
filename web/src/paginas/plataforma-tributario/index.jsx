@@ -19,7 +19,7 @@ function Resumen({ uvt }) {
   return (
     <ResumenCifras
       etiqueta="Resumen de datos tributarios"
-      cifras={[{ rotulo: 'UVT más reciente', valor: UVT_PESOS.format(reciente.valor), pie: `Año ${reciente.anio}` }]}
+      cifras={[{ rotulo: 'UVT más reciente', icono: 'percent', tonoIcono: 'azul', valor: UVT_PESOS.format(reciente.valor), pie: `Año ${reciente.anio}` }]}
     />
   )
 }
