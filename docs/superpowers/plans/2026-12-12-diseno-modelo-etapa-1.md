@@ -237,3 +237,53 @@
 - [ ] **Step 1:** con la muestra o el paquete, se toman capturas a 1440 y 390 px, en claro y en oscuro, de panel, caja, catálogo y clientes, como administrador y como vendedor. Se comparan con el modelo con `impeccable` en modo *Operate*. Se corrige lo que se aleje.
 - [ ] **Step 2:** e2e completo (`verificar_paquete`). Los selectores de e2e que cambien por texto o rol se actualizan, sin borrar pruebas.
 - [ ] **Step 3:** revisión final de la rama, CI en verde y unión con `--no-ff` a develop.
+
+---
+
+## Ajustes tras la revisión de preparación (mandan sobre el texto de cada tarea)
+
+- **A1 (Task 2) De dónde sale el plan.**
+  - El plan está en `suscripciones.plan`, con la misma unión que `RepositorioPlataforma.java:91-98` (`LEFT JOIN suscripciones`). Un plan null es normal.
+  - Se agrega una consulta de solo lectura `planDe(empresaId)`, en `RepositorioPlataforma` o en el repositorio de empresa, que reúse esa misma lógica de unión.
+  - `EmpresaResumen` gana `plan` como último componente:
+    - `EmpresaResumen.de(e)` lo deja en null;
+    - el nuevo `EmpresaResumen.de(e, plan)` lo llena.
+  - Solo `GET /api/v1/empresa` (`ImagenControlador.java:148-151`) pasa el plan. El PUT (`ServicioEmpresa.actualizarDatos`) y el PDF de cotización (`ServicioEmpresa.resumen()`) lo dejan en null.
+  - Se actualizan los constructores posicionales en `CotizacionesControladorTest`, `EmpresaControladorTest`, `CotizacionPdfTest` y `ServicioEmpresaResumenTest`.
+  - **Pruebas:**
+    - una prueba unitaria roja de `EmpresaResumen.de(e, "Crece")` y de `de(e)`, con plan null;
+    - un caso nuevo en `EmpresaConBaseTest` (`conBase`, lo verifica la CI) con una empresa con suscripción y otra sin ella.
+- **A2 (Task 1) Lo que ya existe y la guarda de colores.**
+  - Si los tonos `--tono-*` ya existen, se conservan y solo se completa lo que falte.
+  - `colores.prueba.js` es una guarda contra regresiones: puede pasar en verde desde el inicio, y eso se dice en el informe.
+  - **Archivos:** se enumeran con `fs`, recorriendo `web/src`, y se excluye `tokens.css` por nombre.
+  - **Qué revisa:** se quitan los comentarios `/* */` y se busca `#[0-9a-fA-F]{3,8}\b` que no venga después de `&` ni de `url(`, y `\brgba?\(`.
+- **A3 (Task 3) Caché de la empresa.**
+  - Vive en `web/src/servicios/empresaActual.js`, con `obtenerEmpresaActual(usuarioId)` (una promesa compartida por usuario) y `vaciarEmpresaActual()`.
+  - `borrarSesion()` (`sesion.js:48-54`) llama a `vaciarEmpresaActual()`, igual que ya llama a `vaciarLogo()`.
+  - `useEmpresaActual` usa ese servicio.
+  - `obtenerLogo` nunca rechaza: si devuelve null, se muestran las iniciales.
+  - Si «Salir» queda solo con ícono, lleva `aria-label="Salir"` explícito.
+  - Las pruebas de `MenuLateral` y `Armazon` simulan `api.empresa`.
+  - Íconos de plataforma: «Empresas» `building` y «Tributario» `tag`.
+- **A4 (Task 4) Insignia, buscador y catálogo.**
+  - **Insignia:**
+    - Conserva la clase `.contador-prueba` en su raíz, así siguen valiendo `capas.prueba.js:81`, `ContadorPrueba.prueba.jsx:29` y `pantallas.prueba.js`.
+    - El estado (prueba o ACTIVA) sigue saliendo de `apiPrueba.estado()`, como hoy. El nombre del plan sale de `useEmpresaActual`.
+    - Hoy ACTIVA no dibuja nada; ahora dibuja «PLAN CONTRATADO».
+    - Las pruebas simulan las dos fuentes de forma coherente.
+    - En celular, la regla `order: 3; flex-basis: 100%` de `contador-prueba.css` se reemplaza por la versión corta de la insignia: solo «Prueba · N días» o «Plan X». Se mantiene la regla `margin-left: 0` que exige `capas.prueba.js`.
+  - **Catálogo:**
+    - Recorta el valor de `?busqueda=` y lo limita a 100 caracteres.
+    - Al cambiar el parámetro pone el estado `busqueda` en ese valor y deja correr la espera de 300 ms que ya existe.
+    - El parámetro queda en la dirección, para que se pueda compartir.
+    - Escribir en el campo del catálogo no cambia la dirección.
+- **A5 (Task 5) Diálogos y permisos.**
+  - **Cómo se abren:** el catálogo hace `setCreando(true)` y clientes hace `setFormulario({ cliente: null })`. En los dos se quita solo `nuevo`, con `replace`, y se conservan los demás parámetros.
+  - **Opciones del menú:** tienen `role="menuitem"`, así que no chocan con los botones de la pantalla en las pruebas por rol.
+  - **Quién ve cada opción** (corrige R8):
+    - «Nuevo cliente» la ve quien hoy ve el botón «Nuevo cliente» en `clientes/Clientes.jsx`, con la misma condición de rol;
+    - «Nuevo producto» es solo para el administrador. Recuerda: los productos se crean solo en el catálogo y solo el administrador.
+- **A6 (Task 6) Pantallas y hojas.**
+  - **`ResumenCifras`:** el implementador lista con grep las pantallas que lo usan y elige un ícono coherente por cifra. La lista va en el informe.
+  - **Hojas CSS:** antes de crear una hoja, lee `pantallas.prueba.js` para saber si `comun.css` y `armazon.css` se tratan aparte. Las piezas compartidas van en `comun.css`.
