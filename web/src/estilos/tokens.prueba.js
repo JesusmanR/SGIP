@@ -29,6 +29,7 @@ function contraste(a, b) {
 
 const texto = [
   ['sobre-acento', 'acento'],
+  ['sobre-acento', 'acento-oscuro'],
   ['sobre-acento', 'chrome'],
   ['sobre-acento', 'peligro'],
   ['acento', 'tarjeta'], ['acento', 'lienzo'],

@@ -139,7 +139,7 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
   background: var(--acento); color: var(--sobre-acento);
   font-size: 12px; font-weight: 700; box-shadow: 0 5px 12px var(--acento-sutil);
 }
-.quick-add:hover { filter: brightness(.92); }
+.quick-add:hover { background: var(--acento-oscuro); }
 .menu-nuevo-lista {
   position: absolute; right: 0; top: calc(100% + var(--espacio-2)); z-index: 20; min-width: 200px;
   display: flex; flex-direction: column; padding: var(--espacio-1);
@@ -183,6 +183,7 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
   /* En el celular «Nuevo» es solo el ícono, de 44 px. */
   .quick-add { width: var(--toque-minimo); height: var(--toque-minimo); padding: 0; }
   .quick-add-texto { display: none; }
+  .menu-nuevo-lista { max-width: calc(100vw - 2 * var(--espacio-4)); }
   /* `.migas li` (0,1,1) pisaría a `.miga-raiz` (0,1,0): por eso el selector lleva `.migas`. */
   .migas .miga-raiz, .migas .miga-raiz + li .miga-separador { display: none; }
 }

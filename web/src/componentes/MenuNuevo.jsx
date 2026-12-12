@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import Icono from './comun/Icono.jsx'
 
 // Acciones de creación de la barra superior. `roles` es quién la ve: el vendedor no crea productos
@@ -20,6 +20,7 @@ const ACCIONES = [
  */
 export default function MenuNuevo({ rol }) {
   const navegar = useNavigate()
+  const { pathname } = useLocation()
   const id = useId()
   const [abierto, setAbierto] = useState(false)
   const raiz = useRef(null)
@@ -56,8 +57,9 @@ export default function MenuNuevo({ rol }) {
     if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
       // preventDefault evita el clic sintético de Enter/Espacio, que lo cerraría de nuevo.
       e.preventDefault()
-      enfocarAlAbrir.current = true
-      setAbierto(true)
+      // Ya abierto con el ratón: el foco sigue en el botón y debe pasar a la primera opción.
+      if (abierto) items.current[0]?.focus()
+      else { enfocarAlAbrir.current = true; setAbierto(true) }
     }
   }
 
@@ -79,6 +81,9 @@ export default function MenuNuevo({ rol }) {
 
   function elegir(destino) {
     setAbierto(false)
+    // Si la ruta no cambia (Nuevo producto estando en /catalogo) el foco no puede caer al <body>:
+    // vuelve al botón, y un diálogo que se abra después lo toma por su cuenta.
+    if (destino.split('?')[0] === pathname) boton.current?.focus()
     navegar(destino)
   }
 
@@ -88,6 +93,7 @@ export default function MenuNuevo({ rol }) {
         ref={boton}
         type="button"
         className="quick-add"
+        id={`${id}-boton`}
         aria-label="Nuevo"
         aria-haspopup="menu"
         aria-expanded={abierto}
@@ -99,7 +105,7 @@ export default function MenuNuevo({ rol }) {
         <span className="quick-add-texto" aria-hidden="true">Nuevo</span>
       </button>
       {abierto && (
-        <div id={id} role="menu" aria-label="Nuevo" className="menu-nuevo-lista" onKeyDown={alTeclearMenu}>
+        <div id={id} role="menu" aria-labelledby={`${id}-boton`} className="menu-nuevo-lista" onKeyDown={alTeclearMenu}>
           {acciones.map((a, i) => (
             <button
               key={a.destino}

@@ -714,6 +714,24 @@ describe('el alta que llega por la dirección (?nuevo=1)', () => {
     expect(ubicacion.search).toBe('')
   })
 
+  it('una segunda visita a ?nuevo=1 con la pantalla ya abierta vuelve a abrir el alta, y el diálogo toma el foco', async () => {
+    function Ir() {
+      const navegar = useNavigate()
+      return <button type="button" onClick={() => navegar('/catalogo?nuevo=1')}>Ir a nuevo</button>
+    }
+    sessionStorage.clear()
+    guardarSesion({ token: 't', nombre: 'Ana', rol: 'ADMINISTRADOR' })
+    render(<MemoryRouter initialEntries={['/catalogo']}><Ir /><Catalogo /></MemoryRouter>)
+    await pasarLaEspera()
+    for (let i = 0; i < 2; i++) {
+      await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole('button', { name: 'Ir a nuevo' }))
+      const dialogo = await screen.findByRole('dialog', { name: 'Nuevo producto' })
+      expect(dialogo.contains(document.activeElement)).toBe(true)
+      await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Nuevo producto' })).not.toBeInTheDocument())
+    }
+  })
+
   it('quien no es administrador no abre el alta, pero la dirección también se limpia', async () => {
     montarEn('/catalogo?nuevo=1', 'VENDEDOR')
     await pasarLaEspera()

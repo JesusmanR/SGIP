@@ -30,6 +30,7 @@
 
   /* ── Acento ─────────────────────────────────────────────────────── */
   --acento:          #6C54DF;
+  --acento-oscuro:   #5340BD;   /* fondo del botón primario al pasar el cursor */
   --acento-claro:    #9B88F5;
   --acento-sutil:    #F2EFFF;   /* halo de foco y fondo de la zona de arrastre */
   --sobre-acento:    #FFFFFF;   /* texto sobre acento, chrome y peligro */

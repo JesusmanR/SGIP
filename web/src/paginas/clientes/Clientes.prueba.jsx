@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, useLocation } from 'react-router'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { puedeVer } from '../../secciones.js'
@@ -240,5 +240,27 @@ describe('el alta que llega por la dirección (?nuevo=1)', () => {
     render(<MemoryRouter initialEntries={['/clientes?nuevo=1']}><Espia /><Clientes /></MemoryRouter>)
     expect(await screen.findByRole('heading', { name: 'Cliente nuevo' })).toBeInTheDocument()
     expect(ubicacion.search).toBe('')
+  })
+
+  it('el vendedor también lo abre', async () => {
+    entrar('VENDEDOR')
+    render(<MemoryRouter initialEntries={['/clientes?nuevo=1']}><Espia /><Clientes /></MemoryRouter>)
+    expect(await screen.findByRole('heading', { name: 'Cliente nuevo' })).toBeInTheDocument()
+  })
+
+  it('una segunda visita con la pantalla abierta lo vuelve a abrir y el panel toma el foco', async () => {
+    function Ir() {
+      const navegar = useNavigate()
+      return <button type="button" onClick={() => navegar('/clientes?nuevo=1')}>Ir a nuevo</button>
+    }
+    render(<MemoryRouter initialEntries={['/clientes']}><Ir /><Clientes /></MemoryRouter>)
+    await screen.findByText('Ana Pérez')
+    for (let i = 0; i < 2; i++) {
+      await userEvent.click(screen.getByRole('button', { name: 'Ir a nuevo' }))
+      const panel = await screen.findByRole('region', { name: 'Cliente nuevo' })
+      await waitFor(() => expect(panel).toHaveFocus())
+      await userEvent.click(within(panel).getByRole('button', { name: 'Cancelar' }))
+      await waitFor(() => expect(screen.queryByRole('heading', { name: 'Cliente nuevo' })).toBeNull())
+    }
   })
 })

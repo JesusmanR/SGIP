@@ -106,4 +106,42 @@ describe('botón «Nuevo»', () => {
     dibujar('ADMINISTRADOR')
     expect(boton()).toHaveAttribute('aria-label', 'Nuevo')
   })
+
+  it('abierto con el ratón, ArrowDown, Enter o Espacio en el botón enfocan la primera opción', async () => {
+    dibujar('ADMINISTRADOR')
+    for (const tecla of ['{ArrowDown}', '{Enter}', ' ']) {
+      await userEvent.click(boton())
+      expect(boton()).toHaveFocus()
+      await userEvent.keyboard(tecla)
+      expect(screen.getByRole('menuitem', { name: 'Nueva venta' })).toHaveFocus()
+      await userEvent.keyboard('{Escape}')
+    }
+  })
+
+  it('Tab cierra el menú', async () => {
+    dibujar('ADMINISTRADOR')
+    await userEvent.click(boton())
+    await userEvent.keyboard('{ArrowDown}{Tab}')
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+
+  it('aria-controls apunta al menú mientras está abierto y el menú se nombra con el botón', async () => {
+    dibujar('ADMINISTRADOR')
+    expect(boton()).not.toHaveAttribute('aria-controls')
+    await userEvent.click(boton())
+    const menu = screen.getByRole('menu', { name: 'Nuevo' })
+    expect(boton()).toHaveAttribute('aria-controls', menu.id)
+    expect(menu).toHaveAttribute('aria-labelledby', boton().id)
+  })
+
+  it('elegir una opción de la misma ruta devuelve el foco al botón', async () => {
+    render(
+      <MemoryRouter initialEntries={['/caja']}>
+        <MenuNuevo rol="ADMINISTRADOR" />
+      </MemoryRouter>,
+    )
+    await userEvent.click(boton())
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Nueva venta' }))
+    expect(boton()).toHaveFocus()
+  })
 })
