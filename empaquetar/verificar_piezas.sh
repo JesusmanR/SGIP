@@ -139,6 +139,19 @@ rm -f "$PRUEBA/zip/SGIP/entrega/COMMIT"; echo x >"$PRUEBA/zip/SGIP/entrega/otro"
 [[ -z "$(commit_del_zip "$PRUEBA/sin-commit.zip")" ]] && ok "un zip sin COMMIT da vacío" || fallo "un zip sin COMMIT dio algo"
 rm -rf "$PRUEBA"
 
+# ---------------------------------------------------------------------------------------------------
+paso "Piezas 4. Los usuarios de ejemplo se ponen solo la primera vez (nada se repone a escondidas)"
+node -e '
+  const t = require("fs").readFileSync(process.argv[1], "utf8");
+  const f = t.slice(t.indexOf("function Iniciar-Base"), t.indexOf("function Iniciar-Back"));
+  const usuarios = f.indexOf("$Usuarios");
+  const marca = f.indexOf("Set-Content -LiteralPath $MarcaCargada");
+  const carga = f.indexOf("$Volcado");
+  const cierre = f.slice(marca).search(/\r?\n    \}\r?\n/) + marca;   // fin del bloque if ($primeraVez)
+  if (!(marca > 0 && cierre > marca && carga > 0 && carga < usuarios && usuarios < marca && marca < cierre)) process.exit(1);
+' "$REPO/herramientas/sgip.ps1" && ok "Iniciar-Base aplica usuarios_entrega.sql dentro de la primera vez, antes de la marca base.cargada" \
+  || fallo "Iniciar-Base repone los usuarios fuera de la primera vez (o antes de la carga/después de la marca)"
+
 echo
 if [[ $FALLOS -eq 0 ]]; then echo "PIEZAS: todo bien (0 fallos)"; exit 0; fi
 echo "PIEZAS: $FALLOS fallo(s)"; exit 1

@@ -9,6 +9,16 @@ Proyecto final del programa de Tecnología en Análisis y Desarrollo de
 Software del SENA, Centro Industrial de Mantenimiento Integral, ficha
 3234206.
 
+## Probar SGIP en tu computador
+
+1. Descarga el zip de la última versión publicada:
+   [Releases → SGIP-entrega](https://github.com/JesusmanR/SGIP/releases/latest).
+2. Descomprímelo en una carpeta sencilla fuera de OneDrive (por ejemplo `C:\SGIP`).
+3. Abre `INICIAR-SGIP.cmd` y sigue `LEEME-INSTRUCTOR.md` (requisitos, usuarios y claves).
+
+Lo que crees queda guardado en la carpeta `datos-sgip` de esa copia y sobrevive a los
+reinicios; para apagar usa `DETENER-SGIP.cmd`.
+
 ## Qué resuelve
 
 Un comercio pequeño lleva su catálogo en hojas de cálculo desconectadas
