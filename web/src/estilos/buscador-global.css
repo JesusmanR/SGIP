@@ -28,5 +28,5 @@
   /* Abierto, ocupa su propia fila bajo la barra. */
   .top-search-zona--abierta { flex-basis: 100%; margin-left: 0; padding-bottom: var(--espacio-2); }
   .top-search-zona--abierta .top-search { display: flex; flex: 1; width: auto; min-height: var(--toque-minimo); }
-  .top-search-zona--abierta .top-search-boton { order: 2; margin-left: var(--espacio-2); }
+  .top-search-zona--abierta .top-search-boton { margin-left: var(--espacio-2); }
 }

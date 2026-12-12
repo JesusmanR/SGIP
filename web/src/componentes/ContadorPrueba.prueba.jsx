@@ -134,6 +134,25 @@ describe('visibilidad por rol y por estado', () => {
     expect(contador()).not.toHaveTextContent('PRUEBA GRATUITA')
   })
 
+  it('si el plan ya empieza por «Plan» no se repite', async () => {
+    empresaConPlan('Plan Crece')
+    responde('ACTIVA')
+    render(<ContadorPrueba rol="ADMINISTRADOR" />)
+    await esperarPeticion()
+
+    expect(contador().textContent).toMatch(/Plan Crece/)
+    expect(contador().textContent).not.toMatch(/Plan Plan/)
+  })
+
+  it('el texto corto del celular no se lee dos veces y la ayuda sigue en el DOM', async () => {
+    responde('PRUEBA', 12 * DIA)
+    render(<ContadorPrueba rol="ADMINISTRADOR" />)
+    await esperarPeticion()
+
+    expect(contador().querySelector('.contador-prueba-corto')).toHaveAttribute('aria-hidden', 'true')
+    expect(contador().querySelector('.contador-prueba-ayuda')).toHaveTextContent(ACTIVAR)
+  })
+
   it('con la empresa activa y plan en mayúsculas lo escribe legible', async () => {
     empresaConPlan('OPERADOR')
     responde('ACTIVA')
@@ -149,8 +168,10 @@ describe('visibilidad por rol y por estado', () => {
     render(<ContadorPrueba rol="ADMINISTRADOR" />)
     await esperarPeticion()
 
-    expect(contador()).toHaveTextContent('PLAN CONTRATADOCuenta activa')
-    expect(contador()).not.toHaveTextContent('Plan contratado')
+    const texto = contador().textContent
+    expect(texto.match(/PLAN CONTRATADO/g)).toHaveLength(1)
+    expect(texto.match(/Cuenta activa/g)).toHaveLength(1)
+    expect(texto).not.toMatch(/Plan contratado/)
     expect(contador()).not.toHaveTextContent(/null/i)
   })
 

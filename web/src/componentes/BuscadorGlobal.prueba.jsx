@@ -75,6 +75,32 @@ describe('buscador de productos de la barra superior', () => {
     expect(boton).toHaveFocus()
   })
 
+  it('Escape cierra el campo también con el foco en el botón', async () => {
+    dibujar()
+    const boton = screen.getByRole('button', { name: 'Buscar productos' })
+    await userEvent.click(boton)
+    await userEvent.tab()
+    expect(boton).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(boton).toHaveAttribute('aria-expanded', 'false')
+    expect(boton).toHaveFocus()
+  })
+
+  it('al buscar con el campo desplegado el foco vuelve al botón', async () => {
+    dibujar()
+    const boton = screen.getByRole('button', { name: 'Buscar productos' })
+    await userEvent.click(boton)
+    await userEvent.type(campo(), 'perno{Enter}')
+    expect(boton).toHaveAttribute('aria-expanded', 'false')
+    expect(boton).toHaveFocus()
+  })
+
+  it('el campo va antes que el botón en el orden del teclado', () => {
+    dibujar()
+    const boton = screen.getByRole('button', { name: 'Buscar productos' })
+    expect(campo().compareDocumentPosition(boton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it.each(['SUPER_ADMIN'])('no se dibuja para %s', (rol) => {
     const { container } = dibujar(rol)
     expect(container).toBeEmptyDOMElement()

@@ -20,7 +20,7 @@
 .account-badge--consulta { background: var(--aviso-fondo); border-color: var(--aviso); }
 .account-badge--consulta > svg { color: var(--aviso); }
 
-.contador-prueba-ayuda { color: var(--tinta-3); font-size: var(--t-etiqueta); max-width: 22ch; line-height: 14px; }
+.contador-prueba-ayuda { color: var(--tinta-3); font-size: var(--t-etiqueta); max-width: 24ch; line-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .contador-prueba-corto { display: none; }
 
 /* El último día pide atención: el aviso va en la pastilla del tiempo, con texto que ya dice qué pasa,
@@ -32,7 +32,12 @@
 @media (max-width: 48rem) {
   /* En el celular solo cabe la versión corta: «Prueba · N días», «Modo consulta» o «Plan X». */
   .account-badge { min-width: 0; padding: 2px 8px; }
-  .account-badge small, .contador-prueba-ayuda, .contador-prueba-largo { display: none; }
+  /* Lo que no cabe se oculta a la vista, no al lector de pantalla: el aviso de modo consulta y cómo
+     activar la cuenta se siguen leyendo. */
+  .account-badge small, .contador-prueba-ayuda, .contador-prueba-largo {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
   .contador-prueba-corto { display: inline; }
-  .account-badge strong { font-size: var(--t-etiqueta); white-space: nowrap; }
+  .account-badge strong { font-size: var(--t-etiqueta); white-space: nowrap; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; }
 }

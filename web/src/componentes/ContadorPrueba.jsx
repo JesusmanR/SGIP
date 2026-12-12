@@ -38,7 +38,7 @@ function tiempoCorto(segundos) {
 
 /** El plan contratado, legible: «CRECE» → «Plan Crece». Sin plan conocido, «Cuenta activa» (el rótulo ya dice «plan contratado»). */
 function textoDePlan(plan) {
-  const nombre = typeof plan === 'string' ? plan.trim().replaceAll('_', ' ') : ''
+  const nombre = typeof plan === 'string' ? plan.trim().replace(/^plan\s+/i, '').replaceAll('_', ' ') : ''
   if (!nombre) return 'Cuenta activa'
   const bonito = nombre.toLowerCase().replace(/(^|\s)\p{L}/gu, (letra) => letra.toUpperCase())
   return `Plan ${bonito}`
@@ -148,10 +148,10 @@ export default function ContadorPrueba({ rol }) {
             <small>PRUEBA GRATUITA</small>
             <strong className="contador-prueba-tiempo">
               <span className="contador-prueba-largo">{textoDePrueba(restante)}</span>
-              <span className="contador-prueba-corto">{`Prueba · ${tiempoCorto(restante)}`}</span>
+              <span className="contador-prueba-corto" aria-hidden="true">{`Prueba · ${tiempoCorto(restante)}`}</span>
             </strong>
           </span>
-          {administrador && <span className="contador-prueba-ayuda">{ACTIVAR}</span>}
+          {administrador && <span className="contador-prueba-ayuda" title={ACTIVAR}>{ACTIVAR}</span>}
         </div>
         {region}
       </>
@@ -166,11 +166,11 @@ export default function ContadorPrueba({ rol }) {
           <span className="account-badge-texto">
             <strong className="contador-prueba-tiempo">
               <span className="contador-prueba-largo">{MODO_CONSULTA}</span>
-              <span className="contador-prueba-corto">Modo consulta</span>
+              <span className="contador-prueba-corto" aria-hidden="true">Modo consulta</span>
             </strong>
           </span>
           {administrador && datos.estado === 'PRUEBA_VENCIDA' && (
-            <span className="contador-prueba-ayuda">{ACTIVAR}</span>
+            <span className="contador-prueba-ayuda" title={ACTIVAR}>{ACTIVAR}</span>
           )}
         </div>
         {region}

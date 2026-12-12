@@ -35,11 +35,14 @@ export default function BuscadorGlobal({ rol }) {
     const limpio = texto.trim().slice(0, MAXIMO).trim()
     if (!limpio) return
     navegar(`/catalogo?${new URLSearchParams({ busqueda: limpio })}`)
+    // En el celular el campo se pliega y el foco no puede quedarse en un control que ya no se ve.
+    if (abierto) mover.current = 'boton'
     setAbierto(false)
   }
 
   function alTeclear(e) {
     if (e.key === 'Escape' && abierto) {
+      e.stopPropagation()
       mover.current = 'boton'
       setAbierto(false)
     }
@@ -51,17 +54,7 @@ export default function BuscadorGlobal({ rol }) {
   }
 
   return (
-    <form role="search" className={`top-search-zona${abierto ? ' top-search-zona--abierta' : ''}`} onSubmit={buscar}>
-      <button
-        ref={boton}
-        type="button"
-        className="top-search-boton"
-        aria-label="Buscar productos"
-        aria-expanded={abierto}
-        onClick={alternar}
-      >
-        <Icono nombre={abierto ? 'close' : 'search'} tamano={20} />
-      </button>
+    <form role="search" className={`top-search-zona${abierto ? ' top-search-zona--abierta' : ''}`} onSubmit={buscar} onKeyDown={alTeclear}>
       <label className="top-search">
         <Icono nombre="search" tamano={17} />
         <input
@@ -72,9 +65,18 @@ export default function BuscadorGlobal({ rol }) {
           value={texto}
           autoComplete="off"
           onChange={(e) => setTexto(e.target.value)}
-          onKeyDown={alTeclear}
         />
       </label>
+      <button
+        ref={boton}
+        type="button"
+        className="top-search-boton"
+        aria-label="Buscar productos"
+        aria-expanded={abierto}
+        onClick={alternar}
+      >
+        <Icono nombre={abierto ? 'close' : 'search'} tamano={20} />
+      </button>
     </form>
   )
 }
