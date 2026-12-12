@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEmpresaActual } from '../hooks/useEmpresaActual.js'
 import { apiPrueba } from '../servicios/api/prueba.js'
+import Icono from './comun/Icono.jsx'
 import '../estilos/contador-prueba.css'
 
 // Segundos en un día; el sondeo al servidor es cada 5 minutos y el contador visible se repinta cada segundo.
@@ -24,6 +26,24 @@ export function textoDePrueba(segundos) {
   return horas > 0 ? `Quedan ${horas} h ${minutos} min de prueba` : `Quedan ${minutos} min de prueba`
 }
 
+/** Lo mismo, para el celular: «5 h 20 min», «12 días». */
+function tiempoCorto(segundos) {
+  const dias = Math.floor(segundos / DIA)
+  if (dias >= 2) return `${dias} días`
+  if (dias === 1) return '1 día'
+  const horas = Math.floor(segundos / 3600)
+  const minutos = Math.floor((segundos % 3600) / 60)
+  return horas > 0 ? `${horas} h ${minutos} min` : `${minutos} min`
+}
+
+/** El plan contratado, legible: «CRECE» → «Plan Crece». Sin plan conocido, «Plan contratado» a secas. */
+function textoDePlan(plan) {
+  const nombre = typeof plan === 'string' ? plan.trim().replaceAll('_', ' ') : ''
+  if (!nombre) return 'Plan contratado'
+  const bonito = nombre.toLowerCase().replace(/(^|\s)\p{L}/gu, (letra) => letra.toUpperCase())
+  return `Plan ${bonito}`
+}
+
 /**
  * Cuánto le queda a la prueba gratuita (RF-73, ADR-0031).
  *
@@ -32,8 +52,11 @@ export function textoDePrueba(segundos) {
  * página y no cambia si alguien adelanta o atrasa la hora del equipo.
  * `Date.now()` sí cambiaría, y por eso no se usa.
  *
- * Nunca estorba: con la empresa activa, con otro rol o si la petición falla,
- * no pinta nada. La escritura la decide el servidor, no esta pantalla.
+ * Es la insignia de la cuenta en la barra superior: «PRUEBA GRATUITA» con el
+ * tiempo, o «PLAN CONTRATADO» con el plan de la empresa activa (el nombre del plan
+ * sale de `useEmpresaActual`; si no se conoce, dice «Plan contratado»).
+ *
+ * Nunca estorba: con otro rol o si la petición falla, no pinta nada. La escritura la decide el servidor, no esta pantalla.
  *
  * Solo vuelve a preguntar mientras la empresa está en PRUEBA: con ACTIVA o
  * DESACTIVADA no hay nada que contar. Y esas preguntas no alargan la sesión
@@ -46,6 +69,7 @@ export function textoDePrueba(segundos) {
  */
 export default function ContadorPrueba({ rol }) {
   const pregunta = ROLES.has(rol)
+  const { empresa } = useEmpresaActual(pregunta ? rol : null)
   const [datos, setDatos] = useState(null)
   const [, setPulso] = useState(0)
   const [anunciado, setAnunciado] = useState('')
@@ -118,8 +142,15 @@ export default function ContadorPrueba({ rol }) {
     const ultimoDia = restante < DIA
     return (
       <>
-        <div className={`contador-prueba${ultimoDia ? ' contador-prueba--ultimo-dia' : ''}`}>
-          <span className="contador-prueba-tiempo">{textoDePrueba(restante)}</span>
+        <div className={`contador-prueba account-badge account-badge--prueba${ultimoDia ? ' contador-prueba--ultimo-dia' : ''}`}>
+          <Icono nombre="trend" tamano={16} />
+          <span className="account-badge-texto">
+            <small>PRUEBA GRATUITA</small>
+            <strong className="contador-prueba-tiempo">
+              <span className="contador-prueba-largo">{textoDePrueba(restante)}</span>
+              <span className="contador-prueba-corto">{`Prueba · ${tiempoCorto(restante)}`}</span>
+            </strong>
+          </span>
           {administrador && <span className="contador-prueba-ayuda">{ACTIVAR}</span>}
         </div>
         {region}
@@ -130,11 +161,33 @@ export default function ContadorPrueba({ rol }) {
   if (datos.estado === 'PRUEBA_VENCIDA' || datos.estado === 'DESACTIVADA') {
     return (
       <>
-        <div className="contador-prueba contador-prueba--consulta">
-          <span className="contador-prueba-tiempo">{MODO_CONSULTA}</span>
+        <div className="contador-prueba contador-prueba--consulta account-badge account-badge--consulta">
+          <Icono nombre="clock" tamano={16} />
+          <span className="account-badge-texto">
+            <strong className="contador-prueba-tiempo">
+              <span className="contador-prueba-largo">{MODO_CONSULTA}</span>
+              <span className="contador-prueba-corto">Modo consulta</span>
+            </strong>
+          </span>
           {administrador && datos.estado === 'PRUEBA_VENCIDA' && (
             <span className="contador-prueba-ayuda">{ACTIVAR}</span>
           )}
+        </div>
+        {region}
+      </>
+    )
+  }
+
+  if (datos.estado === 'ACTIVA') {
+    const plan = textoDePlan(empresa?.plan)
+    return (
+      <>
+        <div className="contador-prueba account-badge account-badge--plan">
+          <Icono nombre="shield" tamano={16} />
+          <span className="account-badge-texto">
+            <small>PLAN CONTRATADO</small>
+            <strong className="contador-prueba-tiempo">{plan}</strong>
+          </span>
         </div>
         {region}
       </>

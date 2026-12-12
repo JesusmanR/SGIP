@@ -13,16 +13,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ContadorPrueba, { textoDePrueba } from './ContadorPrueba.jsx'
 import Armazon from './Armazon.jsx'
 import { apiPrueba } from '../servicios/api/prueba.js'
+import { api } from '../servicios/api.js'
+import { vaciarEmpresaActual } from '../servicios/empresaActual.js'
 import { guardarSesion } from '../servicios/sesion.js'
 
 vi.mock('../servicios/api/prueba.js', () => ({ apiPrueba: { estado: vi.fn() } }))
-vi.mock('../servicios/api.js', () => ({ api: { salir: vi.fn() }, ErrorApi: class extends Error {} }))
+vi.mock('../servicios/api.js', () => ({ api: { salir: vi.fn(), empresa: vi.fn() }, ErrorApi: class extends Error {} }))
 
 const DIA = 86_400
 const AVISO_CONSULTA = 'Tu empresa está en modo consulta: puedes ver toda tu información, pero no registrar cambios.'
 const ACTIVAR = 'Para activar tu cuenta, comunícate con el equipo de SGIP.'
 
 let monotono = 0
+
+/** La empresa tal como la devuelve GET /empresa; `plan` puede ser null. */
+function empresaConPlan(plan) {
+  vi.mocked(api.empresa).mockResolvedValue({
+    id: 1, nit: '900123456-7', razonSocial: 'Tornillos del Sur S.A.S.', logoUrl: null, tipoDocumento: 'NIT',
+    nombreComercial: 'Tornillos del Sur', direccion: 'Cra 5 # 10-20', ciudad: 'Bucaramanga',
+    telefono: '6075550000', correoContacto: 'info@tornillos.test', plan,
+  })
+}
 
 /** El contador visible. No es una región viva: el anuncio va aparte. */
 function contador() {
@@ -60,6 +71,9 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] })
   vi.setSystemTime(new Date('2026-12-01T12:00:00-05:00'))
   vi.mocked(apiPrueba.estado).mockReset()
+  vaciarEmpresaActual()
+  vi.mocked(api.empresa).mockReset()
+  empresaConPlan('CRECE')
 })
 
 afterEach(() => {
@@ -110,12 +124,69 @@ describe('visibilidad por rol y por estado', () => {
     expect(apiPrueba.estado).not.toHaveBeenCalled()
   })
 
-  it('con la empresa activa no se muestra nada', async () => {
+  it('con la empresa activa y plan Crece muestra «PLAN CONTRATADO» y «Plan Crece»', async () => {
     responde('ACTIVA')
-    const { container } = render(<ContadorPrueba rol="ADMINISTRADOR" />)
+    render(<ContadorPrueba rol="ADMINISTRADOR" />)
     await esperarPeticion()
 
-    expect(container).toBeEmptyDOMElement()
+    expect(contador()).toHaveTextContent('PLAN CONTRATADO')
+    expect(contador()).toHaveTextContent('Plan Crece')
+    expect(contador()).not.toHaveTextContent('PRUEBA GRATUITA')
+  })
+
+  it('con la empresa activa y plan en mayúsculas lo escribe legible', async () => {
+    empresaConPlan('OPERADOR')
+    responde('ACTIVA')
+    render(<ContadorPrueba rol="VENDEDOR" />)
+    await esperarPeticion()
+
+    expect(contador()).toHaveTextContent('Plan Operador')
+  })
+
+  it('con la empresa activa y plan null dice «Plan contratado» sin la palabra null', async () => {
+    empresaConPlan(null)
+    responde('ACTIVA')
+    render(<ContadorPrueba rol="ADMINISTRADOR" />)
+    await esperarPeticion()
+
+    expect(contador()).toHaveTextContent('PLAN CONTRATADO')
+    expect(contador()).toHaveTextContent('Plan contratado')
+    expect(contador()).not.toHaveTextContent(/null/i)
+  })
+
+  it('si /empresa falla, la empresa activa sigue diciendo «Plan contratado»', async () => {
+    vi.mocked(api.empresa).mockRejectedValue(new Error('500'))
+    responde('ACTIVA')
+    render(<ContadorPrueba rol="ADMINISTRADOR" />)
+    await esperarPeticion()
+
+    expect(contador()).toHaveTextContent('Plan contratado')
+  })
+
+  it('con prueba vigente muestra «PRUEBA GRATUITA» y el texto del tiempo', async () => {
+    responde('PRUEBA', 12 * DIA)
+    render(<ContadorPrueba rol="ADMINISTRADOR" />)
+    await esperarPeticion()
+
+    expect(contador()).toHaveTextContent('PRUEBA GRATUITA')
+    expect(contador()).toHaveTextContent(textoDePrueba(12 * DIA))
+    expect(contador()).toHaveTextContent('Prueba · 12 días')
+  })
+
+  it('la versión corta para el celular da horas y minutos el último día', async () => {
+    responde('PRUEBA', 5 * 3600 + 20 * 60 + 30)
+    render(<ContadorPrueba rol="VENDEDOR" />)
+    await esperarPeticion()
+
+    expect(contador()).toHaveTextContent('Prueba · 5 h 20 min')
+  })
+
+  it('con la empresa activa el vendedor no ve cómo activar la cuenta', async () => {
+    responde('ACTIVA')
+    render(<ContadorPrueba rol="VENDEDOR" />)
+    await esperarPeticion()
+
+    expect(screen.queryByText(ACTIVAR)).not.toBeInTheDocument()
   })
 
   it.each(['PRUEBA_VENCIDA', 'DESACTIVADA'])('con %s el contador se sustituye por el aviso de modo consulta', async (estado) => {
@@ -304,6 +375,24 @@ describe('en el armazón', () => {
     await esperarPeticion()
 
     expect(within(screen.getByRole('banner')).getByText('Quedan 12 días de prueba')).toBeInTheDocument()
+  })
+
+  it('el buscador de productos va en el encabezado', async () => {
+    responde('PRUEBA', 12 * DIA)
+    montar()
+    await esperarPeticion()
+
+    expect(within(screen.getByRole('banner')).getByRole('search')).toBeInTheDocument()
+  })
+
+  it('el administrador de la plataforma no ve el buscador de productos', async () => {
+    sessionStorage.clear()
+    guardarSesion({ token: 'abc', nombre: 'Plataforma', rol: 'SUPER_ADMIN' })
+    responde('PRUEBA', 12 * DIA)
+    montar()
+    await esperarPeticion()
+
+    expect(within(screen.getByRole('banner')).queryByRole('search')).not.toBeInTheDocument()
   })
 
   it('si el contador falla el armazón sigue funcionando', async () => {

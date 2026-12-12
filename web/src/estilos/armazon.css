@@ -128,8 +128,8 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
 .miga-separador { color: var(--tinta-3); }
 .miga-raiz { color: var(--tinta-3); }
 .migas [aria-current="page"] { display: block; min-width: 0; font-weight: 700; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* El contador de la prueba (RF-73) va a la derecha de la barra. */
-.armazon-barra .contador-prueba { margin-left: auto; }
+/* La insignia de la cuenta (RF-73) abre la barra; el buscador va a la derecha. */
+.armazon-barra .contador-prueba { margin-left: 0; }
 
 .armazon-velo { display: none; }
 
@@ -155,7 +155,10 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
   /* Con el cajón abierto la página de atrás no se desplaza. */
   html:has(.menu-lateral.abierto) { overflow: hidden; }
   .menu-lateral nav a { min-height: var(--toque-minimo); }
-  .armazon-barra .contador-prueba { order: 3; flex-basis: 100%; margin-left: 0; padding-bottom: var(--espacio-2); }
+  /* La insignia se acorta («Prueba · N días», «Plan X») y cabe en la misma fila que el menú y el buscador. */
+  .armazon-barra .contador-prueba { margin-left: 0; }
+  .migas { flex: 1; }
+  .miga-raiz, .miga-raiz + li .miga-separador { display: none; }
 }
 
 /* Pantalla táctil de escritorio (la caja con tableta): enlaces del menú a tamaño de dedo. */

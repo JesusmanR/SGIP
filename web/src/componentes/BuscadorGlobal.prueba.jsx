@@ -1,0 +1,82 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, useLocation } from 'react-router'
+import { describe, expect, it } from 'vitest'
+
+import BuscadorGlobal from './BuscadorGlobal.jsx'
+
+let ubicacion
+function Espia() {
+  ubicacion = useLocation()
+  return null
+}
+
+function dibujar(rol = 'ADMINISTRADOR') {
+  ubicacion = null
+  return render(
+    <MemoryRouter initialEntries={['/panel']}>
+      <BuscadorGlobal rol={rol} />
+      <Espia />
+    </MemoryRouter>,
+  )
+}
+
+const campo = () => screen.getByRole('searchbox', { name: 'Buscar productos' })
+
+describe('buscador de productos de la barra superior', () => {
+  it('es una región de búsqueda con un campo etiquetado', () => {
+    dibujar()
+    expect(screen.getByRole('search')).toBeInTheDocument()
+    expect(campo()).toBeInTheDocument()
+  })
+
+  it('Enter con el texto recortado abre el catálogo filtrado', async () => {
+    dibujar()
+    await userEvent.type(campo(), '  taladro {Enter}')
+    expect(ubicacion.pathname).toBe('/catalogo')
+    expect(ubicacion.search).toBe('?busqueda=taladro')
+  })
+
+  it('un texto con caracteres especiales viaja codificado', async () => {
+    dibujar()
+    await userEvent.type(campo(), 'tuerca & perno{Enter}')
+    expect(new URLSearchParams(ubicacion.search).get('busqueda')).toBe('tuerca & perno')
+  })
+
+  it('en blanco no navega', async () => {
+    dibujar()
+    await userEvent.type(campo(), '   {Enter}')
+    expect(ubicacion.pathname).toBe('/panel')
+  })
+
+  it('corta el texto a 100 caracteres', async () => {
+    dibujar()
+    await userEvent.click(campo())
+    await userEvent.paste('a'.repeat(150))
+    await userEvent.keyboard('{Enter}')
+    expect(new URLSearchParams(ubicacion.search).get('busqueda')).toBe('a'.repeat(100))
+  })
+
+  it('el botón de ícono (celular) tiene nombre y despliega el campo', async () => {
+    dibujar()
+    const boton = screen.getByRole('button', { name: 'Buscar productos' })
+    expect(boton).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(boton)
+    expect(boton).toHaveAttribute('aria-expanded', 'true')
+    expect(campo()).toHaveFocus()
+  })
+
+  it('Escape cierra el campo desplegado y devuelve el foco al botón', async () => {
+    dibujar()
+    const boton = screen.getByRole('button', { name: 'Buscar productos' })
+    await userEvent.click(boton)
+    await userEvent.keyboard('{Escape}')
+    expect(boton).toHaveAttribute('aria-expanded', 'false')
+    expect(boton).toHaveFocus()
+  })
+
+  it.each(['SUPER_ADMIN'])('no se dibuja para %s', (rol) => {
+    const { container } = dibujar(rol)
+    expect(container).toBeEmptyDOMElement()
+  })
+})

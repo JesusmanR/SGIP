@@ -6,6 +6,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router'
 import { api } from '../servicios/api.js'
 import { seccionDe } from '../secciones.js'
 import { borrarSesion, leerSesion } from '../servicios/sesion.js'
+import BuscadorGlobal from './BuscadorGlobal.jsx'
 import AvisoConexion from './comun/AvisoConexion.jsx'
 import ContadorPrueba from './ContadorPrueba.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
@@ -175,6 +176,7 @@ export default function Armazon() {
           >
             Menú
           </button>
+          <ContadorPrueba rol={sesion?.rol} />
           <nav className="migas" aria-label="Ruta de navegación">
             <ol>
               <li className="miga-raiz">Espacio de trabajo</li>
@@ -186,7 +188,7 @@ export default function Armazon() {
               )}
             </ol>
           </nav>
-          <ContadorPrueba rol={sesion?.rol} />
+          <BuscadorGlobal rol={sesion?.rol} />
         </header>
         <main ref={contenido} id="contenido-principal" className="armazon-contenido" tabIndex={-1}>
           <AvisoConexion />
