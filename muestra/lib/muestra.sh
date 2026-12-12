@@ -10,7 +10,7 @@
 #      127.0.0.1, puerto libre al azar entre 34000 y 34999);
 #   3. carga el esquema y los datos de la tienda de ejemplo (V8) una sola vez;
 #   4. arranca el backend (Flyway aplica de la V32 en adelante);
-#   5. crea (o repone) los usuarios de la muestra en cada arranque;
+#   5. crea los usuarios de la muestra solo la primera vez (después nada se repone);
 #   6. arranca la web y abre el navegador.
 #
 # Nunca toca el servicio MySQL del usuario ni su base: no usa su puerto, ni
@@ -277,6 +277,8 @@ cargar_esquema_y_tienda() {
   # intento anterior cortado a medias no estorba.
   bash "$RAIZ/database/aplicar.sh" --recrear --demo >"$DATOS/registros/aplicar.log" 2>&1 \
     || { fallar "no se pudo crear la tienda de ejemplo. Mira $DATOS/registros/aplicar.log"; return 1; }
+  # La base se recreó: los usuarios de ejemplo también hay que ponerlos de nuevo.
+  rm -f "$DATOS/usuarios.cargados"
   touch "$DATOS/esquema.cargado"
 }
 
@@ -328,9 +330,11 @@ hash_de() { # PBKDF2 en el mismo formato que util/Seguridad.derivar del backend
   node -e 'const c=require("crypto");const s=c.randomBytes(16);const h=c.pbkdf2Sync(process.argv[1],s,120000,32,"sha256");const b=x=>x.toString("base64").replace(/=+$/,"");console.log("pbkdf2$120000$"+b(s)+"$"+b(h))' "$1"
 }
 
-# En cada arranque y repetible: repone claves, PIN y desbloqueos, y así la
-# muestra siempre abre con los mismos usuarios.
+# Solo la primera vez (marca usuarios.cargados), como en producción: nada se repone a escondidas
+# y una clave cambiada sigue valiendo al reiniciar. Va después del backend porque Flyway crea las
+# columnas que usa el SQL. Si un administrador queda bloqueado, lo desbloquea la cuenta de plataforma.
 cargar_usuarios() {
+  [[ -f "$DATOS/usuarios.cargados" ]] && return 0
   decir "Preparando los usuarios de la muestra…"
   {
     echo "SET NAMES utf8mb4;"
@@ -342,6 +346,7 @@ cargar_usuarios() {
     cat "$RAIZ/muestra/datos/usuarios_muestra.sql"
   } | mysql_muestra sgip >"$DATOS/registros/usuarios.log" 2>&1 \
     || { fallar "no se pudieron preparar los usuarios. Mira $DATOS/registros/usuarios.log"; return 1; }
+  touch "$DATOS/usuarios.cargados"
 }
 
 # Al actualizar la copia con git cambia package-lock.json y node_modules queda viejo: npm deja en

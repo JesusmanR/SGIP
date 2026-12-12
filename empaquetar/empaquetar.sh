@@ -101,12 +101,12 @@ iniciar_backend || morir "el back no arrancó contra la base temporal (Flyway)"
 decir "Back temporal en el puerto $BACK_PUERTO: Flyway aplicó sus migraciones"
 
 # Usuarios de ejemplo: el mismo contenido que arma cargar_usuarios de la muestra, guardado en un archivo
-# con las claves YA derivadas (PBKDF2). El lanzador lo aplica en cada arranque.
+# con las claves YA derivadas (PBKDF2). El lanzador lo aplica solo la primera vez.
 mkdir -p "$COPIA/database/entrega"
 USUARIOS_SQL="$COPIA/database/entrega/usuarios_entrega.sql"
 {
   echo "-- Usuarios de ejemplo del paquete de entrega de SGIP (generado por empaquetar/empaquetar.sh, commit $COMMIT)."
-  echo "-- Lo aplica herramientas/sgip.ps1 en CADA arranque: repone claves y PIN y desbloquea las cuentas."
+  echo "-- Lo aplica herramientas/sgip.ps1 solo la primera vez (después nada se repone): pone claves y PIN de ejemplo."
   echo "-- Las claves van derivadas (PBKDF2, como util/Seguridad del back); las legibles están en LEEME-INSTRUCTOR.md."
   echo "SET NAMES utf8mb4;"
   echo "SET @correo_admin='$MUESTRA_CORREO_ADMIN', @correo_vendedor='$MUESTRA_CORREO_VENDEDOR', @correo_plataforma='$MUESTRA_CORREO_PLATAFORMA';"

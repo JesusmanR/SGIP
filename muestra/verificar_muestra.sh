@@ -258,7 +258,7 @@ paso "5. Detener: no queda nada escuchando"
 PRODUCTOS_1=$(contar "SELECT COUNT(*) FROM productos")
 USUARIOS_1=$(contar "SELECT COUNT(*) FROM usuarios")
 CLIENTES_1=$(contar "SELECT COUNT(*) FROM clientes")
-# Simular un bloqueo del PIN en plena demostración: al reiniciar tiene que borrarse.
+# Simular un bloqueo del PIN en plena demostración: al reiniciar NO se repone (como en producción).
 # Las columnas son de la V42 y esta rama las tiene: si faltan, es un fallo.
 PIN_BLOQUEO=$(contar "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='sgip' AND table_name='usuarios' AND column_name IN ('pin_intentos','pin_bloqueado_en','pin_errados_emitidos','pin_emision_bloqueada_en')")
 [[ "$PIN_BLOQUEO" == "4" ]] && ok "la base tiene las columnas del bloqueo del PIN (V42)" || fallo "faltan columnas del bloqueo del PIN ($PIN_BLOQUEO de 4)"
@@ -288,7 +288,7 @@ DUP=$(contar "SELECT COUNT(*) FROM (SELECT correo FROM usuarios GROUP BY correo 
 PIN=$(contar "SELECT pin_hash IS NOT NULL FROM usuarios WHERE correo='$MUESTRA_CORREO_ADMIN'")
 [[ "$PIN" == "1" ]] && ok "el administrador tiene PIN (pin_hash)" || fallo "el administrador no tiene PIN (pin_hash=$PIN)"
 LIMPIO=$(contar "SELECT pin_intentos=0 AND pin_bloqueado_en IS NULL AND pin_errados_emitidos=0 AND pin_emision_bloqueada_en IS NULL FROM usuarios WHERE correo='$MUESTRA_CORREO_ADMIN'")
-[[ "$LIMPIO" == "1" ]] && ok "reiniciar borra el bloqueo del PIN" || fallo "el bloqueo del PIN sobrevivió al reinicio"
+[[ "$LIMPIO" == "0" ]] && ok "reiniciar no repone el bloqueo del PIN (los datos se conservan)" || fallo "el reinicio repuso el bloqueo del PIN a escondidas"
 T2=$(ingresar "$MUESTRA_CORREO_VENDEDOR" "$MUESTRA_CLAVE_VENDEDOR")
 [[ -n "$T2" ]] && ok "el vendedor sigue entrando" || fallo "el vendedor no entra tras reiniciar"
 

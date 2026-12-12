@@ -230,8 +230,9 @@ El paquete (un zip con doble clic para otro PC) **no ejecuta `aplicar.sh`**:
    propia en `datos-sgip/mysql` (puerto **3307**, solo en `127.0.0.1`, sin tocar el MySQL ni el puerto 3306 del
    instructor) y carga ese volcado. El back arranca sin migraciones pendientes. Al terminar deja la marca
    `datos-sgip/base.cargada`; si la carga se corta, el siguiente arranque recrea la base.
-3. Las veces siguientes reutiliza los datos. En cada arranque aplica `usuarios_entrega.sql` (claves ya derivadas):
-   repone claves y PIN y desbloquea las cuentas de ejemplo.
+   Justo después de la carga, y antes de esa marca, aplica `usuarios_entrega.sql` (claves ya derivadas).
+3. Las veces siguientes reutiliza los datos tal cual: no repone claves, PIN ni desbloqueos (como en producción);
+   un administrador bloqueado lo desbloquea la cuenta de plataforma. Para volver de fábrica se borra `datos-sgip`.
 
 Es una sola fuente de verdad: el volcado sale de la cadena de migraciones verdadera.
 

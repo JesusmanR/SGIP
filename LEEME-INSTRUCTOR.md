@@ -48,8 +48,10 @@ el lanzador detecta OneDrive, lo avisa en amarillo.
 - **PIN del administrador**: `4829`. La caja lo pide cuando un vendedor intenta algo que necesita permiso
   (un descuento, o vender algo agotado como encargo). El administrador se autoriza a sí mismo.
 - Ninguna cuenta obliga a cambiar la clave al entrar.
-- En cada encendido se reponen claves y PIN y se desbloquean las cuentas, por si alguna quedó bloqueada
-  por intentos fallidos.
+- Estas claves y el PIN se ponen solo la primera vez que se enciende SGIP; después nada se repone solo
+  (como en producción): si cambias una clave, esa clave sigue valiendo al reiniciar. Si un administrador
+  queda bloqueado por intentos fallidos, lo desbloquea la cuenta de plataforma. Para volver a empezar de
+  fábrica, apaga SGIP y borra la carpeta `datos-sgip` (se pierde lo que hayas escrito).
 - La tienda de ejemplo es «Black Steel Parts» (Bucaramanga): vende equipos de cómputo y celulares, con
   productos, clientes, proveedores e inventario. Los precios están en pesos colombianos.
 

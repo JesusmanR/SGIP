@@ -31,6 +31,12 @@ PIN del administrador (lo pide la caja para autorizar descuentos y encargos): 48
 Ninguno obliga a cambiar la clave al entrar. La empresa de la muestra queda
 en estado ACTIVA, así que la prueba gratuita no la afecta.
 
+Estos usuarios se ponen solo la primera vez que se arranca la muestra. Después
+nada se repone solo: si alguien cambia una clave, esa clave sigue valiendo, y
+si un administrador queda bloqueado, lo desbloquea la cuenta de plataforma.
+Para volver a la muestra de fábrica, apaga la muestra y borra la carpeta
+`.muestra-datos` (se pierde lo que se haya escrito).
+
 ## Para quien mantiene esto
 
 - Lógica: `lib/muestra.sh`. Usuarios: `datos/usuarios_muestra.sql`.
@@ -54,7 +60,7 @@ Para corregirla hay que recrear los datos de la muestra:
 1. Apagar la muestra: `detener-muestra.cmd`.
 2. Borrar la carpeta `.muestra-datos` de esa copia de la muestra.
 3. Arrancar de nuevo con `arrancar-muestra.cmd`: vuelve a cargar todo,
-   ahora en UTF-8, y repone los usuarios de siempre.
+   ahora en UTF-8, y vuelve a poner los usuarios de fábrica.
 
 Ojo: se pierde cualquier dato que se haya escrito en la muestra (ventas,
 productos nuevos, cambios de configuración). Si esa copia no tiene nada que

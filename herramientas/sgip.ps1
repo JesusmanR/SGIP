@@ -362,15 +362,15 @@ function Iniciar-Base($Mysql) {
         if ($codigo -ne 0) {
             Fallar "La carga de la base falló. Mira $(Nombre-Registro 'carga.log.err'). La próxima vez que abras INICIAR-SGIP.cmd se vuelve a crear desde cero."
         }
+        # Los usuarios de ejemplo se ponen solo la primera vez, como en producción: nada se repone a
+        # escondidas y una clave cambiada sigue valiendo al reiniciar. Si un administrador queda
+        # bloqueado, lo desbloquea la cuenta de plataforma.
+        Anunciar-Paso 'Preparando los usuarios de ejemplo (solo la primera vez)...'
+        $codigo = Ejecutar-Y-Esperar $Mysql.mysql "$(Argumentos-Cliente) sgip" (Join-Path $DirRegistros 'usuarios.log') $Usuarios
+        if ($codigo -ne 0) { Fallar "No se pudieron preparar los usuarios de ejemplo. Mira $(Nombre-Registro 'usuarios.log.err')." }
         # La marca va al final: si la carga se corta, el siguiente intento recrea la base.
         Set-Content -LiteralPath $MarcaCargada -Value (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') -Encoding ASCII
     }
-
-    # En cada arranque se reponen los usuarios de ejemplo: claves, PIN y desbloqueo (por si en una
-    # demostración alguien bloqueó una cuenta).
-    Anunciar-Paso 'Preparando los usuarios de ejemplo...'
-    $codigo = Ejecutar-Y-Esperar $Mysql.mysql "$(Argumentos-Cliente) sgip" (Join-Path $DirRegistros 'usuarios.log') $Usuarios
-    if ($codigo -ne 0) { Fallar "No se pudieron preparar los usuarios de ejemplo. Mira $(Nombre-Registro 'usuarios.log.err')." }
 }
 
 function Iniciar-Back {
@@ -427,6 +427,7 @@ function Mostrar-Resumen {
     Decir ''
     Decir "Listo: abre $Direccion"
     Decir 'Usuarios y claves: LEEME-INSTRUCTOR.md. Para apagar todo: DETENER-SGIP.cmd.'
+    Decir "Tus datos se guardan en $Datos. Si descomprimes el zip otra vez en otra carpeta, esa copia empieza vacía."
     Decir 'Puedes cerrar esta ventana: SGIP sigue encendido.'
 }
 

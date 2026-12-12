@@ -11,7 +11,7 @@
 #   6. corre la suite e2e completa (Chromium) contra esa instancia, sube una imagen de producto y
 #      descarga un Excel de informes y el PDF de una cotización (todo a través del front);
 #   7. DETENER-SGIP.cmd: los tres procesos terminan y los puertos quedan libres;
-#   8. segundo INICIAR: no recarga la base, los datos siguen y los usuarios se reponen;
+#   8. segundo INICIAR: no recarga la base, los datos, la clave nueva y el cliente siguen (nada se repone);
 #   9. casos de borde: arranque doble, PID ajeno en el estado, puerto ocupado por otro programa.
 # Termina dejando todo apagado. El zip probado nunca se toca: se prueba una copia descomprimida.
 #
@@ -81,7 +81,7 @@ ingresar() { # ingresar correo clave -> token (por el front, que reenvía al bac
     -d "{\"correo\":\"$1\",\"clave\":\"$2\"}" | json 'o.token'
 }
 
-# Las cuentas de ejemplo son las de la muestra (su único dueño); el paquete las repone en cada arranque.
+# Las cuentas de ejemplo son las de la muestra (su único dueño); el paquete las pone solo la primera vez.
 valor() { sed -nE "s/^$1=\"([^\"]*)\"/\1/p" "$REPO/muestra/lib/muestra.sh" | head -1; }
 CORREO_ADMIN=$(valor MUESTRA_CORREO_ADMIN); CLAVE_ADMIN=$(valor MUESTRA_CLAVE_ADMIN)
 CORREO_VEND=$(valor MUESTRA_CORREO_VENDEDOR); CLAVE_VEND=$(valor MUESTRA_CLAVE_VENDEDOR)
@@ -313,8 +313,16 @@ COD=$(curl -s -m 30 -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Be
   --data-binary @"$REG/centinela.json" "$FRONT/api/v1/categorias")
 [[ "$COD" == "201" ]] && ok "se guarda una categoría centinela" || fallo "guardar la categoría centinela respondió $COD"
 USUARIOS_1=$(sql -e "SELECT COUNT(*) FROM sgip.usuarios")
-sql -e "UPDATE sgip.usuarios SET pin_intentos=5, pin_bloqueado_en=NOW(), bloqueado=1, intentos_fallidos=5 WHERE correo='$CORREO_ADMIN'" >/dev/null
-[[ "$(sql -e "SELECT bloqueado FROM sgip.usuarios WHERE correo='$CORREO_ADMIN'")" == "1" ]] && ok "se simuló el administrador bloqueado" || fallo "no se pudo simular el bloqueo"
+# Lo que el usuario cambia tiene que sobrevivir al reinicio, como en producción: una clave nueva y un cliente.
+CLAVE_NUEVA="Nueva-Clave-Paquete-26"
+COD=$(curl -s -m 30 -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $T_ADMIN" -H 'Content-Type: application/json' \
+  -d "{\"claveActual\":\"$CLAVE_ADMIN\",\"claveNueva\":\"$CLAVE_NUEVA\"}" "$FRONT/api/v1/auth/clave")
+[[ "$COD" == "204" ]] && ok "el administrador cambia su clave por la API" || fallo "cambiar la clave del administrador respondió $COD"
+CLIENTE_DOC="9$(date +%s)"
+printf '%s' "{\"nombre\":\"Cliente del paquete ñandú\",\"tipoDocumento\":\"CC\",\"identificacion\":\"$CLIENTE_DOC\",\"correo\":\"paquete$CLIENTE_DOC@example.com\",\"autorizacionDatos\":true}" >"$REG/cliente.json"
+COD=$(curl -s -m 30 -o "$REG/cliente-respuesta.json" -w '%{http_code}' -X POST -H "Authorization: Bearer $T_ADMIN" -H 'Content-Type: application/json' \
+  --data-binary @"$REG/cliente.json" "$FRONT/api/v1/caja/clientes")
+[[ "$COD" == "201" ]] && ok "se guarda un cliente" || fallo "guardar el cliente respondió $COD: $(head -c 200 "$REG/cliente-respuesta.json")"
 
 ejecutar_cmd DETENER-SGIP.cmd "$REG/detener-1.log"; RC=$?
 [[ $RC -eq 0 ]] && ok "DETENER-SGIP.cmd terminó bien" || { fallo "DETENER-SGIP.cmd salió con $RC"; tail -10 "$REG/detener-1.log" | sed 's/^/        /'; }
@@ -327,7 +335,7 @@ done
 grep -q "mysqladmin\|ordenad" "$REG/detener-1.log" && ok "la base se apagó de forma ordenada" || ok "(la base se apagó; el registro no detalla cómo)"
 
 # ---------------------------------------------------------------------------------------------------
-paso "8. Segundo INICIAR: no recarga la base y los datos siguen"
+paso "8. Segundo INICIAR: no recarga la base y los datos (clave nueva, cliente) siguen"
 ejecutar_cmd INICIAR-SGIP.cmd "$REG/iniciar-2.log"; RC=$?
 [[ $RC -eq 0 ]] && ok "el segundo INICIAR terminó bien" || { fallo "el segundo INICIAR salió con $RC"; tail -15 "$REG/iniciar-2.log" | sed 's/^/        /'; }
 grep -q "Cargando" "$REG/iniciar-2.log" && fallo "el segundo INICIAR volvió a cargar la base" || ok "no volvió a cargar la base"
@@ -335,9 +343,9 @@ grep -q "Cargando" "$REG/iniciar-2.log" && fallo "el segundo INICIAR volvió a c
 # La consulta va por la entrada (UTF-8 intacto), no como argumento.
 [[ "$(printf "SELECT COUNT(*) FROM sgip.categorias WHERE nombre='%s';" "$CENTINELA" | sql)" == "1" ]] && ok "la categoría centinela sigue ahí" || fallo "se perdió la categoría centinela"
 [[ "$(sql -e "SELECT COUNT(*) FROM sgip.usuarios")" == "$USUARIOS_1" ]] && ok "los usuarios no se duplicaron" || fallo "cambió el número de usuarios"
-[[ "$(sql -e "SELECT bloqueado=0 AND intentos_fallidos=0 AND pin_intentos=0 AND pin_bloqueado_en IS NULL FROM sgip.usuarios WHERE correo='$CORREO_ADMIN'")" == "1" ]] \
-  && ok "los usuarios de ejemplo se repusieron (desbloqueado, PIN limpio)" || fallo "el administrador sigue bloqueado tras reiniciar"
-[[ -n "$(ingresar "$CORREO_ADMIN" "$CLAVE_ADMIN")" ]] && ok "el administrador entra tras reiniciar" || fallo "el administrador no entra tras reiniciar"
+[[ -n "$(ingresar "$CORREO_ADMIN" "$CLAVE_NUEVA")" ]] && ok "la clave nueva del administrador sigue sirviendo" || fallo "la clave nueva del administrador no entra tras reiniciar"
+[[ -z "$(ingresar "$CORREO_ADMIN" "$CLAVE_ADMIN")" ]] && ok "la clave vieja ya no entra (no se repone a escondidas)" || fallo "la clave vieja volvió a entrar: el reinicio repuso los usuarios"
+[[ "$(printf "SELECT COUNT(*) FROM sgip.clientes WHERE nit='%s';" "$CLIENTE_DOC" | sql)" == "1" ]] && ok "el cliente creado sigue ahí" || fallo "se perdió el cliente creado"
 
 # ---------------------------------------------------------------------------------------------------
 paso "8b. Primera carga cortada: el siguiente INICIAR recrea la base (y dos INICIAR a la vez no chocan)"
