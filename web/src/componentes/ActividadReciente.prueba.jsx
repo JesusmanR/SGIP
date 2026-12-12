@@ -17,6 +17,21 @@ describe('ActividadReciente', () => {
   })
   afterEach(() => vi.useRealTimers())
 
+  it('«Ver todos» tiene un nombre accesible que dice qué lista abre', async () => {
+    montar(() => Promise.resolve([mov(1)]))
+    expect(await screen.findByRole('link', { name: 'Ver todos los movimientos' })).toHaveAttribute('href', '/inventario')
+  })
+
+  it('el vacío y el error usan las clases compartidas de las gráficas', async () => {
+    const vacio = montar(() => Promise.resolve([]))
+    await screen.findByText('Todavía no hay movimientos')
+    expect(vacio.container.querySelector('.grafica-vacio')).not.toBeNull()
+    vacio.unmount()
+    const fallo = montar(() => Promise.reject(new Error('x')))
+    await screen.findByRole('alert')
+    expect(fallo.container.querySelector('.grafica-error')).not.toBeNull()
+  })
+
   it('por omisión pide exactamente 8 movimientos', async () => {
     vi.resetModules()
     vi.doMock('../servicios/api/inventario.js', () => ({ apiInventario: { movimientos: vi.fn().mockResolvedValue([]) } }))

@@ -32,6 +32,22 @@ describe('GraficoVentas', () => {
     expect(container.querySelector('svg')).toHaveAttribute('viewBox')
   })
 
+  it('el dibujo se oculta a los lectores de pantalla: la tabla es su versión accesible', async () => {
+    const { container } = render(<GraficoVentas cargar={() => Promise.resolve(serie([1, 2, 3, 4, 5, 6]))} />)
+    await screen.findByRole('table', { name: /ventas por mes/i })
+    expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('el vacío y el error usan las clases compartidas de las gráficas', async () => {
+    const vacio = render(<GraficoVentas cargar={() => Promise.resolve(serie([0, 0, 0, 0, 0, 0]))} />)
+    await screen.findByText('Todavía no hay ventas en estos meses')
+    expect(vacio.container.querySelector('.grafica-vacio')).not.toBeNull()
+    vacio.unmount()
+    const fallo = render(<GraficoVentas cargar={() => Promise.reject(new Error('x'))} />)
+    await screen.findByRole('alert')
+    expect(fallo.container.querySelector('.grafica-error')).not.toBeNull()
+  })
+
   it('con todo en 0 dice que no hay ventas y no dibuja la línea', async () => {
     const { container } = render(<GraficoVentas cargar={() => Promise.resolve(serie([0, 0, 0, 0, 0, 0]))} />)
     expect(await screen.findByText('Todavía no hay ventas en estos meses')).toBeInTheDocument()

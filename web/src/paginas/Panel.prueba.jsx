@@ -354,6 +354,39 @@ describe('rediseño: encabezado, errores y permisos', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Panel')
   })
 
+  it('esqueleto, error, 403 y datos comparten antetítulo y subtítulo', async () => {
+    const SUBTITULO = 'Esto es lo que está pasando con tu negocio hoy.'
+    let resolver
+    api.panel.mockReturnValueOnce(new Promise((r) => { resolver = r }))
+    const carga = montar()
+    expect(screen.getByText('Resumen general')).toBeInTheDocument()
+    expect(screen.getByText(SUBTITULO)).toBeInTheDocument()
+    resolver(PANEL)
+    await screen.findByRole('region', { name: /indicadores/i })
+    expect(screen.getByText('Resumen general')).toBeInTheDocument()
+    expect(screen.getByText(SUBTITULO)).toBeInTheDocument()
+    carga.unmount()
+
+    api.panel.mockRejectedValueOnce(new Error('Sin conexión.'))
+    const fallo = montar()
+    await screen.findByRole('alert')
+    expect(screen.getByText('Resumen general')).toBeInTheDocument()
+    expect(screen.getByText(SUBTITULO)).toBeInTheDocument()
+    fallo.unmount()
+
+    api.panel.mockRejectedValueOnce(Object.assign(new Error('Prohibido'), { estado: 403 }))
+    montar()
+    await screen.findByText(/no tienes permiso/i)
+    expect(screen.getByText('Resumen general')).toBeInTheDocument()
+    expect(screen.getByText(SUBTITULO)).toBeInTheDocument()
+  })
+
+  it('el esqueleto reserva también el bloque de «Actividad reciente»', () => {
+    api.panel.mockReturnValue(new Promise(() => {}))
+    montar()
+    expect(document.querySelector('.hueso-actividad')).not.toBeNull()
+  })
+
   it('con un 403 el h1 sigue siendo «Panel»', async () => {
     api.panel.mockRejectedValue(Object.assign(new Error('Prohibido'), { estado: 403 }))
     montar()

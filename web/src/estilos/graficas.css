@@ -37,8 +37,12 @@
 .grafico-ventas-mes--primero { transform: none; }
 .grafico-ventas-mes--ultimo { transform: translateX(-100%); }
 
-.grafico-ventas-vacio { margin: var(--espacio-5) 0; text-align: center; color: var(--tinta-3); font-size: var(--t-cuerpo); }
-.grafico-ventas-error { margin: 0 0 var(--espacio-3); color: var(--peligro); font-size: var(--t-cuerpo); }
+/* Estados compartidos por las tres gráficas (ventas, anillo, actividad). */
+.grafica-vacio { margin: var(--espacio-5) 0; text-align: center; color: var(--tinta-3); font-size: var(--t-cuerpo); }
+.grafica-error { margin: 0 0 var(--espacio-3); color: var(--peligro); font-size: var(--t-cuerpo); }
+/* La fila estira la tarjeta de ventas: el mensaje de vacío se centra en el espacio que sobra. */
+.grafico-ventas { display: flex; flex-direction: column; }
+.grafico-ventas > .grafica-vacio { flex: 1 1 auto; margin: 0; display: grid; place-content: center; }
 .grafico-ventas .boton { min-height: var(--toque-minimo); }
 
 .grafico-ventas-esqueleto {
@@ -75,7 +79,6 @@
 .anillo-punto-baja { background: var(--tono-naranja-trazo); }
 .anillo-punto-agotado { background: var(--neutro); }
 
-.anillo-vacio { margin: var(--espacio-5) 0; text-align: center; color: var(--tinta-3); font-size: var(--t-cuerpo); }
 .anillo-enlace { display: flex; align-items: center; justify-content: center; gap: var(--espacio-2); min-height: var(--toque-minimo); width: 100%; }
 
 /* Actividad reciente del inventario. Prefijo `actividad-`. */
@@ -103,8 +106,6 @@
 .actividad-cantidad { font-weight: 600; white-space: nowrap; }
 .actividad-hora { flex-basis: 100%; margin-top: 2px; padding-left: calc(34px + var(--espacio-2)); font-size: var(--t-etiqueta); color: var(--tinta-3); }
 
-.actividad-vacio { margin: var(--espacio-5) 0; text-align: center; color: var(--tinta-3); font-size: var(--t-cuerpo); }
-.actividad-error { margin: 0 0 var(--espacio-3); color: var(--peligro); font-size: var(--t-cuerpo); }
 .actividad .boton { min-height: var(--toque-minimo); }
 .actividad-esqueleto {
   height: 120px; margin-top: var(--espacio-4); border-radius: var(--radio-control); background: var(--lienzo);

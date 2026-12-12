@@ -36,7 +36,7 @@ export default function GraficoVentas({ cargar = cargarVentasPorMes }) {
   if (error || !datos) {
     return (
       <TarjetaSeccion className="grafico-ventas" titulo={titulo} descripcion={descripcion}>
-        <p className="grafico-ventas-error" role="alert">No se pudo cargar la gráfica de ventas.</p>
+        <p className="grafica-error" role="alert">No se pudo cargar la gráfica de ventas.</p>
         <button type="button" className="boton secundario" onClick={recargar}>Reintentar</button>
       </TarjetaSeccion>
     )
@@ -46,7 +46,7 @@ export default function GraficoVentas({ cargar = cargarVentasPorMes }) {
   if (netos.every((n) => n === 0)) {
     return (
       <TarjetaSeccion className="grafico-ventas" titulo={titulo} descripcion={descripcion}>
-        <p className="grafico-ventas-vacio">Todavía no hay ventas en estos meses</p>
+        <p className="grafica-vacio">Todavía no hay ventas en estos meses</p>
       </TarjetaSeccion>
     )
   }
@@ -81,7 +81,7 @@ export default function GraficoVentas({ cargar = cargarVentasPorMes }) {
           ))}
         </div>
         <div className="grafico-ventas-plano">
-          <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} preserveAspectRatio="none" className="grafico-ventas-svg">
+          <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} preserveAspectRatio="none" className="grafico-ventas-svg" aria-hidden="true">
             {marcas.map((m) => (
               <line key={m.y} x1="0" x2={ANCHO} y1={m.y} y2={m.y} className="grafico-ventas-rejilla" />
             ))}

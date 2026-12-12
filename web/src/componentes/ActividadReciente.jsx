@@ -24,7 +24,7 @@ export default function ActividadReciente({ cargar = () => apiInventario.movimie
   const titulo = 'Actividad reciente'
   const descripcion = 'Últimos movimientos registrados'
   const verTodos = (
-    <Link className="actividad-ver" to="/inventario">Ver todos <Icono nombre="arrow" tamano={15} /></Link>
+    <Link className="actividad-ver" to="/inventario" aria-label="Ver todos los movimientos">Ver todos <Icono nombre="arrow" tamano={15} /></Link>
   )
 
   if (cargando && !datos) {
@@ -39,7 +39,7 @@ export default function ActividadReciente({ cargar = () => apiInventario.movimie
   if (error || !datos) {
     return (
       <TarjetaSeccion className="actividad" titulo={titulo} descripcion={descripcion}>
-        <p className="actividad-error" role="alert">No se pudo cargar la actividad reciente.</p>
+        <p className="grafica-error" role="alert">No se pudo cargar la actividad reciente.</p>
         <button type="button" className="boton secundario" onClick={recargar}>Reintentar</button>
       </TarjetaSeccion>
     )
@@ -48,7 +48,7 @@ export default function ActividadReciente({ cargar = () => apiInventario.movimie
   if (datos.length === 0) {
     return (
       <TarjetaSeccion className="actividad" titulo={titulo} descripcion={descripcion} acciones={verTodos}>
-        <p className="actividad-vacio">Todavía no hay movimientos</p>
+        <p className="grafica-vacio">Todavía no hay movimientos</p>
       </TarjetaSeccion>
     )
   }

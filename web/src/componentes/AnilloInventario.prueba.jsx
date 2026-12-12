@@ -54,7 +54,7 @@ describe('AnilloInventario', () => {
 
   it('sin referencias: mensaje, sin arcos ni NaN', () => {
     const { container } = montar(cifras(0, 0, 0))
-    expect(screen.getByText('Aún no hay referencias')).toBeInTheDocument()
+    expect(screen.getByText('Aún no hay referencias')).toHaveClass('grafica-vacio')
     expect(container.querySelectorAll('.anillo-arco')).toHaveLength(0)
     expect(container.textContent).not.toMatch(/NaN/)
   })

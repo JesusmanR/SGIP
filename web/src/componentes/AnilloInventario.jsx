@@ -9,6 +9,8 @@ const GROSOR = 22
 const RADIO = (TAMANO - GROSOR) / 2
 const CIRCUNFERENCIA = 2 * Math.PI * RADIO
 const HUECO = 2 // px de tarjeta entre arcos
+// Un arco nunca baja de esto: una parte diminuta (1 de 1000) debe seguir viéndose.
+const TRAZO_MINIMO = 1.5
 
 const ROTULOS = [
   { clave: 'disponible', texto: 'Disponible' },
@@ -46,9 +48,6 @@ export function partesDelInventario({ referenciasActivas, enExistenciaCritica, a
 }
 
 /** Anillo del estado del inventario. No pide nada: recibe `cifras` de api.panel(). */
-// Un arco nunca baja de esto: una parte diminuta (1 de 1000) debe seguir viéndose.
-const TRAZO_MINIMO = 1.5
-
 export default function AnilloInventario({ cifras: recibidas }) {
   const cifras = recibidas ?? {}
   const partes = partesDelInventario(cifras)
@@ -59,7 +58,7 @@ export default function AnilloInventario({ cifras: recibidas }) {
   if (total === 0) {
     return (
       <TarjetaSeccion className="anillo" titulo={titulo} descripcion={descripcion}>
-        <p className="anillo-vacio">Aún no hay referencias</p>
+        <p className="grafica-vacio">Aún no hay referencias</p>
         <Link className="boton secundario anillo-enlace" to="/catalogo">Ver inventario completo <Icono nombre="arrow" tamano={16} /></Link>
       </TarjetaSeccion>
     )
