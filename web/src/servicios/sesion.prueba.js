@@ -24,6 +24,12 @@ describe('sesión del navegador', () => {
     expect(leerSesion()).toEqual({ usuarioId: 7, nombre: 'Ana' })
   })
 
+  it('una sesión vieja con token se vuelve a guardar sin él al leerla', () => {
+    sessionStorage.setItem('sgip.sesion', JSON.stringify({ token: 'viejo', usuarioId: 7, nombre: 'Ana' }))
+    leerSesion()
+    expect(JSON.parse(sessionStorage.getItem('sgip.sesion'))).toEqual({ usuarioId: 7, nombre: 'Ana' })
+  })
+
   it('un "null" guardado no cuenta como sesión', () => {
     sessionStorage.setItem('sgip.sesion', 'null')
     expect(leerSesion()).toBeNull()

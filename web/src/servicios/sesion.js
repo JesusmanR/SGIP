@@ -31,8 +31,12 @@ export function leerSesion() {
   const crudo = sessionStorage.getItem(CLAVE)
   if (!crudo) return null
   try {
-    // Una sesión guardada por una versión anterior puede traer el token: se lee sin él.
-    return sinToken(JSON.parse(crudo))
+    // Una sesión guardada por una versión anterior puede traer el token: se lee sin él
+    // y se vuelve a guardar sin él, para que no siga al alcance de un guion hasta el próximo 401.
+    const leida = JSON.parse(crudo)
+    const sesion = sinToken(leida)
+    if (sesion !== null && 'token' in leida) guardarSesion(sesion)
+    return sesion
   } catch {
     // Un valor corrupto no debe dejar la aplicación inservible.
     sessionStorage.removeItem(CLAVE)

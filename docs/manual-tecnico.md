@@ -62,7 +62,7 @@ empresa).
   (`web/src/servicios/sesion.js`) y manda `X-SGIP-Usuario` en cada petición (`pedir` en `web/src/servicios/api.js`).
   Los clientes que no son navegador usan `Authorization: Bearer <token>`. La política es `STATELESS`; CSRF de Spring
   está desactivado y la defensa es no habilitar CORS más `SameSite=Strict` ([ADR-0037](decisiones/ADR-0037-la-sesion-va-en-una-cookie-httponly.md),
-  `config/ConfiguracionSeguridad`). Solo `login`, `recuperacion` y `recuperacion/confirmar` son públicas.
+  `config/ConfiguracionSeguridad`). Solo `login`, `logout`, `recuperacion` y `recuperacion/confirmar` son públicas (`logout`, para poder borrar siempre la cookie).
 - **Errores:** el back responde en formato RFC 9457 (`ProblemDetail`, clase `api/ManejadorErrores`) con un `type` del
   tipo `urn:sgip:...`. El front los convierte en `ErrorApi`. Un 401 borra la sesión y devuelve a la pantalla de acceso.
 - **Proxy en desarrollo:** el front corre en `localhost:5173` y el back en `localhost:8080`. Vite reenvía `/api/*` al
