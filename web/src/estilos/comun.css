@@ -48,7 +48,7 @@
 }
 
 @media (max-width: 48rem) {
-  .tabla-tarjetas-caja { background: none; border: 0; border-radius: 0; overflow: visible; }
+  .tabla-tarjetas-caja { background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
   .tabla-tarjetas, .tabla-tarjetas tbody, .tabla-tarjetas tr,
   .tabla-tarjetas th, .tabla-tarjetas td { display: block; }
   /* La cabecera se oculta del todo: el rótulo de cada dato viaja en la celda. */

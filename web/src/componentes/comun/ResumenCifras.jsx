@@ -13,13 +13,15 @@ const CLASE_DE_TONO = { exito: 'exito', aviso: 'aviso-texto', peligro: 'peligro-
 // Un cero se distingue de un valor ausente: se usa para dar estilo apagado a las cifras en cero.
 const esCero = (valor) => valor === 0 || valor === '0'
 
+const TONOS_ICONO = new Set(['morado', 'verde', 'naranja', 'azul'])
+
 export default function ResumenCifras({ cifras, etiqueta, className, ...resto }) {
   return (
     <section className={['tarjetas-cifra', className].filter(Boolean).join(' ')} aria-label={etiqueta} {...resto}>
       {cifras.map((c, i) => (
         <article key={typeof c.rotulo === 'string' ? c.rotulo : i} className={['tarjeta', 'cifra', c.icono && 'cifra--con-icono'].filter(Boolean).join(' ')}>
           {c.icono && (
-            <span className={`cifra-icono cifra-icono--${c.tonoIcono ?? 'morado'}`} aria-hidden="true">
+            <span className={`cifra-icono cifra-icono--${TONOS_ICONO.has(c.tonoIcono) ? c.tonoIcono : 'morado'}`} aria-hidden="true">
               <Icono nombre={c.icono} tamano={18} />
             </span>
           )}

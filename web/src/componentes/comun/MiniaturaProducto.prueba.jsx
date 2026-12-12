@@ -40,6 +40,13 @@ describe('MiniaturaProducto', () => {
     expect(container.querySelector('.miniatura-producto svg')).not.toBeNull()
   })
 
+  it('si después llega otra imagenUrl, vuelve a intentar con la nueva', () => {
+    const { container, rerender } = render(<MiniaturaProducto imagenUrl="/roto.png" semilla="1" />)
+    fireEvent.error(container.querySelector('img'))
+    rerender(<MiniaturaProducto imagenUrl="/buena.png" semilla="1" />)
+    expect(container.querySelector('img')).toHaveAttribute('src', '/buena.png')
+  })
+
   it('el tamaño pone su clase y md es el de fábrica', () => {
     expect(render(<MiniaturaProducto nombre="x" semilla="1" />).container.firstChild).toHaveClass('miniatura-producto--md')
     expect(render(<MiniaturaProducto nombre="x" semilla="1" tamano="lg" />).container.firstChild).toHaveClass('miniatura-producto--lg')

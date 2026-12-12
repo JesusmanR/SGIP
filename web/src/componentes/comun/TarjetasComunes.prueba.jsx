@@ -76,6 +76,11 @@ describe('ResumenCifras', () => {
     expect(screen.getByText('1')).toHaveClass('peligro-cifra')
   })
 
+  it('un tonoIcono desconocido cae a morado', () => {
+    const { container } = render(<ResumenCifras cifras={[{ rotulo: 'R', valor: '1', icono: 'box', tonoIcono: 'fucsia' }]} />)
+    expect(container.querySelector('.cifra-icono')).toHaveClass('cifra-icono--morado')
+  })
+
   it('sin icono no hay ficha', () => {
     const { container } = render(<ResumenCifras cifras={[{ rotulo: 'R', valor: '1' }]} />)
     expect(container.querySelector('.cifra-icono')).toBeNull()
