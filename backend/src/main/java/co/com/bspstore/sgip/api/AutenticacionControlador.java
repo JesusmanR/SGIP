@@ -7,17 +7,19 @@ import co.com.bspstore.sgip.api.dto.SolicitudCambioClave;
 import co.com.bspstore.sgip.api.dto.SolicitudLogin;
 import co.com.bspstore.sgip.api.dto.SolicitudRecuperacion;
 import co.com.bspstore.sgip.config.ContextoEmpresa;
+import co.com.bspstore.sgip.config.CookieDeSesion;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.logica.ServicioAutenticacion;
 import co.com.bspstore.sgip.logica.ServicioSesion;
 import co.com.bspstore.sgip.logica.recuperacion.ServicioRecuperacion;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -35,23 +37,31 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/auth")
 public class AutenticacionControlador {
 
-    private static final String PREFIJO = "Bearer ";
-
     private final ServicioAutenticacion servicio;
     private final ServicioSesion sesiones;
     private final ServicioRecuperacion recuperacion;
+    private final boolean cookieSegura;
 
+    /**
+     * @param cookieSegura {@code sgip.sesion.cookie-segura}: si la cookie de sesión lleva {@code Secure}; falso por
+     *                     omisión porque el paquete local corre en {@code http://localhost}
+     */
     public AutenticacionControlador(ServicioAutenticacion servicio, ServicioSesion sesiones,
-                                    ServicioRecuperacion recuperacion) {
+                                    ServicioRecuperacion recuperacion,
+                                    @Value("${sgip.sesion.cookie-segura:false}") boolean cookieSegura) {
         this.servicio = servicio;
         this.sesiones = sesiones;
         this.recuperacion = recuperacion;
+        this.cookieSegura = cookieSegura;
     }
 
-    /** CU-01 · Iniciar sesión. */
+    /**
+     * CU-01 · Iniciar sesión. Entrega el token en el cuerpo (para los clientes que no son navegador) y en la cookie
+     * {@code HttpOnly} (para el navegador, que así no lo guarda).
+     */
     @PostMapping("/login")
     public RespuestaLogin ingresar(@Valid @RequestBody SolicitudLogin solicitud,
-                                   HttpServletRequest peticion) {
+                                   HttpServletRequest peticion, HttpServletResponse respuesta) {
         // 1. Anotar desde qué dirección llega el intento (queda en la bitácora de accesos).
         String origen = peticion.getRemoteAddr();
         // Comprobar la clave y abrir la sesión es una sola llamada, una sola transacción: abrirla
@@ -59,25 +69,29 @@ public class AutenticacionControlador {
         // 2. Delegar en la lógica: comprueba la clave, aplica el bloqueo y abre la sesión.
         ServicioAutenticacion.Ingreso ingreso = servicio.ingresar(solicitud.correo(), solicitud.clave(),
                 origen, peticion.getHeader(HttpHeaders.USER_AGENT));
-        // 3. Responder con el token y los datos del usuario; el token solo se entrega aquí, en la base queda su hash.
+        // 3. Poner la cookie. Reemplaza la que hubiera de otro ingreso, que es lo que se quiere: un navegador, una sesión.
+        respuesta.addHeader(HttpHeaders.SET_COOKIE, CookieDeSesion.emitir(ingreso.token(), cookieSegura).toString());
+        // 4. Responder con el token y los datos del usuario; el token solo se entrega aquí, en la base queda su hash.
         return RespuestaLogin.de(ingreso.usuario(), ingreso.token());
     }
 
     /**
      * CU-02 · Cerrar sesión.
      *
-     * Responde 204 tanto si cerró la sesión como si el token ya no valía.
-     * Cerrar algo que ya estaba cerrado no es un error, y contestar
-     * distinto en cada caso le diría a un atacante si un token existe.
+     * Pública y siempre 204, con la cookie borrada: quien llega con una sesión que ya no vale (o sin ninguna) también
+     * debe quedar sin cookie, y contestar distinto en cada caso le diría a un atacante si un token existe. Cierra la
+     * sesión de la tabla solo si el filtro resolvió un token válido: la cookie sin la cabecera del dueño, o de otro
+     * usuario, no cierra nada.
      */
     @PostMapping("/logout")
-    public ResponseEntity<Void> salir(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String cabecera) {
-        // 1. Si viene un token Bearer, cerrar esa sesión; si no viene o ya no valía, no se hace nada.
-        if (cabecera != null && cabecera.startsWith(PREFIJO)) {
-            sesiones.cerrar(cabecera.substring(PREFIJO.length()).trim());
+    public ResponseEntity<Void> salir(HttpServletRequest peticion, HttpServletResponse respuesta) {
+        // 1. Cerrar la sesión del token que el filtro validó; si no hay, no se hace nada.
+        if (peticion.getAttribute(CookieDeSesion.ATRIBUTO_TOKEN) instanceof String token) {
+            sesiones.cerrar(token);
         }
-        // 2. Siempre 204, para no revelar si el token existía.
+        // 2. Borrar la cookie siempre (cerrar la sesión no debe dejarla viva).
+        respuesta.addHeader(HttpHeaders.SET_COOKIE, CookieDeSesion.borrar(cookieSegura).toString());
+        // 3. Siempre 204.
         return ResponseEntity.noContent().build();
     }
 
@@ -98,15 +112,13 @@ public class AutenticacionControlador {
     @PostMapping("/clave")
     public ResponseEntity<Void> cambiarClave(
             @Valid @RequestBody SolicitudCambioClave solicitud,
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String cabecera,
             HttpServletRequest peticion) {
         // 1. Saber quién es: el usuario de la sesión, nunca un identificador que mande el cliente.
         UsuarioAutenticado quien = ContextoEmpresa.actual().orElseThrow(() ->
                 new IllegalStateException("No hay usuario autenticado en el contexto."));
-        // 2. Sacar el token actual, que el servicio conserva abierto mientras cierra las demás sesiones del usuario.
-        String token = (cabecera != null && cabecera.startsWith(PREFIJO))
-                ? cabecera.substring(PREFIJO.length()).trim()
-                : null;
+        // 2. El token actual, que el servicio conserva abierto mientras cierra las demás sesiones del usuario. Lo dejó
+        //    el filtro, ya validado; leer otra vez cabecera o cookie podría dar una fuente distinta de la que autenticó.
+        String token = peticion.getAttribute(CookieDeSesion.ATRIBUTO_TOKEN) instanceof String t ? t : null;
         // 3. Cambiar la clave (valida la actual y la nueva) y cerrar las otras sesiones en una sola transacción.
         servicio.cambiarClave(quien.usuarioId(), solicitud.claveActual(), solicitud.claveNueva(),
                 peticion.getRemoteAddr(), token);

@@ -18,6 +18,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -29,6 +30,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -41,10 +44,11 @@ class AutenticacionControladorTest {
 
     AutenticacionControlador controlador;
     MockHttpServletRequest peticion = new MockHttpServletRequest();
+    MockHttpServletResponse respuestaHttp = new MockHttpServletResponse();
 
     @BeforeEach
     void preparar() {
-        controlador = new AutenticacionControlador(servicio, sesiones, recuperacion);
+        controlador = new AutenticacionControlador(servicio, sesiones, recuperacion, false);
         peticion.setRemoteAddr("10.0.0.5");
         var u = new UsuarioAutenticado(7, "ana@tienda.co", "VENDEDOR", 4, true);
         SecurityContext c = SecurityContextHolder.createEmptyContext();
@@ -59,8 +63,11 @@ class AutenticacionControladorTest {
 
     @Test
     void cambiaLaClaveDeQuienPideEnUnaSolaLlamadaDelServicioConElTokenDeLaSesionActual() {
+        // El filtro deja aquí el token que resolvió, venga de la cookie o del Bearer.
+        peticion.setAttribute("sgip.token", "token-actual");
+
         var respuesta = controlador.cambiarClave(
-                new SolicitudCambioClave("Inicial2026", "Nueva2026xyz"), "Bearer token-actual", peticion);
+                new SolicitudCambioClave("Inicial2026", "Nueva2026xyz"), peticion);
 
         assertEquals(204, respuesta.getStatusCode().value());
         // El identificador sale de la sesión autenticada, no de la solicitud. El cierre de las
@@ -70,19 +77,23 @@ class AutenticacionControladorTest {
     }
 
     @Test
-    void sinCabeceraDeAutorizacionElTokenViajaNulo() {
-        controlador.cambiarClave(new SolicitudCambioClave("Inicial2026", "Nueva2026xyz"), null, peticion);
+    void sinElAtributoDelTokenElTokenViajaNuloYNoSeLeenCabeceraNiCookie() {
+        peticion.addHeader("Authorization", "Bearer otro-token");
+        peticion.setCookies(new jakarta.servlet.http.Cookie("sgip_sesion", "token-de-cookie"));
+
+        controlador.cambiarClave(new SolicitudCambioClave("Inicial2026", "Nueva2026xyz"), peticion);
 
         verify(servicio).cambiarClave(7, "Inicial2026", "Nueva2026xyz", "10.0.0.5", null);
     }
 
     @Test
     void siLaClaveActualEstaMalElErrorSubeSinTocarLasSesiones() {
+        peticion.setAttribute("sgip.token", "token-actual");
         doThrow(new ClaveActualIncorrectaException()).when(servicio)
                 .cambiarClave(7, "mala", "Nueva2026xyz", "10.0.0.5", "token-actual");
 
         assertThrows(ClaveActualIncorrectaException.class, () -> controlador.cambiarClave(
-                new SolicitudCambioClave("mala", "Nueva2026xyz"), "Bearer token-actual", peticion));
+                new SolicitudCambioClave("mala", "Nueva2026xyz"), peticion));
 
         verifyNoInteractions(sesiones);
     }
@@ -104,7 +115,7 @@ class AutenticacionControladorTest {
         when(servicio.ingresar("ana@tienda.co", "Clave2026xyz", "10.0.0.5", "Firefox/130"))
                 .thenReturn(new ServicioAutenticacion.Ingreso(ana, "token-nuevo"));
 
-        RespuestaLogin respuesta = controlador.ingresar(new SolicitudLogin("ana@tienda.co", "Clave2026xyz"), peticion);
+        RespuestaLogin respuesta = controlador.ingresar(new SolicitudLogin("ana@tienda.co", "Clave2026xyz"), peticion, respuestaHttp);
 
         assertEquals("token-nuevo", respuesta.token());
         assertEquals("ana@tienda.co", respuesta.correo());
@@ -119,8 +130,71 @@ class AutenticacionControladorTest {
                 .thenThrow(new CredencialesInvalidasException(15));
 
         assertThrows(CredencialesInvalidasException.class, () ->
-                controlador.ingresar(new SolicitudLogin("ana@tienda.co", "mala"), peticion));
+                controlador.ingresar(new SolicitudLogin("ana@tienda.co", "mala"), peticion, respuestaHttp));
 
         verifyNoInteractions(sesiones);
+    }
+
+    @Test
+    void elIngresoPoneLaCookieDeSesionYSigueDevolviendoElTokenEnElCuerpo() {
+        Usuario ana = new Usuario(new Rol("VENDEDOR", "Vendedor"), "Ana", "ana@tienda.co", "hash");
+        when(servicio.ingresar("ana@tienda.co", "Clave2026xyz", "10.0.0.5", null))
+                .thenReturn(new ServicioAutenticacion.Ingreso(ana, "token-nuevo"));
+
+        RespuestaLogin respuesta = controlador.ingresar(
+                new SolicitudLogin("ana@tienda.co", "Clave2026xyz"), peticion, respuestaHttp);
+
+        assertEquals("token-nuevo", respuesta.token());
+        String cookie = respuestaHttp.getHeader("Set-Cookie");
+        assertTrue(cookie.startsWith("sgip_sesion=token-nuevo;"), cookie);
+    }
+
+    @Test
+    void siElIngresoFallaNoSePoneNingunaCookie() {
+        when(servicio.ingresar("ana@tienda.co", "mala", "10.0.0.5", null))
+                .thenThrow(new CredencialesInvalidasException(15));
+
+        assertThrows(CredencialesInvalidasException.class, () ->
+                controlador.ingresar(new SolicitudLogin("ana@tienda.co", "mala"), peticion, respuestaHttp));
+
+        assertNull(respuestaHttp.getHeader("Set-Cookie"));
+    }
+
+    @Test
+    void conLaPropiedadSeguraLaCookieDelIngresoLlevaSecure() {
+        var seguro = new AutenticacionControlador(servicio, sesiones, recuperacion, true);
+        Usuario ana = new Usuario(new Rol("VENDEDOR", "Vendedor"), "Ana", "ana@tienda.co", "hash");
+        when(servicio.ingresar("ana@tienda.co", "Clave2026xyz", "10.0.0.5", null))
+                .thenReturn(new ServicioAutenticacion.Ingreso(ana, "token-nuevo"));
+
+        seguro.ingresar(new SolicitudLogin("ana@tienda.co", "Clave2026xyz"), peticion, respuestaHttp);
+
+        assertTrue(respuestaHttp.getHeader("Set-Cookie").contains("Secure"));
+    }
+
+    // ------------------------------------------------------------- la salida
+
+    @Test
+    void salirCierraLaSesionDelAtributoYBorraLaCookie() {
+        peticion.setAttribute("sgip.token", "token-actual");
+
+        var respuesta = controlador.salir(peticion, respuestaHttp);
+
+        assertEquals(204, respuesta.getStatusCode().value());
+        verify(sesiones).cerrar("token-actual");
+        String cookie = respuestaHttp.getHeader("Set-Cookie");
+        assertTrue(cookie.contains("Max-Age=0"), cookie);
+    }
+
+    @Test
+    void salirSinAtributoNoCierraNadaPeroBorraLaCookieYResponde204() {
+        peticion.addHeader("Authorization", "Bearer token-que-no-se-lee");
+        peticion.setCookies(new jakarta.servlet.http.Cookie("sgip_sesion", "cookie-que-no-se-lee"));
+
+        var respuesta = controlador.salir(peticion, respuestaHttp);
+
+        assertEquals(204, respuesta.getStatusCode().value());
+        verifyNoInteractions(sesiones);
+        assertTrue(respuestaHttp.getHeader("Set-Cookie").contains("Max-Age=0"));
     }
 }
