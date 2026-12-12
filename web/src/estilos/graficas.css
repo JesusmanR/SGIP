@@ -1,0 +1,48 @@
+/* Gráficas del panel. Clases con prefijo propio: `.grafico-lienzo`, `.grafico-eje` y compañía son de
+   GraficoMovimiento (panel.css) y no se comparten. Todo color sale de tokens.css. */
+
+.grafico-ventas-total { display: flex; flex-direction: column; gap: 2px; margin: 0 0 var(--espacio-4); }
+.grafico-ventas-total strong {
+  font-size: var(--t-cifra); font-weight: 700; line-height: 32px; font-variant-numeric: tabular-nums;
+}
+.grafico-ventas-total span { font-size: var(--t-etiqueta); color: var(--tinta-3); font-variant-numeric: tabular-nums; }
+
+.grafico-ventas-cuerpo { display: flex; gap: var(--espacio-2); }
+.grafico-ventas-eje { position: relative; flex: none; width: 4.5rem; height: 180px; }
+.grafico-ventas-marca {
+  position: absolute; right: 0; transform: translateY(-50%);
+  font-size: var(--t-etiqueta); color: var(--tinta-3); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.grafico-ventas-plano { flex: 1 1 auto; min-width: 0; }
+.grafico-ventas-svg { display: block; width: 100%; height: 180px; overflow: visible; }
+
+.grafico-ventas-rejilla { stroke: var(--borde-suave); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.grafico-ventas-cero { stroke: var(--borde); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.grafico-ventas-area { fill: var(--grafica-area); stroke: none; }
+.grafico-ventas-linea {
+  fill: none; stroke: var(--acento); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+/* Punto: un trazo de largo cero con extremo redondo, que no se deforma al estirar el lienzo. */
+.grafico-ventas-halo, .grafico-ventas-punto { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.grafico-ventas-halo { stroke: var(--tarjeta); stroke-width: 12; }
+.grafico-ventas-punto { stroke: var(--acento); stroke-width: 8; }
+
+.grafico-ventas-meses { display: flex; justify-content: space-between; margin-top: var(--espacio-2); }
+.grafico-ventas-mes { font-size: var(--t-etiqueta); color: var(--tinta-3); }
+
+.grafico-ventas-vacio { margin: var(--espacio-5) 0; text-align: center; color: var(--tinta-3); font-size: var(--t-cuerpo); }
+.grafico-ventas-error { margin: 0 0 var(--espacio-3); color: var(--peligro); font-size: var(--t-cuerpo); }
+.grafico-ventas .boton { min-height: var(--toque-minimo); }
+
+.grafico-ventas-esqueleto {
+  height: 220px; border-radius: var(--radio-control); background: var(--lienzo);
+  animation: grafico-latido 1.4s ease-in-out infinite;
+}
+@keyframes grafico-latido {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: .55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grafico-ventas-esqueleto { animation: none; }
+}

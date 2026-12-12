@@ -122,6 +122,18 @@ describe('tokens de color', () => {
   })
 })
 
+describe('tokens de las gráficas', () => {
+  it.each([['claro', CLARO, '#6C54DF2E'], ['oscuro', OSCURO, '#A594FF33'], ['impresión', IMPRESION, '#6C54DF2E']])(
+    'el relleno del área existe en el tema %s', (_, cuerpo, valor) => {
+      expect(cuerpo).toMatch(new RegExp(`--grafica-area:\\s*${valor}\\s*;`, 'i'))
+    },
+  )
+  it.each(['acento', 'tono-naranja-trazo', 'neutro'])('%s llega a 3:1 sobre la tarjeta, en claro y en oscuro', (n) => {
+    expect(contraste(token(n), token('tarjeta'))).toBeGreaterThanOrEqual(3)
+    expect(contraste(token(n, OSCURO), token('tarjeta', OSCURO))).toBeGreaterThanOrEqual(3)
+  })
+})
+
 describe('modo oscuro (R13)', () => {
   it('existe el bloque :root[data-tema="oscuro"] y declara color-scheme', () => {
     expect(OSCURO).not.toBeNull()
