@@ -131,6 +131,14 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
 /* La insignia de la cuenta (RF-73) abre la barra; el buscador va a la derecha. */
 .armazon-barra .contador-prueba { margin-left: 0; }
 
+/* ── Botón de tema (claro/oscuro): solo ícono, de 44 px ──────────── */
+.boton-tema {
+  flex: none; display: grid; place-items: center; width: var(--toque-minimo); height: var(--toque-minimo);
+  padding: 0; background: transparent; color: var(--tinta-2); border: 1px solid var(--borde);
+  border-radius: var(--radio-control); cursor: pointer;
+}
+.boton-tema:hover { background: var(--acento-sutil); color: var(--tinta); }
+
 /* ── Botón «Nuevo» (.quick-add del modelo) ────────────────────────── */
 .menu-nuevo { position: relative; flex: none; }
 .quick-add {

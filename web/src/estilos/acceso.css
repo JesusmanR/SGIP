@@ -85,12 +85,12 @@
   .acceso--ingreso .acceso-formulario .acceso-logo { display: none; }
   .acceso--ingreso .acceso-marca {
     order: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--espacio-4);
-    padding: 3rem; background: var(--chrome); color: var(--sobre-acento);
+    padding: 3rem; background: var(--chrome); color: var(--sobre-chrome);
   }
-  .acceso--ingreso .acceso-marca .acceso-logo { color: var(--sobre-acento); margin: 0 0 auto; }
+  .acceso--ingreso .acceso-marca .acceso-logo { color: var(--sobre-chrome); margin: 0 0 auto; }
   .acceso--ingreso .acceso-marca .acceso-rotulo { margin: 0 0 calc(-1 * var(--espacio-2)); color: var(--acento-claro); }
   /* Tres líneas: «Control total. / Decisiones más / claras.» */
   .acceso--ingreso .acceso-lema { margin: 0; max-width: 15ch; font-size: clamp(1.75rem, 3vw, 2.5rem); font-weight: 500; line-height: 1.15; }
   .acceso--ingreso .acceso-lema em { font-style: normal; color: var(--acento-claro); }
-  .acceso--ingreso .acceso-descripcion { margin: 0 0 auto; max-width: 28rem; color: var(--sobre-acento); line-height: 1.5; }
+  .acceso--ingreso .acceso-descripcion { margin: 0 0 auto; max-width: 28rem; color: var(--sobre-chrome); line-height: 1.5; }
 }

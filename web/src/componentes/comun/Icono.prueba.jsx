@@ -7,7 +7,7 @@ const OBLIGATORIOS = [
   'grid', 'box', 'catalog', 'users', 'invoice', 'search', 'trend', 'truck', 'swap',
   'settings', 'shield', 'plus', 'arrow', 'menu', 'close', 'logout', 'download',
   'check', 'more', 'cart', 'cash', 'return', 'clock', 'chart', 'upload', 'tag',
-  'percent', 'card', 'building', 'user',
+  'percent', 'card', 'building', 'user', 'sun', 'moon',
 ]
 
 describe('Icono', () => {

@@ -9,8 +9,30 @@ import { describe, expect, it } from 'vitest'
 
 const css = readFileSync('src/estilos/tokens.css', 'utf8')
 
-function token(nombre) {
-  const m = css.match(new RegExp(`--${nombre}:\\s*(#[0-9a-fA-F]{6})\\b`))
+/** Cuerpo de la primera regla `selector { … }` a partir de `desde` (sin llaves anidadas). */
+function bloque(selector, desde = 0) {
+  const i = css.indexOf(`${selector} {`, desde)
+  if (i < 0) return null
+  const fin = css.indexOf('}', i)
+  return css.slice(i + selector.length + 2, fin)
+}
+
+const CLARO = bloque(':root')
+const OSCURO = bloque(':root[data-tema="oscuro"]')
+const desdeImpresion = css.indexOf('@media print')
+const IMPRESION = desdeImpresion < 0 ? null : bloque(':root[data-tema="oscuro"]', desdeImpresion)
+
+/** Tokens de color de un bloque: nombre -> valor. Los de medida, tipo y espacio no cuentan. */
+function colores(cuerpo) {
+  const mapa = {}
+  for (const [, nombre, valor] of cuerpo.matchAll(/--([\w-]+):\s*([^;]+);/g)) {
+    if (/#[0-9a-fA-F]{6}\b|rgba\(/.test(valor)) mapa[nombre] = valor.trim()
+  }
+  return mapa
+}
+
+function token(nombre, cuerpo = CLARO) {
+  const m = cuerpo.match(new RegExp(`--${nombre}:\\s*(#[0-9a-fA-F]{6})\\b`))
   if (!m) throw new Error(`Falta el token --${nombre} con valor hexadecimal`)
   return m[1].toUpperCase()
 }
@@ -30,7 +52,7 @@ function contraste(a, b) {
 const texto = [
   ['sobre-acento', 'acento'],
   ['sobre-acento', 'acento-oscuro'],
-  ['sobre-acento', 'chrome'],
+  ['sobre-chrome', 'chrome'],
   ['sobre-acento', 'peligro'],
   ['acento', 'tarjeta'], ['acento', 'lienzo'],
   ['acento', 'acento-sutil'], // .zona-archivo al pasar el cursor o arrastrar
@@ -67,6 +89,9 @@ describe('tokens de color', () => {
   it.each(texto)('%s sobre %s llega a 4,5:1', (frente, fondo) => {
     expect(contraste(token(frente), token(fondo))).toBeGreaterThanOrEqual(4.5)
   })
+  it.each(texto)('modo oscuro: %s sobre %s llega a 4,5:1', (frente, fondo) => {
+    expect(contraste(token(frente, OSCURO), token(fondo, OSCURO))).toBeGreaterThanOrEqual(4.5)
+  })
 
   it.each(['morado', 'verde', 'naranja', 'azul'])(
     'el tono %s: el trazo sobre su fondo llega a 3:1', (t) => {
@@ -74,7 +99,53 @@ describe('tokens de color', () => {
     },
   )
 
+  it.each(['morado', 'verde', 'naranja', 'azul'])(
+    'modo oscuro: el trazo del tono %s sobre su fondo llega a 3:1', (t) => {
+      expect(contraste(token(`tono-${t}-trazo`, OSCURO), token(`tono-${t}-fondo`, OSCURO))).toBeGreaterThanOrEqual(3)
+    },
+  )
+
+  it.each(['tarjeta', 'lienzo'])('modo oscuro: el borde de un control llega a 3:1 sobre %s', (fondo) => {
+    expect(contraste(token('borde-control', OSCURO), token(fondo, OSCURO))).toBeGreaterThanOrEqual(3)
+  })
+
   it.each(['tarjeta', 'lienzo'])('el borde de un control llega a 3:1 sobre %s', (fondo) => {
     expect(contraste(token('borde-control'), token(fondo))).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe('modo oscuro (R13)', () => {
+  it('existe el bloque :root[data-tema="oscuro"] y declara color-scheme', () => {
+    expect(OSCURO).not.toBeNull()
+    expect(OSCURO).toMatch(/color-scheme:\s*dark/)
+    expect(CLARO).toMatch(/color-scheme:\s*light/)
+  })
+
+  it('define los mismos tokens de color que :root, ni uno más ni uno menos', () => {
+    expect(Object.keys(colores(OSCURO)).sort()).toEqual(Object.keys(colores(CLARO)).sort())
+  })
+
+  it('el modo oscuro cambia de verdad cada color de superficie y de texto', () => {
+    const claro = colores(CLARO)
+    const oscuro = colores(OSCURO)
+    for (const n of ['lienzo', 'tarjeta', 'tinta', 'tinta-2', 'tinta-3', 'borde', 'menu-fondo', 'acento', 'sobre-acento']) {
+      expect(oscuro[n], n).not.toBe(claro[n])
+    }
+  })
+
+  it('en oscuro el lienzo es más oscuro que la tarjeta y la tinta es clara', () => {
+    expect(luminancia(token('lienzo', OSCURO))).toBeLessThan(luminancia(token('tarjeta', OSCURO)))
+    expect(luminancia(token('tinta', OSCURO))).toBeGreaterThan(0.5)
+  })
+
+  it('el trazo del tono morado es el acento en cada tema', () => {
+    expect(token('tono-morado-trazo', OSCURO)).toBe(token('acento', OSCURO))
+    expect(token('tono-morado-trazo')).toBe(token('acento'))
+  })
+
+  it('al imprimir se fuerzan los valores claros de todos los tokens de color', () => {
+    expect(IMPRESION, 'falta @media print con :root[data-tema="oscuro"]').not.toBeNull()
+    expect(colores(IMPRESION)).toEqual(colores(CLARO))
+    expect(IMPRESION).toMatch(/color-scheme:\s*light/)
   })
 })

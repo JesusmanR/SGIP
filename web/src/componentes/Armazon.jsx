@@ -6,6 +6,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router'
 import { api } from '../servicios/api.js'
 import { seccionDe } from '../secciones.js'
 import { borrarSesion, leerSesion } from '../servicios/sesion.js'
+import BotonTema from './BotonTema.jsx'
 import BuscadorGlobal from './BuscadorGlobal.jsx'
 import AvisoConexion from './comun/AvisoConexion.jsx'
 import ContadorPrueba from './ContadorPrueba.jsx'
@@ -190,6 +191,7 @@ export default function Armazon() {
             </ol>
           </nav>
           <BuscadorGlobal rol={sesion?.rol} />
+          <BotonTema />
           <MenuNuevo rol={sesion?.rol} />
         </header>
         <main ref={contenido} id="contenido-principal" className="armazon-contenido" tabIndex={-1}>

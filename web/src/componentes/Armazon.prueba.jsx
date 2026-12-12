@@ -72,6 +72,16 @@ describe('armazón', () => {
     vi.restoreAllMocks()
   })
 
+  it('la barra superior lleva el botón de tema entre el buscador y «Nuevo»', () => {
+    montar('/caja')
+    const barra = screen.getByRole('banner')
+    const tema = within(barra).getByRole('button', { name: 'Activar modo oscuro' })
+    const nuevo = within(barra).getByRole('button', { name: /nuevo/i })
+    const buscador = within(barra).getByRole('search')
+    expect(buscador.compareDocumentPosition(tema) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(tema.compareDocumentPosition(nuevo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   // Es el único aviso de conexión de las pantallas con sesión: la caja no pinta otro (H-3).
   it('sin red avisa una sola vez, dentro del main', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
