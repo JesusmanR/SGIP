@@ -70,4 +70,15 @@ describe('AnilloInventario', () => {
     expect(container.querySelectorAll('.anillo-arco')).toHaveLength(1)
     expect(normal(container.querySelector('.anillo-leyenda').textContent)).toMatch(/Agotado.*0 %/)
   })
+  it('una parte diminuta (1 de 1000) sigue teniendo un arco visible', () => {
+    const { container } = montar(cifras(1000, 0, 1))
+    const agotado = container.querySelector('.anillo-arco-agotado')
+    expect(agotado).not.toBeNull()
+    expect(parseFloat(agotado.getAttribute('stroke-dasharray'))).toBeGreaterThanOrEqual(1.5)
+  })
+
+  it('sin cifras (null) muestra el estado vacío sin romperse', () => {
+    montar(null)
+    expect(screen.getByText('Aún no hay referencias')).toBeInTheDocument()
+  })
 })

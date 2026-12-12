@@ -46,7 +46,11 @@ export function partesDelInventario({ referenciasActivas, enExistenciaCritica, a
 }
 
 /** Anillo del estado del inventario. No pide nada: recibe `cifras` de api.panel(). */
-export default function AnilloInventario({ cifras }) {
+// Un arco nunca baja de esto: una parte diminuta (1 de 1000) debe seguir viéndose.
+const TRAZO_MINIMO = 1.5
+
+export default function AnilloInventario({ cifras: recibidas }) {
+  const cifras = recibidas ?? {}
   const partes = partesDelInventario(cifras)
   const total = partes.reduce((s, p) => s + p.cantidad, 0)
   const titulo = 'Estado del inventario'
@@ -67,7 +71,7 @@ export default function AnilloInventario({ cifras }) {
   let inicio = 0
   const arcos = visibles.map((p) => {
     const largo = (p.cantidad / total) * CIRCUNFERENCIA
-    const arco = { ...p, trazo: Math.max(largo - hueco, 0), desde: inicio + hueco / 2 }
+    const arco = { ...p, trazo: Math.max(largo - hueco, TRAZO_MINIMO), desde: inicio + hueco / 2 }
     inicio += largo
     return arco
   })
