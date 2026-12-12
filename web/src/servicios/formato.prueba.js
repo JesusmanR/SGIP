@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  costoEnPesos, diaCorto, fechaCorta, fraccionComoPorcentaje, porcentaje,
+  costoEnPesos, diaCorto, fechaCorta, fraccionComoPorcentaje, haceCuanto, porcentaje,
 } from './formato.js'
 
 const DURO = String.fromCharCode(160)
@@ -70,5 +70,44 @@ describe('costoEnPesos', () => {
   it('un costo con centavos los conserva', () => {
     expect(costoEnPesos(1234.5)).toBe(`$${DURO}1.234,50`)
     expect(costoEnPesos('99.99')).toBe(`$${DURO}99,99`)
+  })
+})
+
+describe('haceCuanto', () => {
+  // «fecha» del servidor: LocalDateTime de Bogotá sin zona. Aquí «ahora» son las 10:00 del 12 dic en Bogotá.
+  const ahora = new Date('2026-12-12T15:00:00Z')
+
+  it('menos de un minuto es «Hace un momento» (también si el reloj va un poco atrasado)', () => {
+    expect(haceCuanto('2026-12-12T09:59:30', ahora)).toBe('Hace un momento')
+    expect(haceCuanto('2026-12-12T10:00:20', ahora)).toBe('Hace un momento')
+  })
+
+  it('minutos', () => {
+    expect(haceCuanto('2026-12-12T09:48:00', ahora)).toBe('Hace 12 min')
+    expect(haceCuanto('2026-12-12T09:59:00', ahora)).toBe('Hace 1 min')
+  })
+
+  it('horas del mismo día de Bogotá', () => {
+    expect(haceCuanto('2026-12-12T07:00:00', ahora)).toBe('Hace 3 h')
+    expect(haceCuanto('2026-12-12T09:00:00', ahora)).toBe('Hace 1 h')
+  })
+
+  it('el día anterior de Bogotá es «Ayer»', () => {
+    expect(haceCuanto('2026-12-11T23:30:00', ahora)).toBe('Ayer')
+    expect(haceCuanto('2026-12-11T00:00:00', ahora)).toBe('Ayer')
+  })
+
+  it('desde 2 días usa la fecha corta', () => {
+    expect(haceCuanto('2026-12-10T09:14:00', ahora)).toBe(fechaCorta('2026-12-10T09:14:00'))
+  })
+
+  it('usa la hora de Bogotá: a las 00:10 una venta de las 23:50 son 20 min, no «Ayer»', () => {
+    const pasadaMedianoche = new Date('2026-12-12T05:10:00Z') // 00:10 en Bogotá
+    expect(haceCuanto('2026-12-11T23:50:00', pasadaMedianoche)).toBe('Hace 20 min')
+  })
+
+  it('sin fecha o con una fecha inválida da «—»', () => {
+    expect(haceCuanto(null, ahora)).toBe('—')
+    expect(haceCuanto('no es fecha', ahora)).toBe('—')
   })
 })

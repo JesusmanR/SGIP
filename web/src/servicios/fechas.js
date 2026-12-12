@@ -26,6 +26,9 @@ const DESFASE_BOGOTA_MS = 5 * 60 * 60 * 1000
 /** El instante como componentes UTC de la hora de Bogotá (se leen con los métodos `getUTC*`). */
 const enBogota = (ahora) => new Date(ahora.getTime() - DESFASE_BOGOTA_MS)
 
+/** La hora del día en Bogotá (0-23) de un instante. */
+export const horaEnBogota = (ahora) => enBogota(ahora).getUTCHours()
+
 /** Hoy, en hora de Bogotá, como `AAAA-MM-DD`. */
 export function hoyISO(ahora = new Date()) {
   const b = enBogota(ahora)

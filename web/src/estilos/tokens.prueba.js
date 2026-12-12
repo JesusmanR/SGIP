@@ -26,7 +26,7 @@ const IMPRESION = desdeImpresion < 0 ? null : bloque(':root[data-tema="oscuro"]'
 function colores(cuerpo) {
   const mapa = {}
   for (const [, nombre, valor] of cuerpo.matchAll(/--([\w-]+):\s*([^;]+);/g)) {
-    if (/#[0-9a-fA-F]{6}\b|rgba\(/.test(valor)) mapa[nombre] = valor.trim()
+    if (/#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?\b|rgba\(/.test(valor)) mapa[nombre] = valor.trim()
   }
   return mapa
 }
@@ -119,6 +119,18 @@ describe('tokens de color', () => {
 
   it.each(['tarjeta', 'lienzo'])('el borde de un control llega a 3:1 sobre %s', (fondo) => {
     expect(contraste(token('borde-control'), token(fondo))).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe('tokens de las gráficas', () => {
+  it.each([['claro', CLARO, '#6C54DF2E'], ['oscuro', OSCURO, '#A594FF33'], ['impresión', IMPRESION, '#6C54DF2E']])(
+    'el relleno del área existe en el tema %s', (_, cuerpo, valor) => {
+      expect(cuerpo).toMatch(new RegExp(`--grafica-area:\\s*${valor}\\s*;`, 'i'))
+    },
+  )
+  it.each(['acento', 'tono-naranja-trazo', 'neutro'])('%s llega a 3:1 sobre la tarjeta, en claro y en oscuro', (n) => {
+    expect(contraste(token(n), token('tarjeta'))).toBeGreaterThanOrEqual(3)
+    expect(contraste(token(n, OSCURO), token('tarjeta', OSCURO))).toBeGreaterThanOrEqual(3)
   })
 })
 

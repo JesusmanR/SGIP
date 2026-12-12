@@ -84,6 +84,8 @@
   /* Estado que no es éxito, aviso ni peligro: borrador, anulada, inactivo. */
   --neutro:          #4A4270;
   --neutro-fondo:    #ECEBF1;
+  /* Relleno del área de la gráfica de ventas: --acento al 18 %, decorativo (la línea lleva el dato). */
+  --grafica-area:    #6C54DF2E;
 
   /* ── Tonos de ficha ─────────────────────────────────────────────────
      Fondo suave y trazo para el recuadro de un ícono (cifras del panel,
@@ -207,6 +209,7 @@ input[type="number"] {
   --info-fondo: #152A3B;
   --neutro: #C2BDDA;
   --neutro-fondo: #2B2838;
+  --grafica-area: #A594FF33;
   --tono-morado-fondo: #2A2450;
   --tono-morado-trazo: #A594FF;
   --tono-verde-fondo: #12312B;
@@ -260,6 +263,7 @@ input[type="number"] {
     --info-fondo: #E7EEF3;
     --neutro: #4A4270;
     --neutro-fondo: #ECEBF1;
+    --grafica-area: #6C54DF2E;
     --tono-morado-fondo: #EEEAFF;
     --tono-morado-trazo: #6C54DF;
     --tono-verde-fondo: #E7F7F2;

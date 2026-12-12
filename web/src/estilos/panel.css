@@ -32,6 +32,17 @@
    contenido que no cargó. */
 .panel-rejilla { align-items: start; }
 
+/* La fila principal del modelo: ventas (2/3) y anillo de inventario (1/3). Apilada en pantalla angosta;
+   las tarjetas se estiran a la misma altura (el `align-items: stretch` por omisión del grid). */
+.panel-fila-principal {
+  display: grid; gap: 1rem; margin-bottom: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 68.75rem) {
+  .panel-fila-principal { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+}
+.panel-fila-principal > * { min-width: 0; }
+
 .vacio-tarjeta { color: var(--tinta-2); font-size: .9rem; margin: 0; }
 
 /* El código de la referencia bajo su nombre: segunda línea, más
@@ -112,6 +123,9 @@
 .hueso-cifra  { width: 40%; height: 1.75rem; margin-bottom: .45rem; }
 .hueso-pie    { width: 70%; height: .75rem; }
 .hueso-titulo { width: 35%; height: .95rem; margin-bottom: .9rem; }
+/* 220px y 120px: la misma altura que los esqueletos propios de GraficoVentas y ActividadReciente (graficas.css). */
+.hueso-grafica { width: 100%; height: 220px; }
+.hueso-actividad { width: 100%; height: 120px; }
 .hueso-fila   { width: 100%; height: 1.6rem; margin-bottom: .5rem; }
 
 @keyframes latido {

@@ -6,12 +6,16 @@ import InsigniaEstado from '../componentes/comun/InsigniaEstado.jsx'
 import ResumenCifras from '../componentes/comun/ResumenCifras.jsx'
 import TablaOTarjetas from '../componentes/comun/TablaOTarjetas.jsx'
 import TarjetaSeccion from '../componentes/comun/TarjetaSeccion.jsx'
+import ActividadReciente from '../componentes/ActividadReciente.jsx'
+import AnilloInventario from '../componentes/AnilloInventario.jsx'
 import GraficoMovimiento from '../componentes/GraficoMovimiento.jsx'
+import GraficoVentas from '../componentes/GraficoVentas.jsx'
 import { useDatos } from '../hooks/useDatos.js'
 import { api } from '../servicios/api.js'
 import { NUMERO, PESOS, fechaCorta, pesosAbreviados } from '../servicios/formato.js'
 import { estadoDeCarga } from '../servicios/estadosCarga.js'
-import { esAdministrador } from '../servicios/sesion.js'
+import { saludoSegunHora } from '../servicios/saludo.js'
+import { esAdministrador, leerSesion } from '../servicios/sesion.js'
 import '../estilos/panel.css'
 
 /**
@@ -29,9 +33,10 @@ import '../estilos/panel.css'
  *
  * Solo lo que `GET /api/v1/panel` entrega: existencias, capital al
  * costo, la última carga de precios, los cruces del umbral y el
- * movimiento de inventario. El diseño de referencia (pantalla 08) trae
- * además ventas, caja y reportes; el backend no los tiene todavía y
- * aquí no se fingen.
+ * movimiento de inventario, más la gráfica de ventas y la actividad
+ * reciente, que piden sus propios datos. El diseño de referencia
+ * (pantalla 08) trae además caja y reportes; el backend no los tiene
+ * todavía y aquí no se fingen.
  *
  * El panel es del administrador: trae el capital al costo, que los
  * demás roles no ven. Por eso quien no lo es recibe «sin permiso» sin
@@ -58,7 +63,7 @@ import '../estilos/panel.css'
 /** Cuántas unidades pendientes empiezan a merecer su propia línea. */
 const PENDIENTES_VISIBLES = 1
 
-const DESCRIPCION = 'Resumen de operación'
+const SUBTITULO = 'Esto es lo que está pasando con tu negocio hoy.'
 
 /** Puerta del panel: solo el administrador lo ve; los demás roles reciben «sin permiso» sin pedir nada al servidor. */
 export default function Panel() {
@@ -82,7 +87,7 @@ function PanelAdministrador() {
   if (sinPermiso || error) {
     return (
       <div className="contenido panel-pagina">
-        <EncabezadoPagina titulo="Panel" subtitulo={DESCRIPCION} />
+        <EncabezadoPagina etiqueta="Resumen general" titulo="Panel" subtitulo={SUBTITULO} />
         {sinPermiso
           ? <EstadoSinPermiso />
           : <EstadoError error={error} alReintentar={recargar} />}
@@ -96,7 +101,11 @@ function PanelAdministrador() {
 
   return (
     <div className="contenido panel-pagina">
-      <EncabezadoPagina titulo="Panel" subtitulo={DESCRIPCION} />
+      <EncabezadoPagina
+        etiqueta="Resumen general"
+        titulo={saludoSegunHora(new Date(), leerSesion()?.nombre)}
+        subtitulo={SUBTITULO}
+      />
 
       {vacio && (
         <p className="aviso" role="status">
@@ -138,6 +147,11 @@ function PanelAdministrador() {
           vale cero, no menos que cero, y su deuda se cuenta aparte.
         </p>
       )}
+
+      <div className="panel-fila-principal">
+        <GraficoVentas />
+        <AnilloInventario cifras={cifras} />
+      </div>
 
       <div className="panel-rejilla">
         <TarjetaSeccion
@@ -218,6 +232,8 @@ function PanelAdministrador() {
       <TarjetaSeccion titulo="Movimiento de inventario" descripcion="Últimos 30 días">
         <GraficoMovimiento dias={movimientos} />
       </TarjetaSeccion>
+
+      <ActividadReciente />
     </div>
   )
 }
@@ -305,7 +321,7 @@ function Cruces({ cruces }) {
 function Esqueleto() {
   return (
     <div className="contenido panel-pagina" aria-busy="true">
-      <EncabezadoPagina titulo="Panel" subtitulo={DESCRIPCION} />
+      <EncabezadoPagina etiqueta="Resumen general" titulo="Panel" subtitulo={SUBTITULO} />
       <p className="oculto-visualmente" role="status">Cargando los indicadores…</p>
 
       <ResumenCifras
@@ -316,6 +332,17 @@ function Esqueleto() {
           pie: <span className="hueso hueso-pie" />,
         }))}
       />
+
+      <div className="panel-fila-principal" aria-hidden="true">
+        <section className="tarjeta">
+          <span className="hueso hueso-titulo" />
+          <span className="hueso hueso-grafica" />
+        </section>
+        <section className="tarjeta">
+          <span className="hueso hueso-titulo" />
+          <span className="hueso hueso-grafica" />
+        </section>
+      </div>
 
       <div className="panel-rejilla" aria-hidden="true">
         <section className="tarjeta">
@@ -330,6 +357,11 @@ function Esqueleto() {
           <span className="hueso hueso-fila" />
         </section>
       </div>
+
+      <section className="tarjeta" aria-hidden="true">
+        <span className="hueso hueso-titulo" />
+        <span className="hueso hueso-actividad" />
+      </section>
     </div>
   )
 }

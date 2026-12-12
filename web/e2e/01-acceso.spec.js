@@ -12,7 +12,7 @@ async function entrarPorFormulario(page, correo, clave) {
 }
 
 const ROLES = [
-  { rol: 'administrador', inicio: '/panel', titulo: 'Panel' },
+  { rol: 'administrador', inicio: '/panel', titulo: /^Buen(os días|as tardes|as noches)/ },
   { rol: 'vendedor', inicio: '/caja', titulo: 'Caja' },
   { rol: 'plataforma', inicio: '/plataforma/empresas', titulo: /Empresas/ },
 ]
