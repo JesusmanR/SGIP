@@ -35,7 +35,8 @@ describe('ActividadReciente', () => {
     expect(screen.getByRole('link', { name: /ver todos/i })).toHaveAttribute('href', '/inventario')
     const item = screen.getAllByRole('listitem')[0]
     expect(within(item).getByText('Ingreso')).toBeInTheDocument()
-    expect(within(item).getByText('Auriculares Nova Pro · +24 unidades')).toBeInTheDocument()
+    expect(within(item).getByText('Auriculares Nova Pro')).toHaveAttribute('title', 'Auriculares Nova Pro')
+    expect(within(item).getByText('+24 unidades')).toBeInTheDocument()
     const hora = within(item).getByText('Hace 12 min')
     expect(hora.tagName).toBe('TIME')
     expect(hora).toHaveAttribute('dateTime', '2026-12-12T09:48:00')
@@ -47,8 +48,22 @@ describe('ActividadReciente', () => {
       mov(1, { existenciaAnterior: 5, existenciaPosterior: 6 }),
       mov(2, { tipo: 'EGRESO', existenciaAnterior: 9, existenciaPosterior: 6 }),
     ]))
-    expect(await screen.findByText('Auriculares Nova Pro · +1 unidad')).toBeInTheDocument()
-    expect(screen.getByText('Auriculares Nova Pro · -3 unidades')).toBeInTheDocument()
+    expect(await screen.findByText('+1 unidad')).toBeInTheDocument()
+    expect(screen.getByText('-3 unidades')).toBeInTheDocument()
+  })
+
+  it('con variación 0 o -1 el texto de unidades es correcto', async () => {
+    montar(() => Promise.resolve([
+      mov(1, { tipo: 'AJUSTE', existenciaAnterior: 5, existenciaPosterior: 5 }),
+      mov(2, { tipo: 'EGRESO', existenciaAnterior: 5, existenciaPosterior: 4 }),
+    ]))
+    expect(await screen.findByText('0 unidades')).toBeInTheDocument()
+    expect(screen.getByText('-1 unidad')).toBeInTheDocument()
+  })
+
+  it('si llegan más de 8 solo muestra 8', async () => {
+    montar(() => Promise.resolve(Array.from({ length: 12 }, (_, i) => mov(i + 1))))
+    expect(await screen.findAllByRole('listitem')).toHaveLength(8)
   })
 
   it('cada tipo lleva su tono', async () => {
@@ -82,5 +97,6 @@ describe('ActividadReciente', () => {
   it('mientras carga está ocupado', () => {
     const { container } = montar(() => new Promise(() => {}))
     expect(container.querySelector('[aria-busy="true"]')).not.toBeNull()
+    expect(screen.getByRole('status')).toHaveTextContent(/Cargando/)
   })
 })

@@ -67,7 +67,8 @@ export default function ActividadReciente({ cargar = () => apiInventario.movimie
               </span>
               <span className="actividad-texto">
                 <strong>{tipoDe(m.tipo).texto}</strong>
-                <small>{`${m.producto} · ${conSigno(v)} ${Math.abs(v) === 1 ? 'unidad' : 'unidades'}`}</small>
+                <small className="actividad-producto" title={m.producto}>{m.producto}</small>
+                <small className="actividad-cantidad">{`${conSigno(v)} ${Math.abs(v) === 1 ? 'unidad' : 'unidades'}`}</small>
               </span>
               <time className="actividad-hora" dateTime={m.fecha}>{haceCuanto(m.fecha, ahora)}</time>
             </li>
