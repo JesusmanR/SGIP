@@ -47,7 +47,7 @@ import java.util.Objects;
 @Component
 public class FiltroSesion extends OncePerRequestFilter {
 
-    private static final String PREFIJO = "Bearer ";
+    private static final String ESQUEMA = "Bearer";
 
     /**
      * El contador de la prueba (RF-73). Pregunta solo, cada cinco minutos,
@@ -151,10 +151,14 @@ public class FiltroSesion extends OncePerRequestFilter {
      */
     private Candidato elegirFuente(HttpServletRequest peticion) {
         String autorizacion = peticion.getHeader(HttpHeaders.AUTHORIZATION);
-        if (autorizacion != null && autorizacion.startsWith(PREFIJO)) {
-            String token = autorizacion.substring(PREFIJO.length()).trim();
-            // Un Bearer vacío sigue siendo un Bearer: no hay segunda oportunidad con la cookie.
-            return token.isEmpty() ? null : new Candidato(token, null);
+        if (autorizacion != null) {
+            // El esquema es insensible a mayúsculas (RFC 9110) y el contenedor puede recortar el espacio final, de
+            // modo que «Bearer » llega como «Bearer»: ambos siguen siendo un Bearer y no hay segunda oportunidad
+            // con la cookie.
+            String[] partes = autorizacion.strip().split("\\s+", 2);
+            if (ESQUEMA.equalsIgnoreCase(partes[0])) {
+                return partes.length < 2 || partes[1].isBlank() ? null : new Candidato(partes[1].strip(), null);
+            }
         }
         String token = valorDeLaCookie(peticion);
         Integer usuario = usuarioDeLaCabecera(peticion);

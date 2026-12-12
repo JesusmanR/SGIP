@@ -226,4 +226,42 @@ class FiltroSesionTest {
         assertNull(SecurityContextHolder.getContext().getAuthentication());
         assertNull(peticion.getAttribute("sgip.token"));
     }
+
+    @Test
+    void unBearerSinCredencialTampocoCaeALaCookieConOSinElEspacioFinal() throws Exception {
+        // Los contenedores recortan el espacio final de una cabecera: «Bearer » llega como «Bearer».
+        for (String cabecera : new String[] {"Bearer", "Bearer ", "bearer", "BEARER   "}) {
+            SecurityContextHolder.clearContext();
+            var peticion = peticionPorCookie(TOKEN, "7");
+            peticion.addHeader("Authorization", cabecera);
+
+            var respuesta = new MockHttpServletResponse();
+            new FiltroSesion(sesiones).doFilter(peticion, respuesta, cadena);
+
+            assertNull(SecurityContextHolder.getContext().getAuthentication(), "cabecera: '" + cabecera + "'");
+        }
+        verify(sesiones, never()).validar(TOKEN);
+    }
+
+    @Test
+    void elEsquemaBearerSeReconoceSinImportarLasMayusculasYUnoCaducadoNoCaeALaCookie() throws Exception {
+        var peticion = peticionPorCookie(TOKEN, "7");
+        peticion.addHeader("Authorization", "bearer token-caducado");
+
+        pasar(peticion);
+
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+        verify(sesiones, never()).validar(TOKEN);
+    }
+
+    @Test
+    void elEsquemaBearerEnMinusculasConUnTokenValidoAutentica() throws Exception {
+        var peticion = new MockHttpServletRequest("GET", "/api/v1/productos");
+        peticion.addHeader("Authorization", "bearer " + TOKEN);
+
+        pasar(peticion);
+
+        assertNotNull(SecurityContextHolder.getContext().getAuthentication());
+        assertEquals(TOKEN, peticion.getAttribute("sgip.token"));
+    }
 }

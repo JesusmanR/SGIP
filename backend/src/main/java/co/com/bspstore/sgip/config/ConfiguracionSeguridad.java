@@ -63,8 +63,9 @@ public class ConfiguracionSeguridad {
     }
 
     /**
-     * Arma la cadena de filtros HTTP: sin CSRF ni sesión, solo el ingreso y la recuperación son públicos y todo lo
-     * demás exige autenticación.
+     * Arma la cadena de filtros HTTP: sin CSRF ni sesión (la defensa contra CSRF es la cabecera
+     * {@code X-SGIP-Usuario} que exige la cookie, sin CORS, más {@code SameSite=Strict}); el ingreso, la salida y la
+     * recuperación son públicos y todo lo demás exige autenticación.
      * @return la cadena con los filtros de sesión, cambio de clave y empresa activa en ese orden
      */
     @Bean
