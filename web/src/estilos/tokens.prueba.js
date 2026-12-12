@@ -53,6 +53,7 @@ const texto = [
   ['sobre-acento', 'acento'],
   ['sobre-acento', 'acento-oscuro'],
   ['sobre-chrome', 'chrome'],
+  ['sobre-chrome', 'avatar-fondo'], // iniciales del avatar del menú
   ['sobre-acento', 'peligro'],
   ['acento', 'tarjeta'], ['acento', 'lienzo'],
   ['acento', 'acento-sutil'], // .zona-archivo al pasar el cursor o arrastrar
@@ -71,6 +72,13 @@ const texto = [
   ['tinta-3', 'exito-fondo'], ['tinta-3', 'aviso-fondo'],
   ['tinta-3', 'peligro-fondo'], ['tinta-3', 'info-fondo'], ['tinta-3', 'borde'],
 ]
+
+describe('sello del menú', () => {
+  it.each([['claro', CLARO], ['oscuro', OSCURO]])('el sello es el mismo morado en el tema %s y sus barras llegan a 3:1', (_, bloque) => {
+    expect(token('sello-fondo', bloque)).toBe('#6C54DF')
+    expect(contraste(token('sobre-chrome', bloque), token('sello-fondo', bloque))).toBeGreaterThanOrEqual(3)
+  })
+})
 
 describe('tokens del marco', () => {
   it('el marco ya no usa el menú oscuro', () => {

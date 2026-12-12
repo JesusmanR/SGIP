@@ -150,6 +150,14 @@ describe('armazón', () => {
   })
 
   describe('menú del celular', () => {
+    it('el botón es de ícono y su nombre accesible sigue siendo «Menú»', () => {
+      montar()
+      const boton = screen.getByRole('button', { name: 'Menú' })
+      expect(boton).toHaveAttribute('aria-label', 'Menú')
+      expect(boton.querySelector('svg')).not.toBeNull()
+      expect(boton).toHaveTextContent('')
+    })
+
     it('se abre y se cierra con el botón', async () => {
       const teclado = userEvent.setup()
       montar()

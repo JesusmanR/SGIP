@@ -8,6 +8,7 @@ import { seccionDe } from '../secciones.js'
 import { borrarSesion, leerSesion } from '../servicios/sesion.js'
 import BotonTema from './BotonTema.jsx'
 import BuscadorGlobal from './BuscadorGlobal.jsx'
+import Icono from './comun/Icono.jsx'
 import AvisoConexion from './comun/AvisoConexion.jsx'
 import ContadorPrueba from './ContadorPrueba.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
@@ -172,11 +173,12 @@ export default function Armazon() {
             ref={boton}
             type="button"
             className="armazon-boton-menu"
+            aria-label="Menú"
             aria-expanded={abierto}
             aria-controls="menu-principal"
             onClick={() => setAbierto((a) => !a)}
           >
-            Menú
+            <Icono nombre="menu" tamano={20} />
           </button>
           <ContadorPrueba rol={sesion?.rol} />
           <nav className="migas" aria-label="Ruta de navegación">

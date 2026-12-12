@@ -41,6 +41,16 @@ describe('Icono', () => {
     expect(() => render(<Icono nombre="nada" />)).toThrow('Icono desconocido: nada')
   })
 
+  it('en producción un nombre desconocido no dibuja nada en vez de tumbar la pantalla', () => {
+    vi.stubEnv('DEV', false)
+    try {
+      const { container } = render(<Icono nombre="nada" />)
+      expect(container.firstChild).toBeNull()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it.each(OBLIGATORIOS)('el catálogo incluye %s', (n) => {
     expect(NOMBRES_ICONO).toContain(n)
   })

@@ -54,7 +54,7 @@ export default function BuscadorGlobal({ rol }) {
   }
 
   return (
-    <form role="search" className={`top-search-zona${abierto ? ' top-search-zona--abierta' : ''}`} onSubmit={buscar} onKeyDown={alTeclear}>
+    <form role="search" aria-label="Buscar en todo el sistema" className={`top-search-zona${abierto ? ' top-search-zona--abierta' : ''}`} onSubmit={buscar} onKeyDown={alTeclear}>
       <label className="top-search">
         <Icono nombre="search" tamano={17} />
         <input
@@ -71,7 +71,7 @@ export default function BuscadorGlobal({ rol }) {
         ref={boton}
         type="button"
         className="top-search-boton"
-        aria-label="Buscar productos"
+        aria-label={abierto ? 'Cerrar búsqueda' : 'Buscar productos'}
         aria-expanded={abierto}
         onClick={alternar}
       >

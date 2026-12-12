@@ -20,7 +20,7 @@
 .account-badge--consulta { background: var(--aviso-fondo); border-color: var(--aviso); }
 .account-badge--consulta > svg { color: var(--aviso); }
 
-.contador-prueba-ayuda { color: var(--tinta-3); font-size: var(--t-etiqueta); max-width: 24ch; line-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.contador-prueba-ayuda { color: var(--tinta-3); font-size: var(--t-etiqueta); max-width: 28ch; line-height: 14px; }
 .contador-prueba-corto { display: none; }
 
 /* El último día pide atención: el aviso va en la pastilla del tiempo, con texto que ya dice qué pasa,

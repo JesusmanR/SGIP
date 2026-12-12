@@ -26,6 +26,8 @@
   border-radius: var(--radio-panel); box-shadow: var(--sombra-panel); overflow-x: auto;
 }
 .tabla-tarjetas-caja .tabla-tarjetas tbody tr:last-child > * { border-bottom: 0; }
+/* Dentro de una tarjeta la sombra ya es la de la tarjeta: no se duplica. */
+:is(.tarjeta, .tarjeta-seccion) .tabla-tarjetas-caja { box-shadow: none; }
 .tabla-tarjetas { width: 100%; border-collapse: collapse; font-size: var(--t-cuerpo); }
 .tabla-tarjetas th, .tabla-tarjetas td {
   text-align: left; padding: var(--espacio-3); border-bottom: 1px solid var(--borde);

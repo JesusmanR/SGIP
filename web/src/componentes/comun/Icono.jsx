@@ -157,7 +157,11 @@ const TRAZOS = {
 export const NOMBRES_ICONO = Object.keys(TRAZOS)
 
 export default function Icono({ nombre, tamano = 20, className }) {
-  if (!Object.hasOwn(TRAZOS, nombre)) throw new Error(`Icono desconocido: ${nombre}`)
+  if (!Object.hasOwn(TRAZOS, nombre)) {
+    // Un nombre mal escrito se nota al desarrollar; en producción no tumba la pantalla entera.
+    if (import.meta.env.DEV) throw new Error(`Icono desconocido: ${nombre}`)
+    return null
+  }
   return (
     <svg
       className={className}

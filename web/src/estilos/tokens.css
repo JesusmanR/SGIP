@@ -32,11 +32,13 @@
 
   /* ── Acento ─────────────────────────────────────────────────────── */
   --acento:          #6C54DF;
-  --acento-oscuro:   #5340BD;   /* fondo del botón primario al pasar el cursor */
+  --acento-oscuro:   #5340BD;   /* fondo del botón «Nuevo» y del primario al pasar el cursor */
   --acento-claro:    #9B88F5;
   --acento-sutil:    #F2EFFF;   /* halo de foco y fondo de la zona de arrastre */
   --sobre-acento:    #FFFFFF;   /* texto sobre acento y peligro */
-  --sobre-chrome:    #FFFFFF;   /* texto sobre el panel oscuro de la pantalla de acceso */
+  --sobre-chrome:    #FFFFFF;   /* texto sobre el panel oscuro de la pantalla de acceso, el sello y el avatar */
+  --sello-fondo:     #6C54DF;   /* fondo del sello SGIP del menú: el logo no cambia con el tema */
+  --avatar-fondo:    #252431;   /* avatar del pie del menú */
   --velo:            rgba(30, 27, 46, .45);   /* fondo tras un diálogo */
 
   /* ── Texto ──────────────────────────────────────────────────────── */
@@ -184,6 +186,8 @@ input[type="number"] {
   --acento-sutil: #2A2450;
   --sobre-acento: #14121C;
   --sobre-chrome: #F2F0FA;
+  --sello-fondo: #6C54DF;
+  --avatar-fondo: #3A3650;
   --velo: rgba(0, 0, 0, .65);
   --tinta: #ECEAF5;
   --tinta-2: #C2BDDA;
@@ -235,6 +239,8 @@ input[type="number"] {
     --acento-sutil: #F2EFFF;
     --sobre-acento: #FFFFFF;
     --sobre-chrome: #FFFFFF;
+    --sello-fondo: #6C54DF;
+    --avatar-fondo: #252431;
     --velo: rgba(30, 27, 46, .45);
     --tinta: #1E1B2E;
     --tinta-2: #4A4270;

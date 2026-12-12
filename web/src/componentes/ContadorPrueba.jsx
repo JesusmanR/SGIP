@@ -54,7 +54,7 @@ function textoDePlan(plan) {
  *
  * Es la insignia de la cuenta en la barra superior: «PRUEBA GRATUITA» con el
  * tiempo, o «PLAN CONTRATADO» con el plan de la empresa activa (el nombre del plan
- * sale de `useEmpresaActual`; si no se conoce, dice «Plan contratado»).
+ * sale de `useEmpresaActual`; si no se conoce, dice «Cuenta activa»).
  *
  * Nunca estorba: con otro rol o si la petición falla, no pinta nada. La escritura la decide el servidor, no esta pantalla.
  *

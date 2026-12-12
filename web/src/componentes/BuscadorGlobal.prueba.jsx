@@ -30,6 +30,18 @@ describe('buscador de productos de la barra superior', () => {
     expect(campo()).toBeInTheDocument()
   })
 
+  it('la región de búsqueda tiene nombre propio', () => {
+    dibujar()
+    expect(screen.getByRole('search', { name: 'Buscar en todo el sistema' })).toBeInTheDocument()
+  })
+
+  it('con el campo abierto, el botón dice «Cerrar búsqueda»', async () => {
+    dibujar()
+    await userEvent.click(screen.getByRole('button', { name: 'Buscar productos' }))
+    expect(screen.getByRole('button', { name: 'Cerrar búsqueda' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByRole('button', { name: 'Buscar productos' })).toBeNull()
+  })
+
   it('Enter con el texto recortado abre el catálogo filtrado', async () => {
     dibujar()
     await userEvent.type(campo(), '  taladro {Enter}')
