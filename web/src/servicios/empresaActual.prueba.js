@@ -10,7 +10,7 @@ describe('caché de la empresa actual', () => {
   beforeEach(() => {
     vaciarEmpresaActual()
     api.empresa.mockReset()
-    api.empresa.mockResolvedValue({ nombre: 'Tornillos SA', plan: null })
+    api.empresa.mockResolvedValue({ nombreComercial: 'Tornillos SA', razonSocial: 'Tornillos SA S.A.S.', plan: null })
   })
 
   it('pide /empresa una sola vez por usuario aunque se llame varias veces', async () => {
@@ -36,7 +36,7 @@ describe('caché de la empresa actual', () => {
   it('un fallo no se guarda: la próxima llamada reintenta', async () => {
     api.empresa.mockRejectedValueOnce(new Error('sin red'))
     await expect(obtenerEmpresaActual(7)).rejects.toThrow('sin red')
-    await expect(obtenerEmpresaActual(7)).resolves.toMatchObject({ nombre: 'Tornillos SA' })
+    await expect(obtenerEmpresaActual(7)).resolves.toMatchObject({ nombreComercial: 'Tornillos SA' })
     expect(api.empresa).toHaveBeenCalledTimes(2)
   })
 

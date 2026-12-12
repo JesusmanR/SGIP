@@ -20,7 +20,10 @@ export function useEmpresaActual(rol) {
   useEffect(() => {
     if (!aplica) return undefined
     let vigente = true
-    setEstado({ empresa: null, cargando: true, error: null, clave: usuarioId })
+    // Al refrescar (mismo usuario) se conserva la empresa a la vista; solo otro usuario la reinicia.
+    setEstado((previo) => ({
+      empresa: previo.clave === usuarioId ? previo.empresa : null, cargando: true, error: null, clave: usuarioId,
+    }))
     obtenerEmpresaActual(usuarioId).then(
       (empresa) => { if (vigente) setEstado({ empresa, cargando: false, error: null, clave: usuarioId }) },
       (error) => { if (vigente) setEstado({ empresa: null, cargando: false, error, clave: usuarioId }) },

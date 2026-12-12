@@ -21,7 +21,7 @@ import { guardarSesion } from '../servicios/sesion.js'
 let servidor
 const base = {
   id: 1, nit: '9', razonSocial: 'Comercial Andina S.A.S.', logoUrl: null, tipoDocumento: 'NIT',
-  nombre: 'Andina Repuestos', nombreComercial: 'Andina Repuestos', direccion: 'Calle 1', ciudad: 'Cali',
+  nombreComercial: null, direccion: 'Calle 1', ciudad: 'Cali',
   telefono: '300', correoContacto: 'a@b.co', plan: 'Crece',
 }
 
@@ -48,13 +48,13 @@ describe('la barra lateral refleja Mi empresa', () => {
     const teclado = userEvent.setup()
     // El PUT responde con plan null: la tarjeta no puede quedarse con esa respuesta.
     api.guardarEmpresa.mockImplementation(async (d) => {
-      servidor = { ...servidor, nombre: d.nombreComercial, nombreComercial: d.nombreComercial }
+      servidor = { ...servidor, nombreComercial: d.nombreComercial }
       return { ...servidor, plan: null }
     })
     montar()
-    await screen.findByText('Comercial Andina S.A.S.')
+    await screen.findByLabelText('Nombre comercial')
     const tarjeta = () => document.querySelector('.menu-negocio-texto strong')
-    await waitFor(() => expect(tarjeta()).toHaveTextContent('Andina Repuestos'))
+    await waitFor(() => expect(tarjeta()).toHaveTextContent('Comercial Andina S.A.S.'))
     const campo = screen.getByLabelText('Nombre comercial')
     await teclado.clear(campo)
     await teclado.type(campo, 'Nuevo Nombre')
@@ -69,7 +69,7 @@ describe('la barra lateral refleja Mi empresa', () => {
       return { ...servidor, plan: null }
     })
     const { container } = montar()
-    await screen.findByText('Comercial Andina S.A.S.')
+    await screen.findByLabelText('Nombre comercial')
     expect(container.querySelector('.menu-negocio img')).toBeNull()
     await teclado.upload(document.querySelector('input[type="file"]'), new File(['x'], 'l.png', { type: 'image/png' }))
     await waitFor(() => expect(container.querySelector('.menu-negocio img')).toHaveAttribute('src', 'blob:/api/v1/empresa/logo'))

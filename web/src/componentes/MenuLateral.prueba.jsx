@@ -23,7 +23,7 @@ describe('menú lateral', () => {
   beforeEach(() => {
     vaciarEmpresaActual()
     api.empresa.mockReset()
-    api.empresa.mockResolvedValue({ nombre: 'Tornillos del Sur', logoUrl: null, plan: null })
+    api.empresa.mockResolvedValue({ nombreComercial: 'Tornillos del Sur', razonSocial: 'Tornillos del Sur S.A.S.', logoUrl: null, plan: null })
     obtenerLogo.mockReset()
     obtenerLogo.mockResolvedValue(null)
   })

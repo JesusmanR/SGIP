@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useEmpresaActual } from '../hooks/useEmpresaActual.js'
 import { obtenerLogo } from '../servicios/logo.js'
+import { iniciales } from './comun/Avatar.jsx'
 
 /**
  * «Negocio actual»: logo de la empresa o, sin él (o si no carga), sus iniciales.
@@ -22,10 +23,12 @@ export default function TarjetaNegocio({ rol }) {
   }, [logoUrl])
 
   if (!rol || rol === 'SUPER_ADMIN') return null
-  const nombre = empresa?.nombre ?? 'Mi negocio'
+  // GET /empresa no trae `nombre`: el nombre comercial manda y, sin él, la razón social.
+  const propio = (empresa?.nombreComercial?.trim() || empresa?.razonSocial?.trim()) ?? ''
+  const nombre = propio || 'Mi negocio'
   return (
     <div className="menu-negocio">
-      {logo ? <img src={logo} alt="" /> : <span className="menu-negocio-sello" aria-hidden="true">{empresa?.nombre ? empresa.nombre.trim().slice(0, 2).toUpperCase() : 'SG'}</span>}
+      {logo ? <img src={logo} alt="" /> : <span className="menu-negocio-sello" aria-hidden="true">{propio ? iniciales(propio) : 'SG'}</span>}
       <div className="menu-negocio-texto">
         <small>NEGOCIO ACTUAL</small>
         <strong>{nombre}</strong>
