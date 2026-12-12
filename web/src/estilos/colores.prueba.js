@@ -15,9 +15,23 @@ function hojas(dir) {
 }
 
 const sueltas = hojas('src').filter((r) => !r.replace(/\\/g, '/').endsWith('estilos/tokens.css'))
-const COLOR = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|\brgba?\(/
+// No cuenta `url(#id)` ni entidades `&#…;`; rgb/rgba en cualquier caja.
+const COLOR = /(?<!&|url\()#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|\brgba?\(/i
 
 describe('guarda de colores', () => {
+  it('la regla detecta un color suelto y deja pasar url(#id)', () => {
+    expect(COLOR.test('a{color:#fff}')).toBe(true)
+    expect(COLOR.test('a{color:RGBA(0,0,0,.5)}')).toBe(true)
+    expect(COLOR.test('a{fill:url(#grad)}')).toBe(false)
+  })
+
+  it('el trazo del tono morado es el acento', () => {
+    const tokens = readFileSync('src/estilos/tokens.css', 'utf8')
+    const valor = (n) => tokens.match(new RegExp(`--${n}:\\s*(#[0-9A-Fa-f]{6})`))?.[1]?.toUpperCase()
+    expect(valor('acento')).toMatch(/^#[0-9A-F]{6}$/)
+    expect(valor('tono-morado-trazo')).toBe(valor('acento'))
+  })
+
   it('encuentra hojas que revisar', () => {
     expect(sueltas.length).toBeGreaterThan(5)
   })
