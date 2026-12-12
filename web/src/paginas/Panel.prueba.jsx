@@ -302,6 +302,8 @@ describe('los estados de carga y de error', () => {
     // El esqueleto es para quien ve; `role="status"` es para quien no.
     expect(screen.getByRole('status')).toHaveTextContent(/Cargando los indicadores/)
     expect(document.querySelector('.contenido')).toHaveAttribute('aria-busy', 'true')
+    // La antetítulo es la misma que con datos: no salta el texto al terminar de cargar.
+    expect(screen.getByText('Resumen general')).toBeInTheDocument()
     resolver(PANEL)
     await screen.findByRole('region', { name: /indicadores/i })
   })
@@ -385,9 +387,9 @@ describe('rediseño: encabezado, errores y permisos', () => {
 
   it('no muestra accesos a la caja ni a reportes (el panel ya no dice «ventas»: tiene su gráfica)', async () => {
     await montarCargado()
-    // Antes la regla era `/ventas del mes|caja|reporte/i`; «Rendimiento de ventas» es ahora legítimo,
-    // así que se protege lo que importa: ningún enlace a la caja ni a los informes.
-    expect(screen.queryByText(/ventas del mes/i)).not.toBeInTheDocument()
+    // El panel no inventa cifras de ventas del mes, de caja ni de reportes que el servidor no da
+    // («Rendimiento de ventas» no choca con esta regla), y tampoco enlaza a la caja ni a los informes.
+    expect(screen.queryByText(/ventas del mes|caja|reporte/i)).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /caja|reporte|informe/i })).not.toBeInTheDocument()
   })
 })

@@ -320,7 +320,7 @@ function Cruces({ cruces }) {
 function Esqueleto() {
   return (
     <div className="contenido panel-pagina" aria-busy="true">
-      <EncabezadoPagina titulo="Panel" subtitulo={DESCRIPCION} />
+      <EncabezadoPagina etiqueta="Resumen general" titulo="Panel" subtitulo={DESCRIPCION} />
       <p className="oculto-visualmente" role="status">Cargando los indicadores…</p>
 
       <ResumenCifras
