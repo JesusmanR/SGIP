@@ -4,6 +4,7 @@ import co.com.bspstore.sgip.api.dto.EmpresaResumen;
 import co.com.bspstore.sgip.api.dto.ImagenResumen;
 import co.com.bspstore.sgip.config.ContextoEmpresa;
 import co.com.bspstore.sgip.datos.ProductoImagenRepositorio;
+import co.com.bspstore.sgip.datos.RepositorioPlataforma;
 import co.com.bspstore.sgip.logica.AlmacenArchivos;
 import co.com.bspstore.sgip.logica.RecursoNoEncontradoException;
 import co.com.bspstore.sgip.logica.ServicioImagenes;
@@ -42,13 +43,16 @@ public class ImagenControlador {
     private final ServicioImagenes servicio;
     private final ProductoImagenRepositorio imagenes;
     private final AlmacenArchivos almacen;
+    private final RepositorioPlataforma plataforma;
 
     public ImagenControlador(ServicioImagenes servicio,
                              ProductoImagenRepositorio imagenes,
-                             AlmacenArchivos almacen) {
+                             AlmacenArchivos almacen,
+                             RepositorioPlataforma plataforma) {
         this.servicio = servicio;
         this.imagenes = imagenes;
         this.almacen = almacen;
+        this.plataforma = plataforma;
     }
 
     // ── Imágenes de producto ─────────────────────────────────────────
@@ -144,10 +148,14 @@ public class ImagenControlador {
     }
 
     // ── Logo de la empresa ───────────────────────────────────────────
-    /** Los datos de la empresa de la sesión (con la dirección de su logo, si lo tiene). */
+    /**
+     * Los datos de la empresa de la sesión (con la dirección de su logo, si lo tiene) y su plan contratado,
+     * que es null si no tiene suscripción. Solo lectura: el plan lo cambia la plataforma, no esta pantalla.
+     */
     @GetMapping("/empresa")
     public EmpresaResumen empresa() {
-        return EmpresaResumen.de(servicio.empresaActual());
+        Empresa e = servicio.empresaActual();
+        return EmpresaResumen.de(e, plataforma.planDe(e.getId()).orElse(null));
     }
 
     /** Reemplaza el logo de la empresa (multipart, campo {@code archivo}) y devuelve la empresa actualizada. */

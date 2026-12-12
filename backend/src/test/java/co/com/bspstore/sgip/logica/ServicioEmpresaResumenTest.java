@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -54,6 +55,8 @@ class ServicioEmpresaResumenTest {
         assertEquals("900123456", resumen.nit());
         assertEquals("Black Steel Parts", resumen.nombreComercial());
         assertEquals(TipoDocumentoEmpresa.NIT, resumen.tipoDocumento());
+        // El resumen de los documentos no consulta el plan: solo GET /empresa lo informa.
+        assertNull(resumen.plan());
     }
 
     @Test

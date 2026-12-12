@@ -309,6 +309,37 @@ class EmpresaConBaseTest {
         assertEquals("Tornillo", fila(empresaA).nombre());
     }
 
+    // ------------------------------------------------ el plan contratado, solo lectura
+
+    /**
+     * GET /empresa informa el plan que sale de {@code suscripciones.plan}; una empresa sin suscripción lo
+     * informa en null. Cada empresa ve el suyo, no el de la otra.
+     */
+    @Test
+    void elResumenInformaElPlanDeLaSuscripcionYNullSiNoTiene() throws Exception {
+        plataforma.insertarSuscripcion(empresaA, "CRECE", java.time.LocalDate.now(), java.time.LocalDate.now());
+
+        mvc.perform(get("/api/v1/empresa").with(comoAdminA()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(empresaA))
+                .andExpect(jsonPath("$.plan").value("CRECE"));
+
+        mvc.perform(get("/api/v1/empresa").with(como(adminB, "ADMINISTRADOR", empresaB)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(empresaB))
+                .andExpect(jsonPath("$.plan").value((Object) null));
+    }
+
+    /** El PUT devuelve la empresa sin plan: el plan no se edita ni se informa desde ahí. */
+    @Test
+    void editarLaEmpresaNoInformaPlan() throws Exception {
+        plataforma.insertarSuscripcion(empresaA, "CRECE", java.time.LocalDate.now(), java.time.LocalDate.now());
+
+        editar(comoAdminA(), "{\"nombreComercial\":\"Con plan\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.plan").value((Object) null));
+    }
+
     // ------------------------------------------------ el super administrador cambia la identidad
 
     @Test

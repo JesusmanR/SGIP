@@ -68,7 +68,7 @@ class EmpresaControladorTest {
     void empresaActiva() {
         when(plataforma.estadoDe(4)).thenReturn(Optional.of(EstadoEmpresa.ACTIVA));
         when(servicio.actualizarDatos(any())).thenReturn(new EmpresaResumen(4, "900123456", "Tornillo S.A.S.",
-                null, TipoDocumentoEmpresa.NIT, null, null, null, null, null));
+                null, TipoDocumentoEmpresa.NIT, null, null, null, null, null, null));
     }
 
     private static RequestPostProcessor como(String rol) {
