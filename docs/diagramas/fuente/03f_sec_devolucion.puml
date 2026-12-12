@@ -1,0 +1,55 @@
+@startuml
+!include comun.iuml
+title Secuencia: devolución de una venta
+autonumber
+
+actor "Cajero" as U
+participant "Devolucion.jsx\n(paginas/caja)" as WEB
+participant "VentasControlador" as VC
+participant "DevolucionesControlador" as C
+participant "ServicioDevoluciones" as SD
+participant "ServicioAutorizacion" as AUT
+participant "RegistradorDeDevolucion\n@Transactional" as RD
+participant "RepositorioDevoluciones" as R
+participant "ServicioSaldoAFavor" as SF
+participant "RepositorioInventario" as RI
+database "MySQL" as BD
+
+U -> WEB : escribe el consecutivo de la venta
+WEB -> VC : GET /api/v1/caja/ventas?consecutivo=V-00000001
+VC --> WEB : venta con sus líneas y lo ya devuelto
+U -> WEB : unidades, motivo y cómo reembolsar
+WEB -> C : POST /api/v1/caja/devoluciones\n{clave, ventaId, unidades, reembolsos, motivo, autorizacion}
+C -> SD : procesar(solicitud)
+activate SD
+SD -> RD : siYaExiste(solicitud)
+alt la clave ya existe
+  SD --> C : la misma devolución (200)
+else nueva
+  SD -> AUT : autorizar(PIN del administrador, DEVOLUCION)
+  SD -> RD : registrar(solicitud, autorizacion)
+  activate RD
+  RD -> R : bloquearVenta(empresa, ventaId)
+  R -> BD : SELECT ventas FOR UPDATE
+  RD -> R : lineasDeLaVenta(empresa, ventaId)
+  RD -> RD : CalculoDeDevolucion.calcular\n(no se devuelve más de lo vendido)
+  RD -> RD : valida los reembolsos\n(efectivo exige turno abierto; sin turno, solo el administrador y nunca en efectivo)
+  opt parte del reembolso va a saldo a favor
+    RD -> SF : abonar(empresa, cliente, monto)
+    SF -> BD : UPDATE saldos_cliente, INSERT movimientos_saldo
+  end
+  RD -> R : insertarDevolucion(consecutivo D-########, ...)
+  R -> BD : INSERT devoluciones
+  RD -> R : insertarItems(...) e insertarReembolsos(...)
+  R -> BD : INSERT devolucion_items, reembolsos
+  RD -> RI : registrarReingresos(documento = consecutivo)
+  RI -> BD : INSERT movimientos_inventario\nUPDATE productos.existencia
+  RD -> R : actualizarVenta(estado DEVUELTA_PARCIAL o ANULADA)
+  R -> BD : UPDATE ventas
+  RD --> SD : ResultadoDeDevolucion
+  deactivate RD
+  SD --> C : DevolucionRegistrada
+  C --> WEB : 201
+end
+deactivate SD
+@enduml

@@ -1,0 +1,146 @@
+@startuml
+!pragma layout smetana
+!include comun.iuml
+title Clases de seguridad (sesión, claves, PIN y recuperación)
+
+package "config (filtros)" {
+  class FiltroSesion
+  class FiltroCambioClave
+  class FiltroEmpresaActiva
+  class ContextoEmpresa {
+    + {static} empresaActual() : Integer
+    + {static} esAdministrador() : boolean
+  }
+  class ConfiguracionSeguridad
+  class UsuarioAutenticado <<record>> {
+    usuarioId, correo, rol, empresaId
+    debeCambiarClave
+    + esDePlataforma()
+  }
+}
+
+package "api" {
+  class AutenticacionControlador
+  class PinControlador
+  class UsuarioControlador
+}
+
+package "logica" {
+  class ServicioAutenticacion {
+    + ingresar(correo, clave, origen, dispositivo)
+    + cambiarClave(usuarioId, actual, nueva, origen, tokenActual)
+    + desbloquear(usuarioId)
+  }
+  class ServicioSesion {
+    + abrir(usuario, origen, dispositivo)
+    + validar(token)
+    + validarSinRenovar(token)
+    + cerrar(token)
+  }
+  class ServicioRecuperacion {
+    + solicitar(correo, origen)
+    + confirmar(correo, codigo, nueva, origen)
+  }
+  class TareaDeRecuperacion {
+    + procesar(correoNormalizado, origen)
+  }
+  class ServicioAutorizacion {
+    + autorizar(solicitud, necesarias)
+    + fijarPin(pinActual, pinNuevo)
+    + estadoDelPin()
+  }
+  class ServicioUsuarios {
+    + crear(solicitud)
+    + actualizar(usuarioId, solicitud)
+    + desactivar(usuarioId)
+  }
+  class PoliticaDeBloqueo
+  interface EnviadorDeCorreo {
+    + enviar(destino, asunto, texto)
+  }
+  class CorreoEnRegistro
+  class CorreoSmtp
+}
+
+package "datos" {
+  interface UsuarioRepositorio
+  interface SesionRepositorio
+  interface RolRepositorio
+  interface AuditoriaAccesoRepositorio
+  class RepositorioPin
+  class RepositorioCodigosRecuperacion
+}
+
+package "modelo" {
+  class Usuario {
+    - correo : String
+    - claveHash : String
+    - activo : boolean
+    - bloqueado : boolean
+    - intentosFallidos : int
+    - cambioClaveRequerido : boolean
+    + registrarIntentoFallido(maximo, ahora)
+    + registrarIngresoExitoso()
+    + cambiarClave(nuevoHash)
+  }
+  class Rol {
+    - nombre : String
+  }
+  class Sesion {
+    - tokenHash : String
+    - expira : LocalDateTime
+    - cerrada : boolean
+    + estaVigente(ahora)
+    + renovar(ahora, minutos)
+  }
+  class AuditoriaAcceso
+}
+
+class Seguridad <<util>> {
+  + {static} derivar(clave) : String
+  + {static} verificar(clave, almacenado) : boolean
+  + {static} nuevoToken() : String
+  + {static} hashToken(token) : String
+}
+
+AutenticacionControlador --> ServicioAutenticacion
+AutenticacionControlador --> ServicioSesion
+AutenticacionControlador --> ServicioRecuperacion
+PinControlador --> ServicioAutorizacion
+UsuarioControlador --> ServicioUsuarios
+UsuarioControlador --> ServicioAutenticacion
+
+FiltroSesion --> ServicioSesion
+FiltroSesion ..> UsuarioAutenticado : lo deja en el SecurityContext
+FiltroCambioClave ..> UsuarioAutenticado : lee debeCambiarClave
+FiltroEmpresaActiva ..> UsuarioAutenticado : lee empresaId
+ContextoEmpresa ..> UsuarioAutenticado : la empresa sale de la sesión
+ConfiguracionSeguridad ..> FiltroSesion : arma la cadena de filtros
+
+ServicioAutenticacion --> UsuarioRepositorio
+ServicioAutenticacion --> AuditoriaAccesoRepositorio
+ServicioAutenticacion --> ServicioSesion
+ServicioAutenticacion --> PoliticaDeBloqueo
+ServicioAutenticacion ..> Seguridad
+ServicioSesion --> SesionRepositorio
+ServicioRecuperacion --> TareaDeRecuperacion
+ServicioRecuperacion --> RepositorioCodigosRecuperacion
+ServicioRecuperacion --> EnviadorDeCorreo
+ServicioRecuperacion --> UsuarioRepositorio
+TareaDeRecuperacion --> RepositorioCodigosRecuperacion
+TareaDeRecuperacion --> EnviadorDeCorreo
+ServicioAutorizacion --> RepositorioPin
+ServicioAutorizacion --> PoliticaDeBloqueo
+ServicioAutorizacion ..> Seguridad
+ServicioUsuarios --> UsuarioRepositorio
+ServicioUsuarios --> RolRepositorio
+EnviadorDeCorreo <|.. CorreoEnRegistro
+EnviadorDeCorreo <|.. CorreoSmtp
+
+UsuarioRepositorio ..> Usuario
+SesionRepositorio ..> Sesion
+RolRepositorio ..> Rol
+AuditoriaAccesoRepositorio ..> AuditoriaAcceso
+Usuario "n" --> "1" Rol
+Sesion "n" --> "1" Usuario
+@enduml

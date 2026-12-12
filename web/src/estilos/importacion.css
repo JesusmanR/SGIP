@@ -1,0 +1,96 @@
+/* Estilos de la importación de lista de precios (P-07).
+   El color sale solo de tokens.css. */
+
+/* ── Importación de lista de precios · P-07 ────────────────────────── */
+
+/* El indicador de tres pasos. Su trabajo no es decorar: es dejar claro
+   en todo momento que leer el archivo no cambia el catálogo y que solo
+   aplicar lo hace, que es lo que la especificación de la P-07 pone
+   como primera frase. */
+.pasos {
+  display: flex; align-items: center; gap: .75rem; flex-wrap: wrap;
+  list-style: none; margin: 0 0 1.25rem; padding: 0;
+  font-size: .9rem; color: var(--tinta-3);
+}
+.pasos li { display: flex; align-items: center; gap: .4rem; }
+.pasos li:not(:last-child)::after {
+  content: ''; width: 24px; height: 1px; background: var(--borde); margin-left: .5rem;
+}
+.pasos-numero {
+  display: inline-grid; place-items: center; width: 22px; height: 22px;
+  border-radius: 999px; background: var(--borde); color: var(--tinta-2);
+  font-size: .75rem; font-weight: 700;
+}
+.pasos .hecho  { color: var(--exito); }
+.pasos .hecho  .pasos-numero { background: var(--exito-fondo); color: var(--exito); }
+.pasos .actual { color: var(--tinta); font-weight: 600; }
+.pasos .actual .pasos-numero { background: var(--acento); color: var(--sobre-acento); }
+/* El estado va al final de la fila y sin raya detrás: no es un paso
+   más, es en cuál está la carga (la insignia pone el color). */
+.pasos-estado { margin-left: auto; }
+/* Sin conector entre el último paso y la insignia de estado. */
+.pasos li.ultimo::after { content: none; }
+@media (max-width: 48rem) {
+  /* En celular la insignia va en su propia línea. */
+  .pasos-estado { flex: 0 0 100%; margin-left: 0; }
+}
+.pasos li.pasos-estado::after { content: none; }
+
+/* Cada paso es una tarjeta de sección; entre una y otra queda el aire de la página. */
+.importacion .tarjeta-seccion { margin-bottom: var(--espacio-4); }
+
+/* Qué hacer con una fila rechazada: va en tinta normal y no en la
+   auxiliar, porque es la instrucción, no el dato de apoyo. */
+.que-hacer { color: var(--tinta); font-weight: 500; }
+
+/* Un aviso con título y detalle: el detalle baja a su línea. */
+.importacion .aviso strong { display: block; }
+
+/* La vista previa va dentro de su tarjeta de sección: la caja propia de la tabla
+   sobra ahí, y en celular cada fila ya es una tarjeta. */
+.importacion .tarjeta-seccion .tabla-tarjetas-caja { border: 0; border-radius: 0; }
+
+/* En celular el motivo y el «Qué hacer» son frases largas: van debajo del
+   nombre del producto, a todo el ancho y alineadas a la izquierda, en vez
+   de apretadas en la columna derecha junto al rótulo. */
+@media (max-width: 48rem) {
+  .importacion .tabla-tarjetas td[data-etiqueta="Producto"] .sub-linea {
+    grid-column: 1 / -1; justify-self: stretch; text-align: left; margin-top: .35rem;
+  }
+}
+
+/* La nota de «se muestran N de M» no se pega al aviso que le sigue. */
+.importacion .tarjeta-seccion .leyenda { margin-bottom: var(--espacio-3); }
+
+/* La variación lleva color además del signo, pero el signo va primero:
+   quien no distinga los dos tonos sigue leyendo «+3,8 %». */
+.importacion .variacion-sube, .importacion .variacion-baja { font-weight: 600; }
+.importacion .variacion-sube { color: var(--peligro); }
+.importacion .variacion-baja { color: var(--exito); }
+
+/* La zona de arrastre de la P-07. La etiqueta envuelve un control de
+   archivo oculto, de modo que un clic sigue abriendo el selector y el
+   teclado sigue llegando al control: ocultarlo con `display:none` lo
+   sacaría del orden de tabulación. */
+.campo-rotulo {
+  display: block; font-size: .8rem; color: var(--tinta-2);
+  font-weight: 500; margin-bottom: .35rem;
+}
+.zona-archivo {
+  display: flex; flex-direction: column; align-items: center; gap: .15rem;
+  padding: 1.5rem 1rem; cursor: pointer; text-align: center;
+  border: 2px dashed var(--borde-control); border-radius: var(--radio-control);
+  background: var(--lienzo); color: var(--tinta-2);
+}
+.zona-archivo:hover,
+.zona-archivo.arrastrando { border-color: var(--acento); background: var(--acento-sutil); }
+.zona-archivo:focus-within { outline: 3px solid var(--acento-sutil); border-color: var(--acento); }
+.zona-archivo strong { color: var(--acento); font-size: .95rem; }
+
+/* La descarga de la plantilla va bajo el selector de proveedor, antes de la zona de
+   archivo: es el paso previo a subir la lista. */
+.plantilla-accion {
+  display: flex; align-items: center; gap: .75rem; flex-wrap: wrap;
+  margin: .25rem 0 1rem;
+}
+.plantilla-accion .sub-linea { margin-top: 0; flex: 1 1 18rem; }

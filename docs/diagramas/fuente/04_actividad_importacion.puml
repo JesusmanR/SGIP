@@ -1,0 +1,74 @@
+@startuml
+!include comun.iuml
+title Actividad: importación de una lista de precios (ImportacionControlador y ServicioImportacion)
+
+|Administrador|
+start
+:Elegir proveedor;
+:Descargar la plantilla del proveedor (opcional)
+GET /importaciones/plantilla;
+:Subir archivo .xlsx o .csv
+POST /importaciones;
+
+|Sistema|
+if (¿el proveedor es de la empresa?) then (no)
+  :Rechazar: referencia ajena;
+  stop
+else (sí)
+endif
+if (¿pesa más del tope o la extensión no se entiende?) then (sí)
+  :Rechazar el archivo (ArchivoInvalido);
+  stop
+else (no)
+endif
+
+:Leer las filas con el lector
+que entiende el archivo;
+
+repeat :Tomar siguiente fila;
+  if (¿referencia vacía, repetida o inexistente\nen el catálogo del proveedor?) then (sí)
+    :Marcar rechazada con su motivo
+    (REFERENCIA_VACIA, REFERENCIA_REPETIDA,
+    REFERENCIA_INEXISTENTE);
+  else (no)
+    if (¿costo numérico y mayor que cero?) then (no)
+      :Marcar rechazada por costo inválido;
+    else (sí)
+      :Marcar aceptada;
+    endif
+  endif
+repeat while (¿quedan filas?) is (sí) not (no)
+
+:Guardar la carga con sus totales
+(leídos, aceptados, rechazados)
+en estado VALIDADA;
+
+|Administrador|
+:Revisar la vista previa (GET /importaciones/{id});
+if (¿aplica la carga?) then (sí)
+  |Sistema|
+  :Bloquear la carga y los productos;
+  :Cerrar el costo vigente de cada producto
+  y abrir el costo de hoy en el histórico;
+  :Actualizar el costo de los productos aceptados;
+  if (¿se actualizaron todos los aceptados?) then (no)
+    :Deshacer todo (el catálogo cambió);
+    stop
+  else (sí)
+    :Marcar la carga como APLICADA;
+  endif
+  |Administrador|
+  :Ver el resumen y los productos que
+  cruzaron el umbral de reposición;
+  stop
+else (no, rechazar)
+  |Sistema|
+  :Marcar la carga como RECHAZADA;
+  stop
+endif
+
+legend bottom
+  Los precios de venta no se recalculan al aplicar: la vista v_precios_producto
+  los calcula al leerlos con el costo y la regla de margen vigentes.
+endlegend
+@enduml

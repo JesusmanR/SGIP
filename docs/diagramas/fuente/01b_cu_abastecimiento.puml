@@ -1,0 +1,35 @@
+@startuml
+!include comun.iuml
+left to right direction
+
+actor "Administrador\nde empresa" as ADM
+
+rectangle "SGIP — Abastecimiento, precios e inventario" {
+  usecase "CU-09\nGestionar proveedores" as CU09
+  usecase "CU-11\nImportar lista de precios" as CU11
+  usecase "CU-12\nConfigurar reglas\nde ganancia" as CU12
+  usecase "CU-28\nConfigurar impuestos" as CU28
+  usecase "CU-34\nGestionar órdenes\nde compra" as CU34
+  usecase "CU-17\nRegistrar ingreso\nde mercancía" as CU17
+  usecase "CU-32\nConsultar movimientos\nde inventario" as CU32
+  usecase "Validar filas\nde la carga" as CUV
+  usecase "Recalcular precios\nde venta" as CUR
+}
+
+ADM --> CU09
+ADM --> CU11
+ADM --> CU12
+ADM --> CU28
+ADM --> CU34
+ADM --> CU17
+ADM --> CU32
+CU11 ..> CUV : <<include>>
+CU11 ..> CUR : <<include>>
+CU17 ..> CU34 : <<include>>
+CU17 ..> CU32 : <<include>>
+
+note right of CU11
+  Plantilla única: no hay CU-10
+  (correspondencia de columnas).
+end note
+@enduml

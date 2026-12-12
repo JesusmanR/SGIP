@@ -1,0 +1,98 @@
+@startuml
+!pragma layout smetana
+!include comun.iuml
+title Clases de inventario, compras, informes y panel
+
+package "api" {
+  class InventarioControlador
+  class ComprasControlador
+  class InformesControlador {
+    + inventarioValorizado(...)
+    + sinMovimiento(...)
+    + ventasNetas(...)
+    + pendientesReposicion(...)
+    + (cada informe tiene su variante /excel)
+  }
+  class PanelControlador
+}
+
+package "logica" {
+  class ServicioInventario {
+    + ingresar(solicitud)
+    + ajustar(solicitud)
+    + kardex(productoId, limite)
+    + cuadre(productoId)
+    + ingresarPorRecepcion(...)
+    + registrarSaldoInicial(productoId, cantidad)
+  }
+  class ServicioCompras {
+    + listar(estado, limite)
+    + registrar(solicitud)
+    + recibir(ordenId, solicitud)
+  }
+  class ServicioInformeInventario
+  class ServicioInformeSinMovimiento
+  class ServicioInformeVentas
+  class ServicioInformePendientes
+  class LibroDeInforme {
+    + escribir(salida, titulo, llenador)
+    + encabezados(...)
+    + fila(...)
+  }
+  class Periodo <<record>> {
+    desde
+    hasta
+  }
+  class ServicioPanel {
+    + ver()
+  }
+}
+
+package "datos" {
+  class RepositorioInventario {
+    + bloquearSaldo(...)
+    + registrarEgresos(...)
+    + registrarReingresos(...)
+  }
+  class RepositorioCompras
+  class RepositorioInformeInventario
+  class RepositorioInformeSinMovimiento
+  class RepositorioInformeVentas
+  class RepositorioEncargos
+  class RepositorioPanel
+}
+
+InventarioControlador --> ServicioInventario
+ComprasControlador --> ServicioCompras
+InformesControlador --> ServicioInformeInventario
+InformesControlador --> ServicioInformeSinMovimiento
+InformesControlador --> ServicioInformeVentas
+InformesControlador --> ServicioInformePendientes
+PanelControlador --> ServicioPanel
+
+ServicioInventario --> RepositorioInventario
+ServicioCompras --> RepositorioCompras
+ServicioCompras --> ServicioInventario : la recepción ingresa al inventario
+ServicioInformeInventario --> RepositorioInformeInventario
+ServicioInformeSinMovimiento --> RepositorioInformeSinMovimiento
+ServicioInformeVentas --> RepositorioInformeVentas
+ServicioInformePendientes --> RepositorioEncargos
+ServicioInformeInventario ..> LibroDeInforme : Excel por streaming
+ServicioInformeSinMovimiento ..> LibroDeInforme
+ServicioInformeVentas ..> LibroDeInforme
+ServicioInformePendientes ..> LibroDeInforme
+ServicioInformeSinMovimiento ..> Periodo
+ServicioInformeVentas ..> Periodo
+ServicioPanel --> RepositorioPanel
+
+note bottom of LibroDeInforme
+  Los informes se leen paginados en pantalla
+  y se exportan a Excel recorriendo las filas
+  una por una, para no cargar todo en memoria.
+end note
+
+note bottom of ServicioCompras
+  Órdenes de compra y su recepción. La compra
+  automática por proveedor (RF-60) no está construida.
+end note
+@enduml

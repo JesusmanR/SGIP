@@ -1,0 +1,171 @@
+/* Estilos de aplicación. El color sale siempre de tokens.css: aquí no
+   se escribe ni un solo valor hexadecimal. */
+@import './tokens.css';
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--familia);
+  background: var(--lienzo);
+  color: var(--tinta);
+}
+
+h1, h2, h3 { font-family: var(--familia-titulo); }
+button { font-family: inherit; cursor: pointer; }
+input  { font-family: inherit; }
+/* Los enlaces de texto toman el acento; sin esto salen en el azul del navegador. */
+a      { color: var(--acento); }
+
+/* ── Controles ─────────────────────────────────────────────────────── */
+.campo { display: block; margin-bottom: 1rem; }
+.campo span { display: block; font-size: .8rem; color: var(--tinta-2); font-weight: 500; margin-bottom: .35rem; }
+.campo input {
+  width: 100%; padding: .6rem .75rem; font-size: .95rem;
+  border: 1px solid var(--borde-control); border-radius: 6px;
+  background: var(--tarjeta); color: var(--tinta);
+}
+.campo input:focus-visible { outline: 3px solid var(--acento-sutil); border-color: var(--acento); }
+
+.boton {
+  padding: .65rem 1.1rem; font-size: .95rem; font-weight: 600;
+  border: 0; border-radius: 6px; background: var(--acento); color: var(--sobre-acento);
+}
+.boton:disabled { background: var(--bruma); cursor: not-allowed; }
+.boton.secundario { background: var(--tarjeta); color: var(--tinta); border: 1px solid var(--borde-control); }
+
+.tarjeta {
+  background: var(--tarjeta); border: 1px solid var(--borde);
+  border-radius: var(--radio-panel); padding: 1.25rem;
+}
+
+/* El aviso lleva texto además de color: los colores de estado de Aurora
+   Mist son casi el mismo gris en escala de grises (ADR-0009). */
+.aviso { border-radius: 8px; padding: .7rem .9rem; font-size: .9rem; margin-bottom: 1rem; }
+.aviso.error { background: var(--peligro-fondo); color: var(--peligro); }
+/* La salida que ofrece un aviso (p. ej. traer los datos actuales): bajo el texto. */
+.aviso .aviso-accion { margin-top: .6rem; }
+
+/* ── Estructura ────────────────────────────────────────────────────── */
+
+/* Un solo ancho máximo para todas las pantallas: el título no salta al cambiar de sección. */
+.contenido { padding: 1.5rem; max-width: var(--ancho-contenido); margin: 0 auto; }
+
+table { width: 100%; border-collapse: collapse; }
+
+/* Una tabla de muchas columnas se desplaza dentro de su tarjeta en vez
+   de desbordarla. El min-width evita lo contrario: que el navegador
+   apriete las columnas hasta partir cada cifra en dos renglones. */
+/* El `contain` no sobra. El `overflow-x` ya evita que la tabla se pinte
+   fuera de la tarjeta, pero por sí solo no impide que su anchura siga
+   contando en el desbordamiento de la página: medido a 390 px, el
+   documento daba 886 px de ancho y se podía arrastrar 496 px hacia un
+   costado en blanco. Con `contain: paint` la tabla deja de empujar el
+   documento y solo se desplaza dentro de su caja. */
+.tabla-ancha { overflow-x: auto; contain: paint; }
+.tabla-ancha > table { min-width: 860px; }
+th, td { text-align: left; padding: .6rem .5rem; border-bottom: 1px solid var(--borde); font-size: .9rem; }
+th { color: var(--tinta-2); font-weight: 600; font-size: .8rem; }
+td.numero, th.numero { text-align: right; font-variant-numeric: tabular-nums; }
+
+
+/* Segunda línea bajo el nombre del producto: código y, si difiere, SKU.
+   También lleva las anotaciones de cada precio, donde la columna está
+   alineada a la derecha y conviene que el renglón pequeño la siga. */
+.sub-linea { display: block; font-size: .78rem; color: var(--tinta-3); margin-top: .15rem;
+             font-weight: 400; }
+
+/* Nota al pie de una tabla: explica qué significa la ausencia de una
+   anotación, que es lo que no se puede señalar fila por fila. */
+.leyenda { margin: .75rem 0 0; font-size: .78rem; color: var(--tinta-3); max-width: 62ch; }
+
+/* ── Imágenes ──────────────────────────────────────────────────────── */
+.oculto {
+  /* Visible para un lector de pantalla, no en la página: la columna no
+     necesita rótulo a la vista pero sí tiene que tener nombre. */
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+.casilla-imagen {
+  width: 44px; height: 44px; padding: 0; overflow: hidden;
+  border: 1px dashed var(--borde-control); border-radius: 6px;
+  background: var(--lienzo); display: grid; place-items: center;
+}
+.casilla-imagen.redondo { width: 72px; height: 72px; border-radius: 50%; }
+.casilla-imagen img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.casilla-imagen .pista { color: var(--tinta-3); font-size: 1.1rem; }
+.casilla-imagen:disabled { cursor: default; border-style: solid; }
+.casilla-imagen:focus-visible { outline: 3px solid var(--acento-sutil); border-color: var(--acento); }
+
+.panel-cabecera { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.panel-cabecera h3 { margin: 0; font-size: 1.1rem; flex: 1; }
+
+.boton.menudo { padding: .3rem .6rem; font-size: .78rem; width: 100%; }
+
+.enlace {
+  background: none; border: 0; padding: 0; font: inherit;
+  color: var(--acento); text-decoration: underline; cursor: pointer;
+}
+
+/* Un select tiene que verse igual que un input: si no, la fila de
+   filtros parece hecha de piezas de dos sistemas distintos. */
+.campo select {
+  width: 100%; padding: .6rem .75rem; font-size: .95rem;
+  border: 1px solid var(--borde-control); border-radius: 6px;
+  background: var(--tarjeta); color: var(--tinta);
+}
+.campo select:focus-visible { outline: 3px solid var(--acento-sutil); border-color: var(--acento); }
+
+/* Columna de acciones: no se estira y no parte sus botones. */
+td.acciones, th.acciones { white-space: nowrap; text-align: right; }
+td.acciones .boton { margin-left: .4rem; }
+
+/* Dos campos por fila dentro de un panel, uno solo si no caben. */
+.rejilla { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.rejilla .campo { flex: 1 1 14rem; }
+
+/* El mensaje de un campo va pegado a él, y siempre dice con palabras qué
+   pasa: el color acompaña, no informa. */
+.campo-mensaje { display: block; margin-top: .3rem; font-size: .78rem; line-height: 1.35; color: var(--tinta-3); }
+/* La región existe siempre para que se anuncie; vacía no debe ocupar sitio. */
+.campo-mensaje:empty { margin-top: 0; }
+/* La ayuda es una pista, no una advertencia. */
+.campo-mensaje.ayuda { color: var(--tinta-3); }
+.campo-mensaje.error { color: var(--peligro); }
+.campo-mensaje.advertencia { color: var(--aviso); }
+.campo input[aria-invalid="true"], .campo select[aria-invalid="true"] { border-color: var(--peligro); }
+
+.casilla { display: flex; align-items: center; gap: .5rem; margin-bottom: 1rem;
+  font-size: .9rem; color: var(--tinta); cursor: pointer; }
+.casilla input { width: 1.1rem; height: 1.1rem; margin: 0; flex: none; accent-color: var(--acento); }
+/* La casilla no cambia de borde al enfocarse: el contorno lleva todo el peso y tiene que ser del acento. */
+.casilla input:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+
+/* Un botón de enlace deshabilitado no debe parecer pulsable. */
+.enlace:disabled { color: var(--bruma); text-decoration: none; cursor: not-allowed; }
+
+/* El `nowrap` no es cosmético: «+900,0 %» partido en dos renglones deja
+   el número y su unidad en líneas distintas, y es justo la cifra que la
+   columna existe para hacer saltar. */
+td.numero { white-space: nowrap; }
+
+.peligro-texto { color: var(--peligro); font-size: .85rem; font-weight: 600; }
+
+.aviso.exito { background: var(--exito-fondo); color: var(--exito); }
+.aviso:not(.error):not(.exito) { background: var(--aviso-fondo); color: var(--aviso); }
+
+.acciones-pie {
+  display: flex; gap: .75rem; justify-content: flex-end; flex-wrap: wrap;
+  margin-top: 1rem;
+}
+/* Aplicar al catálogo cambia todos los precios de venta de la empresa.
+   El botón lo dice con su color. */
+.boton.peligro { background: var(--peligro); color: var(--sobre-acento); }
+.boton:disabled { background: var(--bruma); cursor: not-allowed; }
+
+/* Visible para un lector de pantalla y para el foco, no a la vista. */
+.oculto-visualmente {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}

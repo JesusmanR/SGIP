@@ -1,0 +1,9 @@
+/* Pantalla «Clientes». El color sale solo de tokens.css; la tabla es la común (comun.css). */
+.seccion-clientes .clientes-panel {
+  max-width: 44rem; margin-bottom: var(--espacio-5); padding: var(--espacio-4);
+  background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio-tarjeta);
+}
+.seccion-clientes .clientes-panel h2 {
+  margin: 0; font-size: var(--t-titulo-tarjeta); font-weight: 700; color: var(--tinta);
+}
+.seccion-clientes .clientes-saldo-cero { color: var(--tinta-3); }

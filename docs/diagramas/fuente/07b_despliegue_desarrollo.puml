@@ -1,0 +1,35 @@
+@startuml
+!pragma layout smetana
+!include comun.iuml
+title Despliegue en desarrollo y en la muestra local
+
+node "PC de desarrollo" as DEV {
+  node "Vite\npuerto 5173\nnpm run dev" as VITE
+  node "Spring Boot\npuerto 8080\n./mvnw spring-boot:run" as BOOT
+  node "MySQL 9.7\npuerto 3306\nbase sgip" as MY {
+    database "sgip" as BD
+  }
+  artifact "database/aplicar.sh\n(V1 a V31)" as APL
+}
+node "Navegador" as NAV
+
+NAV --> VITE : HTTP
+VITE --> BOOT : proxy /api → localhost:8080
+BOOT --> MY : JDBC (SGIP_BD_HOST, SGIP_BD_PUERTO)
+APL ..> MY : esquema y datos de prueba
+BOOT ..> MY : Flyway aplica V32 en adelante
+
+node "Muestra local (muestra/)" as MUE {
+  node "Vite\npuerto 5173 si está libre;\nsi no, al azar (34000-34999)" as VITE2
+  node "Spring Boot\npuerto al azar (34000-34999)" as BOOT2
+  node "mysqld propio\npuerto al azar (34000-34999)" as MY2
+}
+NAV ..> VITE2
+VITE2 --> BOOT2 : SGIP_API_URL
+BOOT2 --> MY2
+
+note bottom of MUE
+  La muestra se arranca con doble clic desde
+  muestra/ (usa bash); es independiente del paquete.
+end note
+@enduml

@@ -1,0 +1,45 @@
+/* Sección «Cotizaciones». El color sale solo de tokens.css; la tabla y los estados son los comunes (comun.css). */
+
+/* Los enlaces con aspecto de botón (Nueva, Volver) miden lo mismo que los botones. */
+.seccion-cotizaciones a.boton { display: inline-flex; align-items: center; justify-content: center; min-height: var(--toque-minimo); text-decoration: none; }
+.seccion-cotizaciones .estado-comun a.boton { margin-top: var(--espacio-3); }
+
+/* Resumen de la nueva cotización */
+.seccion-cotizaciones .cotizaciones-resumen { display: grid; gap: var(--espacio-3); }
+.seccion-cotizaciones .cotizaciones-resumen .campo,
+.seccion-cotizaciones .cotizaciones-resumen .nota { margin-bottom: 0; }
+.seccion-cotizaciones .cotizaciones-resumen textarea { width: 100%; font: inherit; font-size: var(--t-cuerpo); resize: vertical; min-height: 5rem; }
+
+/* Detalle */
+.seccion-cotizaciones .cotizacion-estado-fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-3); margin-bottom: var(--espacio-4); }
+.seccion-cotizaciones .cotizacion-estado-fila .nota { margin: 0; }
+.seccion-cotizaciones .cotizacion-ficha {
+  background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio-panel);
+  box-shadow: var(--sombra-panel); padding: var(--espacio-4) var(--espacio-5); margin-bottom: var(--espacio-4);
+}
+.seccion-cotizaciones .cotizacion-ficha dl {
+  margin: 0; display: grid; gap: var(--espacio-3) var(--espacio-5);
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+.seccion-cotizaciones .cotizacion-ficha dt { color: var(--tinta-2); font-size: var(--t-etiqueta); font-weight: 600; }
+.seccion-cotizaciones .cotizacion-ficha dd { margin: var(--espacio-1) 0 0; overflow-wrap: anywhere; font-size: var(--t-cuerpo); }
+.seccion-cotizaciones .confirmacion { margin-bottom: var(--espacio-4); }
+.seccion-cotizaciones .confirmacion .campo { max-width: 32rem; }
+.seccion-cotizaciones .confirmacion .campo input { width: 100%; min-height: var(--toque-minimo); }
+.seccion-cotizaciones .cotizacion-totales {
+  margin: var(--espacio-4) 0 0 auto; display: grid; gap: var(--espacio-2); width: min(100%, 22rem);
+  font-size: var(--t-cuerpo);
+}
+.seccion-cotizaciones .cotizacion-totales div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--espacio-3); }
+.seccion-cotizaciones .cotizacion-totales dt { color: var(--tinta-2); }
+.seccion-cotizaciones .cotizacion-totales dd { margin: 0; font-variant-numeric: tabular-nums; }
+.seccion-cotizaciones .cotizacion-totales .cotizacion-total {
+  padding-top: var(--espacio-3); border-top: 1px solid var(--borde); font-weight: 700;
+}
+.seccion-cotizaciones .cotizacion-totales .cotizacion-total dt { color: var(--tinta); }
+.seccion-cotizaciones .cotizacion-totales .cotizacion-total dd { font-size: var(--t-cifra); line-height: 32px; }
+
+@media (max-width: 48rem) {
+  .seccion-cotizaciones .cotizacion-ficha { padding: var(--espacio-4); }
+  .seccion-cotizaciones .cotizacion-totales { width: 100%; }
+}

@@ -1,0 +1,32 @@
+@startuml
+!include comun.iuml
+left to right direction
+
+actor "Vendedor" as VEN
+actor "Administrador\nde empresa" as ADM
+
+rectangle "SGIP — Cotizaciones, informes y configuración" {
+  usecase "CU-13\nGenerar cotización" as CU13
+  usecase "CU-14\nCobrar cotización\nen la caja" as CU14
+  usecase "CU-15\nRegistrar venta" as CU15
+  usecase "CU-18\nConsultar informes" as CU18
+  usecase "CU-35\nConsultar el panel" as CU35
+  usecase "CU-27\nConfigurar medios\nde pago" as CU27
+  usecase "CU-29\nAdministrar\nMi empresa" as CU29
+}
+
+VEN --> CU13
+VEN --> CU14
+ADM --> CU13
+ADM --> CU14
+ADM --> CU18
+ADM --> CU35
+ADM --> CU27
+ADM --> CU29
+CU14 ..> CU15 : <<extend>>
+
+note right of CU14
+  Carga una cotización ya hecha
+  (CU-13) en el carrito y se cobra.
+end note
+@enduml

@@ -1,0 +1,137 @@
+@startuml
+!pragma layout smetana
+!include comun.iuml
+title Clases del catálogo (productos, categorías, proveedores e imágenes)
+
+package "api" {
+  class ProductoControlador
+  class CategoriaControlador
+  class ProveedorControlador
+  class ImagenControlador
+  class CajaProductosControlador
+}
+
+package "logica" {
+  class ServicioProducto {
+    + listar(busqueda, categoriaId, proveedorId, ...)
+    + buscar(productoId)
+    + porCodigoBarras(codigoBarras)
+    + crear(solicitud)
+    + actualizar(productoId, solicitud)
+  }
+  class ServicioCategoria {
+    + listar()
+    + crear(nombre, descripcion)
+    + actualizar(categoriaId, ...)
+    + desactivar(categoriaId)
+  }
+  class ServicioProveedor {
+    + listar()
+    + buscar(proveedorId)
+    + crear(solicitud)
+  }
+  class ServicioImagenes {
+    + subirDeProducto(productoId, archivo)
+    + marcarPrincipal(imagenId)
+    + eliminar(imagenId)
+    + subirLogo(archivo)
+  }
+  class ServicioCajaProductos {
+    + porCodigo(codigo)
+    + buscar(texto, limite)
+  }
+  class NormalizadorImagenes {
+    + cuadrada(original, lado)
+    + ajustada(original, maxLado)
+  }
+  class AlmacenArchivos {
+    + guardar(archivo, empresaId, carpeta)
+    + abrir(rutaRelativa)
+    + borrar(rutaRelativa)
+  }
+}
+
+package "datos" {
+  class ConsultaCatalogo {
+    + listar(empresaId, busqueda, ...)
+    + buscar(empresaId, productoId)
+    + porCodigoBarras(empresaId, codigoBarras)
+  }
+  class RepositorioCostos {
+    + registrarCambio(empresaId, productoId, costo, ...)
+  }
+  interface ProductoRepositorio
+  interface CategoriaRepositorio
+  interface ProveedorRepositorio
+  interface ProductoImagenRepositorio
+}
+
+package "modelo" {
+  class Producto {
+    - codigo : String
+    - sku : String
+    - nombre : String
+    - costo : BigDecimal
+    - existencia : int
+    - existenciaMinima : int
+    - activo : boolean
+    + cambiarCosto(nuevo)
+    + reemplazarDatos(...)
+    + desactivar()
+  }
+  class Categoria {
+    - nombre : String
+    - activa : boolean
+    + renombrar(nombre, descripcion)
+    + desactivar()
+  }
+  class Proveedor {
+    - razonSocial : String
+    - nit : String
+    - plazoDias : int
+    - activo : boolean
+    + contactar(...)
+    + fijarPlazo(dias)
+  }
+  class ProductoImagen {
+    - ruta : String
+    - miniaturaRuta : String
+    - orden : short
+    - principal : boolean
+    + hacerPrincipal()
+  }
+}
+
+ProductoControlador --> ServicioProducto
+CategoriaControlador --> ServicioCategoria
+ProveedorControlador --> ServicioProveedor
+ImagenControlador --> ServicioImagenes
+CajaProductosControlador --> ServicioCajaProductos
+
+ServicioProducto --> ProductoRepositorio
+ServicioProducto --> CategoriaRepositorio
+ServicioProducto --> ProveedorRepositorio
+ServicioProducto --> ConsultaCatalogo
+ServicioProducto --> RepositorioCostos
+ServicioCategoria --> CategoriaRepositorio
+ServicioProveedor --> ProveedorRepositorio
+ServicioImagenes --> ProductoImagenRepositorio
+ServicioImagenes --> AlmacenArchivos
+ServicioImagenes --> NormalizadorImagenes
+ServicioCajaProductos --> ConsultaCatalogo
+
+ProductoRepositorio ..> Producto
+CategoriaRepositorio ..> Categoria
+ProveedorRepositorio ..> Proveedor
+ProductoImagenRepositorio ..> ProductoImagen
+
+Producto "n" --> "1" Categoria
+Producto "n" --> "0..1" Proveedor
+ProductoImagen "n" --> "1" Producto
+
+note bottom of ConsultaCatalogo
+  Lectura con JdbcClient: devuelve precios
+  y existencias ya calculados para listar
+  sin cargar entidades.
+end note
+@enduml

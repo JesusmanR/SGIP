@@ -1,0 +1,37 @@
+@startuml
+!pragma layout smetana
+!include comun.iuml
+left to right direction
+
+actor "Super administrador\nde plataforma (BSP)" as SUP
+actor "Administrador\nde empresa" as ADM
+actor "Vendedor" as VEN
+
+rectangle "SGIP — Seguridad y plataforma" {
+  usecase "CU-01\nIniciar sesión" as CU01
+  usecase "CU-20\nCambiar la contraseña\ninicial" as CU20
+  usecase "CU-19\nRecuperar contraseña" as CU19
+  usecase "CU-02\nCerrar sesión" as CU02
+  usecase "CU-03\nGestionar usuarios\ny roles" as CU03
+  usecase "CU-30\nGestionar empresas\nde la plataforma" as CU30
+  usecase "CU-31\nMantener datos\ntributarios nacionales" as CU31
+}
+
+SUP --> CU01
+SUP --> CU02
+SUP --> CU30
+SUP --> CU31
+ADM --> CU01
+ADM --> CU02
+ADM --> CU03
+ADM --> CU19
+VEN --> CU01
+VEN --> CU02
+VEN --> CU19
+CU20 ..> CU01 : <<extend>>
+
+note right of CU30
+  Una empresa desactivada conserva
+  consulta; no se escribe en ella.
+end note
+@enduml

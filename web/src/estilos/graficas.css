@@ -1,0 +1,116 @@
+/* Gráficas del panel. Clases con prefijo propio: `.grafico-lienzo`, `.grafico-eje` y compañía son de
+   GraficoMovimiento (panel.css) y no se comparten. Todo color sale de tokens.css. */
+
+.grafico-ventas-total { display: flex; flex-direction: column; gap: 2px; margin: 0 0 var(--espacio-4); }
+.grafico-ventas-total strong {
+  font-size: var(--t-cifra); font-weight: 700; line-height: 32px; font-variant-numeric: tabular-nums;
+}
+.grafico-ventas-total span { font-size: var(--t-etiqueta); color: var(--tinta-3); font-variant-numeric: tabular-nums; }
+
+.grafico-ventas-cuerpo { display: flex; gap: var(--espacio-2); }
+.grafico-ventas-eje { position: relative; flex: none; width: 4.5rem; height: 180px; }
+.grafico-ventas-marca {
+  position: absolute; right: 0; transform: translateY(-50%);
+  font-size: var(--t-etiqueta); color: var(--tinta-3); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.grafico-ventas-plano { flex: 1 1 auto; min-width: 0; }
+.grafico-ventas-svg { display: block; width: 100%; height: 180px; overflow: visible; }
+
+.grafico-ventas-rejilla { stroke: var(--borde-suave); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.grafico-ventas-cero { stroke: var(--borde); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.grafico-ventas-area { fill: var(--grafica-area); stroke: none; }
+.grafico-ventas-linea {
+  fill: none; stroke: var(--acento); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+/* Punto: un trazo de largo cero con extremo redondo, que no se deforma al estirar el lienzo. */
+.grafico-ventas-halo, .grafico-ventas-punto { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.grafico-ventas-halo { stroke: var(--tarjeta); stroke-width: 12; }
+.grafico-ventas-punto { stroke: var(--acento); stroke-width: 8; }
+
+.grafico-ventas-meses { position: relative; height: 16px; margin-top: var(--espacio-2); }
+/* Cada mes cae bajo su punto (left en %); el primero y el último se pegan a los bordes para no salirse. */
+.grafico-ventas-mes {
+  position: absolute; top: 0; transform: translateX(-50%);
+  font-size: var(--t-etiqueta); color: var(--tinta-3); white-space: nowrap;
+}
+.grafico-ventas-mes--primero { transform: none; }
+.grafico-ventas-mes--ultimo { transform: translateX(-100%); }
+
+/* Estados compartidos por las tres gráficas (ventas, anillo, actividad). */
+.grafica-vacio { margin: var(--espacio-5) 0; text-align: center; color: var(--tinta-3); font-size: var(--t-cuerpo); }
+.grafica-error { margin: 0 0 var(--espacio-3); color: var(--peligro); font-size: var(--t-cuerpo); }
+/* La fila estira la tarjeta de ventas: el mensaje de vacío se centra en el espacio que sobra. */
+.grafico-ventas { display: flex; flex-direction: column; }
+.grafico-ventas > .grafica-vacio { flex: 1 1 auto; margin: 0; display: grid; place-content: center; }
+.grafico-ventas .boton { min-height: var(--toque-minimo); }
+
+.grafico-ventas-esqueleto {
+  height: 220px; border-radius: var(--radio-control); background: var(--lienzo);
+  animation: grafico-latido 1.4s ease-in-out infinite;
+}
+@keyframes grafico-latido {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: .55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grafico-ventas-esqueleto { animation: none; }
+}
+
+/* Anillo del estado del inventario. Prefijo `anillo-`. */
+.anillo-lienzo { position: relative; display: grid; place-items: center; padding: var(--espacio-5) 0 var(--espacio-3); }
+.anillo-svg { display: block; width: 142px; height: 142px; }
+.anillo-arco { fill: none; }
+.anillo-arco-disponible { stroke: var(--acento); }
+.anillo-arco-baja { stroke: var(--tono-naranja-trazo); }
+.anillo-arco-agotado { stroke: var(--neutro); }
+.anillo-centro {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; pointer-events: none;
+}
+.anillo-centro strong { font-size: var(--t-cifra); font-weight: 700; line-height: 32px; font-variant-numeric: tabular-nums; }
+.anillo-centro span { font-size: var(--t-etiqueta); color: var(--tinta-3); }
+
+.anillo-leyenda { list-style: none; margin: 0 0 var(--espacio-4); padding: 0; display: flex; flex-direction: column; gap: var(--espacio-2); }
+.anillo-leyenda li { display: flex; align-items: center; gap: var(--espacio-2); font-size: var(--t-cuerpo); color: var(--tinta-2); }
+.anillo-leyenda b { margin-left: auto; color: var(--tinta); font-variant-numeric: tabular-nums; }
+.anillo-punto { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.anillo-punto-disponible { background: var(--acento); }
+.anillo-punto-baja { background: var(--tono-naranja-trazo); }
+.anillo-punto-agotado { background: var(--neutro); }
+
+.anillo-enlace { display: flex; align-items: center; justify-content: center; gap: var(--espacio-2); min-height: var(--toque-minimo); width: 100%; }
+
+/* Actividad reciente del inventario. Prefijo `actividad-`. */
+.actividad-ver {
+  display: inline-flex; align-items: center; gap: var(--espacio-1); min-height: var(--toque-minimo);
+  font-size: var(--t-etiqueta); font-weight: 700; color: var(--acento); text-decoration: none;
+}
+.actividad-ver:hover { text-decoration: underline; }
+.actividad-lista {
+  list-style: none; margin: var(--espacio-4) 0 0; padding: 0; display: grid; gap: var(--espacio-4) var(--espacio-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+}
+.actividad-fila { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); }
+.actividad-icono { flex: none; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; }
+.actividad-icono--morado  { background: var(--tono-morado-fondo);  color: var(--tono-morado-trazo); }
+.actividad-icono--verde   { background: var(--tono-verde-fondo);   color: var(--tono-verde-trazo); }
+.actividad-icono--naranja { background: var(--tono-naranja-fondo); color: var(--tono-naranja-trazo); }
+.actividad-icono--azul    { background: var(--tono-azul-fondo);    color: var(--tono-azul-trazo); }
+.actividad-texto { min-width: 0; flex: 1 1 calc(100% - 34px - var(--espacio-2)); }
+.actividad-texto strong, .actividad-texto small, .actividad-hora { display: block; }
+.actividad-texto strong { font-size: var(--t-cuerpo); }
+.actividad-texto small { margin-top: 2px; font-size: var(--t-etiqueta); color: var(--tinta-2); }
+/* El producto puede ocupar hasta 2 líneas; la cantidad va aparte y nunca se corta. */
+.actividad-producto { overflow: hidden; display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.actividad-cantidad { font-weight: 600; white-space: nowrap; }
+.actividad-hora { flex-basis: 100%; margin-top: 2px; padding-left: calc(34px + var(--espacio-2)); font-size: var(--t-etiqueta); color: var(--tinta-3); }
+
+.actividad .boton { min-height: var(--toque-minimo); }
+.actividad-esqueleto {
+  height: 120px; margin-top: var(--espacio-4); border-radius: var(--radio-control); background: var(--lienzo);
+  animation: grafico-latido 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .actividad-esqueleto { animation: none; }
+}

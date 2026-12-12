@@ -1,0 +1,56 @@
+// Importar precios con la plantilla descargada, devolución por tarjeta sin turno, caja en celular y recuperar clave (paso 2).
+import { chromium, abrir, ir, foto } from './comun.mjs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+const nav = await chromium.launch()
+const espera = (ms = 600) => new Promise((r) => setTimeout(r, ms))
+async function paso(nombre, fn) { try { await fn() } catch (e) { console.log('FALLO', nombre, e.message.split('\n')[0]) } }
+const a = await abrir(nav, 'admin'); const page = a.page
+await paso('importar', async () => {
+  await ir(page, '/importar')
+  await page.getByLabel('Proveedor').selectOption({ label: 'Distribuidora Andina' }); await espera(500)
+  console.log((await page.locator('main').last().innerText()).slice(300, 900))
+  const [d] = await Promise.all([page.waitForEvent('download'), page.getByText(/Descargar plantilla/).first().click()])
+  const archivo = path.join(tmpdir(), 'plantilla-sgip.xlsx'); await d.saveAs(archivo)
+  await page.locator('input[type=file]').setInputFiles(archivo); await espera(1500)
+  await foto(page, 'importar-precios-archivo')
+  console.log((await page.locator('main').last().innerText()).slice(300, 1200))
+  await page.getByRole('button', { name: /Revisar|Continuar|Subir|Cargar/ }).first().click(); await espera(2500)
+  await foto(page, 'importar-precios-vista-previa', { pantalla: 'importar-precios-vista-previa' })
+  console.log((await page.locator('main').last().innerText()).slice(0, 1500))
+})
+await paso('devolucion', async () => {
+  await ir(page, '/caja/devoluciones')
+  await page.getByLabel('Consecutivo de la venta').fill('V-00000002')
+  await page.getByRole('button', { name: 'Buscar venta' }).click(); await espera(1200)
+  await page.getByRole('button', { name: 'Anular toda la venta' }).click(); await espera(500)
+  await page.getByLabel('Motivo de la devolución').fill('El cliente se arrepintió')
+  await page.getByLabel('Tarjeta').fill('1368500').catch(() => {})
+  await page.getByLabel(/aprobación/).fill('654321').catch(() => {})
+  await espera(500); await foto(page, 'devolucion-reparto', { pantalla: 'devolucion' })
+  await page.getByRole('button', { name: 'Confirmar devolución' }).click(); await espera(1500)
+  await foto(page, 'devolucion-confirmada')
+  console.log((await page.locator('main').last().innerText()).slice(0, 700))
+})
+await a.contexto.close()
+const m = await abrir(nav, 'vendedor', true)
+await paso('movil-caja', async () => {
+  await ir(m.page, '/caja')
+  await m.page.getByLabel('Base de efectivo').fill('0')
+  await m.page.getByRole('button', { name: 'Abrir turno' }).click(); await espera(1000)
+  await m.page.getByLabel('Buscar producto o escanear código').fill('celular')
+  await m.page.getByRole('button', { name: 'Buscar', exact: true }).click(); await espera(800)
+  await m.page.getByRole('button', { name: /^Agregar .*Celular económico/ }).click(); await espera(800)
+  await foto(m.page, 'movil-caja-venta', { pantalla: 'caja-venta', movil: true })
+})
+await m.contexto.close()
+const s = await abrir(nav, null)
+await paso('recuperar', async () => {
+  await ir(s.page, '/recuperar-clave')
+  await s.page.getByLabel('Correo').fill('vendedor@muestra.com')
+  await s.page.getByRole('button', { name: 'Enviar código' }).click(); await espera(1500)
+  await foto(s.page, 'recuperar-clave-2')
+  console.log((await s.page.locator('main').innerText()).slice(0, 500))
+})
+await s.contexto.close()
+await nav.close()

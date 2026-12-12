@@ -1,0 +1,82 @@
+/* Estilos del formulario de producto, la galería de imágenes y las categorías:
+   el velo, el panel de diálogo, sus secciones y la rejilla de imágenes.
+   El color sale solo de tokens.css. */
+
+/* ── Galería de imágenes ───────────────────────────────────────────── */
+.velo {
+  position: fixed; inset: 0; z-index: 40; padding: 1rem;
+  background: var(--velo);
+  display: grid; place-items: center;
+}
+.panel-dialogo { max-width: 640px; width: 100%; max-height: 90vh; overflow: auto; }
+.panel-acciones {
+  display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-bottom: 1rem;
+}
+.galeria { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem; }
+.galeria li {
+  display: flex; flex-direction: column; gap: .4rem; align-items: center;
+  width: 136px; padding: .6rem; border: 1px solid var(--borde); border-radius: 8px;
+}
+.galeria li.principal { border-color: var(--acento); }
+.casilla-imagen.grande { width: 120px; height: 120px; }
+.ayuda-precio { margin: -.5rem 0 .75rem; }
+/* Un input suelto dentro de una fila de acciones —el de «categoría
+   nueva»— no estaba dentro de un .campo y por eso salía sin el mismo
+   borde ni el mismo alto que el resto de los controles. */
+.panel-acciones input[type="text"], .panel-acciones input:not([type]) {
+  flex: 1 1 14rem; padding: .6rem .75rem; font-size: .95rem;
+  border: 1px solid var(--borde-control); border-radius: 6px;
+  background: var(--tarjeta); color: var(--tinta);
+}
+.panel-acciones input:focus-visible {
+  outline: 3px solid var(--acento-sutil); border-color: var(--acento);
+}
+
+/* ── Diálogos ──────────────────────────────────────────────────────── */
+/* El velo recibe el foco al abrir (para que Escape y Tab actúen dentro): el
+   anillo del navegador sobre toda la pantalla no informa de nada. */
+.velo:focus { outline: none; }
+.panel-cabecera h2 { margin: 0; font-size: 1.1rem; flex: 1; }
+.panel-titulo { flex: 1; min-width: 0; }
+.panel-titulo h2 { flex: none; }
+.panel-titulo .sub-linea { margin-top: var(--espacio-1); }
+
+/* ── Formulario de producto ────────────────────────────────────────── */
+.panel-producto { max-width: 720px; }
+.seccion-producto { border: 0; margin: 0 0 var(--espacio-5); padding: 0; min-width: 0; }
+.seccion-producto legend {
+  float: left; width: 100%; padding: 0 0 var(--espacio-2); margin-bottom: var(--espacio-3);
+  border-bottom: 1px solid var(--borde);
+  font-size: .85rem; font-weight: 600; color: var(--tinta-2);
+}
+.seccion-producto legend + * { clear: both; }
+
+/* Guardar y Cancelar quedan a la vista aunque el formulario se desplace. */
+.panel-pie {
+  position: sticky; bottom: -1.25rem; z-index: 1;
+  justify-content: flex-end; margin: 0 -1.25rem -1.25rem; padding: var(--espacio-3) 1.25rem;
+  background: var(--tarjeta); border-top: 1px solid var(--borde);
+  border-radius: 0 0 10px 10px;
+}
+
+/* ── Categorías ────────────────────────────────────────────────────── */
+/* El campo de renombrar y sus botones tienen que poder encogerse: sin esto la
+   tabla se ensancha y arrastra el diálogo de lado. */
+.panel-categorias input { min-width: 0; }
+.panel-categorias td input { width: 100%; }
+.panel-categorias td.acciones { white-space: normal; }
+
+@media (max-width: 48rem) {
+  .velo { padding: 0; place-items: stretch; }
+  .velo .panel-dialogo { max-width: none; max-height: 100%; border-radius: 0; }
+  .panel-pie > .boton { flex: 1 1 0; min-height: var(--toque-minimo); }
+  /* Cada fila es un bloque que envuelve: el nombre (o el campo) arriba, los
+     botones debajo, a todo el ancho. Nada obliga a la tabla a medir más que el
+     diálogo. */
+  .panel-categorias table, .panel-categorias tbody { display: block; width: 100%; }
+  .panel-categorias thead { display: none; }
+  .panel-categorias tr { display: flex; flex-wrap: wrap; gap: var(--espacio-2); align-items: center; }
+  .panel-categorias td:first-child { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+  .panel-categorias td.acciones { flex: 1 1 100%; text-align: left; }
+  .panel-categorias td.acciones .boton { margin: 0 var(--espacio-2) 0 0; min-height: var(--toque-minimo); }
+}

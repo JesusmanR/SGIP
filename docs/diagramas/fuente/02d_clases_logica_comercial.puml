@@ -1,0 +1,105 @@
+@startuml
+!pragma layout smetana
+!include comun.iuml
+title Clases de cotizaciones, devoluciones y saldo a favor
+
+package "api" {
+  class CotizacionesControlador
+  class DevolucionesControlador
+}
+
+package "logica" {
+  class ServicioCotizaciones {
+    + crear(empresaId, usuarioId, solicitud)
+    + detalle(empresaId, id)
+    + listar(empresaId, estado, texto, pagina, ...)
+    + porNumero(empresaId, numero)
+    + anular(empresaId, usuarioId, esAdministrador, ...)
+  }
+  class VigenciaHabil <<utilidad>> {
+    + {static} vence(emision, diasHabiles, festivos)
+  }
+  class CotizacionPdf {
+    + generar(cotizacion, empresa)
+  }
+  class ServicioEmpresa
+  class ServicioDevoluciones {
+    + registrar(solicitud) : DevolucionRegistrada
+    + procesar(solicitud) : ResultadoDeDevolucion
+  }
+  class RegistradorDeDevolucion {
+    + registrar(solicitud, autorizacion)
+    + siYaExiste(solicitud)
+  }
+  class CalculoDeDevolucion <<utilidad>> {
+    + {static} calcular(lineas, pedidas)
+  }
+  class NormalizadorDeDevolucion <<utilidad>>
+  class ServicioSaldoAFavor {
+    + consultar(clienteId)
+    + usar(...)
+    + abonar(empresa, cliente, monto)
+  }
+  class ServicioAutorizacion
+  class ServicioTurnos
+  class RegistradorDeVenta
+}
+
+package "datos" {
+  class RepositorioCotizaciones {
+    + listar(...)
+    + tomar(empresaId, id)
+    + bloquear(empresaId, id)
+    + marcarConvertida(empresaId, id)
+  }
+  class RepositorioCalendarioHabil
+  class RepositorioDevoluciones {
+    + bloquearVenta(empresaId, ventaId)
+    + lineasDeLaVenta(empresaId, ventaId)
+    + insertarDevolucion(...)
+    + insertarItems(...)
+    + insertarReembolsos(...)
+    + actualizarVenta(...)
+  }
+  class RepositorioInventario {
+    + registrarReingresos(...)
+  }
+  class RepositorioConsecutivos
+  class RepositorioClientes
+  class RepositorioVentas
+}
+
+CotizacionesControlador --> ServicioCotizaciones
+CotizacionesControlador --> ServicioEmpresa
+CotizacionesControlador --> CotizacionPdf
+DevolucionesControlador --> ServicioDevoluciones
+DevolucionesControlador --> ServicioSaldoAFavor
+
+ServicioCotizaciones --> RepositorioCotizaciones
+ServicioCotizaciones --> RepositorioVentas
+ServicioCotizaciones --> RepositorioClientes
+ServicioCotizaciones --> RepositorioConsecutivos
+ServicioCotizaciones --> RepositorioCalendarioHabil
+ServicioCotizaciones ..> VigenciaHabil
+RegistradorDeVenta --> RepositorioCotizaciones : bloquea y marca convertida
+
+ServicioDevoluciones --> ServicioAutorizacion : PIN del administrador
+ServicioDevoluciones --> RegistradorDeDevolucion
+ServicioDevoluciones ..> NormalizadorDeDevolucion
+RegistradorDeDevolucion --> ServicioTurnos
+RegistradorDeDevolucion --> RepositorioDevoluciones
+RegistradorDeDevolucion --> RepositorioVentas
+RegistradorDeDevolucion --> RepositorioConsecutivos
+RegistradorDeDevolucion --> RepositorioInventario
+RegistradorDeDevolucion --> RepositorioClientes
+RegistradorDeDevolucion --> ServicioSaldoAFavor
+RegistradorDeDevolucion ..> CalculoDeDevolucion
+ServicioSaldoAFavor --> RepositorioDevoluciones
+ServicioSaldoAFavor --> RepositorioClientes
+
+note bottom of ServicioCotizaciones
+  Una cotización congela los precios y vence en
+  días hábiles (festivos desde el calendario).
+  Se cobra en la caja y queda CONVERTIDA.
+end note
+@enduml

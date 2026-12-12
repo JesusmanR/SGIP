@@ -1,0 +1,138 @@
+@startuml
+!pragma layout smetana
+!include comun.iuml
+title Clases de la caja: venta, turno, clientes y recibo
+
+package "api" {
+  class VentasControlador
+  class TurnosControlador
+  class ClientesControlador
+  class MediosPagoControlador
+  class DomiciliosControlador
+  class EncargosControlador
+}
+
+package "logica" {
+  class ServicioVentas {
+    + registrar(solicitud) : VentaRegistrada
+    + procesar(solicitud) : ResultadoDeVenta
+  }
+  class RegistradorDeVenta {
+    + registrar(pedida, autorizacion) : ResultadoDeVenta
+    + siYaExiste(pedida)
+    + existente(pedida)
+  }
+  class ServicioAutorizacion {
+    + autorizar(solicitud, necesarias) : Autorizacion
+  }
+  class ServicioTurnos {
+    + abrir(solicitud)
+    + exigirTurnoAbierto()
+    + intentarTurnoAbierto()
+    + cerrar(solicitud)
+    + resumenActual()
+  }
+  class ValidadorDePagos {
+    + validar(pedidos, esperado, ...)
+    + medios(empresa, pedidos)
+  }
+  class CalculoDeVenta <<utilidad>> {
+    + {static} calcular(pedidas, descuentoTotal) : VentaCalculada
+    + {static} cambio(totalEfectivo, recibido)
+  }
+  class NormalizadorDeVenta <<utilidad>>
+  class LineaVendible <<utilidad>>
+  class ServicioClientes {
+    + porIdentificacion(tipo, identificacion)
+    + crear(solicitud)
+    + consumidorFinal()
+  }
+  class ServicioMediosPago {
+    + activos()
+    + crear(solicitud)
+  }
+  class ServicioDomicilios {
+    + listar(estado)
+    + entregar(ventaId)
+    + cobrar(ventaId, pagos)
+  }
+  class ServicioEncargos {
+    + listar(estado)
+    + entregar(itemId)
+  }
+  class ServicioConsultaDeVentas {
+    + porConsecutivo(consecutivo)
+  }
+  class ServicioRecibos {
+    + recibo(ventaId)
+  }
+  class ReciboPdf {
+    + generar(recibo)
+  }
+  class ServicioSaldoAFavor
+}
+
+package "datos" {
+  class RepositorioVentas {
+    + bloquearProductos(empresaId, ids)
+    + buscarPorClave(empresaId, clave)
+    + insertarVenta(...)
+    + insertarLineas(...)
+    + insertarPagos(...)
+  }
+  class RepositorioTurnos
+  class RepositorioConsecutivos {
+    + tomarSiguiente(empresaId, tipo)
+  }
+  class RepositorioInventario {
+    + registrarEgresos(...)
+  }
+  class RepositorioClientes
+  class RepositorioMediosPago
+  class RepositorioDomicilios
+  class RepositorioEncargos
+  class RepositorioRecibos
+  class RepositorioDevoluciones
+}
+
+VentasControlador --> ServicioVentas
+VentasControlador --> ServicioConsultaDeVentas
+VentasControlador --> ServicioRecibos
+VentasControlador --> ReciboPdf
+TurnosControlador --> ServicioTurnos
+ClientesControlador --> ServicioClientes
+MediosPagoControlador --> ServicioMediosPago
+DomiciliosControlador --> ServicioDomicilios
+EncargosControlador --> ServicioEncargos
+
+ServicioVentas --> ServicioAutorizacion : PIN fuera de la transacción
+ServicioVentas --> RegistradorDeVenta
+ServicioVentas ..> NormalizadorDeVenta
+RegistradorDeVenta --> ServicioTurnos
+RegistradorDeVenta --> RepositorioVentas
+RegistradorDeVenta --> RepositorioConsecutivos
+RegistradorDeVenta --> RepositorioInventario
+RegistradorDeVenta --> ServicioClientes
+RegistradorDeVenta --> ServicioSaldoAFavor
+RegistradorDeVenta --> ValidadorDePagos
+RegistradorDeVenta ..> CalculoDeVenta
+RegistradorDeVenta ..> LineaVendible
+ValidadorDePagos --> RepositorioVentas
+ServicioTurnos --> RepositorioTurnos
+ServicioClientes --> RepositorioClientes
+ServicioMediosPago --> RepositorioMediosPago
+ServicioDomicilios --> RepositorioDomicilios
+ServicioDomicilios --> RepositorioVentas
+ServicioDomicilios --> ServicioTurnos
+ServicioDomicilios --> ValidadorDePagos
+ServicioEncargos --> RepositorioEncargos
+ServicioConsultaDeVentas --> RepositorioDevoluciones
+ServicioRecibos --> RepositorioRecibos
+
+note right of ServicioVentas
+  La venta es idempotente: la clave
+  del cliente (claveIdempotencia) y la huella
+  de la solicitud devuelven la misma venta
+  si el reintento llega repetido.
+end note
+@enduml

@@ -1,0 +1,25 @@
+// Cotización: crear (vendedor), ver el detalle y cargarla en la caja.
+import { chromium, abrir, ir, foto } from './comun.mjs'
+const nav = await chromium.launch()
+const { page } = await abrir(nav, 'vendedor')
+const texto = async () => (await page.locator('main').last().innerText()).slice(0, 2500)
+const espera = (ms = 600) => page.waitForTimeout(ms)
+try {
+  await ir(page, '/cotizaciones/nueva')
+  await foto(page, 'cotizacion-nueva-vacia')
+  await page.getByRole('button', { name: 'Identificar cliente' }).click(); await espera()
+  await page.getByLabel('Identificación').fill('1098765432')
+  await page.getByRole('button', { name: 'Buscar cliente' }).click(); await espera(800)
+  await page.getByRole('button', { name: 'Usar este cliente' }).click(); await espera(800)
+  await page.getByLabel('Buscar producto o escanear código').fill('celular')
+  await page.getByRole('button', { name: 'Buscar', exact: true }).click(); await espera(800)
+  await page.getByRole('button', { name: /^Agregar .*Celular gama media/ }).click(); await espera(800)
+  await page.getByLabel('Observaciones').fill('Oferta válida por la vigencia indicada.')
+  await foto(page, 'cotizacion-nueva-llena', { pantalla: 'cotizacion-nueva' })
+  await page.getByRole('button', { name: 'Guardar cotización' }).click(); await espera(1500)
+  await foto(page, 'cotizacion-detalle', { pantalla: 'cotizacion-detalle' })
+  console.log(await texto())
+  await ir(page, '/cotizaciones')
+  await foto(page, 'cotizaciones-lista')
+} catch (e) { console.log('ERROR', e.message); await page.screenshot({ path: 'error.png' }); console.log(await texto()) }
+await nav.close()

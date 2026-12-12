@@ -1,0 +1,34 @@
+-- ---------------------------------------------------------------------
+-- V54 · Un índice para la página del catálogo (RF-16)
+--
+-- La página pide los productos de UNA empresa, ordenados por nombre y, a
+-- igual nombre, por identificador, de veinticinco en veinticinco:
+--
+--   WHERE empresa_id = ? [AND ...] ORDER BY nombre, producto_id
+--   LIMIT 25 OFFSET ?
+--
+-- Hasta la V53 el único índice que servía ese orden era `ix_productos_nombre`
+-- (nombre), de la V2, que no empieza por la empresa: con el catálogo de la
+-- plataforma entera delante, el motor puede recorrerlo descartando los
+-- productos de las otras empresas, y ese costo crece con la plataforma, no
+-- con la empresa (lo mismo que la V47 corrigió para los clientes).
+--
+-- Con `(empresa_id, nombre, producto_id)` el motor entra por la empresa ya en
+-- el orden de la página, y el desempate por identificador sale también del
+-- índice. Se crea sin haber medido el antes y el después: en el entorno de
+-- desarrollo no hay una base con 10 000 productos. Lo vigila
+-- `CatalogoPaginadoRendimientoConBaseTest` en el CI: afirma sobre el EXPLAIN de
+-- la página real que el acceso a `productos` empieza por `empresa_id`, y que el
+-- percentil 95 de 200 páginas sobre 10 000 productos queda bajo un segundo.
+--
+-- `ix_productos_nombre` se conserva: no se retira un índice sin saber quién lo
+-- usa.
+--
+-- Costo aceptado: cada alta o cambio de nombre de un producto escribe una
+-- entrada más de índice; el catálogo cambia mucho menos de lo que se lee.
+--
+-- Requiere: V2 (productos) y V10 (empresa_id).
+-- ---------------------------------------------------------------------
+
+ALTER TABLE productos
+  ADD INDEX ix_productos_empresa_nombre (empresa_id, nombre, producto_id);

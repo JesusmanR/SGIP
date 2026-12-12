@@ -1,0 +1,35 @@
+@startuml
+!include comun.iuml
+title Estados de una cotización (tabla cotizaciones)
+
+state "VIGENTE" as VIG
+state "VENCIDA\n(calculada, no se guarda)" as VEN
+state "CONVERTIDA" as CON
+state "ANULADA" as ANU
+
+[*] --> VIG : crear cotización\n(precios congelados al crearla)
+VIG --> VEN : pasa la fecha de vencimiento\n(días hábiles, con festivos)
+VIG --> CON : se cobra en la caja\n(la venta guarda cotizacion_id)
+VIG --> ANU : anular con motivo\n(su dueño o un administrador)
+CON --> [*]
+ANU --> [*]
+VEN --> ANU : anular con motivo
+
+note right of VIG
+  Los precios quedan congelados al crear: la caja
+  cobra esos precios aunque el catálogo haya cambiado.
+  Una cotización vigente no reserva existencias.
+end note
+
+note bottom of VEN
+  VENCIDA se deduce al leer (estado guardado VIGENTE y fecha de
+  vencimiento anterior a hoy en Bogotá). Una vencida no se
+  cobra (la caja responde 409) pero sí se puede anular.
+end note
+
+note as N1
+  El estado BORRADOR existe en el esquema pero
+  la aplicación nunca lo escribe. No hay
+  prórroga de una vencida: no construido.
+end note
+@enduml

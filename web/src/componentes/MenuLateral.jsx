@@ -1,0 +1,87 @@
+import { useEffect, useRef } from 'react'
+import { Link, useLocation } from 'react-router'
+import { iniciales } from './comun/Avatar.jsx'
+import Icono from './comun/Icono.jsx'
+import TarjetaNegocio from './TarjetaNegocio.jsx'
+import { etiquetaDeRol, seccionDe, seccionesDe } from '../secciones.js'
+
+/** Agrupa conservando el orden de la tabla: el grupo aparece donde aparece su primera sección. */
+function agrupar(lista) {
+  const grupos = []
+  for (const s of lista) {
+    let g = grupos.find((x) => x.nombre === s.grupo)
+    if (!g) { g = { nombre: s.grupo, items: [] }; grupos.push(g) }
+    g.items.push(s)
+  }
+  return grupos
+}
+
+/**
+ * Menú lateral: marca, negocio actual, enlaces del rol agrupados y perfil con «Salir». Los
+ * mismos elementos sirven a escritorio y al cajón del celular: cambia solo
+ * el CSS, así que no hay dos copias que mantener ni leer.
+ */
+export default function MenuLateral({ id, rol, abierto, nombre, alSalir, alCerrar }) {
+  const raiz = useRef(null)
+  const { pathname } = useLocation()
+  // Solo se resalta la sección más específica de la ruta: «Caja» no se enciende en Devoluciones.
+  const rutaActiva = seccionDe(pathname)?.ruta
+
+  // Con el menú más alto que la ventana, el enlace activo no se queda fuera de la vista.
+  useEffect(() => {
+    raiz.current?.querySelector('a[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest' })
+  }, [rutaActiva])
+
+  // Abierto como cajón, Tab da la vuelta dentro de él: lo de atrás está inerte,
+  // pero así el foco no se escapa a la barra del navegador a mitad del menú.
+  /** Con el cajón abierto, mantiene Tab dentro del menú (del último enlace vuelve al primero y al revés). */
+  function alTeclear(e) {
+    if (!abierto || e.key !== 'Tab') return
+    // 1. Se toman los enlaces y botones del menú; 2. se envuelve el foco en los extremos.
+    const dentro = [...raiz.current.querySelectorAll('a[href], button:not([disabled])')]
+    const primero = dentro[0]
+    const ultimo = dentro[dentro.length - 1]
+    if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus() }
+    else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus() }
+  }
+
+  return (
+    <aside ref={raiz} id={id} className={`menu-lateral${abierto ? ' abierto' : ''}`} onKeyDown={alTeclear}>
+      <div className="menu-cabeza">
+        <span className="marca"><span className="marca-sello" aria-hidden="true"><i /><i /><i /></span>SGIP</span>
+        <button type="button" className="menu-cerrar" aria-label="Cerrar navegación" onClick={alCerrar}>
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
+      <TarjetaNegocio rol={rol} />
+      {/* Enlaces del rol: `seccionesDe(rol)` ya filtra por permisos y `agrupar` los reparte por grupo. */}
+      <nav aria-label="Principal">
+        {agrupar(seccionesDe(rol)).map((g) => (
+          <div className="menu-grupo" role="group" aria-labelledby={`menu-grupo-${g.nombre}`} key={g.nombre}>
+            <p className="menu-grupo-titulo" id={`menu-grupo-${g.nombre}`}>{g.nombre}</p>
+            <ul>
+              {g.items.map((s) => (
+                <li key={s.ruta}>
+                  <Link to={s.ruta} aria-current={s.ruta === rutaActiva ? 'page' : undefined}>
+                    <Icono nombre={s.icono} tamano={19} />
+                    <span>{s.etiqueta}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+      <section className="menu-perfil" aria-label="Tu perfil">
+        <span className="menu-avatar">{iniciales(nombre)}</span>
+        <span className="menu-perfil-texto">
+          <strong className="menu-nombre">{nombre}</strong>
+          <small>{etiquetaDeRol(rol)}</small>
+        </span>
+        <button type="button" className="menu-salir" aria-label="Salir" onClick={alSalir}>
+          <Icono nombre="logout" tamano={17} />
+        </button>
+      </section>
+    </aside>
+  )
+}

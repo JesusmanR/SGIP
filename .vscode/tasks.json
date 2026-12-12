@@ -1,0 +1,26 @@
+{
+  // Tareas de VS Code del paquete de entrega: Terminal > Ejecutar tarea > «Iniciar SGIP» o «Detener SGIP».
+  // Llaman a los mismos INICIAR-SGIP.cmd y DETENER-SGIP.cmd de la carpeta raíz (doble clic = misma cosa).
+  // SGIP_SIN_PAUSA=1: en la terminal de VS Code no hace falta «presione una tecla para continuar».
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Iniciar SGIP",
+      "type": "process",
+      "command": "cmd.exe",
+      "args": ["/c", "${workspaceFolder}\\INICIAR-SGIP.cmd"],
+      "options": { "cwd": "${workspaceFolder}", "env": { "SGIP_SIN_PAUSA": "1" } },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "Detener SGIP",
+      "type": "process",
+      "command": "cmd.exe",
+      "args": ["/c", "${workspaceFolder}\\DETENER-SGIP.cmd"],
+      "options": { "cwd": "${workspaceFolder}", "env": { "SGIP_SIN_PAUSA": "1" } },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    }
+  ]
+}

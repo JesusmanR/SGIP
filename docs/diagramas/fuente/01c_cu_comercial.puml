@@ -1,0 +1,50 @@
+@startuml
+!include comun.iuml
+left to right direction
+
+actor "Vendedor" as VEN
+actor "Administrador\nde empresa" as ADM
+
+rectangle "SGIP — Caja y ventas" {
+  usecase "CU-21\nAbrir turno de caja" as CU21
+  usecase "CU-15\nRegistrar venta" as CU15
+  usecase "CU-24\nGestionar clientes" as CU24
+  usecase "CU-36\nAutorizar con PIN" as CU36
+  usecase "CU-25\nGestionar domicilios" as CU25
+  usecase "CU-26\nGestionar encargos" as CU26
+  usecase "CU-23\nRegistrar devolución" as CU23
+  usecase "CU-22\nCerrar turno de caja" as CU22
+}
+
+VEN --> CU21
+VEN --> CU15
+VEN --> CU24
+VEN --> CU25
+VEN --> CU23
+VEN --> CU22
+VEN --> CU36
+ADM --> CU21
+ADM --> CU15
+ADM --> CU24
+ADM --> CU25
+ADM --> CU26
+ADM --> CU23
+ADM --> CU22
+ADM --> CU36
+CU15 ..> CU21 : <<include>>
+CU24 ..> CU15 : <<extend>>
+CU36 ..> CU15 : <<extend>>
+CU36 ..> CU23 : <<extend>>
+CU25 ..> CU15 : <<extend>>
+CU26 ..> CU15 : <<extend>>
+
+note right of CU36
+  El vendedor pide la autorización;
+  el administrador la da con su PIN.
+end note
+
+note right of CU15
+  El recibo no es factura electrónica
+  (no construido: CU-16).
+end note
+@enduml

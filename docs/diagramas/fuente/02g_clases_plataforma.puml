@@ -1,0 +1,104 @@
+@startuml
+!pragma layout smetana
+!include comun.iuml
+title Clases de plataforma, empresa y configuración tributaria
+
+package "api" {
+  class PlataformaControlador {
+    + listar()
+    + darDeAlta(solicitud)
+    + activar(empresaId, motivo)
+    + desactivar(empresaId, motivo)
+    + cambiarIdentidad(empresaId, solicitud)
+    + desbloquearUsuario(empresaId, usuarioId)
+  }
+  class TributarioControlador
+  class ConfiguracionTributariaControlador
+  class EmpresaControlador
+}
+
+package "logica" {
+  class ServicioPlataforma
+  class ServicioTributario {
+    + listarUvt()
+    + fijarUvt(anio, solicitud)
+    + cambiarImpuesto(codigo, solicitud)
+    + alertaUvt()
+  }
+  class ServicioConfiguracionTributaria {
+    + configuracion()
+    + guardar(solicitud)
+    + crearRegla(solicitud)
+    + cerrarRegla(reglaId, hasta)
+  }
+  class ServicioEmpresa {
+    + resumen()
+    + actualizarDatos(solicitud)
+  }
+  class VigenciaDePrueba <<utilidad>> {
+    + {static} permiteEscritura(estado, finPrueba, ahora)
+    + {static} situacion(estado, finPrueba, ahora)
+  }
+  class PoliticaDeBloqueo
+}
+
+package "config" {
+  class FiltroEmpresaActiva
+  class InicializadorAdministrador
+  class AvisoUvtAlArrancar
+}
+
+package "datos" {
+  class RepositorioPlataforma {
+    + insertarEmpresa(...)
+    + insertarSuscripcion(...)
+    + insertarConfiguracion(empresaId)
+    + sembrarMediosDePago(...)
+  }
+  class RepositorioTributario
+  class RepositorioConfiguracionTributaria
+  interface EmpresaRepositorio
+  interface UsuarioRepositorio
+  interface RolRepositorio
+}
+
+package "modelo" {
+  class Empresa
+  enum EstadoEmpresa
+  class IdentidadDeEmpresa
+}
+
+PlataformaControlador --> ServicioPlataforma
+TributarioControlador --> ServicioTributario
+ConfiguracionTributariaControlador --> ServicioConfiguracionTributaria
+EmpresaControlador --> ServicioEmpresa
+
+ServicioPlataforma --> RepositorioPlataforma
+ServicioPlataforma --> UsuarioRepositorio
+ServicioPlataforma --> RolRepositorio
+ServicioPlataforma --> PoliticaDeBloqueo
+ServicioTributario --> RepositorioTributario
+ServicioTributario --> RepositorioPlataforma
+ServicioConfiguracionTributaria --> RepositorioConfiguracionTributaria
+ServicioEmpresa --> EmpresaRepositorio
+FiltroEmpresaActiva --> RepositorioPlataforma
+FiltroEmpresaActiva ..> VigenciaDePrueba
+EmpresaRepositorio ..> Empresa
+Empresa --> EstadoEmpresa
+RepositorioPlataforma ..> IdentidadDeEmpresa
+InicializadorAdministrador ..> UsuarioRepositorio
+InicializadorAdministrador ..> RolRepositorio
+AvisoUvtAlArrancar ..> ServicioTributario
+
+note bottom of ServicioPlataforma
+  Solo el rol SUPER_ADMIN (plataforma) llega aquí. Dar de alta
+  una empresa crea su suscripción de prueba, su configuración,
+  sus medios de pago y su administrador en una transacción.
+end note
+
+note bottom of FiltroEmpresaActiva
+  Con la prueba vencida o la empresa inactiva la API pasa
+  a modo consulta: se leen datos, pero las escrituras
+  responden con error (RN-15).
+end note
+@enduml
