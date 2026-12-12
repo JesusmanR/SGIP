@@ -13,6 +13,17 @@ describe('sesión del navegador', () => {
     expect(haySesion()).toBe(true)
   })
 
+  it('no guarda el token aunque el ingreso lo traiga', () => {
+    guardarSesion({ token: 'secreto', usuarioId: 7, nombre: 'Ana' })
+    expect(leerSesion()).toEqual({ usuarioId: 7, nombre: 'Ana' })
+    expect(sessionStorage.getItem('sgip.sesion')).not.toContain('secreto')
+  })
+
+  it('una sesión guardada con token por una versión anterior se lee sin él', () => {
+    sessionStorage.setItem('sgip.sesion', JSON.stringify({ token: 'viejo', usuarioId: 7, nombre: 'Ana' }))
+    expect(leerSesion()).toEqual({ usuarioId: 7, nombre: 'Ana' })
+  })
+
   it('sin sesión devuelve nulo', () => {
     expect(leerSesion()).toBeNull()
     expect(haySesion()).toBe(false)

@@ -22,19 +22,35 @@ describe('cliente del API', () => {
     responder(200, [])
     await api.catalogoPagina()
     const [, opciones] = global.fetch.mock.calls[0]
-    expect(opciones.headers.Authorization).toBeUndefined()
+    expect(opciones.headers['X-SGIP-Usuario']).toBeUndefined()
   })
 
-  it('manda el token cuando hay sesión', async () => {
-    guardarSesion({ token: 'abc123', nombre: 'Ana' })
+  it('con sesión manda X-SGIP-Usuario, nunca Authorization, y pide la cookie de la misma origen', async () => {
+    guardarSesion({ usuarioId: 7, nombre: 'Ana' })
     responder(200, [])
     await api.catalogoPagina()
     const [, opciones] = global.fetch.mock.calls[0]
-    expect(opciones.headers.Authorization).toBe('Bearer abc123')
+    expect(opciones.headers['X-SGIP-Usuario']).toBe('7')
+    expect(opciones.headers.Authorization).toBeUndefined()
+    expect(opciones.credentials).toBe('same-origin')
+  })
+
+  it('una sesión sin usuarioId no manda X-SGIP-Usuario', async () => {
+    guardarSesion({ nombre: 'Ana' })
+    responder(200, [])
+    await api.catalogoPagina()
+    expect(global.fetch.mock.calls[0][1].headers['X-SGIP-Usuario']).toBeUndefined()
+  })
+
+  it('el usuarioId 0 también se manda: solo null o ausente lo omite', async () => {
+    guardarSesion({ usuarioId: 0 })
+    responder(200, [])
+    await api.catalogoPagina()
+    expect(global.fetch.mock.calls[0][1].headers['X-SGIP-Usuario']).toBe('0')
   })
 
   it('un 401 cierra la sesión local', async () => {
-    guardarSesion({ token: 'caducado', nombre: 'Ana' })
+    guardarSesion({ usuarioId: 7, nombre: 'Ana' })
     responder(401, {})
     await expect(api.catalogoPagina()).rejects.toBeInstanceOf(ErrorApi)
     expect(haySesion()).toBe(false)
@@ -49,46 +65,46 @@ describe('cliente del API', () => {
     // Con el cambio de contraseña pendiente, el servidor respondería 403 a
     // un ingreso que llegue con ese token: la ruta es pública y debe serlo
     // también para quien conserva una sesión restringida.
-    guardarSesion({ token: 'pendiente', nombre: 'Ana', debeCambiarClave: true })
+    guardarSesion({ usuarioId: 7, nombre: 'Ana', debeCambiarClave: true })
     responder(200, { token: 'nuevo' })
 
     await api.entrar('a@b.co', 'x')
 
     const [, opciones] = global.fetch.mock.calls[0]
-    expect(opciones.headers.Authorization).toBeUndefined()
+    expect(opciones.headers['X-SGIP-Usuario']).toBeUndefined()
   })
 
   it('un 401 del login no borra una sesión que ya exista', async () => {
     // Un intento fallido de entrar no debe echar a quien ya tenía una
     // sesión abierta en la pestaña.
-    guardarSesion({ token: 'vigente', nombre: 'Ana' })
+    guardarSesion({ usuarioId: 7, nombre: 'Ana' })
     responder(401, { detail: 'x' })
     await expect(api.entrar('a@b.co', 'x')).rejects.toBeInstanceOf(ErrorApi)
     expect(haySesion()).toBe(true)
   })
 
   it('pedir el código de recuperación no manda el token de una sesión guardada', async () => {
-    guardarSesion({ token: 'viejo', nombre: 'Ana', debeCambiarClave: true })
+    guardarSesion({ usuarioId: 7, nombre: 'Ana', debeCambiarClave: true })
     responder(200, { mensaje: 'x' })
     await api.pedirCodigoRecuperacion('a@b.co')
     const [ruta, opciones] = global.fetch.mock.calls[0]
     expect(ruta).toBe('/api/v1/auth/recuperacion')
-    expect(opciones.headers.Authorization).toBeUndefined()
+    expect(opciones.headers['X-SGIP-Usuario']).toBeUndefined()
     expect(JSON.parse(opciones.body)).toEqual({ correo: 'a@b.co' })
   })
 
   it('confirmar la recuperación manda correo, código y clave nueva, sin token', async () => {
-    guardarSesion({ token: 'viejo', nombre: 'Ana' })
+    guardarSesion({ usuarioId: 7, nombre: 'Ana' })
     responder(200, { mensaje: 'Listo.' })
     await api.confirmarRecuperacion({ correo: 'a@b.co', codigo: '123456', nueva: 'clave-nueva-1' })
     const [ruta, opciones] = global.fetch.mock.calls[0]
     expect(ruta).toBe('/api/v1/auth/recuperacion/confirmar')
-    expect(opciones.headers.Authorization).toBeUndefined()
+    expect(opciones.headers['X-SGIP-Usuario']).toBeUndefined()
     expect(JSON.parse(opciones.body)).toEqual({ correo: 'a@b.co', codigo: '123456', nueva: 'clave-nueva-1' })
   })
 
   it('un 401 al confirmar la recuperación no borra la sesión', async () => {
-    guardarSesion({ token: 'vigente', nombre: 'Ana' })
+    guardarSesion({ usuarioId: 7, nombre: 'Ana' })
     responder(401, { detail: 'x' })
     await expect(api.confirmarRecuperacion({ correo: 'a@b.co', codigo: '1', nueva: 'x' }))
       .rejects.toBeInstanceOf(ErrorApi)
@@ -96,7 +112,7 @@ describe('cliente del API', () => {
   })
 
   it('un 400 al confirmar trae el detail del servidor y no toca la sesión', async () => {
-    guardarSesion({ token: 'vigente', nombre: 'Ana' })
+    guardarSesion({ usuarioId: 7, nombre: 'Ana' })
     responder(400, { detail: 'El código no es válido o ya venció. Pide uno nuevo.' })
     await expect(api.confirmarRecuperacion({ correo: 'a@b.co', codigo: '1', nueva: 'x' }))
       .rejects.toThrow('El código no es válido o ya venció. Pide uno nuevo.')
@@ -104,17 +120,17 @@ describe('cliente del API', () => {
   })
 
   it('una ruta parecida a las públicas, pero que no lo es, sí lleva el token', async () => {
-    guardarSesion({ token: 'vigente', nombre: 'Ana' })
+    guardarSesion({ usuarioId: 7, nombre: 'Ana' })
     responder(200, {})
     await api.pedirCodigoRecuperacion('a@b.co')
     const { pedir } = await import('./api.js')
     await pedir('/auth/recuperacion/otra', { method: 'POST', body: {} })
     const [, opciones] = global.fetch.mock.calls[1]
-    expect(opciones.headers.Authorization).toBe('Bearer vigente')
+    expect(opciones.headers['X-SGIP-Usuario']).toBe('7')
   })
 
   it('cambiar la clave manda las dos contraseñas y acepta el 204', async () => {
-    guardarSesion({ token: 'abc', nombre: 'Ana' })
+    guardarSesion({ usuarioId: 7, nombre: 'Ana' })
     global.fetch.mockResolvedValue({ ok: true, status: 204, json: async () => { throw new Error('sin cuerpo') } })
 
     await expect(api.cambiarClave('actual-1', 'nueva-1234')).resolves.toBeNull()
@@ -128,7 +144,7 @@ describe('cliente del API', () => {
   it('un 400 al cambiar la clave no se toma por sesión expirada', async () => {
     // Por eso el backend responde 400 y no 401 cuando la actual está mal:
     // un 401 cerraría la sesión del usuario por un error de tecleo.
-    guardarSesion({ token: 'vigente', nombre: 'Ana' })
+    guardarSesion({ usuarioId: 7, nombre: 'Ana' })
     responder(400, { detail: 'La contraseña actual no es correcta.' })
 
     await expect(api.cambiarClave('mala', 'nueva-1234'))
@@ -233,13 +249,15 @@ describe('cliente del API', () => {
     // Con FormData lo pone el navegador, y tiene que incluir el boundary
     // que separa las partes. Escribirlo a mano rompe la peticion y el
     // servidor responde que no llego ningun archivo.
-    guardarSesion({ token: 'abc', nombre: 'Ana' })
+    guardarSesion({ usuarioId: 7, nombre: 'Ana' })
     responder(200, { id: 1 })
     await api.subirLogo(new File(['x'], 'logo.png', { type: 'image/png' }))
 
     const [, opciones] = global.fetch.mock.calls[0]
     expect(opciones.headers['Content-Type']).toBeUndefined()
-    expect(opciones.headers.Authorization).toBe('Bearer abc')
+    expect(opciones.headers['X-SGIP-Usuario']).toBe('7')
+    expect(opciones.headers.Authorization).toBeUndefined()
+    expect(opciones.credentials).toBe('same-origin')
     expect(opciones.body).toBeInstanceOf(FormData)
   })
 
@@ -271,14 +289,14 @@ describe('cliente del API', () => {
   })
 
   it('un 401 en la subida tambien cierra la sesion', async () => {
-    guardarSesion({ token: 'caducado', nombre: 'Ana' })
+    guardarSesion({ usuarioId: 7, nombre: 'Ana' })
     responder(401, {})
     await expect(api.subirLogo(new File(['x'], 'a.png'))).rejects.toBeInstanceOf(ErrorApi)
     expect(haySesion()).toBe(false)
   })
 
   it('un 204 no intenta leer cuerpo', async () => {
-    guardarSesion({ token: 'abc', nombre: 'Ana' })
+    guardarSesion({ usuarioId: 7, nombre: 'Ana' })
     global.fetch.mockResolvedValue({ ok: true, status: 204 })
     await expect(api.salir()).resolves.toBeNull()
   })
@@ -294,21 +312,23 @@ describe('imágenes protegidas', () => {
 
   it('pide la imagen con la cabecera de autorización', async () => {
     // Una etiqueta <img> no la manda, y por eso el backend la rechazaba.
-    guardarSesion({ token: 'abc123', nombre: 'Ana' })
+    guardarSesion({ usuarioId: 7, nombre: 'Ana' })
     global.fetch.mockResolvedValue({ ok: true, status: 200, blob: async () => new Blob(['x']) })
 
     const url = await imagenAutenticada('/api/v1/productos/6/imagen')
 
     const [ruta, opciones] = global.fetch.mock.calls[0]
     expect(ruta).toBe('/api/v1/productos/6/imagen')
-    expect(opciones.headers.Authorization).toBe('Bearer abc123')
+    expect(opciones.headers['X-SGIP-Usuario']).toBe('7')
+    expect(opciones.headers.Authorization).toBeUndefined()
+    expect(opciones.credentials).toBe('same-origin')
     expect(url).toBe('blob:falsa')
   })
 
   it('un 401 al cargar una imagen NO cierra la sesion', async () => {
     // Echar al usuario por una miniatura rota es peor que la miniatura
     // rota. La sesion la gobiernan las llamadas de datos, no las imagenes.
-    guardarSesion({ token: 'abc123', nombre: 'Ana' })
+    guardarSesion({ usuarioId: 7, nombre: 'Ana' })
     global.fetch.mockResolvedValue({ ok: false, status: 401 })
 
     await expect(imagenAutenticada('/api/v1/empresa/logo')).rejects.toBeInstanceOf(ErrorApi)
@@ -325,7 +345,7 @@ describe('imágenes protegidas', () => {
 
 describe('PIN de autorización', () => {
   it('lee si ya está configurado y lo fija con el actual solo cuando lo hay', async () => {
-    guardarSesion({ token: 'abc', nombre: 'Ana' })
+    guardarSesion({ usuarioId: 7, nombre: 'Ana' })
     global.fetch.mockResolvedValue({ ok: true, status: 200, json: async () => ({ configurado: true }) })
     await expect(api.estadoPin()).resolves.toEqual({ configurado: true })
     expect(global.fetch.mock.calls[0][0]).toBe('/api/v1/perfil/pin')
@@ -375,14 +395,16 @@ describe('descarga de la plantilla de precios', () => {
   }
 
   it('laDescargaPideLaRutaConElProveedorYUsaElNombreDelServidor', async () => {
-    guardarSesion({ token: 'abc123', nombre: 'Ana' })
+    guardarSesion({ usuarioId: 7, nombre: 'Ana' })
     const enlaces = conBinario('attachment; filename="plantilla-precios-mayorista-tech.xlsx"')
 
     await api.descargarPlantilla(7)
 
     const [ruta, opciones] = global.fetch.mock.calls[0]
     expect(ruta).toBe('/api/v1/importaciones/plantilla?proveedorId=7')
-    expect(opciones.headers.Authorization).toBe('Bearer abc123')
+    expect(opciones.headers['X-SGIP-Usuario']).toBe('7')
+    expect(opciones.headers.Authorization).toBeUndefined()
+    expect(opciones.credentials).toBe('same-origin')
     expect(enlaces).toHaveLength(1)
     expect(enlaces[0].download).toBe('plantilla-precios-mayorista-tech.xlsx')
     expect(enlaces[0].click).toHaveBeenCalledTimes(1)
@@ -418,7 +440,7 @@ describe('descarga de la plantilla de precios', () => {
   })
 
   it('un error trae el detalle del servidor y un 401 no cierra la sesión', async () => {
-    guardarSesion({ token: 'abc123', nombre: 'Ana' })
+    guardarSesion({ usuarioId: 7, nombre: 'Ana' })
     global.fetch.mockResolvedValue({
       ok: false, status: 404, json: async () => ({ detail: 'El proveedor no existe.' }),
     })
@@ -477,7 +499,7 @@ describe('cotizaciones', () => {
   })
 
   it('descargarCotizacionPdfUsaElNombreDelServidorYElRespaldo', async () => {
-    guardarSesion({ token: 'abc123', nombre: 'Ana' })
+    guardarSesion({ usuarioId: 7, nombre: 'Ana' })
     const enlaces = []
     const crear = document.createElement.bind(document)
     vi.spyOn(document, 'createElement').mockImplementation((etiqueta) => {
@@ -493,7 +515,7 @@ describe('cotizaciones', () => {
     conCabecera('attachment; filename="cotizacion-COT-00000012.pdf"')
     await api.descargarCotizacionPdf(5)
     expect(global.fetch.mock.calls[0][0]).toBe('/api/v1/cotizaciones/5/pdf')
-    expect(global.fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer abc123')
+    expect(global.fetch.mock.calls[0][1].headers['X-SGIP-Usuario']).toBe('7')
     expect(enlaces[0].download).toBe('cotizacion-COT-00000012.pdf')
     conCabecera(null)
     await api.descargarCotizacionPdf(5)
@@ -517,12 +539,12 @@ describe('informes', () => {
   afterEach(() => { vi.restoreAllMocks() })
 
   it('informe pide la ruta con los filtros y descarta los vacíos', async () => {
-    guardarSesion({ token: 'abc123', nombre: 'Ana' })
+    guardarSesion({ usuarioId: 7, nombre: 'Ana' })
     global.fetch.mockResolvedValue({ ok: true, status: 200, json: async () => ({ filas: [] }) })
     await api.informe('ventas-netas', { desde: '2026-11-01', hasta: '', agrupar: undefined, pagina: 0 })
     const [ruta, opciones] = global.fetch.mock.calls[0]
     expect(ruta).toBe('/api/v1/informes/ventas-netas?desde=2026-11-01&pagina=0')
-    expect(opciones.headers.Authorization).toBe('Bearer abc123')
+    expect(opciones.headers['X-SGIP-Usuario']).toBe('7')
   })
 
   it('un 400 de un informe trae el detalle tal cual', async () => {

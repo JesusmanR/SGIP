@@ -1,27 +1,26 @@
-// Sesión del usuario en el navegador: guarda, lee y borra el token y los datos del ingreso.
-// Lo consultan `api.js` (para la cabecera Authorization), el enrutador y la barra lateral.
+// Sesión del usuario en el navegador: guarda, lee y borra los datos del ingreso (sin el token).
+// Lo consultan `api.js` (para la cabecera X-SGIP-Usuario), el enrutador y la barra lateral.
 import { vaciarLogo } from './logoEnMemoria.js'
 import { borrarVentaPendiente } from './ventaPendiente.js'
 
 /**
- * Dónde vive el token de la sesión.
- *
- * Va en sessionStorage y no en localStorage: así muere al cerrar la
- * pestaña, que es lo que un cajero espera cuando termina su turno en un
- * equipo compartido.
- *
- * Conviene nombrar el límite en lugar de taparlo: cualquier guion que
- * logre ejecutarse en esta página puede leer el token. La defensa de
- * verdad sería una cookie httpOnly, que el navegador envía sola y
- * JavaScript no puede leer. Eso exige que el backend la emita y que el
- * cierre de sesión la borre, de modo que es un cambio de las dos partes
- * y queda anotado como pendiente, no resuelto a medias aquí.
+ * Dónde vive la sesión local. El token no se guarda aquí: viaja en una
+ * cookie httpOnly que JavaScript no puede leer. Va en sessionStorage y no
+ * en localStorage para que los datos mueran al cerrar la pestaña.
  */
 const CLAVE = 'sgip.sesion'
 
-/** Guarda lo que respondió el ingreso (token, rol, empresa, bandera de cambio de clave). */
+/** Copia de la sesión sin el campo `token`. */
+function sinToken(sesion) {
+  const copia = { ...sesion }
+  delete copia.token
+  return copia
+}
+
+/** Guarda lo que respondió el ingreso (usuario, rol, empresa, bandera de cambio de clave), sin el token. */
 export function guardarSesion(sesion) {
-  sessionStorage.setItem(CLAVE, JSON.stringify(sesion))
+  // El ingreso sigue devolviendo el token en el JSON; descartarlo aquí evita que quede al alcance de cualquier guion de la página.
+  sessionStorage.setItem(CLAVE, JSON.stringify(sinToken(sesion)))
 }
 
 /** La sesión guardada, o `null` si no hay o el valor está corrupto. */
@@ -29,7 +28,8 @@ export function leerSesion() {
   const crudo = sessionStorage.getItem(CLAVE)
   if (!crudo) return null
   try {
-    return JSON.parse(crudo)
+    // Una sesión guardada por una versión anterior puede traer el token: se lee sin él.
+    return sinToken(JSON.parse(crudo))
   } catch {
     // Un valor corrupto no debe dejar la aplicación inservible.
     sessionStorage.removeItem(CLAVE)
