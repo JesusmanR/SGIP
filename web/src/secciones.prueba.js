@@ -98,3 +98,15 @@ describe('tabla de secciones', () => {
     expect(puedeVer('/preciosX', 'ADMINISTRADOR')).toBe(false)
   })
 })
+
+describe('íconos de las secciones', () => {
+  it('toda sección tiene un ícono que existe', async () => {
+    const { NOMBRES_ICONO } = await import('./componentes/comun/Icono.jsx')
+    for (const s of secciones) expect(NOMBRES_ICONO, s.ruta).toContain(s.icono)
+  })
+
+  it('las de plataforma usan building y tag', () => {
+    expect(seccionDe('/plataforma/empresas').icono).toBe('building')
+    expect(seccionDe('/plataforma/tributario').icono).toBe('tag')
+  })
+})

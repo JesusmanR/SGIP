@@ -24,7 +24,7 @@ vi.mock('react-router', async (original) => ({
 }))
 
 vi.mock('../servicios/api.js', () => ({
-  api: { salir: vi.fn() },
+  api: { salir: vi.fn(), empresa: vi.fn().mockResolvedValue({ nombre: 'Tornillos del Sur', logoUrl: null, plan: null }) },
   ErrorApi: class extends Error {},
 }))
 

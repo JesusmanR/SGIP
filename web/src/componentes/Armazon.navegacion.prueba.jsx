@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Armazon from './Armazon.jsx'
 import { guardarSesion } from '../servicios/sesion.js'
 
-vi.mock('../servicios/api.js', () => ({ api: { salir: vi.fn() }, ErrorApi: class extends Error {} }))
+vi.mock('../servicios/api.js', () => ({ api: { salir: vi.fn(), empresa: vi.fn().mockResolvedValue({ nombre: 'Tornillos del Sur', logoUrl: null, plan: null }) }, ErrorApi: class extends Error {} }))
 
 function Enlaces() {
   return (

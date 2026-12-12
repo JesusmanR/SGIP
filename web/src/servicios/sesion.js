@@ -1,5 +1,6 @@
 // Sesión del usuario en el navegador: guarda, lee y borra los datos del ingreso (sin el token).
 // Lo consultan `api.js` (para la cabecera X-SGIP-Usuario), el enrutador y la barra lateral.
+import { vaciarEmpresaActual } from './empresaActual.js'
 import { vaciarLogo } from './logoEnMemoria.js'
 import { borrarVentaPendiente } from './ventaPendiente.js'
 
@@ -51,6 +52,8 @@ export function borrarSesion() {
   borrarVentaPendiente()
   // El logo en memoria es de la empresa de quien salió.
   vaciarLogo()
+  // Y la empresa guardada también: es la de quien salió.
+  vaciarEmpresaActual()
 }
 
 /** Si hay alguien con sesión abierta en esta pestaña. */

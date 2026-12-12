@@ -67,14 +67,30 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
 }
 .menu-grupo ul { list-style: none; margin: 0; padding: 0; }
 .menu-lateral nav a {
-  display: flex; align-items: center; min-height: 30px; margin: 1px 0; padding: 0 12px;
+  display: flex; align-items: center; gap: 12px; min-height: 38px; margin: 1px 0; padding: 0 12px;
   border-radius: 10px; color: var(--menu-texto); text-decoration: none;
   font-size: 14px; font-weight: 500; transition: background-color .18s ease, color .18s ease;
 }
+.menu-lateral nav a svg { flex: none; }
 .menu-lateral nav a:hover { background: var(--menu-hover); color: var(--tinta); }
 .menu-lateral nav a[aria-current="page"] {
   background: var(--menu-activo); color: var(--menu-activo-texto); font-weight: 700;
 }
+
+/* ── Negocio actual ────────────────────────────────────────────────── */
+.menu-negocio {
+  margin: 0 4px 16px; padding: 9px; display: flex; align-items: center; gap: 9px;
+  border: 1px solid var(--borde-suave); border-radius: var(--radio-tarjeta); background: var(--menu-hover);
+}
+.menu-negocio > img, .menu-negocio-sello {
+  flex: none; width: 30px; height: 30px; border-radius: 8px; object-fit: cover;
+  display: grid; place-items: center; background: var(--acento); color: var(--sobre-acento);
+  font-size: 11px; font-weight: 800;
+}
+.menu-negocio-texto { min-width: 0; }
+.menu-negocio small, .menu-negocio strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-negocio small { color: var(--menu-rotulo); font-size: 10px; font-weight: 700; letter-spacing: .08em; }
+.menu-negocio strong { margin-top: 2px; font-size: 13px; color: var(--tinta); }
 
 /* ── Perfil ────────────────────────────────────────────────────────── */
 .menu-perfil {
@@ -88,7 +104,11 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
 .menu-perfil-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .menu-nombre { font-size: 12px; font-weight: 700; color: var(--tinta); overflow-wrap: anywhere; }
 .menu-perfil small { font-size: 11px; color: var(--tinta-3); }
-.menu-salir { flex: none; padding: 0 12px; min-height: var(--alto-control); font-size: 12px; }
+.menu-salir {
+  flex: none; display: grid; place-items: center; width: var(--toque-minimo); height: var(--toque-minimo);
+  background: transparent; border: 0; border-radius: var(--radio-control); color: var(--tinta-3);
+}
+.menu-salir:hover { background: var(--menu-hover); color: var(--tinta); }
 
 /* ── Barra superior ────────────────────────────────────────────────── */
 .armazon-barra {
