@@ -6,12 +6,16 @@ import InsigniaEstado from '../componentes/comun/InsigniaEstado.jsx'
 import ResumenCifras from '../componentes/comun/ResumenCifras.jsx'
 import TablaOTarjetas from '../componentes/comun/TablaOTarjetas.jsx'
 import TarjetaSeccion from '../componentes/comun/TarjetaSeccion.jsx'
+import ActividadReciente from '../componentes/ActividadReciente.jsx'
+import AnilloInventario from '../componentes/AnilloInventario.jsx'
 import GraficoMovimiento from '../componentes/GraficoMovimiento.jsx'
+import GraficoVentas from '../componentes/GraficoVentas.jsx'
 import { useDatos } from '../hooks/useDatos.js'
 import { api } from '../servicios/api.js'
 import { NUMERO, PESOS, fechaCorta, pesosAbreviados } from '../servicios/formato.js'
 import { estadoDeCarga } from '../servicios/estadosCarga.js'
-import { esAdministrador } from '../servicios/sesion.js'
+import { saludoSegunHora } from '../servicios/saludo.js'
+import { esAdministrador, leerSesion } from '../servicios/sesion.js'
 import '../estilos/panel.css'
 
 /**
@@ -96,7 +100,11 @@ function PanelAdministrador() {
 
   return (
     <div className="contenido panel-pagina">
-      <EncabezadoPagina titulo="Panel" subtitulo={DESCRIPCION} />
+      <EncabezadoPagina
+        etiqueta="Resumen general"
+        titulo={saludoSegunHora(new Date(), leerSesion()?.nombre)}
+        subtitulo="Esto es lo que está pasando con tu negocio hoy."
+      />
 
       {vacio && (
         <p className="aviso" role="status">
@@ -138,6 +146,11 @@ function PanelAdministrador() {
           vale cero, no menos que cero, y su deuda se cuenta aparte.
         </p>
       )}
+
+      <div className="panel-fila-principal">
+        <GraficoVentas />
+        <AnilloInventario cifras={cifras} />
+      </div>
 
       <div className="panel-rejilla">
         <TarjetaSeccion
@@ -218,6 +231,8 @@ function PanelAdministrador() {
       <TarjetaSeccion titulo="Movimiento de inventario" descripcion="Últimos 30 días">
         <GraficoMovimiento dias={movimientos} />
       </TarjetaSeccion>
+
+      <ActividadReciente />
     </div>
   )
 }
@@ -316,6 +331,17 @@ function Esqueleto() {
           pie: <span className="hueso hueso-pie" />,
         }))}
       />
+
+      <div className="panel-fila-principal" aria-hidden="true">
+        <section className="tarjeta">
+          <span className="hueso hueso-titulo" />
+          <span className="hueso hueso-grafica" />
+        </section>
+        <section className="tarjeta">
+          <span className="hueso hueso-titulo" />
+          <span className="hueso hueso-grafica" />
+        </section>
+      </div>
 
       <div className="panel-rejilla" aria-hidden="true">
         <section className="tarjeta">

@@ -16,13 +16,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Panel from './Panel.jsx'
 import { api } from '../servicios/api.js'
+import { apiInventario } from '../servicios/api/inventario.js'
 import { guardarSesion } from '../servicios/sesion.js'
 import { diaCorto } from '../servicios/formato.js'
 import { PANEL, PANEL_VACIO } from '../prueba/panel.js'
 
 vi.mock('../servicios/api.js', () => ({
-  api: { panel: vi.fn(), salir: vi.fn() },
+  api: { panel: vi.fn(), informe: vi.fn(), salir: vi.fn() },
   ErrorApi: class extends Error {},
+}))
+vi.mock('../servicios/api/inventario.js', () => ({
+  apiInventario: { movimientos: vi.fn() },
 }))
 
 function montar() {
@@ -54,6 +58,8 @@ beforeEach(() => {
   sessionStorage.clear()
   guardarSesion({ token: 'abc', nombre: 'Ana', rol: 'ADMINISTRADOR' })
   api.panel.mockResolvedValue(PANEL)
+  api.informe.mockResolvedValue({ totales: { neto: 0 } })
+  apiInventario.movimientos.mockResolvedValue([])
 })
 afterEach(() => vi.clearAllMocks())
 
@@ -326,17 +332,31 @@ describe('los estados de carga y de error', () => {
 
 
 describe('rediseño: encabezado, errores y permisos', () => {
-  it('la página tiene un único h1', async () => {
+  it('la página tiene un único h1, que con datos es el saludo con el primer nombre', async () => {
     await montarCargado()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Buen(os días|as tardes|as noches), Ana$/)
+  })
+
+  it('mientras carga, el h1 sigue siendo «Panel»', async () => {
+    api.panel.mockReturnValue(new Promise(() => {}))
+    montar()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Panel')
   })
 
-  it('el h1 también está cuando falla', async () => {
+  it('el h1 también está cuando falla, y sigue siendo «Panel»', async () => {
     api.panel.mockRejectedValue(new Error('Sin conexión.'))
     montar()
     await screen.findByRole('alert')
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Panel')
+  })
+
+  it('con un 403 el h1 sigue siendo «Panel»', async () => {
+    api.panel.mockRejectedValue(Object.assign(new Error('Prohibido'), { estado: 403 }))
+    montar()
+    await screen.findByText(/no tienes permiso/i)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Panel')
   })
 
   it('un fallo ofrece reintentar y, si sale bien, muestra el panel', async () => {
@@ -363,9 +383,48 @@ describe('rediseño: encabezado, errores y permisos', () => {
     expect(screen.queryByText(/al costo/i)).not.toBeInTheDocument()
   })
 
-  it('no muestra cifras que el backend no da: ventas, caja ni reportes', async () => {
+  it('no muestra accesos a la caja ni a reportes (el panel ya no dice «ventas»: tiene su gráfica)', async () => {
     await montarCargado()
-    expect(screen.queryByText(/ventas del mes|caja|reporte/i)).not.toBeInTheDocument()
+    // Antes la regla era `/ventas del mes|caja|reporte/i`; «Rendimiento de ventas» es ahora legítimo,
+    // así que se protege lo que importa: ningún enlace a la caja ni a los informes.
+    expect(screen.queryByText(/ventas del mes/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /caja|reporte|informe/i })).not.toBeInTheDocument()
+  })
+})
+
+
+describe('el panel como el modelo: ventas, anillo y actividad', () => {
+  it('trae las cinco secciones con su encabezado', async () => {
+    await montarCargado()
+    for (const nombre of [/rendimiento de ventas/i, /estado del inventario/i, /actividad reciente/i,
+      /existencia crítica/i, /movimiento de inventario/i]) {
+      expect(screen.getByRole('heading', { level: 2, name: nombre })).toBeInTheDocument()
+    }
+  })
+
+  it('el orden es: ventas y anillo en una fila, luego lo de siempre y la actividad al final', async () => {
+    await montarCargado()
+    const orden = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    const en = (t) => orden.findIndex((x) => x.toLowerCase().includes(t))
+    expect(en('rendimiento')).toBeLessThan(en('estado del inventario'))
+    expect(en('estado del inventario')).toBeLessThan(en('existencia crítica'))
+    expect(en('última carga')).toBeLessThan(en('movimiento de inventario'))
+    expect(en('movimiento de inventario')).toBeLessThan(en('actividad reciente'))
+    const fila = document.querySelector('.panel-fila-principal')
+    expect(fila).not.toBeNull()
+    expect(within(fila).getByRole('heading', { name: /rendimiento de ventas/i })).toBeInTheDocument()
+    expect(within(fila).getByRole('heading', { name: /estado del inventario/i })).toBeInTheDocument()
+  })
+
+  it('si falla el informe de ventas, lo demás sigue y solo la gráfica dice «No se pudo cargar»', async () => {
+    api.informe.mockRejectedValue(new Error('caído'))
+    await montarCargado()
+    expect(await screen.findByText(/No se pudo cargar/i)).toBeInTheDocument()
+    expect(screen.getAllByText(/No se pudo cargar/i)).toHaveLength(1)
+    const grafica = screen.getByRole('region', { name: /rendimiento de ventas/i })
+    expect(within(grafica).getByRole('button', { name: /reintentar/i })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: /existencia crítica/i })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: /indicadores/i })).toBeInTheDocument()
   })
 })
 

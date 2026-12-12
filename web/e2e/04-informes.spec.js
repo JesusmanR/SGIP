@@ -89,7 +89,7 @@ test('existencia crítica: el producto bajo su mínimo aparece en el panel y en 
   expect(ahora).toMatchObject({ existencia: 3, estadoStock: 'CRITICO' })
 
   await comoAdministrador(page, entrar, request, '/panel')
-  await expect(page.getByRole('heading', { level: 1, name: 'Panel' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /^Buen(os días|as tardes|as noches)/ })).toBeVisible()
   const panel = await api.get('/panel')
   expect(panel.cifras.enExistenciaCritica).toBeGreaterThanOrEqual(1)
   await expect(page.locator('main')).toContainText(String(panel.cifras.enExistenciaCritica))
