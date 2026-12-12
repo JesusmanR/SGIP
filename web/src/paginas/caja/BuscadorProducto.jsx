@@ -35,7 +35,15 @@ function DialogoCamara({ alLeer, alCerrar }) {
     // 3. Cada 400 ms se intenta leer un código del video; al leer uno se detiene y se entrega.
     async function arrancar() {
       try {
-        const detector = new window.BarcodeDetector({ formats: FORMATOS })
+        // El detector rechaza un formato que la plataforma no lee (algunas no leen QR): se piden solo los que lee,
+        // para que la falta de uno no apague la lectura de los demás.
+        const soportados = await window.BarcodeDetector.getSupportedFormats?.()
+        const formatos = soportados ? FORMATOS.filter((f) => soportados.includes(f)) : FORMATOS
+        if (formatos.length === 0) {
+          if (!cerrado) setFallo('Este navegador no sabe leer códigos con la cámara. Escribe el código o usa el lector.')
+          return
+        }
+        const detector = new window.BarcodeDetector({ formats: formatos })
         flujo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
         if (cerrado) {
           flujo.getTracks().forEach((t) => t.stop())

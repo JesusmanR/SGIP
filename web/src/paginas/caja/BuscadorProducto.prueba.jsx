@@ -338,8 +338,36 @@ describe('buscador de producto', () => {
       montar()
       await userEvent.click(screen.getByRole('button', { name: /escanear con la cámara/i }))
       await waitFor(() => expect(detect.mock.calls.length).toBeGreaterThan(1), { timeout: 3000 })
+      expect(productoPorCodigo).not.toHaveBeenCalled()
       expect(alAgregar).not.toHaveBeenCalled()
       expect(screen.getByRole('dialog', { name: /escanear con la cámara/i })).toBeInTheDocument()
+    })
+
+    it('si el navegador no lee QR, la cámara sigue leyendo los códigos de barras', async () => {
+      const pedidos = []
+      window.BarcodeDetector = class {
+        static getSupportedFormats = vi.fn(async () => ['ean_13', 'code_128'])
+        constructor(opciones) {
+          if (opciones.formats.some((f) => !['ean_13', 'code_128'].includes(f))) throw new TypeError('formato')
+          pedidos.push(opciones.formats)
+        }
+        detect = vi.fn(async () => [{ rawValue: '7701234567890' }])
+      }
+      montar()
+      await userEvent.click(screen.getByRole('button', { name: /escanear con la cámara/i }))
+      await waitFor(() => expect(alAgregar).toHaveBeenCalledWith(TORNILLO), { timeout: 3000 })
+      expect(pedidos).toEqual([['ean_13', 'code_128']])
+    })
+
+    it('si el navegador no lee ninguno de los formatos lo dice, sin abrir la cámara', async () => {
+      window.BarcodeDetector = class {
+        static getSupportedFormats = vi.fn(async () => ['aztec'])
+        detect = vi.fn(async () => [])
+      }
+      montar()
+      await userEvent.click(screen.getByRole('button', { name: /escanear con la cámara/i }))
+      expect(await screen.findByText(/este navegador no sabe leer códigos con la cámara/i)).toBeInTheDocument()
+      expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled()
     })
 
     it('si no se puede abrir la cámara lo dice y deja cerrar', async () => {
