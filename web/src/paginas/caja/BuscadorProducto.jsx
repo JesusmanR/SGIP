@@ -4,8 +4,8 @@ import { BusquedaAgotada, productoPorCodigo, productosPorTexto } from '../../ser
 import '../../estilos/caja.css'
 import Dialogo from './Dialogo.jsx'
 
-// Formatos de código de barras que reconoce la cámara (API BarcodeDetector del navegador), y cada cuánto se mira un cuadro.
-const FORMATOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39']
+// Formatos que reconoce la cámara (API BarcodeDetector del navegador): los de barras y el QR (RF-18), y cada cuánto se mira un cuadro.
+const FORMATOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code']
 const CADA_CUANTO_MIRA = 400
 
 /** La cámara se ofrece solo si el navegador sabe leer códigos de barras. */
@@ -47,7 +47,8 @@ function DialogoCamara({ alLeer, alCerrar }) {
           mirando = true
           try {
             const codigos = await detector.detect(video.current)
-            const leido = codigos?.[0]?.rawValue
+            // Un QR puede traer espacios o un salto de línea al final; uno en blanco no es una lectura.
+            const leido = codigos?.[0]?.rawValue?.trim()
             if (leido && !cerrado) {
               cerrado = true
               clearInterval(temporizador)
@@ -75,7 +76,7 @@ function DialogoCamara({ alLeer, alCerrar }) {
     <Dialogo titulo="Escanear con la cámara" alCerrar={alCerrar}>
       {fallo
         ? <p role="alert" className="caja-error-texto">{fallo}</p>
-        : <p className="nota">Apunta al código de barras. Se lee solo.</p>}
+        : <p className="nota">Apunta al código de barras o QR. Se lee solo.</p>}
       <video ref={video} className="caja-video" autoPlay playsInline muted aria-hidden="true" />
       <div className="caja-acciones">
         <button type="button" className="boton secundario" onClick={alCerrar}>Cerrar</button>
