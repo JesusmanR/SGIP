@@ -46,3 +46,28 @@
 @media (prefers-reduced-motion: reduce) {
   .grafico-ventas-esqueleto { animation: none; }
 }
+
+/* Anillo del estado del inventario. Prefijo `anillo-`. */
+.anillo-lienzo { position: relative; display: grid; place-items: center; padding: var(--espacio-5) 0 var(--espacio-3); }
+.anillo-svg { display: block; width: 142px; height: 142px; }
+.anillo-arco { fill: none; }
+.anillo-arco-disponible { stroke: var(--acento); }
+.anillo-arco-baja { stroke: var(--tono-naranja-trazo); }
+.anillo-arco-agotado { stroke: var(--neutro); }
+.anillo-centro {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; pointer-events: none;
+}
+.anillo-centro strong { font-size: var(--t-cifra); font-weight: 700; line-height: 32px; font-variant-numeric: tabular-nums; }
+.anillo-centro span { font-size: var(--t-etiqueta); color: var(--tinta-3); }
+
+.anillo-leyenda { list-style: none; margin: 0 0 var(--espacio-4); padding: 0; display: flex; flex-direction: column; gap: var(--espacio-2); }
+.anillo-leyenda li { display: flex; align-items: center; gap: var(--espacio-2); font-size: var(--t-cuerpo); color: var(--tinta-2); }
+.anillo-leyenda b { margin-left: auto; color: var(--tinta); font-variant-numeric: tabular-nums; }
+.anillo-punto { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.anillo-punto-disponible { background: var(--acento); }
+.anillo-punto-baja { background: var(--tono-naranja-trazo); }
+.anillo-punto-agotado { background: var(--neutro); }
+
+.anillo-vacio { margin: var(--espacio-5) 0; text-align: center; color: var(--tinta-3); font-size: var(--t-cuerpo); }
+.anillo-enlace { display: flex; align-items: center; justify-content: center; gap: var(--espacio-2); min-height: var(--toque-minimo); width: 100%; }
