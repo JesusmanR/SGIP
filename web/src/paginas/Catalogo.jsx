@@ -34,7 +34,7 @@ export default function Catalogo() {
   const [pagina, setPagina] = useState(0)
   // El buscador de la barra superior abre /catalogo?busqueda=<texto>: el texto se recorta y se limita a 100
   // caracteres. La dirección conserva el parámetro (se puede compartir); escribir en el campo no la cambia.
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const busquedaDeLaUrl = (params.get('busqueda') ?? '').trim().slice(0, 100).trim()
   // Último texto ya pedido: el retardo solo hace falta cuando el texto cambió desde entonces.
   // Al abrir con una búsqueda en la dirección, la primera consulta no espera.
@@ -75,6 +75,20 @@ export default function Catalogo() {
     setBusqueda(busquedaDeLaUrl)
     setPagina(0)
   }, [busquedaDeLaUrl])
+
+  // El botón «Nuevo» de la barra abre /catalogo?nuevo=1: se abre el alta (solo el administrador crea productos)
+  // y se quita únicamente `nuevo` de la dirección, sin apilar historial y conservando busqueda y estado.
+  const pideAlta = params.get('nuevo') !== null
+  useEffect(() => {
+    // Efecto 0b: atiende ?nuevo= una sola vez y lo borra de la dirección.
+    if (!pideAlta) return
+    if (esAdmin) setCreando(true)
+    setParams((previos) => {
+      const siguientes = new URLSearchParams(previos)
+      siguientes.delete('nuevo')
+      return siguientes
+    }, { replace: true })
+  }, [pideAlta, esAdmin, setParams])
 
   // Las listas de los selectores se piden una sola vez: no cambian
   // mientras se teclea en el buscador.

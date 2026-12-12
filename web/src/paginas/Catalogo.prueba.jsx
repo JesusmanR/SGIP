@@ -670,3 +670,55 @@ describe('la búsqueda que llega por la dirección (?busqueda=)', () => {
     expect(ubicacion.search).toBe('?busqueda=tornillo')
   })
 })
+
+describe('el alta que llega por la dirección (?nuevo=1)', () => {
+  let ubicacion
+  function Espia() { ubicacion = useLocation(); return null }
+  function montarEn(entrada, rol = 'ADMINISTRADOR') {
+    sessionStorage.clear()
+    guardarSesion({ token: 't', nombre: 'Ana', rol })
+    return render(
+      <MemoryRouter initialEntries={[entrada]}>
+        <Espia />
+        <Catalogo />
+      </MemoryRouter>,
+    )
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    api.catalogoPagina.mockResolvedValue(pagina([PC]))
+    api.categorias.mockResolvedValue(CATEGORIAS)
+    api.proveedores.mockResolvedValue(PROVEEDORES)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.clearAllMocks()
+  })
+
+  it('abre «Nuevo producto» y quita solo `nuevo`, conservando los demás parámetros', async () => {
+    montarEn('/catalogo?nuevo=1&busqueda=tornillo&estado=CRITICO')
+    await pasarLaEspera()
+
+    expect(screen.getByRole('dialog', { name: 'Nuevo producto' })).toBeInTheDocument()
+    expect(ubicacion.search).toBe('?busqueda=tornillo&estado=CRITICO')
+    expect(screen.getByLabelText('Buscar por nombre, código o SKU')).toHaveValue('tornillo')
+  })
+
+  it('sin otros parámetros la dirección queda limpia', async () => {
+    montarEn('/catalogo?nuevo=1')
+    await pasarLaEspera()
+
+    expect(screen.getByRole('dialog', { name: 'Nuevo producto' })).toBeInTheDocument()
+    expect(ubicacion.search).toBe('')
+  })
+
+  it('quien no es administrador no abre el alta, pero la dirección también se limpia', async () => {
+    montarEn('/catalogo?nuevo=1', 'VENDEDOR')
+    await pasarLaEspera()
+
+    expect(screen.queryByRole('dialog', { name: 'Nuevo producto' })).not.toBeInTheDocument()
+    expect(ubicacion.search).toBe('')
+  })
+})

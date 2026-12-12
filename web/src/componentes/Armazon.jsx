@@ -11,6 +11,7 @@ import AvisoConexion from './comun/AvisoConexion.jsx'
 import ContadorPrueba from './ContadorPrueba.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
 import MenuLateral from './MenuLateral.jsx'
+import MenuNuevo from './MenuNuevo.jsx'
 import '../estilos/armazon.css'
 
 /**
@@ -189,6 +190,7 @@ export default function Armazon() {
             </ol>
           </nav>
           <BuscadorGlobal rol={sesion?.rol} />
+          <MenuNuevo rol={sesion?.rol} />
         </header>
         <main ref={contenido} id="contenido-principal" className="armazon-contenido" tabIndex={-1}>
           <AvisoConexion />

@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { puedeVer } from '../../secciones.js'
@@ -223,5 +223,22 @@ describe('pantalla de clientes', () => {
     montar()
     expect(await screen.findByText('Ana Pérez')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Nuevo cliente' })).toBeInTheDocument()
+  })
+})
+
+describe('el alta que llega por la dirección (?nuevo=1)', () => {
+  let ubicacion
+  function Espia() { ubicacion = useLocation(); return null }
+
+  it('abre «Cliente nuevo» y quita solo `nuevo`, conservando los demás parámetros', async () => {
+    render(<MemoryRouter initialEntries={['/clientes?nuevo=1&x=2']}><Espia /><Clientes /></MemoryRouter>)
+    expect(await screen.findByRole('heading', { name: 'Cliente nuevo' })).toBeInTheDocument()
+    expect(ubicacion.search).toBe('?x=2')
+  })
+
+  it('sin otros parámetros la dirección queda limpia', async () => {
+    render(<MemoryRouter initialEntries={['/clientes?nuevo=1']}><Espia /><Clientes /></MemoryRouter>)
+    expect(await screen.findByRole('heading', { name: 'Cliente nuevo' })).toBeInTheDocument()
+    expect(ubicacion.search).toBe('')
   })
 })

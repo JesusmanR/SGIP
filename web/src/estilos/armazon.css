@@ -131,6 +131,28 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
 /* La insignia de la cuenta (RF-73) abre la barra; el buscador va a la derecha. */
 .armazon-barra .contador-prueba { margin-left: 0; }
 
+/* ── Botón «Nuevo» (.quick-add del modelo) ────────────────────────── */
+.menu-nuevo { position: relative; flex: none; }
+.quick-add {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 38px; padding: 0 15px; border: 0; border-radius: 9px;
+  background: var(--acento); color: var(--sobre-acento);
+  font-size: 12px; font-weight: 700; box-shadow: 0 5px 12px var(--acento-sutil);
+}
+.quick-add:hover { filter: brightness(.92); }
+.menu-nuevo-lista {
+  position: absolute; right: 0; top: calc(100% + var(--espacio-2)); z-index: 20; min-width: 200px;
+  display: flex; flex-direction: column; padding: var(--espacio-1);
+  background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra-panel);
+}
+.menu-nuevo-opcion {
+  display: flex; align-items: center; gap: var(--espacio-3); min-height: var(--toque-minimo);
+  padding: 0 var(--espacio-3); background: transparent; border: 0; border-radius: var(--radio-control);
+  color: var(--tinta); font: inherit; font-size: 13px; text-align: left; cursor: pointer;
+}
+.menu-nuevo-opcion:hover { background: var(--acento-sutil); }
+
 .armazon-velo { display: none; }
 
 @media (max-width: 48rem) {
@@ -158,6 +180,9 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
   /* La insignia se acorta («Prueba · N días», «Plan X») y cabe en la misma fila que el menú y el buscador. */
   .armazon-barra .contador-prueba { margin-left: 0; }
   .migas { flex: 1; }
+  /* En el celular «Nuevo» es solo el ícono, de 44 px. */
+  .quick-add { width: var(--toque-minimo); height: var(--toque-minimo); padding: 0; }
+  .quick-add-texto { display: none; }
   /* `.migas li` (0,1,1) pisaría a `.miga-raiz` (0,1,0): por eso el selector lleva `.migas`. */
   .migas .miga-raiz, .migas .miga-raiz + li .miga-separador { display: none; }
 }
