@@ -28,8 +28,14 @@
 .grafico-ventas-halo { stroke: var(--tarjeta); stroke-width: 12; }
 .grafico-ventas-punto { stroke: var(--acento); stroke-width: 8; }
 
-.grafico-ventas-meses { display: flex; justify-content: space-between; margin-top: var(--espacio-2); }
-.grafico-ventas-mes { font-size: var(--t-etiqueta); color: var(--tinta-3); }
+.grafico-ventas-meses { position: relative; height: 16px; margin-top: var(--espacio-2); }
+/* Cada mes cae bajo su punto (left en %); el primero y el último se pegan a los bordes para no salirse. */
+.grafico-ventas-mes {
+  position: absolute; top: 0; transform: translateX(-50%);
+  font-size: var(--t-etiqueta); color: var(--tinta-3); white-space: nowrap;
+}
+.grafico-ventas-mes--primero { transform: none; }
+.grafico-ventas-mes--ultimo { transform: translateX(-100%); }
 
 .grafico-ventas-vacio { margin: var(--espacio-5) 0; text-align: center; color: var(--tinta-3); font-size: var(--t-cuerpo); }
 .grafico-ventas-error { margin: 0 0 var(--espacio-3); color: var(--peligro); font-size: var(--t-cuerpo); }

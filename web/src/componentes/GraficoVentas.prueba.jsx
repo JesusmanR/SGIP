@@ -51,7 +51,12 @@ describe('GraficoVentas', () => {
     const { container } = render(<GraficoVentas cargar={() => Promise.resolve(serie([-50000, 100000, 0, 200000, 50000, 80000]))} />)
     await screen.findByRole('table', { name: /ventas por mes/i })
     const alto = Number(container.querySelector('svg').getAttribute('viewBox').split(/\s+/)[3])
-    expect(container.querySelector('.grafico-ventas-cero')).not.toBeNull()
+    const cero = container.querySelector('.grafico-ventas-cero')
+    expect(cero).not.toBeNull()
+    // min = -50.000, max = 200.000: el 0 queda a 50/250 de la altura desde abajo; el máximo, en lo más alto.
+    expect(Number(cero.getAttribute('y1'))).toBeCloseTo(alto * (200000 / 250000), 1)
+    const ysPuntos = [...container.querySelectorAll('.grafico-ventas-punto')].map((p) => Number(p.getAttribute('d').split(' ')[1].replace('h0', '')))
+    expect(Math.min(...ysPuntos)).toBe(0)
     const trazos = [...container.querySelectorAll('path.grafico-ventas-linea, path.grafico-ventas-area')]
     expect(trazos.length).toBe(2)
     for (const p of trazos) {
@@ -62,5 +67,34 @@ describe('GraficoVentas', () => {
         expect(y).toBeLessThanOrEqual(alto)
       }
     }
+  })
+
+  it('con todos los meses negativos el 0 queda arriba, dentro del viewBox', async () => {
+    const { container } = render(<GraficoVentas cargar={() => Promise.resolve(serie([-10, -20, -30, -5, -15, -40]))} />)
+    await screen.findByRole('table', { name: /ventas por mes/i })
+    const alto = Number(container.querySelector('svg').getAttribute('viewBox').split(/\s+/)[3])
+    expect(Number(container.querySelector('.grafico-ventas-cero').getAttribute('y1'))).toBe(0)
+    for (const p of container.querySelectorAll('path.grafico-ventas-linea, path.grafico-ventas-area')) {
+      for (const m of p.getAttribute('d').matchAll(/[-\d.]+\s+([-\d.]+)/g)) {
+        expect(Number(m[1])).toBeGreaterThanOrEqual(0)
+        expect(Number(m[1])).toBeLessThanOrEqual(alto)
+      }
+    }
+  })
+
+  it('con un solo mes con ventas dibuja la línea y la deja en el viewBox', async () => {
+    const { container } = render(<GraficoVentas cargar={() => Promise.resolve(serie([0, 0, 0, 0, 0, 90000]))} />)
+    await screen.findByRole('table', { name: /ventas por mes/i })
+    expect(container.querySelector('path.grafico-ventas-linea')).not.toBeNull()
+    expect(container.querySelectorAll('svg title')).toHaveLength(6)
+  })
+
+  it('cada etiqueta de mes cae bajo su punto: primera y última pegadas a los bordes', async () => {
+    const { container } = render(<GraficoVentas cargar={() => Promise.resolve(serie([1, 2, 3, 4, 5, 6]))} />)
+    await screen.findByRole('table', { name: /ventas por mes/i })
+    const lefts = [...container.querySelectorAll('.grafico-ventas-mes')].map((e) => e.style.left)
+    expect(lefts).toEqual(['0%', '20%', '40%', '60%', '80%', '100%'])
+    expect(container.querySelector('.grafico-ventas-mes--primero')).not.toBeNull()
+    expect(container.querySelector('.grafico-ventas-mes--ultimo')).not.toBeNull()
   })
 })

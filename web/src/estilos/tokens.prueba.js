@@ -26,7 +26,7 @@ const IMPRESION = desdeImpresion < 0 ? null : bloque(':root[data-tema="oscuro"]'
 function colores(cuerpo) {
   const mapa = {}
   for (const [, nombre, valor] of cuerpo.matchAll(/--([\w-]+):\s*([^;]+);/g)) {
-    if (/#[0-9a-fA-F]{6}\b|rgba\(/.test(valor)) mapa[nombre] = valor.trim()
+    if (/#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?\b|rgba\(/.test(valor)) mapa[nombre] = valor.trim()
   }
   return mapa
 }

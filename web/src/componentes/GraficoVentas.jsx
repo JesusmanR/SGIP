@@ -53,7 +53,7 @@ export default function GraficoVentas({ cargar = cargarVentasPorMes }) {
 
   const total = netos.reduce((suma, n) => suma + n, 0)
   const min = Math.min(0, ...netos)
-  const techo = Math.max(...netos)
+  const techo = Math.max(0, ...netos)
   const max = techo === min ? min + 1 : techo
   const yDe = (neto) => redondear(ALTO - ((neto - min) / (max - min)) * ALTO)
   const xDe = (i) => redondear((i / Math.max(datos.length - 1, 1)) * ANCHO)
@@ -97,7 +97,15 @@ export default function GraficoVentas({ cargar = cargarVentasPorMes }) {
             ))}
           </svg>
           <div className="grafico-ventas-meses" aria-hidden="true">
-            {datos.map((m) => <span key={m.clave} className="grafico-ventas-mes">{m.etiqueta}</span>)}
+            {datos.map((m, i) => (
+              <span
+                key={m.clave}
+                className={['grafico-ventas-mes', i === 0 && 'grafico-ventas-mes--primero', i === datos.length - 1 && 'grafico-ventas-mes--ultimo'].filter(Boolean).join(' ')}
+                style={{ left: `${(puntos[i].x / ANCHO) * 100}%` }}
+              >
+                {m.etiqueta}
+              </span>
+            ))}
           </div>
         </div>
       </div>
