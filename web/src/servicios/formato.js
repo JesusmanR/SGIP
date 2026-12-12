@@ -1,5 +1,5 @@
 // Formateadores de importes, porcentajes, cantidades y fechas cortas; todas las pantallas los usan para mostrar igual.
-import { MESES } from './fechas.js'
+import { hoyISO, MESES, sumarDias } from './fechas.js'
 
 /**
  * Cómo se escriben los números en la aplicación.
@@ -149,4 +149,26 @@ export function diaCorto(iso) {
   const partes = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '')
   const mes = partes && MESES[Number(partes[2]) - 1]
   return mes ? `${Number(partes[3])} ${mes}` : ''
+}
+
+/**
+ * Cuánto hace de un instante del servidor: «Hace un momento», «Hace 12 min»,
+ * «Hace 3 h», «Ayer» o, desde 2 días, la fecha corta.
+ *
+ * La `fecha` llega como `LocalDateTime` de Bogotá sin zona, así que se lee como
+ * hora de Bogotá (se le agrega `-05:00`) y no en la zona del navegador. «Ayer»
+ * es el día anterior en Bogotá, no «hace más de 24 h».
+ */
+export function haceCuanto(iso, ahora = new Date()) {
+  if (!iso) return '—'
+  const instante = new Date(`${iso}-05:00`)
+  if (Number.isNaN(instante.getTime())) return '—'
+  const minutos = Math.floor((ahora.getTime() - instante.getTime()) / 60_000)
+  if (minutos < 1) return 'Hace un momento'
+  if (minutos < 60) return `Hace ${minutos} min`
+  const dia = iso.slice(0, 10)
+  const hoy = hoyISO(ahora)
+  if (dia === hoy) return `Hace ${Math.floor(minutos / 60)} h`
+  if (dia === sumarDias(hoy, -1)) return 'Ayer'
+  return fechaCorta(iso)
 }
