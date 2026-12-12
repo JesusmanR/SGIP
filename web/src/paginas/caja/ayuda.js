@@ -130,7 +130,7 @@ export function prepararApi({ turno = TURNO } = {}) {
 /** Inicia una sesión de prueba con el rol dado. */
 export function entrar(rol) {
   sessionStorage.clear()
-  guardarSesion({ token: 't', nombre: 'Marta Ruiz', rol })
+  guardarSesion({ usuarioId: 1, nombre: 'Marta Ruiz', rol })
 }
 
 export const errorApi = (estado, detalle, tipo) => new ErrorApi(estado, detalle, tipo)

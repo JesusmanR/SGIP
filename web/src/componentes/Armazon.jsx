@@ -141,7 +141,7 @@ export default function Armazon() {
     } catch {
       // Si la petición falla, la sesión local se cierra igual: dejar al
       // usuario dentro porque la red falló sería lo peor de los dos
-      // mundos. El token queda vivo en el servidor hasta que expire.
+      // mundos. La cookie de sesión sigue viva hasta que la sesión caduque por inactividad.
     }
     borrarSesion()
     navegar('/acceso', { replace: true })

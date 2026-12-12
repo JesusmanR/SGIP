@@ -54,7 +54,7 @@ beforeEach(() => sessionStorage.clear())
 
 describe('un rol que la tabla no conoce', () => {
   it.each(['/panel', '/ruta-que-no-existe'])('en %s va al acceso y su sesión se cierra', async (ruta) => {
-    guardarSesion({ token: 't', nombre: 'N', rol: 'FANTASMA' })
+    guardarSesion({ usuarioId: 1, nombre: 'N', rol: 'FANTASMA' })
     ir(ruta)
     expect(await screen.findByText('pagina:/acceso')).toBeInTheDocument()
     expect(sessionStorage.getItem('sgip.sesion')).toBeNull()
@@ -65,7 +65,7 @@ describe('cada sección, por rol', () => {
   const casos = secciones.flatMap((s) => ROLES.map((rol) => [s.ruta, rol, s.roles.includes(rol)]))
 
   it.each(casos)('%s como %s', async (ruta, rol, permitido) => {
-    guardarSesion({ token: 't', nombre: 'N', rol })
+    guardarSesion({ usuarioId: 1, nombre: 'N', rol })
     ir(ruta)
     if (permitido) {
       expect(await screen.findByText(pagina(ruta))).toBeInTheDocument()
@@ -79,7 +79,7 @@ describe('cada sección, por rol', () => {
 
 describe('guardas', () => {
   it('/importar por URL como vendedor va a la caja', async () => {
-    guardarSesion({ token: 't', nombre: 'Luis', rol: 'VENDEDOR' })
+    guardarSesion({ usuarioId: 1, nombre: 'Luis', rol: 'VENDEDOR' })
     ir('/importar')
     expect(await screen.findByText('pagina:/caja')).toBeInTheDocument()
     expect(screen.queryByText('pagina:/importar')).not.toBeInTheDocument()
@@ -92,48 +92,48 @@ describe('guardas', () => {
   })
 
   it.each(secciones.map((s) => [s.ruta]))('con la clave pendiente, %s va a /cambiar-clave', async (ruta) => {
-    guardarSesion({ token: 't', nombre: 'N', rol: 'ADMINISTRADOR', debeCambiarClave: true })
+    guardarSesion({ usuarioId: 1, nombre: 'N', rol: 'ADMINISTRADOR', debeCambiarClave: true })
     ir(ruta)
     expect(await screen.findByText('pagina:/cambiar-clave')).toBeInTheDocument()
     expect(screen.queryByText(pagina(ruta))).not.toBeInTheDocument()
   })
 
   it('una subruta profunda también queda bajo la guarda', async () => {
-    guardarSesion({ token: 't', nombre: 'Luis', rol: 'VENDEDOR' })
+    guardarSesion({ usuarioId: 1, nombre: 'Luis', rol: 'VENDEDOR' })
     ir('/compras/ordenes/5')
     expect(await screen.findByText('pagina:/caja')).toBeInTheDocument()
     expect(screen.queryByText('pagina:/compras')).not.toBeInTheDocument()
   })
 
   it('una subruta profunda llega a la sección si el rol puede', async () => {
-    guardarSesion({ token: 't', nombre: 'Ana', rol: 'ADMINISTRADOR' })
+    guardarSesion({ usuarioId: 1, nombre: 'Ana', rol: 'ADMINISTRADOR' })
     ir('/compras/ordenes/5')
     expect(await screen.findByText('pagina:/compras')).toBeInTheDocument()
   })
 
   it('un rol fuera de la tabla termina en /acceso con la sesión borrada, sin bucle', async () => {
-    guardarSesion({ token: 't', nombre: 'N', rol: 'FANTASMA' })
+    guardarSesion({ usuarioId: 1, nombre: 'N', rol: 'FANTASMA' })
     ir('/panel')
     expect(await screen.findByText('pagina:/acceso')).toBeInTheDocument()
     expect(sessionStorage.getItem('sgip.sesion')).toBeNull()
   })
 
   it('un rol fuera de la tabla en una ruta desconocida también termina en /acceso', async () => {
-    guardarSesion({ token: 't', nombre: 'N', rol: 'FANTASMA' })
+    guardarSesion({ usuarioId: 1, nombre: 'N', rol: 'FANTASMA' })
     ir('/nada')
     expect(await screen.findByText('pagina:/acceso')).toBeInTheDocument()
     expect(sessionStorage.getItem('sgip.sesion')).toBeNull()
   })
 
   it('/COMPRAS no esquiva la guarda: el vendedor termina en su inicio', async () => {
-    guardarSesion({ token: 't', nombre: 'Luis', rol: 'VENDEDOR' })
+    guardarSesion({ usuarioId: 1, nombre: 'Luis', rol: 'VENDEDOR' })
     ir('/COMPRAS')
     expect(await screen.findByText('pagina:/caja')).toBeInTheDocument()
     expect(screen.queryByText('pagina:/compras')).not.toBeInTheDocument()
   })
 
   it('/compras-x no es una sección: el administrador va a su inicio', async () => {
-    guardarSesion({ token: 't', nombre: 'Ana', rol: 'ADMINISTRADOR' })
+    guardarSesion({ usuarioId: 1, nombre: 'Ana', rol: 'ADMINISTRADOR' })
     ir('/compras-x')
     expect(await screen.findByText('pagina:/panel')).toBeInTheDocument()
     expect(screen.queryByText('pagina:/compras')).not.toBeInTheDocument()
@@ -148,7 +148,7 @@ describe('guardas', () => {
     ir('/acceso')
     await screen.findByText('pagina:/acceso')
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
-    guardarSesion({ token: 't', nombre: 'N', rol: 'ADMINISTRADOR' })
+    guardarSesion({ usuarioId: 1, nombre: 'N', rol: 'ADMINISTRADOR' })
     ir('/cambiar-clave')
     expect(await screen.findAllByText('pagina:/cambiar-clave')).not.toHaveLength(0)
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
@@ -157,7 +157,7 @@ describe('guardas', () => {
 
 describe('menú y rutas', () => {
   it.each(ROLES)('ninguna entrada del menú de %s lleva a una ruta sin registrar', async (rol) => {
-    guardarSesion({ token: 't', nombre: 'N', rol })
+    guardarSesion({ usuarioId: 1, nombre: 'N', rol })
     const propias = secciones.filter((s) => s.roles.includes(rol))
     for (const s of propias) {
       const { unmount } = ir(s.ruta)
@@ -167,7 +167,7 @@ describe('menú y rutas', () => {
   })
 
   it('las secciones se pintan dentro del armazón', async () => {
-    guardarSesion({ token: 't', nombre: 'Ana', rol: 'ADMINISTRADOR' })
+    guardarSesion({ usuarioId: 1, nombre: 'Ana', rol: 'ADMINISTRADOR' })
     ir('/usuarios')
     await screen.findByText('pagina:/usuarios')
     expect(screen.getByRole('navigation', { name: /principal/i })).toBeInTheDocument()
@@ -177,14 +177,14 @@ describe('menú y rutas', () => {
 
 describe('rutas de la caja', () => {
   it('/caja/turnos por URL como vendedor va a su inicio, la caja, y no monta Turnos', async () => {
-    guardarSesion({ token: 't', nombre: 'Luis', rol: 'VENDEDOR' })
+    guardarSesion({ usuarioId: 1, nombre: 'Luis', rol: 'VENDEDOR' })
     ir('/caja/turnos')
     expect(await screen.findByText('pagina:/caja')).toBeInTheDocument()
     expect(screen.queryByText('pagina:/caja/turnos')).not.toBeInTheDocument()
   })
 
   it('/caja/cierre y /caja/mis-cierres las atiende la caja, para el vendedor también', async () => {
-    guardarSesion({ token: 't', nombre: 'Luis', rol: 'VENDEDOR' })
+    guardarSesion({ usuarioId: 1, nombre: 'Luis', rol: 'VENDEDOR' })
     ir('/caja/cierre')
     expect(await screen.findByText('pagina:/caja')).toBeInTheDocument()
   })

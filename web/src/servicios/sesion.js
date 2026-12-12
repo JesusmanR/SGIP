@@ -10,8 +10,9 @@ import { borrarVentaPendiente } from './ventaPendiente.js'
  */
 const CLAVE = 'sgip.sesion'
 
-/** Copia de la sesión sin el campo `token`. */
+/** Copia de la sesión sin el campo `token`; `null` si el valor no es una sesión (un `"null"` guardado no cuenta). */
 function sinToken(sesion) {
+  if (sesion === null || typeof sesion !== 'object') return null
   const copia = { ...sesion }
   delete copia.token
   return copia
@@ -19,8 +20,10 @@ function sinToken(sesion) {
 
 /** Guarda lo que respondió el ingreso (usuario, rol, empresa, bandera de cambio de clave), sin el token. */
 export function guardarSesion(sesion) {
+  const sinElToken = sinToken(sesion)
+  if (sinElToken === null) return
   // El ingreso sigue devolviendo el token en el JSON; descartarlo aquí evita que quede al alcance de cualquier guion de la página.
-  sessionStorage.setItem(CLAVE, JSON.stringify(sinToken(sesion)))
+  sessionStorage.setItem(CLAVE, JSON.stringify(sinElToken))
 }
 
 /** La sesión guardada, o `null` si no hay o el valor está corrupto. */

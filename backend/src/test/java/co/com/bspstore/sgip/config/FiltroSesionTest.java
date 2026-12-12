@@ -151,7 +151,7 @@ class FiltroSesionTest {
 
     @Test
     void unaCabeceraDeUsuarioQueNoEsUnNumeroNoAutentica() throws Exception {
-        for (String basura : new String[] {"abc", "", " ", "7.0", "7,8"}) {
+        for (String basura : new String[] {"abc", "", " ", "7.0", "7,8", "+7", "-7"}) {
             SecurityContextHolder.clearContext();
             var peticion = peticionPorCookie(TOKEN, basura);
 

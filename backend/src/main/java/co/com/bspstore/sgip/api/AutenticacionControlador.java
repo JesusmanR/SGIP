@@ -119,7 +119,9 @@ public class AutenticacionControlador {
                 new IllegalStateException("No hay usuario autenticado en el contexto."));
         // 2. El token actual, que el servicio conserva abierto mientras cierra las demás sesiones del usuario. Lo dejó
         //    el filtro, ya validado; leer otra vez cabecera o cookie podría dar una fuente distinta de la que autenticó.
-        String token = peticion.getAttribute(CookieDeSesion.ATRIBUTO_TOKEN) instanceof String t ? t : null;
+        if (!(peticion.getAttribute(CookieDeSesion.ATRIBUTO_TOKEN) instanceof String token)) {
+            throw new IllegalStateException("El filtro no dejó el token de la sesión en la petición.");
+        }
         // 3. Cambiar la clave (valida la actual y la nueva) y cerrar las otras sesiones en una sola transacción.
         servicio.cambiarClave(quien.usuarioId(), solicitud.claveActual(), solicitud.claveNueva(),
                 peticion.getRemoteAddr(), token);

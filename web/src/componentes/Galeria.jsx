@@ -13,7 +13,7 @@ function Miniatura({ imagen }) {
   const [objeto, setObjeto] = useState(null)
 
   useEffect(() => {
-    // 1. Se descarga la miniatura con el token (un <img src> normal no podría llevarlo).
+    // 1. Se descarga la miniatura con la sesión por fetch (un <img src> normal no mandaría X-SGIP-Usuario).
     // 2. Si el componente ya cambió de imagen al llegar, se libera la URL; si no, se muestra.
     // 3. Al desmontar, se libera la URL de objeto para no retener memoria.
     let vigente = true

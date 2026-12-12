@@ -79,7 +79,7 @@ async function subir(ruta, archivo) {
  * Trae una imagen protegida y devuelve una URL que <img> puede usar.
  *
  * Hace falta porque una etiqueta <img src> no manda cabeceras: el
- * navegador la pide por su cuenta, sin Authorization, y el backend la
+ * navegador la pide por su cuenta, sin X-SGIP-Usuario, y el backend la
  * rechaza por anónima. Con fetch sí se puede autenticar, y el resultado
  * se envuelve en una URL de objeto.
  *

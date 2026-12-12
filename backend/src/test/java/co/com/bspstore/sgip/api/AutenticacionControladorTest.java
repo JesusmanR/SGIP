@@ -77,13 +77,14 @@ class AutenticacionControladorTest {
     }
 
     @Test
-    void sinElAtributoDelTokenElTokenViajaNuloYNoSeLeenCabeceraNiCookie() {
+    void sinElAtributoDelTokenFallaEnVezDeCambiarLaClaveSinConservarSesionYNoSeLeenCabeceraNiCookie() {
         peticion.addHeader("Authorization", "Bearer otro-token");
         peticion.setCookies(new jakarta.servlet.http.Cookie("sgip_sesion", "token-de-cookie"));
 
-        controlador.cambiarClave(new SolicitudCambioClave("Inicial2026", "Nueva2026xyz"), peticion);
+        assertThrows(IllegalStateException.class, () -> controlador.cambiarClave(
+                new SolicitudCambioClave("Inicial2026", "Nueva2026xyz"), peticion));
 
-        verify(servicio).cambiarClave(7, "Inicial2026", "Nueva2026xyz", "10.0.0.5", null);
+        verifyNoInteractions(servicio);
     }
 
     @Test

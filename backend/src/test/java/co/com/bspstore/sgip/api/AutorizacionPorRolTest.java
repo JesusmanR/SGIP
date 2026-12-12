@@ -367,7 +367,7 @@ class AutorizacionPorRolTest {
         var pendiente = new UsuarioAutenticado(7, "ana@tienda.co", "VENDEDOR", 4, true);
         String cuerpo = "{\"claveActual\":\"inicial-123\",\"claveNueva\":\"nueva-12345\"}";
 
-        mvc.perform(post("/api/v1/auth/clave").with(como(pendiente))
+        mvc.perform(post("/api/v1/auth/clave").with(como(pendiente)).requestAttr("sgip.token", "token-de-ana")
                         .contentType(MediaType.APPLICATION_JSON).content(cuerpo))
                 .andExpect(status().isNoContent());
     }

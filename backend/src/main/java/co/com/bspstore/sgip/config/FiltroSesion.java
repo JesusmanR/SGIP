@@ -181,14 +181,15 @@ public class FiltroSesion extends OncePerRequestFilter {
         return null;
     }
 
-    /** El usuario que declara la cabecera, o {@code null} si falta o no es un entero. */
+    /** El usuario que declara la cabecera, o {@code null} si falta o no son solo dígitos. */
     private static Integer usuarioDeLaCabecera(HttpServletRequest peticion) {
         String valor = peticion.getHeader(CookieDeSesion.CABECERA_USUARIO);
-        if (valor == null) {
+        // Solo dígitos: Integer.valueOf aceptaría también «+7» y «-7».
+        if (valor == null || !valor.matches("\\d+")) {
             return null;
         }
         try {
-            return Integer.valueOf(valor.trim());
+            return Integer.valueOf(valor);
         } catch (NumberFormatException e) {
             return null;
         }

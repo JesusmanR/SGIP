@@ -82,6 +82,11 @@ beforeAll(async () => {
         respuesta.end('{}')
         return
       }
+      if (peticion.url.startsWith('/api/v1/dos-cookies')) {
+        respuesta.writeHead(200, { 'Set-Cookie': ['a=1; Path=/api', 'b=2; HttpOnly; Path=/api'] })
+        respuesta.end()
+        return
+      }
       respuesta.writeHead(201, { 'Content-Type': 'application/json', 'X-Del-Back': 'si' })
       respuesta.end(JSON.stringify({ recibido: cuerpo.toString('utf8') }))
     })
@@ -210,6 +215,11 @@ describe('servidor-entrega: reenvío de /api al back', () => {
   it('devuelve el Set-Cookie del back tal cual: el origen único depende de eso', async () => {
     const r = await pedir('/api/v1/auth/login', { metodo: 'POST', cuerpo: Buffer.from('{}') })
     expect(r.cabeceras['set-cookie']).toEqual(['sgip_sesion=abc; HttpOnly; SameSite=Strict; Path=/api'])
+  })
+
+  it('reenvía dos Set-Cookie del back sin perder ninguno', async () => {
+    const r = await pedir('/api/v1/dos-cookies')
+    expect(r.cabeceras['set-cookie']).toEqual(['a=1; Path=/api', 'b=2; HttpOnly; Path=/api'])
   })
 
   it('reenvía una descarga binaria byte a byte con sus cabeceras', async () => {

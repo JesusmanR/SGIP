@@ -29,7 +29,7 @@ export default function SubirImagen({
   multiple = false,
   ayuda,
 }) {
-  // Estado: `objeto` es la URL temporal de la imagen descargada con token; `version` fuerza volver a pedirla tras reemplazarla.
+  // Estado: `objeto` es la URL temporal de la imagen descargada con la sesión; `version` fuerza volver a pedirla tras reemplazarla.
   const entrada = useRef(null)
   const [subiendo, setSubiendo] = useState(false)
   const [version, setVersion] = useState(0)
@@ -41,7 +41,7 @@ export default function SubirImagen({
       setObjeto(null)
       return undefined
     }
-    // 1. Sin `src` no hay nada que mostrar. 2. Con `src`, se descarga la imagen con el token.
+    // 1. Sin `src` no hay nada que mostrar. 2. Con `src`, se descarga la imagen con la sesión (cookie y X-SGIP-Usuario).
     // 3. Al terminar se muestra; si el componente ya cambió de imagen, se descarta. 4. Si falla, se marca `fallo`.
     let vigente = true
     let creada = null

@@ -24,6 +24,18 @@ describe('sesión del navegador', () => {
     expect(leerSesion()).toEqual({ usuarioId: 7, nombre: 'Ana' })
   })
 
+  it('un "null" guardado no cuenta como sesión', () => {
+    sessionStorage.setItem('sgip.sesion', 'null')
+    expect(leerSesion()).toBeNull()
+    expect(haySesion()).toBe(false)
+  })
+
+  it('guardar una sesión nula no deja nada guardado', () => {
+    guardarSesion(null)
+    expect(sessionStorage.getItem('sgip.sesion')).toBeNull()
+    expect(haySesion()).toBe(false)
+  })
+
   it('sin sesión devuelve nulo', () => {
     expect(leerSesion()).toBeNull()
     expect(haySesion()).toBe(false)
