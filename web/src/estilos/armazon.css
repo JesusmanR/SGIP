@@ -2,7 +2,7 @@
    escritorio; en el celular el menú es un cajón que sale desde la izquierda.
    El color sale solo de tokens.css. */
 
-:root { --ancho-menu: 248px; --alto-barra: 70px; --alto-barra-movil: 62px; }
+:root { --ancho-menu: 248px; --ancho-menu-plegado: 4.75rem; --alto-barra: 70px; --alto-barra-movil: 62px; }
 /* La barra fija no tapa lo que recibe el foco (WCAG 2.2, foco no oculto). */
 /* --alto-barra-real la escribe el armazón con la altura medida (la barra del
    celular solo crece una fila cuando el buscador está abierto); nunca alimenta el min-height de la barra. */
@@ -46,6 +46,13 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
 .marca-sello i:nth-child(2) { height: 12px; }
 .marca-sello i:nth-child(3) { height: 16px; }
 .menu-cerrar { display: none; }
+/* «Contraer/Expandir menú»: solo en escritorio (ver más abajo); en el celular manda el botón «Menú». */
+.menu-plegar {
+  display: none; flex: none; place-items: center; width: var(--alto-control); height: var(--alto-control); padding: 0;
+  background: transparent; color: var(--menu-texto); border: 1px solid var(--borde-suave);
+  border-radius: var(--radio-control); cursor: pointer;
+}
+.menu-plegar:hover { background: var(--menu-hover); color: var(--tinta); }
 
 /* Los 19 enlaces del administrador caben completos en 900 px de alto. Si la ventana es más baja, el
    menú se desplaza y una sombra arriba o abajo avisa de que hay más (las dos primeras capas
@@ -167,6 +174,29 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
 
 .armazon-velo { display: none; }
 
+/* ── Menú plegado (solo escritorio) ────────────────────────────────────
+   Una columna de íconos de 4,75 rem. Los rótulos, los títulos de grupo y el nombre del perfil
+   no se quitan del árbol: quedan solo para el lector de pantalla, así cada enlace y cada grupo
+   conserva su nombre accesible. En el celular nada de esto aplica (el cajón es siempre ancho). */
+@media not all and (max-width: 48rem) {
+  .menu-plegar { display: grid; }
+  .armazon { transition: grid-template-columns .2s ease; }
+  .armazon.menu-plegado { grid-template-columns: var(--ancho-menu-plegado) minmax(0, 1fr); }
+
+  .menu-lateral.plegado { padding: 20px 10px 16px; overflow-x: hidden; }
+  .menu-lateral.plegado .menu-rotulo {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+  .menu-lateral.plegado .menu-cabeza { flex-direction: column; gap: var(--espacio-3); padding: 0 0 16px; }
+  .menu-lateral.plegado .marca { gap: 0; }
+  .menu-lateral.plegado .menu-negocio { display: none; }
+  .menu-lateral.plegado nav { overflow-x: hidden; }
+  .menu-lateral.plegado .menu-grupo-titulo { margin: 0; }
+  .menu-lateral.plegado nav a { justify-content: center; gap: 0; padding: 0; }
+  .menu-lateral.plegado .menu-perfil { flex-direction: column; gap: var(--espacio-2); padding: 12px 0 0; }
+}
+
 @media (max-width: 48rem) {
   :root { --alto-barra: var(--alto-barra-movil); }
   .armazon { display: block; }
@@ -204,8 +234,9 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
 /* Pantalla táctil de escritorio (la caja con tableta): enlaces del menú a tamaño de dedo. */
 @media (pointer: coarse) {
   .menu-lateral nav a, .quick-add { min-height: var(--toque-minimo); }
+  .menu-plegar { width: var(--toque-minimo); height: var(--toque-minimo); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .menu-lateral, .menu-lateral nav a { transition: none; }
+  .armazon, .menu-lateral, .menu-lateral nav a { transition: none; }
 }

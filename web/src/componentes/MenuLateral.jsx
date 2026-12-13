@@ -19,9 +19,10 @@ function agrupar(lista) {
 /**
  * Menú lateral: marca, negocio actual, enlaces del rol agrupados y perfil con «Salir». Los
  * mismos elementos sirven a escritorio y al cajón del celular: cambia solo
- * el CSS, así que no hay dos copias que mantener ni leer.
+ * el CSS, así que no hay dos copias que mantener ni leer. En escritorio `plegado` lo reduce a una
+ * columna de íconos; los rótulos quedan en el DOM (texto oculto solo a la vista) para el lector.
  */
-export default function MenuLateral({ id, rol, abierto, nombre, alSalir, alCerrar }) {
+export default function MenuLateral({ id, rol, abierto, plegado = false, nombre, alSalir, alCerrar, alPlegar }) {
   const raiz = useRef(null)
   const { pathname } = useLocation()
   // Solo se resalta la sección más específica de la ruta: «Caja» no se enciende en Devoluciones.
@@ -38,7 +39,9 @@ export default function MenuLateral({ id, rol, abierto, nombre, alSalir, alCerra
   function alTeclear(e) {
     if (!abierto || e.key !== 'Tab') return
     // 1. Se toman los enlaces y botones del menú; 2. se envuelve el foco en los extremos.
+    // Solo lo que se pinta: el botón de plegar es display:none en el celular y no puede ser un extremo.
     const dentro = [...raiz.current.querySelectorAll('a[href], button:not([disabled])')]
+      .filter((el) => getComputedStyle(el).display !== 'none')
     const primero = dentro[0]
     const ultimo = dentro[dentro.length - 1]
     if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus() }
@@ -46,25 +49,34 @@ export default function MenuLateral({ id, rol, abierto, nombre, alSalir, alCerra
   }
 
   return (
-    <aside ref={raiz} id={id} className={`menu-lateral${abierto ? ' abierto' : ''}`} onKeyDown={alTeclear}>
+    <aside ref={raiz} id={id} className={`menu-lateral${abierto ? ' abierto' : ''}${plegado ? ' plegado' : ''}`} onKeyDown={alTeclear}>
       <div className="menu-cabeza">
-        <span className="marca"><span className="marca-sello" aria-hidden="true"><i /><i /><i /></span>SGIP</span>
+        <span className="marca"><span className="marca-sello" aria-hidden="true"><i /><i /><i /></span><span className="menu-rotulo">SGIP</span></span>
+        <button
+          type="button" className="menu-plegar" aria-controls={`${id}-nav`} aria-expanded={!plegado}
+          aria-label={plegado ? 'Expandir menú' : 'Contraer menú'} onClick={alPlegar}
+        >
+          <Icono nombre="menu" tamano={18} />
+        </button>
         <button type="button" className="menu-cerrar" aria-label="Cerrar navegación" onClick={alCerrar}>
           <span aria-hidden="true">×</span>
         </button>
       </div>
       <TarjetaNegocio rol={rol} />
       {/* Enlaces del rol: `seccionesDe(rol)` ya filtra por permisos y `agrupar` los reparte por grupo. */}
-      <nav aria-label="Principal">
+      <nav id={`${id}-nav`} aria-label="Principal">
         {agrupar(seccionesDe(rol)).map((g) => (
           <div className="menu-grupo" role="group" aria-labelledby={`menu-grupo-${g.nombre}`} key={g.nombre}>
-            <p className="menu-grupo-titulo" id={`menu-grupo-${g.nombre}`}>{g.nombre}</p>
+            <p className="menu-grupo-titulo menu-rotulo" id={`menu-grupo-${g.nombre}`}>{g.nombre}</p>
             <ul>
               {g.items.map((s) => (
                 <li key={s.ruta}>
-                  <Link to={s.ruta} aria-current={s.ruta === rutaActiva ? 'page' : undefined}>
+                  <Link
+                    to={s.ruta} aria-current={s.ruta === rutaActiva ? 'page' : undefined}
+                    title={plegado ? s.etiqueta : undefined}
+                  >
                     <Icono nombre={s.icono} tamano={19} />
-                    <span>{s.etiqueta}</span>
+                    <span className="menu-rotulo">{s.etiqueta}</span>
                   </Link>
                 </li>
               ))}
@@ -74,11 +86,11 @@ export default function MenuLateral({ id, rol, abierto, nombre, alSalir, alCerra
       </nav>
       <section className="menu-perfil" aria-label="Tu perfil">
         <span className="menu-avatar">{iniciales(nombre)}</span>
-        <span className="menu-perfil-texto">
+        <span className="menu-perfil-texto menu-rotulo">
           <strong className="menu-nombre">{nombre}</strong>
           <small>{etiquetaDeRol(rol)}</small>
         </span>
-        <button type="button" className="menu-salir" aria-label="Salir" onClick={alSalir}>
+        <button type="button" className="menu-salir" aria-label="Salir" title={plegado ? 'Salir' : undefined} onClick={alSalir}>
           <Icono nombre="logout" tamano={17} />
         </button>
       </section>

@@ -161,7 +161,7 @@ describe('armazón', () => {
     it('se abre y se cierra con el botón', async () => {
       const teclado = userEvent.setup()
       montar()
-      const boton = screen.getByRole('button', { name: /menú/i })
+      const boton = screen.getByRole('button', { name: 'Menú' })
       expect(boton).toHaveAttribute('aria-expanded', 'false')
       await teclado.click(boton)
       expect(boton).toHaveAttribute('aria-expanded', 'true')
@@ -172,7 +172,7 @@ describe('armazón', () => {
     it('Escape lo cierra y devuelve el foco al botón', async () => {
       const teclado = userEvent.setup()
       montar()
-      const boton = screen.getByRole('button', { name: /menú/i })
+      const boton = screen.getByRole('button', { name: 'Menú' })
       await teclado.click(boton)
       screen.getByRole('link', { name: 'Catálogo' }).focus()
       await teclado.keyboard('{Escape}')
@@ -191,7 +191,7 @@ describe('armazón', () => {
     it('se cierra al navegar', async () => {
       const teclado = userEvent.setup()
       montar()
-      const boton = screen.getByRole('button', { name: /menú/i })
+      const boton = screen.getByRole('button', { name: 'Menú' })
       await teclado.click(boton)
       await teclado.click(screen.getByRole('link', { name: 'Panel' }))
       expect(boton).toHaveAttribute('aria-expanded', 'false')
@@ -466,5 +466,60 @@ describe('armazón', () => {
     await teclado.click(screen.getByRole('button', { name: /salir/i }))
     await waitFor(() => expect(haySesion()).toBe(false))
     expect(navegar).toHaveBeenCalledWith('/acceso', { replace: true })
+  })
+  describe('menú plegable', () => {
+    beforeEach(() => localStorage.clear())
+    afterEach(() => { vi.unstubAllGlobals(); localStorage.clear() })
+
+    it('arranca desplegado y el botón alterna el estado, el rótulo y aria-expanded', async () => {
+      montar()
+      const menu = document.getElementById('menu-principal')
+      expect(menu).not.toHaveClass('plegado')
+      await userEvent.click(screen.getByRole('button', { name: 'Contraer menú' }))
+      expect(menu).toHaveClass('plegado')
+      expect(document.querySelector('.armazon')).toHaveClass('menu-plegado')
+      const expandir = screen.getByRole('button', { name: 'Expandir menú' })
+      expect(expandir).toHaveAttribute('aria-expanded', 'false')
+      await userEvent.click(expandir)
+      expect(menu).not.toHaveClass('plegado')
+      expect(document.querySelector('.armazon')).not.toHaveClass('menu-plegado')
+      expect(screen.getByRole('button', { name: 'Contraer menú' })).toHaveAttribute('aria-expanded', 'true')
+    })
+
+    it('guarda la preferencia en localStorage', async () => {
+      montar()
+      await userEvent.click(screen.getByRole('button', { name: 'Contraer menú' }))
+      expect(localStorage.getItem('sgip.menu.plegado')).toBe('1')
+      await userEvent.click(screen.getByRole('button', { name: 'Expandir menú' }))
+      expect(localStorage.getItem('sgip.menu.plegado')).toBe('0')
+    })
+
+    it('lee la preferencia guardada al montar', () => {
+      localStorage.setItem('sgip.menu.plegado', '1')
+      montar()
+      expect(document.getElementById('menu-principal')).toHaveClass('plegado')
+      expect(screen.getByRole('button', { name: 'Expandir menú' })).toBeInTheDocument()
+    })
+
+    it('plegado, navegar por un enlace sigue funcionando por su nombre accesible', async () => {
+      localStorage.setItem('sgip.menu.plegado', '1')
+      montar('/catalogo')
+      await userEvent.click(screen.getByRole('link', { name: 'Inventario' }))
+      expect(screen.getByRole('link', { name: 'Inventario' })).toHaveAttribute('aria-current', 'page')
+      expect(document.getElementById('menu-principal')).toHaveClass('plegado')
+    })
+
+    it('si localStorage lanza error, el botón funciona igual sin recordar', async () => {
+      const bloqueado = () => { throw new Error('bloqueado') }
+      vi.stubGlobal('localStorage', { getItem: bloqueado, setItem: bloqueado })
+      montar()
+      await userEvent.click(screen.getByRole('button', { name: 'Contraer menú' }))
+      expect(document.getElementById('menu-principal')).toHaveClass('plegado')
+    })
+
+    it('el botón «Menú» del celular no cambia', () => {
+      montar()
+      expect(screen.getByRole('button', { name: 'Menú' })).toHaveAttribute('aria-controls', 'menu-principal')
+    })
   })
 })
