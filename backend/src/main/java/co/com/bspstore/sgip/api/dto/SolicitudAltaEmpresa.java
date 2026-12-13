@@ -21,6 +21,9 @@ import jakarta.validation.constraints.Size;
  * que es lo que la columna tiene por omisión, y un texto que no sea
  * EMPRENDE, CRECE o PRO ni llega al servicio: Jackson no lo convierte y es un
  * 400, en lugar de un 500 cuando el CHECK de la base lo rechace.
+ * El valor tiene que escribirse exactamente así, en mayúsculas (EMPRENDE, CRECE o
+ * PRO), o no escribirse: Jackson compara el nombre de la constante sin
+ * normalizarlo, de modo que «crece» o «Pro» también son un 400.
  *
  * No hay campo de estado. El estado inicial no lo elige quien registra:
  * es PRUEBA por la RN-14, y aceptarlo desde fuera permitiría dar de alta

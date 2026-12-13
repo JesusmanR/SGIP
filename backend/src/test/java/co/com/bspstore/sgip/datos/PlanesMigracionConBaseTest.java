@@ -6,7 +6,8 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.junit.jupiter.api.function.Executable;
+import org.springframework.jdbc.UncategorizedSQLException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.time.LocalDate;
@@ -15,6 +16,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * La V55 contra el esquema real: la columna {@code suscripciones.plan} solo admite los tres planes, nace
@@ -45,6 +47,18 @@ class PlanesMigracionConBaseTest {
         jdbc.sql("DELETE FROM empresas WHERE empresa_id = :e").param("e", empresa).update();
     }
 
+    /**
+     * Un CHECK violado llega como el error 3819 de MySQL, que Spring no traduce a una excepción de integridad
+     * sino a {@link UncategorizedSQLException} (ver {@code CheckDeLaBaseConBaseTest}). Se comprueba también el
+     * nombre de la restricción, entre comillas porque un nombre es prefijo de otro: así la prueba falla si el
+     * rechazo lo da otra restricción y no la que la V55 acaba de crear.
+     */
+    private static void violaElCheck(String restriccion, Executable operacion) {
+        UncategorizedSQLException e = assertThrows(UncategorizedSQLException.class, operacion);
+        assertTrue(e.getMessage().contains("'" + restriccion + "'"),
+                "debía violar " + restriccion + " pero dice: " + e.getMessage());
+    }
+
     private void insertarSuscripcion(String plan) {
         jdbc.sql("""
                 INSERT INTO suscripciones (empresa_id, plan, inicio_prueba, fin_prueba, estado)
@@ -69,7 +83,7 @@ class PlanesMigracionConBaseTest {
 
     @Test
     void unPlanViejoComoBasicoLoRechazaElCheck() {
-        assertThrows(DataIntegrityViolationException.class, () -> insertarSuscripcion("BASICO"));
+        violaElCheck("ck_suscripciones_plan", () -> insertarSuscripcion("BASICO"));
     }
 
     @Test
@@ -102,7 +116,7 @@ class PlanesMigracionConBaseTest {
         jdbc.sql("UPDATE suscripciones SET plan_solicitado = 'PRO', plan_solicitado_en = NOW() WHERE empresa_id = :e")
                 .param("e", empresa).update();
 
-        assertThrows(DataIntegrityViolationException.class, () -> jdbc.sql(
+        violaElCheck("ck_suscripciones_plan_solicitado", () -> jdbc.sql(
                 "UPDATE suscripciones SET plan_solicitado = 'XX' WHERE empresa_id = :e")
                 .param("e", empresa).update());
     }
@@ -132,11 +146,11 @@ class PlanesMigracionConBaseTest {
                     VALUES (:u, :e, 'SOLICITUD_PLAN', 'suscripciones', 'x', 'PRO')
                     """).param("u", usuario).param("e", empresa).update();
 
-            assertThrows(DataIntegrityViolationException.class, () -> jdbc.sql("""
+            violaElCheck("ck_auditoria_plataforma_cambio", () -> jdbc.sql("""
                     INSERT INTO auditoria_plataforma (usuario_id, empresa_id, accion, entidad, referencia, valor_nuevo)
                     VALUES (:u, :e, 'CAMBIO_PLAN', 'suscripciones', 'x', 'PRO')
                     """).param("u", usuario).param("e", empresa).update());
-            assertThrows(DataIntegrityViolationException.class, () -> jdbc.sql("""
+            violaElCheck("ck_auditoria_plataforma_ambito", () -> jdbc.sql("""
                     INSERT INTO auditoria_plataforma (usuario_id, empresa_id, accion, entidad, referencia, valor_nuevo)
                     VALUES (:u, NULL, 'SOLICITUD_PLAN', 'suscripciones', 'x', 'PRO')
                     """).param("u", usuario).update());

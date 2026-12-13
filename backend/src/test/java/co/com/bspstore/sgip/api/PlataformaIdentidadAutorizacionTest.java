@@ -232,6 +232,16 @@ class PlataformaIdentidadAutorizacionTest {
         verifyNoInteractions(servicio);
     }
 
+    /** El plan se escribe exactamente EMPRENDE, CRECE o PRO: en minúscula tampoco pasa. */
+    @Test
+    void elPlanEnMinusculaTambienEsUn400() throws Exception {
+        mvc.perform(post("/api/v1/plataforma/empresas").contentType(MediaType.APPLICATION_JSON)
+                        .content(altaConPlan("\"plan\":\"crece\",")).with(como("SUPER_ADMIN")))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(servicio);
+    }
+
     @Test
     void elAltaSinPlanLlegaConPlanNuloYConPlanLlegaTipado() throws Exception {
         when(servicio.darDeAlta(any())).thenReturn(empresa());
