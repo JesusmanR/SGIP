@@ -1,5 +1,6 @@
 package co.com.bspstore.sgip.api.dto;
 
+import co.com.bspstore.sgip.modelo.Plan;
 import co.com.bspstore.sgip.modelo.TipoDocumentoEmpresa;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -16,9 +17,10 @@ import jakarta.validation.constraints.Size;
  * pueda crear a ese alguien, porque crear usuarios es cosa de su propio
  * administrador (RF-12)—.
  *
- * El plan es opcional. La columna tiene BASICO por omisión y obligar a
- * elegir un plan en el alta solo serviría para que quien registra
- * escriba «BASICO» a mano.
+ * El plan es opcional y es uno de los tres de {@link Plan}: nulo es EMPRENDE,
+ * que es lo que la columna tiene por omisión, y un texto que no sea
+ * EMPRENDE, CRECE o PRO ni llega al servicio: Jackson no lo convierte y es un
+ * 400, en lugar de un 500 cuando el CHECK de la base lo rechace.
  *
  * No hay campo de estado. El estado inicial no lo elige quien registra:
  * es PRUEBA por la RN-14, y aceptarlo desde fuera permitiría dar de alta
@@ -55,8 +57,7 @@ public record SolicitudAltaEmpresa(
         @Size(max = 80, message = "La ciudad no puede pasar de 80 caracteres")
         String ciudad,
 
-        @Size(max = 40, message = "El plan no puede pasar de 40 caracteres")
-        String plan,
+        Plan plan,
 
         @NotBlank(message = "El nombre del administrador es obligatorio")
         @Size(max = 120, message = "El nombre del administrador no puede pasar de 120 caracteres")

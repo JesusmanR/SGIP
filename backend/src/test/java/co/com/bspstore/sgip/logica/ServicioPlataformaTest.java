@@ -11,6 +11,7 @@ import co.com.bspstore.sgip.datos.RolRepositorio;
 import co.com.bspstore.sgip.datos.UsuarioRepositorio;
 import co.com.bspstore.sgip.modelo.AccionPlataforma;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
+import co.com.bspstore.sgip.modelo.Plan;
 import co.com.bspstore.sgip.modelo.Rol;
 import co.com.bspstore.sgip.modelo.IdentidadDeEmpresa;
 import co.com.bspstore.sgip.modelo.TipoDocumento;
@@ -122,7 +123,7 @@ class ServicioPlataformaTest {
     private EmpresaEnPlataforma empresaEnPlataforma(int id) {
         return new EmpresaEnPlataforma(id, "NIT", "900123456", "Ferretería El Tornillo S.A.S.",
                 "contacto@tornillo.co", "3001234567", "Bucaramanga", "PRUEBA",
-                HOY.atStartOfDay(), "BASICO", HOY, HOY.plusDays(30), "PRUEBA", 1);
+                HOY.atStartOfDay(), "EMPRENDE", HOY, HOY.plusDays(30), "PRUEBA", 1);
     }
 
     // ------------------------------------------------------------ RF-01
@@ -140,8 +141,22 @@ class ServicioPlataformaTest {
         // El plan llegó nulo y la suscripción arranca hoy. La prueba son
         // treinta días contados desde mañana (RF-04 de la v4, ADR-0031):
         // con HOY = 17 de octubre, el último día es el 16 de noviembre.
-        verify(plataforma).insertarSuscripcion(12, "BASICO", HOY, LocalDate.of(2026, 11, 16));
+        verify(plataforma).insertarSuscripcion(12, Plan.EMPRENDE, HOY, LocalDate.of(2026, 11, 16));
         verify(plataforma).insertarConfiguracion(12);
+    }
+
+    /** Quien da de alta puede elegir el plan; sin elegir es Emprende, y el texto ya llega tipado. */
+    @Test
+    void elPlanElegidoEnElAltaSeGuardaTalCual() {
+        altaViable(12, 30);
+        var conPlan = new SolicitudAltaEmpresa(
+                TipoDocumentoEmpresa.NIT, "900.123.456", "Ferretería El Tornillo S.A.S.", "contacto@tornillo.co",
+                "3001234567", "Bucaramanga", Plan.CRECE,
+                "Ana Pérez", "Ana@Tornillo.CO", "clave-de-prueba");
+
+        servicio.darDeAlta(conPlan);
+
+        verify(plataforma).insertarSuscripcion(12, Plan.CRECE, HOY, LocalDate.of(2026, 11, 16));
     }
 
     /**
@@ -346,7 +361,7 @@ class ServicioPlataformaTest {
 
         servicio.darDeAlta(solicitud());
 
-        verify(plataforma).insertarSuscripcion(12, "BASICO", HOY, LocalDate.of(2026, 12, 1));
+        verify(plataforma).insertarSuscripcion(12, Plan.EMPRENDE, HOY, LocalDate.of(2026, 12, 1));
     }
 
     /**
@@ -373,7 +388,7 @@ class ServicioPlataformaTest {
 
         servicio.darDeAlta(solicitud());
 
-        verify(plataforma).insertarSuscripcion(12, "BASICO", alta, vence);
+        verify(plataforma).insertarSuscripcion(12, Plan.EMPRENDE, alta, vence);
         verify(plataforma).diasDePrueba(alta);
     }
 

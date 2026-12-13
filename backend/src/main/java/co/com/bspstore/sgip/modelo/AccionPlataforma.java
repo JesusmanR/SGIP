@@ -14,7 +14,9 @@ package co.com.bspstore.sgip.modelo;
  *   <li>Las de empresa exigen {@code empresa_id}; las nacionales lo
  *       exigen nulo, porque un cambio de tarifa no pertenece a ningún
  *       comercio y atribuirlo a uno sería mentir en la bitácora.</li>
- *   <li>Las de cambio exigen valor anterior; las de alta no lo tienen.</li>
+ *   <li>Las de cambio exigen valor anterior; las de alta no lo tienen. Pedir un plan
+ *       ({@link #SOLICITUD_PLAN}) no cambia nada todavía y por eso no es un cambio:
+ *       el cambio es {@link #CAMBIO_PLAN}, cuando la plataforma lo atiende.</li>
  * </ul>
  *
  * {@link #esDeEmpresa()} y {@link #esCambio()} dejan ese reparto en un
@@ -32,13 +34,15 @@ public enum AccionPlataforma {
     IMPUESTO_ALTA,
     IMPUESTO_CAMBIO,
     USUARIO_DESBLOQUEO,
-    CAMBIO_IDENTIDAD_EMPRESA;
+    CAMBIO_IDENTIDAD_EMPRESA,
+    CAMBIO_PLAN,
+    SOLICITUD_PLAN;
 
     /** Si la acción recae sobre una empresa concreta. */
     public boolean esDeEmpresa() {
         return switch (this) {
             case EMPRESA_ALTA, EMPRESA_ACTIVACION, EMPRESA_DESACTIVACION,
-                 USUARIO_DESBLOQUEO, CAMBIO_IDENTIDAD_EMPRESA -> true;
+                 USUARIO_DESBLOQUEO, CAMBIO_IDENTIDAD_EMPRESA, CAMBIO_PLAN, SOLICITUD_PLAN -> true;
             case UVT_ALTA, UVT_CAMBIO, IMPUESTO_ALTA, IMPUESTO_CAMBIO -> false;
         };
     }
@@ -47,8 +51,8 @@ public enum AccionPlataforma {
     public boolean esCambio() {
         return switch (this) {
             case EMPRESA_ACTIVACION, EMPRESA_DESACTIVACION, UVT_CAMBIO, IMPUESTO_CAMBIO,
-                 USUARIO_DESBLOQUEO, CAMBIO_IDENTIDAD_EMPRESA -> true;
-            case EMPRESA_ALTA, UVT_ALTA, IMPUESTO_ALTA -> false;
+                 USUARIO_DESBLOQUEO, CAMBIO_IDENTIDAD_EMPRESA, CAMBIO_PLAN -> true;
+            case EMPRESA_ALTA, UVT_ALTA, IMPUESTO_ALTA, SOLICITUD_PLAN -> false;
         };
     }
 }

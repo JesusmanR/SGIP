@@ -251,7 +251,7 @@ final class CajaDePrueba {
     void conPruebaVigente() {
         jdbc.sql("""
                 INSERT INTO suscripciones (empresa_id, plan, inicio_prueba, fin_prueba, estado)
-                VALUES (:e, 'BASICO', :inicio, :fin, 'PRUEBA')
+                VALUES (:e, 'EMPRENDE', :inicio, :fin, 'PRUEBA')
                 """).param("e", empresa.empresaId).param("inicio", LocalDate.now().minusDays(1))
                 .param("fin", LocalDate.now().plusDays(20)).update();
     }

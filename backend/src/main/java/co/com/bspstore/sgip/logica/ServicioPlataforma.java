@@ -12,6 +12,7 @@ import co.com.bspstore.sgip.datos.UsuarioRepositorio;
 import co.com.bspstore.sgip.modelo.AccionPlataforma;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
 import co.com.bspstore.sgip.modelo.IdentidadDeEmpresa;
+import co.com.bspstore.sgip.modelo.Plan;
 import co.com.bspstore.sgip.modelo.Rol;
 import co.com.bspstore.sgip.modelo.TipoDocumentoEmpresa;
 import co.com.bspstore.sgip.modelo.Usuario;
@@ -46,7 +47,7 @@ import java.util.Optional;
 public class ServicioPlataforma {
 
     private static final String ROL_ADMINISTRADOR = "ADMINISTRADOR";
-    private static final String PLAN_POR_OMISION = "BASICO";
+    private static final Plan PLAN_POR_OMISION = Plan.EMPRENDE;
 
     private final RepositorioPlataforma plataforma;
     private final UsuarioRepositorio usuarios;
@@ -164,8 +165,7 @@ public class ServicioPlataforma {
         // prueba, completo.
         plataforma.insertarSuscripcion(
                 empresaId,
-                solicitud.plan() == null || solicitud.plan().isBlank()
-                        ? PLAN_POR_OMISION : solicitud.plan().trim(),
+                solicitud.plan() == null ? PLAN_POR_OMISION : solicitud.plan(),
                 hoy,
                 VigenciaDePrueba.finDePrueba(hoy, plataforma.diasDePrueba(hoy)));
 

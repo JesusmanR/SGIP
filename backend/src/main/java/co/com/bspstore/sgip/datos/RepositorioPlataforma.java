@@ -5,6 +5,7 @@ import co.com.bspstore.sgip.api.dto.MedioDePago;
 import co.com.bspstore.sgip.modelo.AccionPlataforma;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
 import co.com.bspstore.sgip.modelo.IdentidadDeEmpresa;
+import co.com.bspstore.sgip.modelo.Plan;
 import co.com.bspstore.sgip.modelo.TipoDocumentoEmpresa;
 import co.com.bspstore.sgip.modelo.TipoDocumento;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -287,7 +288,7 @@ public class RepositorioPlataforma {
     }
 
     /** Inserta la suscripción de una empresa nueva en estado PRUEBA, con las fechas de inicio y fin de la prueba. */
-    public void insertarSuscripcion(Integer empresaId, String plan,
+    public void insertarSuscripcion(Integer empresaId, Plan plan,
                                     LocalDate inicioPrueba, LocalDate finPrueba) {
         jdbc.sql("""
                         INSERT INTO suscripciones
@@ -295,7 +296,7 @@ public class RepositorioPlataforma {
                         VALUES (:empresa, :plan, :inicio, :fin, 'PRUEBA')
                         """)
                 .param("empresa", empresaId)
-                .param("plan", plan)
+                .param("plan", plan.name())
                 .param("inicio", inicioPrueba)
                 .param("fin", finPrueba)
                 .update();

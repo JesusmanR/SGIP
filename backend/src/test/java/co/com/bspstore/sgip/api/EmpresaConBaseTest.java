@@ -8,6 +8,7 @@ import co.com.bspstore.sgip.logica.NitRepetidoException;
 import co.com.bspstore.sgip.logica.ServicioPlataforma;
 import co.com.bspstore.sgip.modelo.Empresa;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
+import co.com.bspstore.sgip.modelo.Plan;
 import co.com.bspstore.sgip.modelo.TipoDocumentoEmpresa;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -317,7 +318,7 @@ class EmpresaConBaseTest {
      */
     @Test
     void elResumenInformaElPlanDeLaSuscripcionYNullSiNoTiene() throws Exception {
-        plataforma.insertarSuscripcion(empresaA, "CRECE", java.time.LocalDate.now(), java.time.LocalDate.now());
+        plataforma.insertarSuscripcion(empresaA, Plan.CRECE, java.time.LocalDate.now(), java.time.LocalDate.now());
 
         mvc.perform(get("/api/v1/empresa").with(comoAdminA()))
                 .andExpect(status().isOk())
@@ -333,7 +334,7 @@ class EmpresaConBaseTest {
     /** El PUT devuelve la empresa sin plan: el plan no se edita ni se informa desde ahí. */
     @Test
     void editarLaEmpresaNoInformaPlan() throws Exception {
-        plataforma.insertarSuscripcion(empresaA, "CRECE", java.time.LocalDate.now(), java.time.LocalDate.now());
+        plataforma.insertarSuscripcion(empresaA, Plan.CRECE, java.time.LocalDate.now(), java.time.LocalDate.now());
 
         editar(comoAdminA(), "{\"nombreComercial\":\"Con plan\"}")
                 .andExpect(status().isOk())
