@@ -117,8 +117,12 @@ function enviarArchivo(peticion, respuesta, ruta, conHuella) {
       return
     }
     // Si el archivo no se puede leer a mitad de camino (lo borraron, disco), se corta la respuesta sin
-    // tumbar el servidor.
-    fs.createReadStream(ruta, { start: desde, end: hasta }).on('error', () => respuesta.destroy()).pipe(respuesta)
+    // tumbar el servidor. Y si el navegador corta (al adelantar el video lo hace a cada rato), se cierra
+    // el archivo: pipe no lo hace solo, y en Windows un archivo abierto queda bloqueado.
+    const flujo = fs.createReadStream(ruta, { start: desde, end: hasta })
+    flujo.on('error', () => respuesta.destroy())
+    respuesta.on('close', () => flujo.destroy())
+    flujo.pipe(respuesta)
   })
 }
 

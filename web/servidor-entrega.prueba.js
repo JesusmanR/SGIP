@@ -9,7 +9,8 @@ import { createHash, randomBytes } from 'node:crypto'
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import fs from 'node:fs'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { iniciarServidorEntrega } from './servidor-entrega.mjs'
 
 const INDEX = '<!doctype html><html><body>SGIP índice</body></html>'
@@ -183,6 +184,28 @@ describe('servidor-entrega: archivos de la pantalla', () => {
 })
 
 describe('servidor-entrega: video por partes y revalidación', () => {
+  it('si el cliente corta la descarga (adelantar el video), el archivo se cierra', async () => {
+    // Un archivo grande: el servidor no alcanza a mandarlo entero antes de que el cliente corte.
+    writeFileSync(join(dist, 'media', 'grande.mp4'), Buffer.alloc(16 * 1024 * 1024, 7))
+    const flujos = []
+    const original = fs.createReadStream
+    const espia = vi.spyOn(fs, 'createReadStream').mockImplementation((...a) => { const f = original(...a); flujos.push(f); return f })
+    try {
+      await new Promise((resolver, rechazar) => {
+        const peticion = http.get({ host: '127.0.0.1', port: front.address().port, path: '/media/grande.mp4' }, (respuesta) => {
+          respuesta.once('data', () => { peticion.destroy(); resolver() })
+        })
+        peticion.on('error', (e) => (e.code === 'ECONNRESET' ? resolver() : rechazar(e)))
+      })
+      expect(flujos).toHaveLength(1)
+      await vi.waitFor(() => expect(flujos[0].destroyed).toBe(true), { timeout: 3000 })
+      const r = await pedir('/media/sgip-demo.mp4')
+      expect(r.estado).toBe(200)
+    } finally {
+      espia.mockRestore()
+    }
+  })
+
   it('anuncia que acepta partes y manda la fecha de modificación', async () => {
     const r = await pedir('/media/sgip-demo.mp4')
     expect(r.estado).toBe(200)
