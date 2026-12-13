@@ -14,7 +14,7 @@ const PLANES = ['EMPRENDE', 'CRECE', 'PRO']
  * No hay cobros aquí: este sistema no cobra ni factura.
  */
 export default function PlanEmpresa({ empresa, alExito }) {
-  const [plan, setPlan] = useState(empresa.plan)
+  const [plan, setPlan] = useState(empresa.planSolicitado ?? empresa.plan)
   const [motivo, setMotivo] = useState('')
   const [intentado, setIntentado] = useState(false)
   const [enviando, setEnviando] = useState(false)

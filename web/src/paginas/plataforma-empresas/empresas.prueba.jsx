@@ -862,6 +862,11 @@ describe('plan de la empresa (SUPER_ADMIN)', () => {
     expect(selector).toHaveValue('CRECE')
   })
 
+  it('con una solicitud pendiente, la preselecciona', async () => {
+    const tarjeta = await abrir({ ...BASE, planSolicitado: 'PRO' })
+    expect(within(tarjeta).getByLabelText('Plan nuevo')).toHaveValue('PRO')
+  })
+
   it('«Cambiar plan» envía el plan y el motivo, avisa y recarga la ficha', async () => {
     apiPlataformaEmpresas.ver.mockResolvedValueOnce({ ...BASE, planSolicitado: 'PRO' })
       .mockResolvedValue({ ...BASE, plan: 'PRO', planSolicitado: null })

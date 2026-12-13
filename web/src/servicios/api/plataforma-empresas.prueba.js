@@ -50,24 +50,19 @@ describe('apiPlataformaEmpresas', () => {
     expect(pedir).toHaveBeenLastCalledWith('/plataforma/empresas/4/usuarios/9/desbloquear', { method: 'POST' })
   })
 
-  it('cambia el plan con PUT, mandando plan y motivo (nulo si está en blanco), e invalida la empresa guardada', async () => {
-    const avisar = vi.fn()
-    const baja = alInvalidarEmpresaActual(avisar)
+  it('cambia el plan con PUT, mandando plan y motivo (nulo si está en blanco)', async () => {
     await apiPlataformaEmpresas.cambiarPlan(4, 'CRECE', 'Pagó la factura de diciembre')
     expect(pedir).toHaveBeenLastCalledWith('/plataforma/empresas/4/plan', {
       method: 'PUT', body: { plan: 'CRECE', motivo: 'Pagó la factura de diciembre' },
     })
     await apiPlataformaEmpresas.cambiarPlan(4, 'PRO', '  ')
     expect(pedir).toHaveBeenLastCalledWith('/plataforma/empresas/4/plan', { method: 'PUT', body: { plan: 'PRO', motivo: null } })
-    expect(avisar).toHaveBeenCalledTimes(2)
-    baja()
   })
 
-  it('si el cambio de plan falla no invalida la empresa guardada', async () => {
+  it('no toca la empresa guardada: el super administrador no tiene empresa', async () => {
     const avisar = vi.fn()
     const baja = alInvalidarEmpresaActual(avisar)
-    vi.mocked(pedir).mockRejectedValueOnce(new Error('No'))
-    await expect(apiPlataformaEmpresas.cambiarPlan(4, 'PRO', '')).rejects.toThrow('No')
+    await apiPlataformaEmpresas.cambiarPlan(4, 'PRO', '')
     expect(avisar).not.toHaveBeenCalled()
     baja()
   })

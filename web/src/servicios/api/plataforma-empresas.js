@@ -1,5 +1,4 @@
 import { pedir } from '../api.js'
-import { invalidarEmpresaActual } from '../empresaActual.js'
 
 const RAIZ = '/plataforma/empresas'
 
@@ -46,11 +45,8 @@ export const apiPlataformaEmpresas = {
    * SUPER_ADMIN: cambia el plan guardado (EMPRENDE, CRECE o PRO) y atiende la solicitud de la empresa.
    * El motivo es opcional y queda en la bitácora. Devuelve la empresa ya actualizada.
    */
-  cambiarPlan: async (empresaId, plan, motivo) => {
-    const empresa = await pedir(`${RAIZ}/${empresaId}/plan`, { method: 'PUT', body: { plan, motivo: opcional(motivo) } })
-    invalidarEmpresaActual()
-    return empresa
-  },
+  cambiarPlan: (empresaId, plan, motivo) =>
+    pedir(`${RAIZ}/${empresaId}/plan`, { method: 'PUT', body: { plan, motivo: opcional(motivo) } }),
   /** Id, nombre, correo, rol, activo y bloqueado (hoy no puede entrar). Nunca la clave. */
   listarUsuarios: (empresaId) => pedir(`${RAIZ}/${empresaId}/usuarios`),
   desbloquearUsuario: (empresaId, usuarioId) =>

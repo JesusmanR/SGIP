@@ -13,7 +13,7 @@ import { PLANES } from '../landing/planes.js'
 import { api } from '../servicios/api.js'
 import { apiPrueba } from '../servicios/api/prueba.js'
 import { invalidarEmpresaActual } from '../servicios/empresaActual.js'
-import { fechaDia } from '../servicios/fechas.js'
+import { ahoraISO, fechaDia } from '../servicios/fechas.js'
 import { NUMERO, PESOS } from '../servicios/formato.js'
 import { nombreDePlan } from '../servicios/plan.js'
 import { leerSesion } from '../servicios/sesion.js'
@@ -41,14 +41,12 @@ function AvisoDePrueba({ actual }) {
 function TarjetaDePlan({ plan, actual, solicitado, enviando, alSolicitar }) {
   const esActual = plan.codigo === actual
   const esSolicitado = plan.codigo === solicitado
-  const idTitulo = `mi-plan-${plan.codigo}`
   return (
     <article
       className={`mi-plan-tarjeta${esActual ? ' mi-plan-tarjeta--actual' : ''}`}
       aria-label={`Plan ${plan.nombre}`}
-      aria-describedby={idTitulo}
     >
-      <h3 id={idTitulo}>{plan.nombre}</h3>
+      <h3>{plan.nombre}</h3>
       <p className="mi-plan-precio">
         <span className="mi-plan-precio-valor">{PESOS.format(plan.precio)}</span> al mes, sin IVA
       </p>
@@ -62,7 +60,9 @@ function TarjetaDePlan({ plan, actual, solicitado, enviando, alSolicitar }) {
         {esActual && <InsigniaEstado tono="exito">Tu plan actual</InsigniaEstado>}
         {!esActual && esSolicitado && <InsigniaEstado tono="info">Plan solicitado</InsigniaEstado>}
         {!esActual && !esSolicitado && (
-          <button type="button" className="boton secundario" disabled={enviando} onClick={() => alSolicitar(plan.codigo)}>
+          <button
+            type="button" className="boton secundario" disabled={enviando}
+            aria-label={`Solicitar el plan ${plan.nombre}`} onClick={() => alSolicitar(plan.codigo)}>
             {enviando ? 'Enviando…' : 'Solicitar este plan'}
           </button>
         )}
@@ -97,7 +97,8 @@ export default function MiPlan() {
     setFallo(null)
     try {
       await api.solicitarPlan(codigo)
-      setEnviada({ plan: codigo, en: new Date().toISOString() })
+      // La hora de Bogotá, no la UTC: pasadas las 7 p. m. el día UTC ya es el siguiente.
+      setEnviada({ plan: codigo, en: ahoraISO() })
     } catch (e) {
       setFallo(e.message || 'No se pudo enviar la solicitud.')
     } finally {
@@ -113,9 +114,9 @@ export default function MiPlan() {
   else if (!miPlan) cuerpo = <EstadoVacio titulo="No pudimos leer tu plan" detalle="Vuelve a intentarlo en un momento." />
   else {
     const { actual, efectivo, enPrueba, limites, uso } = miPlan
-    const pedido = enviada
-      ? { plan: enviada.plan, en: enviada.en }
-      : miPlan.solicitado && { plan: miPlan.solicitado, en: miPlan.solicitadoEn }
+    // Lo que dice el servidor manda; lo enviado hace un momento solo cubre hasta que la empresa se vuelva a pedir.
+    const delServidor = miPlan.solicitado && { plan: miPlan.solicitado, en: miPlan.solicitadoEn }
+    const pedido = enviada && enviada.plan !== miPlan.solicitado ? enviada : delServidor
     cuerpo = (
       <>
         {fallo && (
@@ -146,6 +147,16 @@ export default function MiPlan() {
                 : `${NUMERO.format(uso.productos)} de ${NUMERO.format(limites.productos)} productos`}
             </li>
           </ul>
+          {uso.usuarios > limites.usuarios && (
+            <Aviso tipo="aviso">
+              Tienes más usuarios activos de los que permite tu plan. Puedes seguir trabajando, pero no crear más hasta desactivar alguno o mejorar tu plan.
+            </Aviso>
+          )}
+          {limites.productos != null && uso.productos > limites.productos && (
+            <Aviso tipo="aviso">
+              Tienes más productos de los que permite tu plan. Puedes seguir trabajando, pero no crear más hasta mejorar tu plan.
+            </Aviso>
+          )}
         </TarjetaSeccion>
 
         <TarjetaSeccion

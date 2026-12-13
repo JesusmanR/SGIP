@@ -5,7 +5,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../servicios/api.js', () => ({
   api: { empresa: vi.fn(), solicitarPlan: vi.fn() },
@@ -16,7 +16,7 @@ vi.mock('../servicios/api/prueba.js', () => ({ apiPrueba: { estado: vi.fn() } })
 import MiPlan from './MiPlan.jsx'
 import { api } from '../servicios/api.js'
 import { apiPrueba } from '../servicios/api/prueba.js'
-import { vaciarEmpresaActual } from '../servicios/empresaActual.js'
+import { invalidarEmpresaActual, vaciarEmpresaActual } from '../servicios/empresaActual.js'
 import { guardarSesion } from '../servicios/sesion.js'
 
 const TODAS = ['IMPORTAR_PRECIOS', 'INFORMES', 'DOMICILIOS', 'ENCARGOS', 'ORDENES_COMPRA']
@@ -31,6 +31,8 @@ function montar() {
   return render(<MemoryRouter><MiPlan /></MemoryRouter>)
 }
 const tarjeta = (nombre) => screen.getByRole('article', { name: `Plan ${nombre}` })
+
+afterEach(() => vi.useRealTimers())
 
 beforeEach(() => {
   sessionStorage.clear()
@@ -114,8 +116,8 @@ describe('Mi plan: los tres planes', () => {
     await screen.findByText('Tu plan actual es Crece.')
     expect(within(tarjeta('Crece')).queryByRole('button')).not.toBeInTheDocument()
     expect(within(tarjeta('Crece')).getByText(/tu plan actual/i)).toBeInTheDocument()
-    expect(within(tarjeta('Emprende')).getByRole('button', { name: 'Solicitar este plan' })).toBeInTheDocument()
-    expect(within(tarjeta('Pro')).getByRole('button', { name: 'Solicitar este plan' })).toBeInTheDocument()
+    expect(within(tarjeta('Emprende')).getByRole('button', { name: 'Solicitar el plan Emprende' })).toBeInTheDocument()
+    expect(within(tarjeta('Pro')).getByRole('button', { name: 'Solicitar el plan Pro' })).toBeInTheDocument()
   })
 
   it('ningún botón habla de pagar, cobrar o comprar', async () => {
@@ -128,7 +130,7 @@ describe('Mi plan: los tres planes', () => {
     api.solicitarPlan.mockResolvedValue(null)
     montar()
     await screen.findByText('Tu plan actual es Crece.')
-    await userEvent.click(within(tarjeta('Pro')).getByRole('button', { name: 'Solicitar este plan' }))
+    await userEvent.click(within(tarjeta('Pro')).getByRole('button', { name: 'Solicitar el plan Pro' }))
     expect(api.solicitarPlan).toHaveBeenCalledExactlyOnceWith('PRO')
     const mensaje = await screen.findByText(/solicitaste el plan pro el .+\. quedará activo cuando lo confirmemos\./i)
     expect(mensaje.closest('[role="status"]')).not.toBeNull()
@@ -142,18 +144,18 @@ describe('Mi plan: los tres planes', () => {
     api.empresa.mockResolvedValue(empresa(plan({ solicitado: 'PRO', solicitadoEn: '2026-12-10T09:30:00' })))
     montar()
     expect(await screen.findByText('Solicitaste el plan Pro el 10 dic 2026. Quedará activo cuando lo confirmemos.')).toBeInTheDocument()
-    expect(within(tarjeta('Emprende')).getByRole('button', { name: 'Solicitar este plan' })).toBeInTheDocument()
+    expect(within(tarjeta('Emprende')).getByRole('button', { name: 'Solicitar el plan Emprende' })).toBeInTheDocument()
   })
 
   it('si el servidor rechaza la solicitud, lo dice, lleva el foco al error y deja volver a intentar', async () => {
     api.solicitarPlan.mockRejectedValueOnce(Object.assign(new Error('Ese ya es tu plan.'), { estado: 400 }))
     montar()
     await screen.findByText('Tu plan actual es Crece.')
-    await userEvent.click(within(tarjeta('Emprende')).getByRole('button', { name: 'Solicitar este plan' }))
+    await userEvent.click(within(tarjeta('Emprende')).getByRole('button', { name: 'Solicitar el plan Emprende' }))
     const alerta = await screen.findByRole('alert')
     expect(alerta).toHaveTextContent('Ese ya es tu plan.')
     await waitFor(() => expect(alerta.closest('[tabindex="-1"]')).toHaveFocus())
-    expect(within(tarjeta('Emprende')).getByRole('button', { name: 'Solicitar este plan' })).toBeEnabled()
+    expect(within(tarjeta('Emprende')).getByRole('button', { name: 'Solicitar el plan Emprende' })).toBeEnabled()
     expect(screen.queryByText(/solicitaste el plan/i)).not.toBeInTheDocument()
   })
 
@@ -162,11 +164,74 @@ describe('Mi plan: los tres planes', () => {
     api.solicitarPlan.mockReturnValue(new Promise((r) => { terminar = r }))
     montar()
     await screen.findByText('Tu plan actual es Crece.')
-    const boton = within(tarjeta('Pro')).getByRole('button', { name: 'Solicitar este plan' })
+    const boton = within(tarjeta('Pro')).getByRole('button', { name: 'Solicitar el plan Pro' })
     await userEvent.click(boton)
     await userEvent.click(within(tarjeta('Pro')).getByRole('button'))
     expect(api.solicitarPlan).toHaveBeenCalledTimes(1)
     terminar(null)
     await screen.findByText(/solicitaste el plan pro/i)
+  })
+
+  it('la fecha de la solicitud es la de Colombia: a las 8 p. m. del 12 (01:00 UTC del 13) sigue siendo 12 dic', async () => {
+    api.solicitarPlan.mockResolvedValue(null)
+    montar()
+    await screen.findByText('Tu plan actual es Crece.')
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-13T01:00:00Z'))
+    await userEvent.click(within(tarjeta('Pro')).getByRole('button', { name: 'Solicitar el plan Pro' }))
+    expect(await screen.findByText('Solicitaste el plan Pro el 12 dic 2026. Quedará activo cuando lo confirmemos.')).toBeInTheDocument()
+  })
+
+  it('cuando llega la solicitud del servidor, manda su fecha sobre la del momento del clic', async () => {
+    api.solicitarPlan.mockImplementation(async () => {
+      api.empresa.mockResolvedValue(empresa(plan({ solicitado: 'PRO', solicitadoEn: '2026-12-10T09:30:00' })))
+      invalidarEmpresaActual()
+      return null
+    })
+    montar()
+    await screen.findByText('Tu plan actual es Crece.')
+    await userEvent.click(within(tarjeta('Pro')).getByRole('button', { name: 'Solicitar el plan Pro' }))
+    expect(await screen.findByText('Solicitaste el plan Pro el 10 dic 2026. Quedará activo cuando lo confirmemos.')).toBeInTheDocument()
+  })
+
+  it('los dos botones tienen nombres distintos', async () => {
+    montar()
+    await screen.findByText('Tu plan actual es Crece.')
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Solicitar el plan Emprende', 'Solicitar el plan Pro'])
+  })
+})
+
+describe('Mi plan: más de lo que permite el plan', () => {
+  const PASADO = 'Tienes más usuarios activos de los que permite tu plan. Puedes seguir trabajando, pero no crear más hasta desactivar alguno o mejorar tu plan.'
+  const PASADOS = 'Tienes más productos de los que permite tu plan. Puedes seguir trabajando, pero no crear más hasta mejorar tu plan.'
+
+  it('con más usuarios que el límite lo dice junto al uso', async () => {
+    api.empresa.mockResolvedValue(empresa(plan({ limites: { usuarios: 2, productos: 1000 }, uso: { usuarios: 3, productos: 48 } })))
+    montar()
+    const uso = await screen.findByRole('region', { name: /lo que usas/i })
+    expect(within(uso).getByText('3 de 2 usuarios')).toBeInTheDocument()
+    expect(within(uso).getByText(PASADO)).toBeInTheDocument()
+    expect(within(uso).queryByText(PASADOS)).not.toBeInTheDocument()
+  })
+
+  it('con más productos que el límite lo dice junto al uso', async () => {
+    api.empresa.mockResolvedValue(empresa(plan({ limites: { usuarios: 5, productos: 1000 }, uso: { usuarios: 1, productos: 1200 } })))
+    montar()
+    const uso = await screen.findByRole('region', { name: /lo que usas/i })
+    expect(within(uso).getByText(PASADOS)).toBeInTheDocument()
+    expect(within(uso).queryByText(PASADO)).not.toBeInTheDocument()
+  })
+
+  it('justo en el límite, por debajo o con productos sin tope no avisa nada', async () => {
+    api.empresa.mockResolvedValue(empresa(plan({ limites: { usuarios: 3, productos: 48 }, uso: { usuarios: 3, productos: 48 } })))
+    const { unmount } = montar()
+    await screen.findByRole('region', { name: /lo que usas/i })
+    expect(screen.queryByText(/tienes más/i)).not.toBeInTheDocument()
+    unmount()
+    vaciarEmpresaActual()
+    api.empresa.mockResolvedValue(empresa(plan({ limites: { usuarios: 15, productos: null }, uso: { usuarios: 2, productos: 99999 } })))
+    montar()
+    await screen.findByRole('region', { name: /lo que usas/i })
+    expect(screen.queryByText(/tienes más/i)).not.toBeInTheDocument()
   })
 })
