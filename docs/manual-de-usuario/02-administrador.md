@@ -182,6 +182,17 @@ Caso de uso [CU-29](../casos-de-uso/CU-29-administrar-los-datos-de-mi-empresa.md
 
 ![Mi empresa](img/mi-empresa.png)
 
+## Mi plan
+
+Menú «Mi plan» (grupo Configuración). Aquí ves qué plan tiene tu negocio y cuánto llevas usado.
+
+- **Emprende**: hasta 2 usuarios y 1.000 productos. Incluye la venta, el catálogo y el inventario.
+- **Crece**: hasta 5 usuarios y 5.000 productos. Suma importar precios, informes en Excel, domicilios, encargos y órdenes de compra.
+- **Pro**: hasta 15 usuarios y productos sin límite. Incluye todo.
+- Durante tu prueba gratuita tienes todo el plan Pro.
+- Lo que tu plan no incluye aparece en el menú con un candado y dice «Disponible en el plan…». Lo que ya registraste sigue ahí y lo puedes terminar.
+- Para cambiar de plan toca «Solicitar este plan». Verás «Solicitaste el plan…» y quedará activo cuando lo confirmemos. Aquí no se paga nada.
+
 ## Turnos de caja, encargos y domicilios
 
 **Turnos de caja** muestra los cierres de todos los cajeros con lo que sobró o faltó.
