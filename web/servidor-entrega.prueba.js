@@ -9,11 +9,14 @@ import { createHash, randomBytes } from 'node:crypto'
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import fs from 'node:fs'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { iniciarServidorEntrega } from './servidor-entrega.mjs'
 
 const INDEX = '<!doctype html><html><body>SGIP índice</body></html>'
 const SECRETO = 'esto no debe salir'
+// Un «video» de 1000 bytes distintos entre sí: así cada trozo pedido por partes se puede comparar.
+const VIDEO = Buffer.from(Array.from({ length: 1000 }, (_, i) => i % 251))
 // Un archivo real de Windows fuera de dist: si alguna ruta lo devolviera, la guarda no sirve.
 const WIN_INI = existsSync('C:/Windows/win.ini') ? readFileSync('C:/Windows/win.ini', 'utf8') : null
 
@@ -52,6 +55,12 @@ beforeAll(async () => {
   writeFileSync(join(dist, 'assets', 'app-123.js'), 'console.log("hola")')
   writeFileSync(join(dist, 'assets', 'estilos-9.css'), 'body{}')
   writeFileSync(join(raiz, 'secreto.txt'), SECRETO)
+  // Lo que Vite copia de public/ a dist/: la captura de la landing y el video con sus subtítulos.
+  mkdirSync(join(dist, 'landing'))
+  mkdirSync(join(dist, 'media'))
+  writeFileSync(join(dist, 'landing', 'panel-claro.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47]))
+  writeFileSync(join(dist, 'media', 'sgip-demo.mp4'), VIDEO)
+  writeFileSync(join(dist, 'media', 'sgip-demo.vtt'), 'WEBVTT\n')
 
   // Un back de mentira: guarda lo que recibe y responde según la ruta.
   back = http.createServer((peticion, respuesta) => {
@@ -134,11 +143,118 @@ describe('servidor-entrega: archivos de la pantalla', () => {
     expect(r.estado).toBe(404)
   })
 
+  it('sirve la captura de la landing como image/png', async () => {
+    const r = await pedir('/landing/panel-claro.png')
+    expect(r.estado).toBe(200)
+    expect(r.cabeceras['content-type']).toBe('image/png')
+  })
+
+  it('sirve el video como video/mp4 y sus subtítulos como text/vtt', async () => {
+    const video = await pedir('/media/sgip-demo.mp4')
+    expect(video.estado).toBe(200)
+    expect(video.cabeceras['content-type']).toBe('video/mp4')
+    const subtitulos = await pedir('/media/sgip-demo.vtt')
+    expect(subtitulos.estado).toBe(200)
+    expect(subtitulos.cabeceras['content-type']).toMatch(/^text\/vtt/)
+  })
+
+  it('un video que no existe es 404, no index.html', async () => {
+    const r = await pedir('/media/no-existe.mp4')
+    expect(r.estado).toBe(404)
+    expect(r.cuerpo.toString('utf8')).not.toBe(INDEX)
+  })
+
+  // Solo /assets lleva huella en el nombre. El video y las capturas se reemplazan con el mismo nombre:
+  // guardados como inmutables, quien abrió la landing antes no vería nunca la versión nueva.
+  it('solo /assets se guarda como inmutable; lo copiado de public/ se revalida', async () => {
+    expect((await pedir('/assets/app-123.js')).cabeceras['cache-control']).toMatch(/immutable/)
+    for (const ruta of ['/landing/panel-claro.png', '/media/sgip-demo.mp4']) {
+      const control = (await pedir(ruta)).cabeceras['cache-control']
+      expect(control, ruta).not.toMatch(/immutable/)
+      expect(control, ruta).toMatch(/no-cache/)
+    }
+  })
+
   it.each(['/../secreto.txt', '/%2e%2e/secreto.txt', '/assets/..%2f..%2fsecreto.txt', '/..%5csecreto.txt'])(
     'no deja salir de dist: %s', async (ruta) => {
       const r = await pedir(ruta)
       expect(r.cuerpo.toString('utf8')).not.toContain(SECRETO)
       expect([400, 403, 404]).toContain(r.estado)
+    })
+})
+
+describe('servidor-entrega: video por partes y revalidación', () => {
+  it('si el cliente corta la descarga (adelantar el video), el archivo se cierra', async () => {
+    // Un archivo grande: el servidor no alcanza a mandarlo entero antes de que el cliente corte.
+    writeFileSync(join(dist, 'media', 'grande.mp4'), Buffer.alloc(16 * 1024 * 1024, 7))
+    const flujos = []
+    const original = fs.createReadStream
+    const espia = vi.spyOn(fs, 'createReadStream').mockImplementation((...a) => { const f = original(...a); flujos.push(f); return f })
+    try {
+      await new Promise((resolver, rechazar) => {
+        const peticion = http.get({ host: '127.0.0.1', port: front.address().port, path: '/media/grande.mp4' }, (respuesta) => {
+          respuesta.once('data', () => { peticion.destroy(); resolver() })
+        })
+        peticion.on('error', (e) => (e.code === 'ECONNRESET' ? resolver() : rechazar(e)))
+      })
+      expect(flujos).toHaveLength(1)
+      await vi.waitFor(() => expect(flujos[0].destroyed).toBe(true), { timeout: 3000 })
+      const r = await pedir('/media/sgip-demo.mp4')
+      expect(r.estado).toBe(200)
+    } finally {
+      espia.mockRestore()
+    }
+  })
+
+  it('anuncia que acepta partes y manda la fecha de modificación', async () => {
+    const r = await pedir('/media/sgip-demo.mp4')
+    expect(r.estado).toBe(200)
+    expect(r.cabeceras['accept-ranges']).toBe('bytes')
+    expect(r.cabeceras['last-modified']).toBeTruthy()
+    expect(r.cuerpo.equals(VIDEO)).toBe(true)
+  })
+
+  it.each([
+    ['bytes=0-99', 0, 99],
+    ['bytes=900-', 900, 999],
+    ['bytes=-50', 950, 999],
+    ['bytes=990-5000', 990, 999],
+  ])('%s responde 206 con ese trozo', async (rango, desde, hasta) => {
+    const r = await pedir('/media/sgip-demo.mp4', { cabeceras: { Range: rango } })
+    expect(r.estado).toBe(206)
+    expect(r.cabeceras['content-range']).toBe(`bytes ${desde}-${hasta}/1000`)
+    expect(r.cabeceras['content-length']).toBe(String(hasta - desde + 1))
+    expect(r.cabeceras['content-type']).toBe('video/mp4')
+    expect(r.cuerpo.length).toBe(hasta - desde + 1)
+    expect(r.cuerpo.equals(VIDEO.subarray(desde, hasta + 1))).toBe(true)
+  })
+
+  it.each(['bytes=2000-3000', 'bytes=500-100', 'bytes=abc', 'bytes=-0', 'items=0-10'])(
+    'un rango imposible o mal escrito (%s) responde 416 con el tamaño', async (rango) => {
+      const r = await pedir('/media/sgip-demo.mp4', { cabeceras: { Range: rango } })
+      expect(r.estado).toBe(416)
+      expect(r.cabeceras['content-range']).toBe('bytes */1000')
+    })
+
+  it('con If-Modified-Since igual a la fecha del archivo responde 304 sin cuerpo', async () => {
+    const primera = await pedir('/landing/panel-claro.png')
+    const fecha = primera.cabeceras['last-modified']
+    const r = await pedir('/landing/panel-claro.png', { cabeceras: { 'If-Modified-Since': fecha } })
+    expect(r.estado).toBe(304)
+    expect(r.cuerpo.length).toBe(0)
+  })
+
+  it('con una fecha anterior al archivo lo manda entero', async () => {
+    const r = await pedir('/landing/panel-claro.png', { cabeceras: { 'If-Modified-Since': 'Mon, 01 Jan 2001 00:00:00 GMT' } })
+    expect(r.estado).toBe(200)
+    expect(r.cuerpo.length).toBe(4)
+  })
+
+  it.each(['/media/no-existe', '/media/', '/landing/nada', '/landing/sub/carpeta'])(
+    '%s no es una ruta de la pantalla: 404, no index.html', async (ruta) => {
+      const r = await pedir(ruta)
+      expect(r.estado).toBe(404)
+      expect(r.cuerpo.toString('utf8')).not.toBe(INDEX)
     })
 })
 

@@ -14,6 +14,7 @@ import { guardarSesion } from './servicios/sesion.js'
 vi.mock('./servicios/api.js', () => ({ api: { salir: vi.fn() }, ErrorApi: class extends Error {} }))
 
 vi.mock('./paginas/Acceso.jsx', () => ({ default: () => <p>pagina:/acceso</p> }))
+vi.mock('./landing/Landing.jsx', () => ({ default: () => <p>pagina:/landing</p> }))
 vi.mock('./paginas/CambiarClave.jsx', () => ({ default: () => <p>pagina:/cambiar-clave</p> }))
 vi.mock('./paginas/Panel.jsx', () => ({ default: () => <p>pagina:/panel</p> }))
 vi.mock('./paginas/informes/Informes.jsx', () => ({ default: () => <p>pagina:/informes</p> }))
@@ -152,6 +153,35 @@ describe('guardas', () => {
     ir('/cambiar-clave')
     expect(await screen.findAllByText('pagina:/cambiar-clave')).not.toHaveLength(0)
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+  })
+})
+
+describe('la dirección principal', () => {
+  it('sin sesión muestra la landing, fuera del armazón', async () => {
+    ir('/')
+    expect(await screen.findByText('pagina:/landing')).toBeInTheDocument()
+    expect(screen.queryByText('pagina:/acceso')).not.toBeInTheDocument()
+  })
+
+  it('con sesión de administrador no la muestra: va a su inicio', async () => {
+    guardarSesion({ usuarioId: 1, nombre: 'Ana', rol: 'ADMINISTRADOR' })
+    ir('/')
+    expect(await screen.findByText('pagina:/panel')).toBeInTheDocument()
+    expect(screen.queryByText('pagina:/landing')).not.toBeInTheDocument()
+  })
+
+  it('con la contraseña inicial pendiente va a /cambiar-clave, no a la landing', async () => {
+    guardarSesion({ usuarioId: 1, nombre: 'Ana', rol: 'ADMINISTRADOR', debeCambiarClave: true })
+    ir('/')
+    expect(await screen.findByText('pagina:/cambiar-clave')).toBeInTheDocument()
+    expect(screen.queryByText('pagina:/landing')).not.toBeInTheDocument()
+  })
+
+
+  it('con sesión de vendedor va a la caja', async () => {
+    guardarSesion({ usuarioId: 1, nombre: 'Luis', rol: 'VENDEDOR' })
+    ir('/')
+    expect(await screen.findByText('pagina:/caja')).toBeInTheDocument()
   })
 })
 
