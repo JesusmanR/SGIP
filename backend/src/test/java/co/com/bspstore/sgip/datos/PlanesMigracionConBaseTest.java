@@ -110,8 +110,9 @@ class PlanesMigracionConBaseTest {
     @Test
     void elPlanSolicitadoEsNuloPorOmisionYSoloAdmiteLosTresPlanes() {
         insertarSuscripcion("EMPRENDE");
+        // query(String.class).single() no admite un NULL: se lee la fila y se mira la columna.
         assertNull(jdbc.sql("SELECT plan_solicitado FROM suscripciones WHERE empresa_id = :e")
-                .param("e", empresa).query(String.class).single());
+                .param("e", empresa).query((fila, n) -> fila.getString("plan_solicitado")).list().get(0));
 
         jdbc.sql("UPDATE suscripciones SET plan_solicitado = 'PRO', plan_solicitado_en = NOW() WHERE empresa_id = :e")
                 .param("e", empresa).update();
