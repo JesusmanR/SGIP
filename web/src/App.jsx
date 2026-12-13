@@ -1,4 +1,4 @@
-// Enrutador principal. Registra las pantallas públicas (acceso, recuperar y cambiar clave) y,
+// Enrutador principal. Registra las pantallas públicas (landing, acceso, recuperar y cambiar clave) y,
 // bajo el armazón con menú, una ruta por cada sección de `secciones.js`. Cada sección se
 // carga bajo demanda (`lazy`) y se protege con `RutaDeSeccion` (comodidad; el backend decide).
 import { lazy, Suspense, useEffect } from 'react'
@@ -12,11 +12,15 @@ import Catalogo from './paginas/Catalogo.jsx'
 import Empresa from './paginas/Empresa.jsx'
 import Importacion from './paginas/Importacion.jsx'
 import Panel from './paginas/Panel.jsx'
+// La landing va en el paquete principal, no bajo demanda: cargada con `lazy`, Rolldown saca un trozo
+// compartido y base.css/comun.css dejan de ser la primera hoja del build (scripts/comprobar-orden-estilos.js).
+import Landing from './landing/Landing.jsx'
 import { puedeVer, seccionesDe } from './secciones.js'
 import { borrarSesion, debeCambiarClave, haySesion, inicioSegunRol, leerSesion } from './servicios/sesion.js'
 
 // Las secciones de la etapa 1 se cargan bajo demanda. Cada una es dueña de
 // su carpeta y de sus subrutas: aquí solo se registra una vez.
+// La landing también: quien entra con sesión nunca la ve, así que no tiene por qué descargarla.
 const Informes = lazy(() => import('./paginas/informes/Informes.jsx'))
 const Caja = lazy(() => import('./paginas/caja/Rutas.jsx'))
 const Turnos = lazy(() => import('./paginas/caja/Turnos.jsx'))
@@ -120,10 +124,16 @@ function SoloConSesion({ children }) {
   return haySesion() ? children : <Navigate to="/acceso" replace />
 }
 
+/** La dirección principal: la landing para quien llega sin sesión; con sesión, su inicio de siempre. */
+function Principal() {
+  return haySesion() ? <IrAlInicio /> : <Landing />
+}
+
 /** Árbol de rutas: públicas, de cambio de clave y las secciones protegidas dentro del armazón. */
 export default function App() {
   return (
     <Routes>
+      <Route path="/" element={<Principal />} />
       <Route path="/acceso" element={<Acceso />} />
       <Route path="/recuperar-clave" element={<RecuperarClave />} />
       <Route path="/cambiar-clave" element={<SoloConSesion><CambiarClave /></SoloConSesion>} />

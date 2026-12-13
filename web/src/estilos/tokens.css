@@ -113,6 +113,9 @@
      tinta al 7 %: no es un color nuevo, es la misma tinta aclarada. */
   --radio-panel:     13px;
   --sombra-panel:    0 3px 12px rgba(30, 27, 46, .07);
+  /* Sombra de la vitrina de la landing (la captura del panel y lo que flota sobre ella): el morado
+     del panel oscuro (--chrome) aclarado, en dos capas, una amplia y otra corta que la asienta. */
+  --sombra-vitrina:  0 28px 64px rgba(43, 34, 80, .16), 0 6px 18px rgba(43, 34, 80, .08);
 
   /* ── Espacio ────────────────────────────────────────────────────────
      Malla de ocho. El 4 existe para separar una etiqueta de su campo,
@@ -219,6 +222,7 @@ input[type="number"] {
   --tono-azul-fondo: #14293F;
   --tono-azul-trazo: #7DB4F0;
   --sombra-panel: 0 3px 12px rgba(0, 0, 0, .4);
+  --sombra-vitrina: 0 28px 64px rgba(0, 0, 0, .55), 0 6px 18px rgba(0, 0, 0, .35);
 }
 
 /* Al imprimir (el recibo de la caja) todo vuelve a los valores claros: papel
@@ -273,5 +277,6 @@ input[type="number"] {
     --tono-azul-fondo: #EAF3FF;
     --tono-azul-trazo: #2F6DBB;
     --sombra-panel: 0 3px 12px rgba(30, 27, 46, .07);
+    --sombra-vitrina: 0 28px 64px rgba(43, 34, 80, .16), 0 6px 18px rgba(43, 34, 80, .08);
   }
 }
