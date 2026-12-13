@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import { api } from '../servicios/api.js'
 import { seccionDe } from '../secciones.js'
+import { guardarMenuPlegado, leerMenuPlegado } from '../servicios/menuPlegado.js'
 import { borrarSesion, leerSesion } from '../servicios/sesion.js'
 import BotonTema from './BotonTema.jsx'
 import BuscadorGlobal from './BuscadorGlobal.jsx'
@@ -25,6 +26,8 @@ export default function Armazon() {
   const { pathname } = useLocation()
   const sesion = leerSesion()
   const [abierto, setAbierto] = useState(false)
+  // Escritorio: menú reducido a íconos. Se recuerda; en el celular el CSS lo ignora.
+  const [plegado, setPlegado] = useState(leerMenuPlegado)
   const boton = useRef(null)
   const barra = useRef(null)
   // Adónde devolver el foco al cerrar el cajón: al botón del menú, a la página o a ninguna parte. Se hace en
@@ -152,6 +155,10 @@ export default function Armazon() {
   }
 
   const seccionActual = seccionDe(pathname)
+  function alternarPlegado() {
+    guardarMenuPlegado(!plegado)
+    setPlegado(!plegado)
+  }
   /** `devolver`: 'boton' (por defecto), 'pagina' o false (no mover el foco). */
   function cerrarMenu(devolver = 'boton') {
     devolverFoco.current = devolver
@@ -159,10 +166,10 @@ export default function Armazon() {
   }
 
   return (
-    <div className="armazon">
+    <div className={`armazon${plegado ? ' menu-plegado' : ''}`}>
       <a className="saltar" href="#contenido-principal" inert={abierto ? '' : undefined}>Saltar al contenido</a>
       <MenuLateral
-        id="menu-principal" rol={sesion?.rol} abierto={abierto} nombre={sesion?.nombre}
+        id="menu-principal" rol={sesion?.rol} abierto={abierto} plegado={plegado} alPlegar={alternarPlegado} nombre={sesion?.nombre}
         alSalir={salir} alCerrar={() => cerrarMenu()}
       />
       {abierto && <div className="armazon-velo" aria-hidden="true" onClick={() => cerrarMenu()} />}

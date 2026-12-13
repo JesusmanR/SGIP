@@ -70,4 +70,58 @@ describe('menú lateral', () => {
     await userEvent.click(within(pie).getByRole('button', { name: 'Salir' }))
     expect(alSalir).toHaveBeenCalledTimes(1)
   })
+  describe('plegado en escritorio', () => {
+    it('el botón junto a la marca dice «Contraer menú» desplegado y controla el nav', async () => {
+      dibujar({ plegado: false, alPlegar: () => {} })
+      await screen.findByText('Tornillos del Sur')
+      const boton = screen.getByRole('button', { name: 'Contraer menú' })
+      expect(boton).toHaveAttribute('aria-expanded', 'true')
+      expect(boton.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+      const nav = screen.getByRole('navigation', { name: 'Principal' })
+      expect(nav.id).not.toBe('')
+      expect(boton).toHaveAttribute('aria-controls', nav.id)
+    })
+
+    it('plegado, el botón dice «Expandir menú», aria-expanded false y el menú lleva la clase plegado', async () => {
+      const { container } = dibujar({ plegado: true, alPlegar: () => {} })
+      await screen.findByText('Tornillos del Sur')
+      expect(screen.getByRole('button', { name: 'Expandir menú' })).toHaveAttribute('aria-expanded', 'false')
+      expect(container.querySelector('aside')).toHaveClass('plegado')
+    })
+
+    it('desplegado no lleva la clase plegado ni title en los enlaces', async () => {
+      const { container } = dibujar({ plegado: false, alPlegar: () => {} })
+      await screen.findByText('Tornillos del Sur')
+      expect(container.querySelector('aside')).not.toHaveClass('plegado')
+      for (const a of screen.getAllByRole('link')) expect(a).not.toHaveAttribute('title')
+    })
+
+    it('el botón avisa con alPlegar', async () => {
+      const alPlegar = vi.fn()
+      dibujar({ plegado: false, alPlegar })
+      await screen.findByText('Tornillos del Sur')
+      await userEvent.click(screen.getByRole('button', { name: 'Contraer menú' }))
+      expect(alPlegar).toHaveBeenCalledTimes(1)
+    })
+
+    it('plegado, cada enlace conserva su nombre accesible y lleva un title con el rótulo', async () => {
+      dibujar({ plegado: true, alPlegar: () => {} })
+      await screen.findByText('Tornillos del Sur')
+      const enlaces = screen.getAllByRole('link')
+      expect(enlaces.length).toBeGreaterThan(5)
+      for (const a of enlaces) {
+        const rotulo = a.textContent.trim()
+        expect(rotulo).not.toBe('')
+        expect(a).toHaveAccessibleName(rotulo)
+        expect(a).toHaveAttribute('title', rotulo)
+      }
+    })
+
+    it('plegado, los grupos y el perfil conservan su nombre accesible', async () => {
+      dibujar({ plegado: true, alPlegar: () => {} })
+      await screen.findByText('Tornillos del Sur')
+      for (const g of screen.getAllByRole('group')) expect(g).toHaveAccessibleName()
+      expect(within(screen.getByRole('region', { name: 'Tu perfil' })).getByText('Ana Pérez')).toBeInTheDocument()
+    })
+  })
 })
