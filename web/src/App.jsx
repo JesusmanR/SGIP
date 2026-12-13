@@ -5,7 +5,6 @@ import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import Armazon from './componentes/Armazon.jsx'
 import EstadoCarga from './componentes/comun/EstadoCarga.jsx'
-import Landing from './landing/Landing.jsx'
 import Acceso from './paginas/Acceso.jsx'
 import RecuperarClave from './paginas/RecuperarClave.jsx'
 import CambiarClave from './paginas/CambiarClave.jsx'
@@ -18,6 +17,8 @@ import { borrarSesion, debeCambiarClave, haySesion, inicioSegunRol, leerSesion }
 
 // Las secciones de la etapa 1 se cargan bajo demanda. Cada una es dueña de
 // su carpeta y de sus subrutas: aquí solo se registra una vez.
+// La landing también: quien entra con sesión nunca la ve, así que no tiene por qué descargarla.
+const Landing = lazy(() => import('./landing/Landing.jsx'))
 const Informes = lazy(() => import('./paginas/informes/Informes.jsx'))
 const Caja = lazy(() => import('./paginas/caja/Rutas.jsx'))
 const Turnos = lazy(() => import('./paginas/caja/Turnos.jsx'))
@@ -123,7 +124,7 @@ function SoloConSesion({ children }) {
 
 /** La dirección principal: la landing para quien llega sin sesión; con sesión, su inicio de siempre. */
 function Principal() {
-  return haySesion() ? <IrAlInicio /> : <Landing />
+  return haySesion() ? <IrAlInicio /> : <Suspense fallback={<EstadoCarga />}><Landing /></Suspense>
 }
 
 /** Árbol de rutas: públicas, de cambio de clave y las secciones protegidas dentro del armazón. */

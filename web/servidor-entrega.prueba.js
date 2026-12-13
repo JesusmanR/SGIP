@@ -14,6 +14,8 @@ import { iniciarServidorEntrega } from './servidor-entrega.mjs'
 
 const INDEX = '<!doctype html><html><body>SGIP índice</body></html>'
 const SECRETO = 'esto no debe salir'
+// Un «video» de 1000 bytes distintos entre sí: así cada trozo pedido por partes se puede comparar.
+const VIDEO = Buffer.from(Array.from({ length: 1000 }, (_, i) => i % 251))
 // Un archivo real de Windows fuera de dist: si alguna ruta lo devolviera, la guarda no sirve.
 const WIN_INI = existsSync('C:/Windows/win.ini') ? readFileSync('C:/Windows/win.ini', 'utf8') : null
 
@@ -56,7 +58,7 @@ beforeAll(async () => {
   mkdirSync(join(dist, 'landing'))
   mkdirSync(join(dist, 'media'))
   writeFileSync(join(dist, 'landing', 'panel-claro.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47]))
-  writeFileSync(join(dist, 'media', 'sgip-demo.mp4'), Buffer.from([0, 0, 0, 0x18]))
+  writeFileSync(join(dist, 'media', 'sgip-demo.mp4'), VIDEO)
   writeFileSync(join(dist, 'media', 'sgip-demo.vtt'), 'WEBVTT\n')
 
   // Un back de mentira: guarda lo que recibe y responde según la ruta.
@@ -177,6 +179,59 @@ describe('servidor-entrega: archivos de la pantalla', () => {
       const r = await pedir(ruta)
       expect(r.cuerpo.toString('utf8')).not.toContain(SECRETO)
       expect([400, 403, 404]).toContain(r.estado)
+    })
+})
+
+describe('servidor-entrega: video por partes y revalidación', () => {
+  it('anuncia que acepta partes y manda la fecha de modificación', async () => {
+    const r = await pedir('/media/sgip-demo.mp4')
+    expect(r.estado).toBe(200)
+    expect(r.cabeceras['accept-ranges']).toBe('bytes')
+    expect(r.cabeceras['last-modified']).toBeTruthy()
+    expect(r.cuerpo.equals(VIDEO)).toBe(true)
+  })
+
+  it.each([
+    ['bytes=0-99', 0, 99],
+    ['bytes=900-', 900, 999],
+    ['bytes=-50', 950, 999],
+    ['bytes=990-5000', 990, 999],
+  ])('%s responde 206 con ese trozo', async (rango, desde, hasta) => {
+    const r = await pedir('/media/sgip-demo.mp4', { cabeceras: { Range: rango } })
+    expect(r.estado).toBe(206)
+    expect(r.cabeceras['content-range']).toBe(`bytes ${desde}-${hasta}/1000`)
+    expect(r.cabeceras['content-length']).toBe(String(hasta - desde + 1))
+    expect(r.cabeceras['content-type']).toBe('video/mp4')
+    expect(r.cuerpo.length).toBe(hasta - desde + 1)
+    expect(r.cuerpo.equals(VIDEO.subarray(desde, hasta + 1))).toBe(true)
+  })
+
+  it.each(['bytes=2000-3000', 'bytes=500-100', 'bytes=abc', 'bytes=-0', 'items=0-10'])(
+    'un rango imposible o mal escrito (%s) responde 416 con el tamaño', async (rango) => {
+      const r = await pedir('/media/sgip-demo.mp4', { cabeceras: { Range: rango } })
+      expect(r.estado).toBe(416)
+      expect(r.cabeceras['content-range']).toBe('bytes */1000')
+    })
+
+  it('con If-Modified-Since igual a la fecha del archivo responde 304 sin cuerpo', async () => {
+    const primera = await pedir('/landing/panel-claro.png')
+    const fecha = primera.cabeceras['last-modified']
+    const r = await pedir('/landing/panel-claro.png', { cabeceras: { 'If-Modified-Since': fecha } })
+    expect(r.estado).toBe(304)
+    expect(r.cuerpo.length).toBe(0)
+  })
+
+  it('con una fecha anterior al archivo lo manda entero', async () => {
+    const r = await pedir('/landing/panel-claro.png', { cabeceras: { 'If-Modified-Since': 'Mon, 01 Jan 2001 00:00:00 GMT' } })
+    expect(r.estado).toBe(200)
+    expect(r.cuerpo.length).toBe(4)
+  })
+
+  it.each(['/media/no-existe', '/media/', '/landing/nada', '/landing/sub/carpeta'])(
+    '%s no es una ruta de la pantalla: 404, no index.html', async (ruta) => {
+      const r = await pedir(ruta)
+      expect(r.estado).toBe(404)
+      expect(r.cuerpo.toString('utf8')).not.toBe(INDEX)
     })
 })
 

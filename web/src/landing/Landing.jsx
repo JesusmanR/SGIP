@@ -1,44 +1,16 @@
 // Landing pública de SGIP: lo que ve quien abre la dirección principal sin sesión. Presenta el
 // producto con una captura real del panel, el video corto y los planes, y lleva a «Comenzar gratis»
 // (/registro) o a «Iniciar sesión» (/acceso). Va fuera del armazón: sin menú lateral ni sesión.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import Icono from '../componentes/comun/Icono.jsx'
 import { PESOS, pesosAbreviados } from '../servicios/formato.js'
+import { BENEFICIOS, MODULOS } from './contenido.js'
 import { PLANES } from './planes.js'
 import '../estilos/landing.css'
 
-const MODULOS = [
-  ['box', 'Inventario'],
-  ['cash', 'Caja'],
-  ['invoice', 'Cotizaciones'],
-  ['truck', 'Domicilios'],
-  ['chart', 'Informes'],
-  ['catalog', 'Catálogo con QR'],
-]
-
-const BENEFICIOS = [
-  {
-    icono: 'box', tono: 'morado', titulo: 'Inventario siempre al día',
-    texto: 'Existencias, alertas de reposición y movimientos de cada referencia, en tiempo real.',
-  },
-  {
-    icono: 'cash', tono: 'verde', titulo: 'Vende rápido en la caja',
-    texto: 'Cobra en efectivo, tarjeta o transferencia, con recibo y cierre de turno.',
-  },
-  {
-    icono: 'tag', tono: 'naranja', titulo: 'Precios del proveedor en un clic',
-    texto: 'Importa su lista de precios y SGIP recalcula tus precios de venta con tus márgenes.',
-  },
-  {
-    icono: 'chart', tono: 'azul', titulo: 'Decisiones con datos',
-    texto: 'Informes de ventas e inventario, con descarga en Excel.',
-  },
-]
-
 const VIDEO = '/media/sgip-demo.mp4'
 const SUBTITULOS = '/media/sgip-demo.vtt'
-const POSTER = '/landing/panel-claro.png'
 
 /** El sello y el nombre de SGIP, como en el menú de la aplicación. */
 function Marca() {
@@ -67,13 +39,24 @@ function temaOscuro() {
   return document.documentElement.getAttribute('data-tema') === 'oscuro'
 }
 
+/** La captura del panel en el tema de la página: la portada y el póster del video la comparten. */
+function capturaDelPanel(oscuro) {
+  return oscuro ? '/landing/panel-oscuro.png' : '/landing/panel-claro.png'
+}
+
 function Cabecera() {
   const [abierto, setAbierto] = useState(false)
+  const botonMenu = useRef(null)
 
-  // Escape cierra el menú del celular, como cualquier menú desplegable.
+  // Escape cierra el menú del celular, como cualquier menú desplegable, y el foco vuelve al botón
+  // que lo abrió: si se quedara en un enlace que acaba de ocultarse, el teclado no sabría dónde está.
   useEffect(() => {
     if (!abierto) return undefined
-    const alTeclear = (evento) => { if (evento.key === 'Escape') setAbierto(false) }
+    const alTeclear = (evento) => {
+      if (evento.key !== 'Escape') return
+      setAbierto(false)
+      botonMenu.current?.focus()
+    }
     document.addEventListener('keydown', alTeclear)
     return () => document.removeEventListener('keydown', alTeclear)
   }, [abierto])
@@ -86,6 +69,7 @@ function Cabecera() {
       <div className="landing-ancho landing-cabecera-fila">
         <a href="#inicio" className="landing-enlace-marca" aria-label="SGIP, ir al inicio"><Marca /></a>
         <button
+          ref={botonMenu}
           type="button"
           className="landing-boton-menu"
           aria-expanded={abierto}
@@ -142,7 +126,7 @@ function Portada() {
           <div className="landing-ventana">
             <div className="landing-ventana-barra" aria-hidden="true"><i /><i /><i /></div>
             <img
-              src={oscuro ? '/landing/panel-oscuro.png' : '/landing/panel-claro.png'}
+              src={capturaDelPanel(oscuro)}
               width="1440"
               height="900"
               alt="Panel de SGIP de un comercio de ejemplo: ventas de los últimos 6 meses, estado del inventario y referencias con existencia crítica."
@@ -202,7 +186,22 @@ function Beneficios() {
 }
 
 function Video() {
+  const [oscuro] = useState(temaOscuro)
   const [falla, setFalla] = useState(false)
+  const [focoAlAviso, setFocoAlAviso] = useState(false)
+  const aviso = useRef(null)
+  const poster = capturaDelPanel(oscuro)
+
+  // Si el video tenía el foco cuando falló, al desmontarse el foco caería al <body>: pasa al aviso.
+  useEffect(() => {
+    if (falla && focoAlAviso) aviso.current?.focus()
+  }, [falla, focoAlAviso])
+
+  const alFallar = (evento) => {
+    setFocoAlAviso(document.activeElement === evento.currentTarget)
+    setFalla(true)
+  }
+
   return (
     <section className="landing-seccion landing-video" id="video" aria-labelledby="landing-video-titulo">
       <div className="landing-ancho landing-video-rejilla">
@@ -213,10 +212,7 @@ function Video() {
         </div>
         <div className="landing-reproductor">
           {falla ? (
-            <div className="landing-video-falla">
-              <img src={POSTER} width="1440" height="900" alt="" loading="lazy" />
-              <p role="status">El video estará disponible muy pronto.</p>
-            </div>
+            <img className="landing-video-falla" src={poster} width="1440" height="900" alt="" loading="lazy" />
           ) : (
             // `src` va en el propio <video>: si fuera en un <source>, el error lo recibiría el <source>
             // y el aviso nunca saldría. Sin `autoplay`: el video solo arranca cuando lo piden.
@@ -224,14 +220,19 @@ function Video() {
               controls
               preload="none"
               playsInline
-              poster={POSTER}
+              poster={poster}
               src={VIDEO}
               aria-label="Recorrido por SGIP en 2 minutos"
-              onError={() => setFalla(true)}
+              onError={alFallar}
             >
               <track kind="captions" src={SUBTITULOS} srcLang="es" label="Español" />
             </video>
           )}
+          {/* La región de estado existe desde el principio: un lector de pantalla solo anuncia lo que
+              cambia dentro de una región que ya conocía. */}
+          <div className="landing-video-aviso" role="status">
+            {falla && <p ref={aviso} tabIndex={-1}>El video estará disponible muy pronto.</p>}
+          </div>
         </div>
       </div>
     </section>

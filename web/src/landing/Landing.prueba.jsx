@@ -49,6 +49,16 @@ describe('landing: estructura', () => {
     fireEvent.click(screen.getByRole('navigation', { name: 'Principal' }).querySelector('a[href="#planes"]'))
     expect(boton).toHaveAttribute('aria-expanded', 'false')
   })
+
+  it('Escape cierra el menú y devuelve el foco al botón «Menú»', () => {
+    pintar()
+    const boton = screen.getByRole('button', { name: 'Menú' })
+    fireEvent.click(boton)
+    screen.getByRole('navigation', { name: 'Principal' }).querySelector('a[href="#video"]').focus()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(boton).toHaveAttribute('aria-expanded', 'false')
+    expect(boton).toHaveFocus()
+  })
 })
 
 describe('landing: adónde lleva cada botón', () => {
@@ -130,6 +140,35 @@ describe('landing: video', () => {
     expect(screen.getByText('El video estará disponible muy pronto.')).toBeInTheDocument()
     expect(container.querySelector('video')).toBeNull()
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
+  })
+
+  it('la región que anuncia el aviso existe desde el principio, vacía, y el aviso entra en ella', () => {
+    const { container } = pintar()
+    const region = container.querySelector('#video [role="status"]')
+    expect(region).not.toBeNull()
+    expect(region).toHaveTextContent('')
+    fireEvent.error(container.querySelector('video'))
+    expect(container.querySelector('#video [role="status"]')).toBe(region)
+    expect(region).toHaveTextContent('El video estará disponible muy pronto.')
+  })
+
+  it('si el video tenía el foco, el foco pasa al aviso y no se pierde', () => {
+    const { container } = pintar()
+    const video = container.querySelector('video')
+    video.setAttribute('tabindex', '0')
+    video.focus()
+    expect(video).toHaveFocus()
+    fireEvent.error(video)
+    expect(screen.getByText('El video estará disponible muy pronto.')).toHaveFocus()
+  })
+
+  it('el póster sigue al tema: claro en claro y oscuro en oscuro', () => {
+    const { container, unmount } = pintar()
+    expect(container.querySelector('video')).toHaveAttribute('poster', '/landing/panel-claro.png')
+    unmount()
+    document.documentElement.setAttribute('data-tema', 'oscuro')
+    const oscuro = pintar()
+    expect(oscuro.container.querySelector('video')).toHaveAttribute('poster', '/landing/panel-oscuro.png')
   })
 })
 

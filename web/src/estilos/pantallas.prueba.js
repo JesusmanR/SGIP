@@ -96,7 +96,7 @@ describe('una hoja de pantalla solo se usa donde se importa', () => {
   recorrer('src')
 
   // Palabras que además de clase son texto corriente o clases de otra hoja con el mismo nombre.
-  const homonimos = new Set(['actual', 'codigo', 'recibo']) // prosa y claves de datos que se llaman igual
+  const homonimos = new Set(['actual', 'codigo']) // prosa y claves de datos que se llaman igual
 
   // Lo que base.css, comun.css o armazon.css ya definen es común: una hoja de
   // pantalla solo lo retoca (`.acceso .tarjeta`) y no es suyo.

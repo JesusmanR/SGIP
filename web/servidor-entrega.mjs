@@ -37,6 +37,9 @@ const TIPOS = {
   '.vtt': 'text/vtt; charset=utf-8',
 }
 
+// Carpetas que solo guardan archivos: nada de lo que se pida en ellas es una ruta de la aplicación.
+const CARPETAS_ESTATICAS = /^\/(media|landing|assets)(\/|$)/
+
 /** Responde un texto corto (errores) con su código. */
 function responderTexto(respuesta, estado, texto) {
   respuesta.writeHead(estado, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })
@@ -44,25 +47,79 @@ function responderTexto(respuesta, estado, texto) {
 }
 
 /**
+ * Lee la cabecera Range («bytes=a-b», «bytes=a-» o «bytes=-n») contra el tamaño del archivo.
+ * Devuelve null si no hay Range, { desde, hasta } si se puede atender, o 'imposible' si está mal
+ * escrita, pide varios trozos o cae fuera del archivo (eso se responde con 416).
+ */
+function leerRango(cabecera, tamano) {
+  if (cabecera === undefined) return null
+  const partes = /^bytes=(\d*)-(\d*)$/.exec(String(cabecera).trim())
+  if (!partes || (partes[1] === '' && partes[2] === '')) return 'imposible'
+  let desde
+  let hasta
+  if (partes[1] === '') {
+    // «bytes=-n»: los últimos n bytes.
+    const ultimos = Number(partes[2])
+    if (ultimos === 0) return 'imposible'
+    desde = Math.max(0, tamano - ultimos)
+    hasta = tamano - 1
+  } else {
+    desde = Number(partes[1])
+    hasta = partes[2] === '' ? tamano - 1 : Math.min(Number(partes[2]), tamano - 1)
+  }
+  if (desde >= tamano || desde > hasta) return 'imposible'
+  return { desde, hasta }
+}
+
+/**
  * Envía un archivo de dist con su tipo. Solo lo de /assets lleva huella en el nombre y se guarda como
  * inmutable; lo demás (index.html, y lo que Vite copia de public/: capturas de la landing, el video) se
- * reemplaza con el mismo nombre, así que el navegador lo revalida cada vez.
+ * reemplaza con el mismo nombre, así que el navegador lo revalida cada vez: con Last-Modified, la
+ * revalidación cuesta un 304 sin cuerpo. Acepta Range para que el video se pueda adelantar sin
+ * descargarlo entero.
  */
 function enviarArchivo(peticion, respuesta, ruta, conHuella) {
-  const extension = path.extname(ruta).toLowerCase()
-  const cabeceras = {
-    'Content-Type': TIPOS[extension] ?? 'application/octet-stream',
-    'Cache-Control': conHuella ? 'public, max-age=31536000, immutable' : 'no-cache',
-    'X-Content-Type-Options': 'nosniff',
-  }
-  respuesta.writeHead(200, cabeceras)
-  if (peticion.method === 'HEAD') {
-    respuesta.end()
-    return
-  }
-  // Si el archivo no se puede leer a mitad de camino (lo borraron, disco), se corta la respuesta sin tumbar
-  // el servidor.
-  fs.createReadStream(ruta).on('error', () => respuesta.destroy()).pipe(respuesta)
+  fs.stat(ruta, (error, datos) => {
+    if (error || !datos.isFile()) {
+      responderTexto(respuesta, 404, 'No encontrado')
+      return
+    }
+    const extension = path.extname(ruta).toLowerCase()
+    const modificado = new Date(Math.floor(datos.mtimeMs / 1000) * 1000)
+    const cabeceras = {
+      'Content-Type': TIPOS[extension] ?? 'application/octet-stream',
+      'Cache-Control': conHuella ? 'public, max-age=31536000, immutable' : 'no-cache',
+      'X-Content-Type-Options': 'nosniff',
+      'Last-Modified': modificado.toUTCString(),
+      'Accept-Ranges': 'bytes',
+    }
+
+    const desdeCuando = Date.parse(peticion.headers['if-modified-since'] ?? '')
+    if (!Number.isNaN(desdeCuando) && modificado.getTime() <= desdeCuando) {
+      respuesta.writeHead(304, cabeceras)
+      respuesta.end()
+      return
+    }
+
+    const rango = leerRango(peticion.headers.range, datos.size)
+    if (rango === 'imposible') {
+      respuesta.writeHead(416, { ...cabeceras, 'Content-Range': `bytes */${datos.size}`, 'Content-Length': 0 })
+      respuesta.end()
+      return
+    }
+    const desde = rango ? rango.desde : 0
+    const hasta = rango ? rango.hasta : datos.size - 1
+    if (rango) cabeceras['Content-Range'] = `bytes ${desde}-${hasta}/${datos.size}`
+    cabeceras['Content-Length'] = datos.size === 0 ? 0 : hasta - desde + 1
+    respuesta.writeHead(rango ? 206 : 200, cabeceras)
+    if (peticion.method === 'HEAD' || datos.size === 0) {
+      respuesta.end()
+      return
+    }
+    // Si el archivo no se puede leer a mitad de camino (lo borraron, disco), se corta la respuesta sin
+    // tumbar el servidor.
+    fs.createReadStream(ruta, { start: desde, end: hasta }).on('error', () => respuesta.destroy()).pipe(respuesta)
+  })
 }
 
 /**
@@ -103,8 +160,9 @@ function servirPantalla(dist, peticion, respuesta) {
       return
     }
     // Una ruta como /caja/turnos no es un archivo: la resuelve la aplicación en el navegador.
-    // Un recurso con extensión que no existe (p. ej. /assets/x.js) sí es un 404 de verdad.
-    if (path.extname(rutaPedida) === '') {
+    // Un recurso con extensión que no existe (p. ej. /assets/x.js) sí es un 404 de verdad, y en las
+    // carpetas de archivos estáticos (/media, /landing, /assets) todo lo que no es archivo también.
+    if (path.extname(rutaPedida) === '' && !CARPETAS_ESTATICAS.test(rutaPedida)) {
       enviarArchivo(peticion, respuesta, path.join(dist, 'index.html'), false)
       return
     }

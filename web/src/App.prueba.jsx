@@ -3,6 +3,7 @@
  * secciones. Las páginas se sustituyen por marcas: lo que se comprueba
  * es qué se monta y qué no, no lo que cada página hace por dentro.
  */
+import { readFileSync } from 'node:fs'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -168,6 +169,19 @@ describe('la dirección principal', () => {
     ir('/')
     expect(await screen.findByText('pagina:/panel')).toBeInTheDocument()
     expect(screen.queryByText('pagina:/landing')).not.toBeInTheDocument()
+  })
+
+  it('con la contraseña inicial pendiente va a /cambiar-clave, no a la landing', async () => {
+    guardarSesion({ usuarioId: 1, nombre: 'Ana', rol: 'ADMINISTRADOR', debeCambiarClave: true })
+    ir('/')
+    expect(await screen.findByText('pagina:/cambiar-clave')).toBeInTheDocument()
+    expect(screen.queryByText('pagina:/landing')).not.toBeInTheDocument()
+  })
+
+  it('la landing se carga bajo demanda: quien entra con sesión no la descarga', () => {
+    const app = readFileSync('src/App.jsx', 'utf8')
+    expect(app).toMatch(/lazy\(\(\) => import\('\.\/landing\/Landing\.jsx'\)\)/)
+    expect(app).not.toMatch(/^import Landing /m)
   })
 
   it('con sesión de vendedor va a la caja', async () => {
