@@ -61,7 +61,7 @@ export default function ListaOrdenes() {
       <EstadoVacio
         titulo="Todavía no hay órdenes de compra"
         detalle="Una orden es el pedido que le haces a un proveedor."
-        accion={<Link className="boton" to="/compras/nueva">Crear la primera orden</Link>}
+        accion={sinPlan ? null : <Link className="boton" to="/compras/nueva">Crear la primera orden</Link>}
       />
     )
   } else {

@@ -14,7 +14,7 @@ export default function AvisoPlan({ funcion, texto, nuevos = 'nuevos' }) {
   if (incluye(miPlan, funcion)) return null
   return (
     <Aviso tipo="aviso">
-      Tu plan {nombreDePlan(miPlan.efectivo)} no incluye crear {nuevos} {texto}. Puedes terminar los que ya tienes.
+      Tu plan {nombreDePlan(miPlan.efectivo)} no incluye crear {nuevos} {texto}. Puedes terminar {nuevos === 'nuevas' ? 'las' : 'los'} que ya tienes.
       {esAdministrador() && <> <Link to="/mi-plan">Ver planes</Link></>}
     </Aviso>
   )

@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useMiPlan } from '../../hooks/useMiPlan.js'
@@ -25,7 +26,19 @@ describe('órdenes de compra y el plan', () => {
     montar()
     expect(await screen.findByRole('link', { name: /nueva orden.*no incluida en tu plan/i })).toHaveAttribute('href', '/compras/nueva')
     expect(screen.getByRole('link', { name: /nueva orden/i })).toHaveClass('boton-con-icono')
-    expect(screen.getByText(/Tu plan Crece no incluye crear nuevas órdenes de compra/)).toBeInTheDocument()
+    expect(screen.getByText(/Tu plan Crece no incluye crear nuevas órdenes de compra\. Puedes terminar las que ya tienes\./)).toBeInTheDocument()
+  })
+
+  it('sin la función, la lista vacía no ofrece «Crear la primera orden»', async () => {
+    useMiPlan.mockReturnValue(CRECE)
+    montar()
+    expect(await screen.findByText('Todavía no hay órdenes de compra')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Crear la primera orden' })).not.toBeInTheDocument()
+  })
+
+  it('la regla del botón con ícono gana a «.seccion-compras a.boton» (que lo deja inline-block)', () => {
+    const hoja = readFileSync('src/estilos/compras.css', 'utf8')
+    expect(hoja).toMatch(/\.seccion-compras a\.boton\.boton-con-icono\s*\{[^}]*display:\s*inline-flex/)
   })
 
   it('entrar directo a la orden nueva muestra el aviso', async () => {
