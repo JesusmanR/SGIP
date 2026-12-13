@@ -67,7 +67,7 @@ ALTER TABLE suscripciones
 | Punto de entrada | Condición | Función | Dónde |
 |---|---|---|---|
 | Cargar y aplicar una lista (`/api/v1/importaciones` POST) | siempre | IMPORTAR_PRECIOS | servicio de importación, al cargar y al aplicar |
-| Todo `/api/v1/informes` (GET y descargas) | siempre | INFORMES | `InformesControlador` (no hay nada pendiente que terminar) |
+| Las cuatro descargas `/api/v1/informes/*/excel` | siempre | INFORMES | `InformesControlador`. Las consultas JSON de informes quedan abiertas: la gráfica del Panel (todos los planes) usa `ventas-netas` (`web/src/servicios/ventasPorMes.js`). La página `/informes` lleva candado en la pantalla (§4.6). |
 | Registrar venta | `SolicitudVenta.domicilio != null` | DOMICILIOS | `ServicioVentas`, después del retorno idempotente `siYaExiste` |
 | Registrar venta | encargo: `motivoEncargo != null` o alguna línea con `entregaEstimada != null` (ServicioVentas:93) | ENCARGOS | igual; **sin la función se responde el error que ya existe de existencia insuficiente**, no PLAN_NO_INCLUYE (para el cajero es el mismo caso: no hay existencia) |
 | Crear orden de compra (`POST /api/v1/compras/ordenes`) | siempre | ORDENES_COMPRA | servicio de compras |
@@ -82,7 +82,7 @@ No se bloquean: lecturas de domicilios, encargos y órdenes; entregar y cobrar d
 - Bajar de plan con más de lo permitido: nada se desactiva; solo no se crea más.
 
 ### 4.5 API
-- `GET /api/v1/empresa` (hoy en `ImagenControlador`:155-159, devuelve `EmpresaResumen`) agrega, **solo en esta respuesta** (no en el PUT de Mi empresa ni en documentos), un objeto `plan`:
+- `GET /api/v1/empresa` (hoy en `ImagenControlador`:155-159, devuelve `EmpresaResumen`) agrega, **solo en esta respuesta** (no en el PUT de Mi empresa ni en documentos), un objeto `miPlan`:
   `{"actual":"CRECE","efectivo":"PRO","enPrueba":true,"funciones":["IMPORTAR_PRECIOS","INFORMES","DOMICILIOS","ENCARGOS"],"limites":{"usuarios":5,"productos":5000},"uso":{"usuarios":3,"productos":48},"solicitado":null,"solicitadoEn":null}`
   `funciones` y `limites` son los del plan **efectivo**; `productos: null` = sin límite. El campo de texto `plan` que ya existe se mantiene por compatibilidad (la insignia lo usa) con el nombre legible del plan actual.
 - `POST /api/v1/empresa/plan/solicitud` `{"plan":"CRECE"}` (solo ADMINISTRADOR): guarda `plan_solicitado` y la fecha; una segunda solicitud reemplaza la anterior; 400 si el plan no existe o es el plan actual. Bitácora.
