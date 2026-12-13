@@ -52,6 +52,12 @@ beforeAll(async () => {
   writeFileSync(join(dist, 'assets', 'app-123.js'), 'console.log("hola")')
   writeFileSync(join(dist, 'assets', 'estilos-9.css'), 'body{}')
   writeFileSync(join(raiz, 'secreto.txt'), SECRETO)
+  // Lo que Vite copia de public/ a dist/: la captura de la landing y el video con sus subtítulos.
+  mkdirSync(join(dist, 'landing'))
+  mkdirSync(join(dist, 'media'))
+  writeFileSync(join(dist, 'landing', 'panel-claro.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47]))
+  writeFileSync(join(dist, 'media', 'sgip-demo.mp4'), Buffer.from([0, 0, 0, 0x18]))
+  writeFileSync(join(dist, 'media', 'sgip-demo.vtt'), 'WEBVTT\n')
 
   // Un back de mentira: guarda lo que recibe y responde según la ruta.
   back = http.createServer((peticion, respuesta) => {
@@ -132,6 +138,38 @@ describe('servidor-entrega: archivos de la pantalla', () => {
   it('un recurso con extensión que no existe es 404, no index.html', async () => {
     const r = await pedir('/assets/no-existe.js')
     expect(r.estado).toBe(404)
+  })
+
+  it('sirve la captura de la landing como image/png', async () => {
+    const r = await pedir('/landing/panel-claro.png')
+    expect(r.estado).toBe(200)
+    expect(r.cabeceras['content-type']).toBe('image/png')
+  })
+
+  it('sirve el video como video/mp4 y sus subtítulos como text/vtt', async () => {
+    const video = await pedir('/media/sgip-demo.mp4')
+    expect(video.estado).toBe(200)
+    expect(video.cabeceras['content-type']).toBe('video/mp4')
+    const subtitulos = await pedir('/media/sgip-demo.vtt')
+    expect(subtitulos.estado).toBe(200)
+    expect(subtitulos.cabeceras['content-type']).toMatch(/^text\/vtt/)
+  })
+
+  it('un video que no existe es 404, no index.html', async () => {
+    const r = await pedir('/media/no-existe.mp4')
+    expect(r.estado).toBe(404)
+    expect(r.cuerpo.toString('utf8')).not.toBe(INDEX)
+  })
+
+  // Solo /assets lleva huella en el nombre. El video y las capturas se reemplazan con el mismo nombre:
+  // guardados como inmutables, quien abrió la landing antes no vería nunca la versión nueva.
+  it('solo /assets se guarda como inmutable; lo copiado de public/ se revalida', async () => {
+    expect((await pedir('/assets/app-123.js')).cabeceras['cache-control']).toMatch(/immutable/)
+    for (const ruta of ['/landing/panel-claro.png', '/media/sgip-demo.mp4']) {
+      const control = (await pedir(ruta)).cabeceras['cache-control']
+      expect(control, ruta).not.toMatch(/immutable/)
+      expect(control, ruta).toMatch(/no-cache/)
+    }
   })
 
   it.each(['/../secreto.txt', '/%2e%2e/secreto.txt', '/assets/..%2f..%2fsecreto.txt', '/..%5csecreto.txt'])(

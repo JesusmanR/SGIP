@@ -1,0 +1,80 @@
+import AxeBuilder from '@axe-core/playwright'
+import { test, expect } from './soporte/fixtures.js'
+import { sinDesbordeHorizontal } from './soporte/pantalla.js'
+
+/**
+ * Grupo 10 · La landing pública. Sin sesión, la dirección principal muestra la
+ * vitrina de SGIP: su h1, el camino a «Iniciar sesión», el menú plegado del
+ * celular y axe sin fallos serios en claro y en oscuro.
+ */
+
+const ETIQUETAS_WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
+
+/** Las violaciones serias o críticas, resumidas (mismo patrón que 08-accesibilidad). */
+async function violaciones(page) {
+  const { violations } = await new AxeBuilder({ page }).withTags(ETIQUETAS_WCAG).analyze()
+  return violations
+    .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)
+}
+
+const TITULO = /Tu inventario en orden\./
+
+// Sin la entrada animada de la vitrina: axe mide el contraste de lo que ya está quieto.
+test.use({ reducedMotion: 'reduce' })
+
+test('sin sesión, / muestra la landing con su h1', async ({ page }) => {
+  await page.goto('/')
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByRole('heading', { level: 1, name: TITULO })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+  await sinDesbordeHorizontal(page)
+})
+
+test('«Iniciar sesión» lleva al acceso', async ({ page }) => {
+  await page.goto('/')
+  const menu = page.getByRole('button', { name: 'Menú', exact: true })
+  if (await menu.isVisible()) await menu.click()
+  await page.getByRole('link', { name: 'Iniciar sesión' }).first().click()
+  await expect(page).toHaveURL(/\/acceso$/)
+  await expect(page.getByRole('heading', { name: 'Inicia sesión en tu cuenta' })).toBeVisible()
+})
+
+test.describe('en el celular (390 px)', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('el menú superior se abre con «Menú» y lleva a los planes', async ({ page }) => {
+    await page.goto('/')
+    const boton = page.getByRole('button', { name: 'Menú', exact: true })
+    const planes = page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Planes' })
+    await expect(boton).toBeVisible()
+    await expect(boton).toHaveAttribute('aria-expanded', 'false')
+    await expect(planes).toBeHidden()
+    await boton.click()
+    await expect(boton).toHaveAttribute('aria-expanded', 'true')
+    await expect(planes).toBeVisible()
+    await planes.click()
+    await expect(boton).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.getByRole('heading', { level: 2, name: 'Empieza gratis. Crece a tu ritmo.' })).toBeInViewport()
+    await sinDesbordeHorizontal(page)
+  })
+})
+
+test('axe sin violaciones serias en la landing (claro)', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1, name: TITULO })).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  expect(await violaciones(page)).toEqual([])
+})
+
+test.describe('modo oscuro', () => {
+  test.use({ colorScheme: 'dark' })
+
+  test('axe sin violaciones serias en la landing (oscuro)', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1, name: TITULO })).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    await expect(page.locator('html')).toHaveAttribute('data-tema', 'oscuro')
+    expect(await violaciones(page)).toEqual([])
+  })
+})

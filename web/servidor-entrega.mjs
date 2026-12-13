@@ -33,6 +33,8 @@ const TIPOS = {
   '.ttf': 'font/ttf',
   '.txt': 'text/plain; charset=utf-8',
   '.webmanifest': 'application/manifest+json',
+  '.mp4': 'video/mp4',
+  '.vtt': 'text/vtt; charset=utf-8',
 }
 
 /** Responde un texto corto (errores) con su código. */
@@ -41,12 +43,16 @@ function responderTexto(respuesta, estado, texto) {
   respuesta.end(texto)
 }
 
-/** Envía un archivo de dist con su tipo. index.html no se guarda en caché; los recursos con huella, sí. */
-function enviarArchivo(peticion, respuesta, ruta) {
+/**
+ * Envía un archivo de dist con su tipo. Solo lo de /assets lleva huella en el nombre y se guarda como
+ * inmutable; lo demás (index.html, y lo que Vite copia de public/: capturas de la landing, el video) se
+ * reemplaza con el mismo nombre, así que el navegador lo revalida cada vez.
+ */
+function enviarArchivo(peticion, respuesta, ruta, conHuella) {
   const extension = path.extname(ruta).toLowerCase()
   const cabeceras = {
     'Content-Type': TIPOS[extension] ?? 'application/octet-stream',
-    'Cache-Control': extension === '.html' ? 'no-cache' : 'public, max-age=31536000, immutable',
+    'Cache-Control': conHuella ? 'public, max-age=31536000, immutable' : 'no-cache',
     'X-Content-Type-Options': 'nosniff',
   }
   respuesta.writeHead(200, cabeceras)
@@ -93,13 +99,13 @@ function servirPantalla(dist, peticion, respuesta) {
   }
   fs.stat(archivo, (error, datos) => {
     if (!error && datos.isFile()) {
-      enviarArchivo(peticion, respuesta, archivo)
+      enviarArchivo(peticion, respuesta, archivo, archivo.startsWith(path.join(dist, 'assets') + path.sep))
       return
     }
     // Una ruta como /caja/turnos no es un archivo: la resuelve la aplicación en el navegador.
     // Un recurso con extensión que no existe (p. ej. /assets/x.js) sí es un 404 de verdad.
     if (path.extname(rutaPedida) === '') {
-      enviarArchivo(peticion, respuesta, path.join(dist, 'index.html'))
+      enviarArchivo(peticion, respuesta, path.join(dist, 'index.html'), false)
       return
     }
     responderTexto(respuesta, 404, 'No encontrado')
