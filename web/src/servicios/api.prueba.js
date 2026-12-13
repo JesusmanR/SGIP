@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api, ErrorApi, imagenAutenticada } from './api.js'
 import { estadoDelLogo, guardarLogo } from './logoEnMemoria.js'
 import { guardarSesion, haySesion } from './sesion.js'
+import { alInvalidarEmpresaActual } from './empresaActual.js'
 
 describe('cliente del API', () => {
   beforeEach(() => {
@@ -17,6 +18,24 @@ describe('cliente del API', () => {
       json: async () => cuerpo,
     })
   }
+
+  it('un 403 PLAN_NO_INCLUYE invalida la empresa guardada (el plan pudo cambiar) y sigue lanzando el error', async () => {
+    const avisar = vi.fn()
+    const baja = alInvalidarEmpresaActual(avisar)
+    responder(403, { detail: 'Tu plan Emprende no incluye domicilios.', codigo: 'PLAN_NO_INCLUYE', funcion: 'DOMICILIOS', planMinimo: 'CRECE' })
+    await expect(api.catalogoPagina()).rejects.toMatchObject({ estado: 403 })
+    expect(avisar).toHaveBeenCalledTimes(1)
+    baja()
+  })
+
+  it('otro 403 no invalida la empresa', async () => {
+    const avisar = vi.fn()
+    const baja = alInvalidarEmpresaActual(avisar)
+    responder(403, { detail: 'No tienes permiso.' })
+    await expect(api.catalogoPagina()).rejects.toMatchObject({ estado: 403 })
+    expect(avisar).not.toHaveBeenCalled()
+    baja()
+  })
 
   it('no manda cabecera de autorización si no hay sesión', async () => {
     responder(200, [])

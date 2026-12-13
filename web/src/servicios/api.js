@@ -17,6 +17,9 @@ import { leerSesion, borrarSesion } from './sesion.js'
  * se arma en un solo sitio, y un 401 se traduce en un cierre de sesión
  * en lugar de en un error raro en mitad de una pantalla.
  */
+/** Evento de `window` que `pedir` lanza cuando el servidor rechaza algo por el plan (403 PLAN_NO_INCLUYE). */
+export const EVENTO_PLAN_RECHAZADO = 'sgip:plan-rechazado'
+
 export class ErrorApi extends Error {
   /**
    * `tipo` es el `type` del ProblemDetail. Un mismo estado tiene varias causas
@@ -208,13 +211,20 @@ export async function pedir(ruta, opciones = {}) {
     let detalle = 'No se pudo completar la operación.'
     let tipo
     let titulo
+    let codigo
     try {
       const cuerpo = await respuesta.json()
       if (cuerpo?.detail) detalle = cuerpo.detail
       tipo = cuerpo?.type
       titulo = cuerpo?.title
+      codigo = cuerpo?.codigo
     } catch {
       // Una respuesta sin cuerpo JSON deja el mensaje genérico.
+    }
+    // El plan que la pantalla tenía guardado ya no es el real: se avisa para que lo vuelva a pedir.
+    // Es un evento y no una llamada directa para no crear un ciclo con `empresaActual.js`, que usa `api`.
+    if (respuesta.status === 403 && codigo === 'PLAN_NO_INCLUYE') {
+      globalThis.dispatchEvent?.(new Event(EVENTO_PLAN_RECHAZADO))
     }
     throw new ErrorApi(respuesta.status, detalle, tipo, titulo)
   }

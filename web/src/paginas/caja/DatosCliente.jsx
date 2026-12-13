@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import FormularioCliente, { TIPOS_DOCUMENTO } from '../../componentes/clientes/FormularioCliente.jsx'
 import Icono from '../../componentes/comun/Icono.jsx'
@@ -50,6 +50,7 @@ function DatosDeDomicilio({ domicilio, cliente, alCambiar }) {
 export default function DatosCliente({
   cliente, alCambiarCliente, domicilio, alCambiarDomicilio, conDomicilio = true, descripcion, bloqueadoPor,
 }) {
+  const idMotivoPlan = useId()
   const domicilioDelPlan = incluye(useMiPlan(), 'DOMICILIOS')
   // `modo` es la fase del cuadro: resumen | buscar | encontrado | nuevo | corregir.
   const [modo, setModo] = useState('resumen') // resumen | buscar | encontrado | nuevo | corregir
@@ -176,12 +177,13 @@ export default function DatosCliente({
         <>
           <label className="casilla caja-casilla-domicilio">
             <input
-              type="checkbox" checked={Boolean(domicilio)} disabled={!domicilioDelPlan}
+              type="checkbox" checked={Boolean(domicilio)} disabled={!domicilioDelPlan && !domicilio}
+              aria-describedby={domicilioDelPlan ? undefined : idMotivoPlan}
               onChange={(e) => alternarDomicilio(e.target.checked)}
             />
             Domicilio
             {!domicilioDelPlan && (
-              <span className="caja-domicilio-plan"><Icono nombre="lock" tamano={14} /> Disponible en el plan {nombreDePlan(planMinimo('DOMICILIOS'))}</span>
+              <span className="caja-domicilio-plan" id={idMotivoPlan}><Icono nombre="lock" tamano={14} /> Disponible en el plan {nombreDePlan(planMinimo('DOMICILIOS'))}</span>
             )}
           </label>
           {domicilio && <DatosDeDomicilio domicilio={domicilio} cliente={cliente} alCambiar={alCambiarDomicilio} />}

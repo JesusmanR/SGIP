@@ -33,6 +33,10 @@ export function invalidarEmpresaActual() {
   oyentes.forEach((avisar) => avisar())
 }
 
+// Un rechazo del servidor por el plan (api.js lo anuncia con un evento) deja el plan guardado en duda: se vuelve a pedir.
+// Se escucha el nombre del evento y no se importa de api.js, para no depender de él ni de sus dobles en las pruebas.
+globalThis.addEventListener?.('sgip:plan-rechazado', () => invalidarEmpresaActual())
+
 /** Quien muestra la empresa se suscribe aquí; devuelve la función para darse de baja. */
 export function alInvalidarEmpresaActual(avisar) {
   oyentes.add(avisar)

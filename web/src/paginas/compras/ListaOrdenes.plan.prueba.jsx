@@ -24,6 +24,7 @@ describe('órdenes de compra y el plan', () => {
     useMiPlan.mockReturnValue(CRECE)
     montar()
     expect(await screen.findByRole('link', { name: /nueva orden.*no incluida en tu plan/i })).toHaveAttribute('href', '/compras/nueva')
+    expect(screen.getByRole('link', { name: /nueva orden/i })).toHaveClass('boton-con-icono')
     expect(screen.getByText(/Tu plan Crece no incluye crear nuevas órdenes de compra/)).toBeInTheDocument()
   })
 

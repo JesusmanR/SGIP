@@ -22,4 +22,9 @@ describe('PlanNoIncluido', () => {
     expect(screen.queryByRole('link', { name: 'Ver planes' })).not.toBeInTheDocument()
     expect(screen.getByText('Pídele a tu administrador que mejore el plan.')).toBeInTheDocument()
   })
+
+  it('no usa clases sin hoja de estilos', () => {
+    const { container } = ver({ funcion: 'INFORMES', rol: 'ADMINISTRADOR' })
+    expect(container.querySelector('.plan-no-incluido')).toBeNull()
+  })
 })

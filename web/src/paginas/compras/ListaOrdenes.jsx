@@ -104,7 +104,7 @@ export default function ListaOrdenes() {
         titulo="Órdenes de compra"
         subtitulo="Lo que le pides a tus proveedores y lo que ya te entregaron."
         acciones={(
-          <Link className="boton" to="/compras/nueva">
+          <Link className="boton boton-con-icono" to="/compras/nueva">
             Nueva orden
             {sinPlan && (
               <>

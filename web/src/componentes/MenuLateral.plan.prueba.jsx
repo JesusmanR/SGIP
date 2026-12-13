@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -12,6 +13,7 @@ import { guardarSesion } from '../servicios/sesion.js'
 
 const EMPRESA = { nombreComercial: 'Tienda', razonSocial: 'Tienda S.A.S.', logoUrl: null, plan: null }
 const PLAN = (actual, funciones) => ({ miPlan: { actual, efectivo: actual, enPrueba: false, funciones } })
+const EMPRENDE_Y_CRECE = { ...EMPRESA, ...PLAN('CRECE', ['INFORMES', 'DOMICILIOS', 'ENCARGOS']) }
 const TODAS = ['IMPORTAR_PRECIOS', 'INFORMES', 'DOMICILIOS', 'ENCARGOS', 'ORDENES_COMPRA']
 
 function dibujar(rol = 'ADMINISTRADOR', props = {}) {
@@ -69,9 +71,19 @@ describe('menú lateral y el plan', () => {
     expect(screen.queryByRole('link', { name: /informes/i })).not.toBeInTheDocument()
   })
 
-  it('plegado, el aviso para el lector sigue en el enlace', async () => {
-    api.empresa.mockResolvedValue({ ...EMPRESA, ...PLAN('EMPRENDE', []) })
+  it('plegado, el candado sigue en el enlace de lo no incluido (y solo ahí) y el lector oye el aviso', async () => {
+    api.empresa.mockResolvedValue({ ...EMPRENDE_Y_CRECE })
     dibujar('ADMINISTRADOR', { plegado: true })
-    expect(await screen.findByRole('link', { name: /importar precios.*no incluida en tu plan/i })).toBeInTheDocument()
+    const importar = await screen.findByRole('link', { name: /importar precios.*no incluida en tu plan/i })
+    expect(importar.querySelector('svg.menu-candado')).toHaveAttribute('aria-hidden', 'true')
+    const informes = screen.getByRole('link', { name: /^informes/i })
+    expect(informes.querySelector('.menu-candado')).toBeNull()
+    expect(within(importar).getByText('no incluida en tu plan')).toBeInTheDocument()
+  })
+
+  it('plegado, el candado se superpone al ícono: el CSS no lo oculta', () => {
+    const css = readFileSync('src/estilos/armazon.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(css).not.toMatch(/\.plegado[^{]*\.menu-candado[^{]*\{[^}]*display:\s*none/)
+    expect(css).toMatch(/\.plegado[^{]*\.menu-candado[^{]*\{[^}]*position:\s*absolute/)
   })
 })

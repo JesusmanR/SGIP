@@ -17,7 +17,7 @@ export default function PlanNoIncluido({ funcion, rol }) {
   const plan = nombreDePlan(planMinimo(funcion))
   return (
     <div className="contenido">
-      <div className="estado-comun plan-no-incluido">
+      <div className="estado-comun">
         <Icono nombre="lock" tamano={28} />
         <h1 className="estado-titulo">Disponible en el plan {plan}</h1>
         {QUE_HACE[funcion] && <p>{QUE_HACE[funcion]}</p>}
