@@ -10,6 +10,7 @@ import InsigniaEstado from '../componentes/comun/InsigniaEstado.jsx'
 import Paginacion from '../componentes/comun/Paginacion.jsx'
 import TablaOTarjetas from '../componentes/comun/TablaOTarjetas.jsx'
 import FormularioProducto from '../componentes/FormularioProducto.jsx'
+import UsoDelPlan from '../componentes/UsoDelPlan.jsx'
 import Galeria from '../componentes/Galeria.jsx'
 import SubirImagen from '../componentes/SubirImagen.jsx'
 import { api } from '../servicios/api.js'
@@ -430,6 +431,9 @@ export default function Catalogo() {
             </>
           )}
         />
+
+        {/* Solo quien crea productos necesita saber cuántos le quedan. */}
+        {esAdmin && <UsoDelPlan que="productos" />}
 
         <BarraFiltros
           busqueda

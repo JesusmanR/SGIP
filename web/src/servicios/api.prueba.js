@@ -28,6 +28,33 @@ describe('cliente del API', () => {
     baja()
   })
 
+  it('el error del servidor conserva su `codigo` (LIMITE_PLAN se distingue de otros 409)', async () => {
+    responder(409, { detail: 'Tu plan Emprende permite 2 usuarios activos.', codigo: 'LIMITE_PLAN' })
+    await expect(api.catalogoPagina()).rejects.toMatchObject({ estado: 409, codigo: 'LIMITE_PLAN' })
+  })
+
+  it('solicitarPlan manda el plan por POST, invalida la empresa guardada y no devuelve nada (204)', async () => {
+    const avisar = vi.fn()
+    const baja = alInvalidarEmpresaActual(avisar)
+    responder(204, null)
+    await expect(api.solicitarPlan('PRO')).resolves.toBeNull()
+    const [ruta, opciones] = global.fetch.mock.calls[0]
+    expect(ruta).toBe('/api/v1/empresa/plan/solicitud')
+    expect(opciones.method).toBe('POST')
+    expect(JSON.parse(opciones.body)).toEqual({ plan: 'PRO' })
+    expect(avisar).toHaveBeenCalledTimes(1)
+    baja()
+  })
+
+  it('si la solicitud del plan falla no invalida la empresa', async () => {
+    const avisar = vi.fn()
+    const baja = alInvalidarEmpresaActual(avisar)
+    responder(400, { detail: 'Ese ya es tu plan.' })
+    await expect(api.solicitarPlan('CRECE')).rejects.toMatchObject({ estado: 400 })
+    expect(avisar).not.toHaveBeenCalled()
+    baja()
+  })
+
   it('otro 403 no invalida la empresa', async () => {
     const avisar = vi.fn()
     const baja = alInvalidarEmpresaActual(avisar)

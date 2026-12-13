@@ -8,6 +8,7 @@ import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
 import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import Paginacion from '../../componentes/comun/Paginacion.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
+import UsoDelPlan from '../../componentes/UsoDelPlan.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiUsuarios } from '../../servicios/api/usuarios.js'
 import EstadoUsuario from './EstadoUsuario.jsx'
@@ -81,6 +82,7 @@ export default function ListaUsuarios() {
         subtitulo="Las personas que entran al sistema de tu negocio."
         acciones={sinPermiso ? null : NUEVO}
       />
+      {!sinPermiso && <UsoDelPlan que="usuarios" />}
       {cuerpo}
     </div>
   )

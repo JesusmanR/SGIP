@@ -19,6 +19,8 @@ import { leerSesion, borrarSesion } from './sesion.js'
  */
 /** Evento de `window` que `pedir` lanza cuando el servidor rechaza algo por el plan (403 PLAN_NO_INCLUYE). */
 export const EVENTO_PLAN_RECHAZADO = 'sgip:plan-rechazado'
+/** Evento que se lanza cuando el plan de la empresa cambió o se pidió otro: lo guardado en pantalla hay que volver a pedirlo. */
+export const EVENTO_PLAN_CAMBIADO = 'sgip:plan-cambiado'
 
 export class ErrorApi extends Error {
   /**
@@ -26,11 +28,13 @@ export class ErrorApi extends Error {
    * (un 409 puede ser un código repetido o un producto que cambió), y el estado
    * solo no dice cuál: quien necesite distinguirlas mira el tipo.
    */
-  constructor(estado, detalle, tipo, titulo) {
+  constructor(estado, detalle, tipo, titulo, codigo) {
     super(detalle)
     this.estado = estado
     this.tipo = tipo
     this.titulo = titulo
+    // `codigo` es el del cuerpo del error (PLAN_NO_INCLUYE, LIMITE_PLAN): distingue causas dentro de un mismo estado.
+    this.codigo = codigo
   }
 }
 
@@ -226,7 +230,7 @@ export async function pedir(ruta, opciones = {}) {
     if (respuesta.status === 403 && codigo === 'PLAN_NO_INCLUYE') {
       globalThis.dispatchEvent?.(new Event(EVENTO_PLAN_RECHAZADO))
     }
-    throw new ErrorApi(respuesta.status, detalle, tipo, titulo)
+    throw new ErrorApi(respuesta.status, detalle, tipo, titulo, codigo)
   }
 
   // 3. Éxito: 204 no trae cuerpo; en cualquier otro caso se devuelve el JSON.
@@ -315,6 +319,12 @@ export const api = {
     descargar(`/api/v1/informes/${nombre}/excel${consulta(filtros)}`,
       'informe.xlsx', 'No se pudo descargar el informe.'),
   empresa: () => pedir('/empresa'),
+  /** El administrador pide otro plan (204). Se quita lo guardado de la empresa para que la solicitud se vea sin recargar. */
+  solicitarPlan: async (plan) => {
+    const respuesta = await pedir('/empresa/plan/solicitud', { method: 'POST', body: { plan } })
+    globalThis.dispatchEvent?.(new Event(EVENTO_PLAN_CAMBIADO))
+    return respuesta
+  },
   /** Los cinco datos de contacto, siempre completos: lo que falte queda en blanco. Nunca el resumen del GET. */
   guardarEmpresa: (d) => pedir('/empresa', {
     method: 'PUT',

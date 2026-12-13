@@ -1,11 +1,16 @@
 // Planes que muestra la landing. Es el único sitio donde viven nombres, precios y características:
-// para cambiar un precio se edita este archivo y ningún componente.
+// para cambiar un precio se edita este archivo y ningún componente. También lo lee «Mi plan».
+// `codigo` es el plan del servidor; `usuarios` y `productos` (null = sin límite) repiten el enum Plan del
+// backend y planes.prueba.js los fija contra la tabla del diseño.
 // `precio` va en pesos colombianos enteros, al mes y sin IVA; la pantalla lo escribe con PESOS.
 
-/** @type {{ nombre: string, precio: number, descripcion: string, caracteristicas: string[], destacado?: boolean }[]} */
+/** @type {{ codigo: 'EMPRENDE' | 'CRECE' | 'PRO', nombre: string, usuarios: number, productos: number | null, precio: number, descripcion: string, caracteristicas: string[], destacado?: boolean }[]} */
 export const PLANES = [
   {
+    codigo: 'EMPRENDE',
     nombre: 'Emprende',
+    usuarios: 2,
+    productos: 1000,
     precio: 39900,
     descripcion: 'Para negocios que empiezan a organizar su operación.',
     caracteristicas: [
@@ -18,7 +23,10 @@ export const PLANES = [
     ],
   },
   {
+    codigo: 'CRECE',
     nombre: 'Crece',
+    usuarios: 5,
+    productos: 5000,
     precio: 89900,
     destacado: true,
     descripcion: 'Para equipos que necesitan vender y controlar más.',
@@ -32,7 +40,10 @@ export const PLANES = [
     ],
   },
   {
+    codigo: 'PRO',
     nombre: 'Pro',
+    usuarios: 15,
+    productos: null,
     precio: 179900,
     descripcion: 'Control completo para negocios en expansión.',
     caracteristicas: [

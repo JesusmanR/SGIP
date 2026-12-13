@@ -4,7 +4,9 @@ import Aviso from '../../componentes/comun/Aviso.jsx'
 import Campo from '../../componentes/comun/Campo.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
+import EnlaceVerPlanes, { esLimiteDePlan } from '../../componentes/EnlaceVerPlanes.jsx'
 import { apiUsuarios } from '../../servicios/api/usuarios.js'
+import { invalidarEmpresaActual } from '../../servicios/empresaActual.js'
 import { ROLES } from './roles.js'
 import '../../estilos/usuarios.css'
 
@@ -50,6 +52,7 @@ export default function FormularioUsuario({ modo, usuario }) {
   const [intentos, setIntentos] = useState(0)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState(null)
+  const [limite, setLimite] = useState(false)
   const [errorCorreo, setErrorCorreo] = useState(null)
   const formulario = useRef(null)
   const aviso = useRef(null)
@@ -88,6 +91,8 @@ export default function FormularioUsuario({ modo, usuario }) {
         const creado = await apiUsuarios.crear({
           nombre: datos.nombre.trim(), correo: datos.correo.trim(), clave: datos.clave, rol: datos.rol,
         })
+        // Un usuario más: la línea de uso del plan se vuelve a pedir.
+        invalidarEmpresaActual()
         // La contraseña no sobrevive a la creación.
         setDatos((d) => ({ ...d, clave: '', repite: '' }))
         navegar(`/usuarios/${creado.usuarioId}`, {
@@ -100,8 +105,12 @@ export default function FormularioUsuario({ modo, usuario }) {
     } catch (err) {
       enCurso.current = false
       setEnviando(false)
-      if (esAlta && err.estado === 409) setErrorCorreo(err.message)
-      else setError(err.message || 'No se pudo completar la operación.')
+      // Un 409 es un correo repetido, salvo el del límite del plan: ese no es del campo y lleva a «Mi plan».
+      if (esAlta && err.estado === 409 && !esLimiteDePlan(err)) setErrorCorreo(err.message)
+      else {
+        setLimite(esLimiteDePlan(err))
+        setError(err.message || 'No se pudo completar la operación.')
+      }
     }
   }
 
@@ -123,7 +132,7 @@ export default function FormularioUsuario({ modo, usuario }) {
       <form onSubmit={enviar} noValidate ref={formulario}>
         {error && (
           <div tabIndex={-1} ref={aviso} className="aviso-foco">
-            <Aviso tipo="peligro">{error}</Aviso>
+            <Aviso tipo="peligro">{error}{limite && <EnlaceVerPlanes />}</Aviso>
           </div>
         )}
 
