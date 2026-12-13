@@ -103,7 +103,7 @@ class PlataformaIdentidadAutorizacionTest {
 
     private static EmpresaEnPlataforma empresa() {
         return new EmpresaEnPlataforma(4, "NIT", "900123456", "Tornillo S.A.S.", null, null, null,
-                "PRUEBA", LocalDate.of(2026, 11, 1).atStartOfDay(), "EMPRENDE", LocalDate.of(2026, 11, 1),
+                "PRUEBA", LocalDate.of(2026, 11, 1).atStartOfDay(), "EMPRENDE", null, LocalDate.of(2026, 11, 1),
                 LocalDate.of(2026, 12, 1), "PRUEBA", 1);
     }
 

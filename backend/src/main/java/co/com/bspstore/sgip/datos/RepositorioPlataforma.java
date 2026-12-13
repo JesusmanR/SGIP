@@ -6,6 +6,7 @@ import co.com.bspstore.sgip.modelo.AccionPlataforma;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
 import co.com.bspstore.sgip.modelo.IdentidadDeEmpresa;
 import co.com.bspstore.sgip.modelo.Plan;
+import co.com.bspstore.sgip.modelo.SolicitudDePlan;
 import co.com.bspstore.sgip.modelo.TipoDocumentoEmpresa;
 import co.com.bspstore.sgip.modelo.TipoDocumento;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.Types;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -90,6 +92,7 @@ public class RepositorioPlataforma {
                    e.estado,
                    e.creada_en,
                    s.plan,
+                   s.plan_solicitado,
                    s.inicio_prueba,
                    s.fin_prueba,
                    s.estado AS estado_suscripcion,
@@ -263,12 +266,37 @@ public class RepositorioPlataforma {
      * un solo cupo se ordenan aquí, y la segunda cuenta ya con lo que dejó la primera. La fila es la de la
      * suscripción y no la de la empresa para no frenar con ella lo que no es un alta. Si la empresa no tiene
      * suscripción no bloquea nada (y rige el plan más restrictivo, como en {@code ServicioPlan}).
+     *
+     * Orden de bloqueo: la suscripción va SIEMPRE antes que la empresa. Quien crea un usuario o un producto
+     * sostiene la suscripción y después lee la empresa; quien cambia o solicita un plan toma la suscripción
+     * primero y nunca pide la fila de la empresa (p. ej. {@link #identidadDe}) en la misma transacción.
      */
     public void bloquearSuscripcion(Integer empresaId) {
         jdbc.sql("SELECT empresa_id FROM suscripciones WHERE empresa_id = :empresa FOR UPDATE")
                 .param("empresa", empresaId)
                 .query(Integer.class)
                 .list();
+    }
+
+    /**
+     * La solicitud de plan pendiente de la empresa ({@code plan_solicitado} y {@code plan_solicitado_en}).
+     * Vacía si no hay solicitud o si la empresa no tiene suscripción. Es lectura simple: no bloquea nada.
+     */
+    public Optional<SolicitudDePlan> solicitudDePlan(Integer empresaId) {
+        return jdbc.sql("""
+                        SELECT plan_solicitado, plan_solicitado_en
+                          FROM suscripciones
+                         WHERE empresa_id = :empresa
+                        """)
+                .param("empresa", empresaId)
+                .query((rs, fila) -> new SolicitudCruda(rs.getString("plan_solicitado"),
+                        rs.getObject("plan_solicitado_en", LocalDateTime.class)))
+                .optional()
+                .flatMap(cruda -> Plan.de(cruda.plan()).map(plan -> new SolicitudDePlan(plan, cruda.en())));
+    }
+
+    /** La fila tal cual está en la base: sin solicitud, {@code plan} es nulo. */
+    private record SolicitudCruda(String plan, LocalDateTime en) {
     }
 
     // ---------------------------------------------------------------- escritura
@@ -444,6 +472,38 @@ public class RepositorioPlataforma {
     public int cambiarEstado(Integer empresaId, EstadoEmpresa nuevo) {
         return jdbc.sql("UPDATE empresas SET estado = :estado WHERE empresa_id = :empresa")
                 .param("estado", nuevo.name())
+                .param("empresa", empresaId)
+                .update();
+    }
+
+    /**
+     * Deja la solicitud de plan de la empresa, reemplazando la que hubiera. Devuelve las filas afectadas: cero
+     * si la empresa no tiene suscripción. Quien llama ya tomó la suscripción ({@link #bloquearSuscripcion}) y
+     * anota la bitácora en la misma transacción.
+     */
+    public int guardarSolicitudDePlan(Integer empresaId, Plan plan, LocalDateTime en) {
+        return jdbc.sql("""
+                        UPDATE suscripciones
+                           SET plan_solicitado = :plan, plan_solicitado_en = :en
+                         WHERE empresa_id = :empresa
+                        """)
+                .param("plan", plan.name())
+                .param("en", en)
+                .param("empresa", empresaId)
+                .update();
+    }
+
+    /**
+     * Cambia el plan guardado y limpia la solicitud pendiente, que con este cambio queda atendida. Devuelve las
+     * filas afectadas: cero si la empresa no tiene suscripción. Quien llama ya tomó la suscripción.
+     */
+    public int cambiarPlan(Integer empresaId, Plan plan) {
+        return jdbc.sql("""
+                        UPDATE suscripciones
+                           SET plan = :plan, plan_solicitado = NULL, plan_solicitado_en = NULL
+                         WHERE empresa_id = :empresa
+                        """)
+                .param("plan", plan.name())
                 .param("empresa", empresaId)
                 .update();
     }

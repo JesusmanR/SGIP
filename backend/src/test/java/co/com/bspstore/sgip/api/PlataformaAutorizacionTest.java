@@ -1,5 +1,7 @@
 package co.com.bspstore.sgip.api;
 
+import co.com.bspstore.sgip.api.dto.EmpresaEnPlataforma;
+import co.com.bspstore.sgip.api.dto.SolicitudCambioPlan;
 import co.com.bspstore.sgip.api.dto.UsuarioEnPlataforma;
 import co.com.bspstore.sgip.config.ConfiguracionSeguridad;
 import co.com.bspstore.sgip.config.FiltroCambioClave;
@@ -11,6 +13,7 @@ import co.com.bspstore.sgip.logica.RecursoNoEncontradoException;
 import co.com.bspstore.sgip.logica.ServicioPlataforma;
 import co.com.bspstore.sgip.logica.ServicioSesion;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
+import co.com.bspstore.sgip.modelo.Plan;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -29,6 +32,8 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import java.util.List;
 import java.util.Optional;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -36,6 +41,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -185,5 +191,72 @@ class PlataformaAutorizacionTest {
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.detail").value("La empresa no existe."));
+    }
+
+    // ------------------------------------------- PUT del plan de una empresa
+
+    private static final String RUTA_PLAN = "/api/v1/plataforma/empresas/4/plan";
+    private static final String CUERPO_PLAN = "{\"plan\":\"CRECE\",\"motivo\":\"Pagó la mensualidad\"}";
+
+    private static EmpresaEnPlataforma empresaConPlan(String plan, String solicitado) {
+        return new EmpresaEnPlataforma(4, "NIT", "900123456", "Tornillo S.A.S.", null, null, null,
+                "ACTIVA", java.time.LocalDate.of(2026, 11, 1).atStartOfDay(), plan, solicitado,
+                java.time.LocalDate.of(2026, 11, 1), java.time.LocalDate.of(2026, 12, 1), "AL_DIA", 1);
+    }
+
+    @Test
+    void elSuperAdministradorCambiaElPlanYVeLaEmpresaConLaSolicitudLimpia() throws Exception {
+        when(servicio.cambiarPlan(eq(4), any(SolicitudCambioPlan.class)))
+                .thenReturn(Optional.of(empresaConPlan("CRECE", null)));
+
+        mvc.perform(put(RUTA_PLAN).contentType(MediaType.APPLICATION_JSON).content(CUERPO_PLAN)
+                        .with(como("SUPER_ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.empresaId").value(4))
+                .andExpect(jsonPath("$.plan").value("CRECE"))
+                .andExpect(jsonPath("$.planSolicitado").value((Object) null));
+
+        verify(servicio).cambiarPlan(4, new SolicitudCambioPlan(Plan.CRECE, "Pagó la mensualidad"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMINISTRADOR", "VENDEDOR", "CLIENTE", "CONTADOR"})
+    @NullSource
+    void ningunOtroRolCambiaElPlan(String rol) throws Exception {
+        mvc.perform(put(RUTA_PLAN).contentType(MediaType.APPLICATION_JSON).content(CUERPO_PLAN).with(como(rol)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.title").value("Sin permiso para esta operación"));
+
+        verifyNoInteractions(servicio);
+    }
+
+    @Test
+    void cambiarElPlanDeUnaEmpresaQueNoExisteEs404() throws Exception {
+        when(servicio.cambiarPlan(eq(4), any())).thenReturn(Optional.empty());
+
+        mvc.perform(put(RUTA_PLAN).contentType(MediaType.APPLICATION_JSON).content(CUERPO_PLAN)
+                        .with(como("SUPER_ADMIN")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("La empresa no existe."));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"plan\":\"BASICO\"}", "{\"motivo\":\"sin plan\"}", "{\"plan\":null}"})
+    void unPlanQueNoExisteOFaltaEs400(String cuerpo) throws Exception {
+        mvc.perform(put(RUTA_PLAN).contentType(MediaType.APPLICATION_JSON).content(cuerpo)
+                        .with(como("SUPER_ADMIN")))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(servicio);
+    }
+
+    @Test
+    void unMotivoDeMasDe200CaracteresEs400() throws Exception {
+        mvc.perform(put(RUTA_PLAN).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"plan\":\"PRO\",\"motivo\":\"" + "x".repeat(201) + "\"}")
+                        .with(como("SUPER_ADMIN")))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(servicio);
     }
 }

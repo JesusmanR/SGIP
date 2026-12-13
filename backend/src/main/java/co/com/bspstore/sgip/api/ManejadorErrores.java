@@ -3,6 +3,7 @@ package co.com.bspstore.sgip.api;
 import co.com.bspstore.sgip.config.SinEmpresaException;
 import co.com.bspstore.sgip.logica.AutorizacionRequeridaException;
 import co.com.bspstore.sgip.logica.PinBloqueadoException;
+import co.com.bspstore.sgip.logica.PlanSolicitadoInvalidoException;
 import co.com.bspstore.sgip.logica.PinInvalidoException;
 import co.com.bspstore.sgip.logica.LimitePlanException;
 import co.com.bspstore.sgip.logica.PlanNoIncluyeException;
@@ -289,6 +290,16 @@ public class ManejadorErrores {
         p.setType(TIPO_LIMITE_PLAN);
         p.setDetail(e.getMessage());
         p.setProperty("codigo", "LIMITE_PLAN");
+        return p;
+    }
+
+    /** Traduce {@link PlanSolicitadoInvalidoException} a la respuesta HTTP 400 «Plan no válido». */
+    @ExceptionHandler(PlanSolicitadoInvalidoException.class)
+    public ProblemDetail planSolicitadoInvalido(PlanSolicitadoInvalidoException e) {
+        // 400: el cuerpo está bien formado, pero pedir el plan que ya se tiene no tiene nada que atender.
+        ProblemDetail p = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        p.setTitle("Plan no válido");
+        p.setDetail(e.getMessage());
         return p;
     }
 

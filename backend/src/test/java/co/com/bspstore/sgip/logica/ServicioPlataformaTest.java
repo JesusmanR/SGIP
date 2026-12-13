@@ -3,6 +3,7 @@ package co.com.bspstore.sgip.logica;
 import co.com.bspstore.sgip.api.dto.EmpresaEnPlataforma;
 import co.com.bspstore.sgip.api.dto.MedioDePago;
 import co.com.bspstore.sgip.api.dto.SolicitudAltaEmpresa;
+import co.com.bspstore.sgip.api.dto.SolicitudCambioPlan;
 import co.com.bspstore.sgip.api.dto.SolicitudIdentidad;
 import co.com.bspstore.sgip.api.dto.UsuarioEnPlataforma;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -52,6 +54,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -123,7 +126,7 @@ class ServicioPlataformaTest {
     private EmpresaEnPlataforma empresaEnPlataforma(int id) {
         return new EmpresaEnPlataforma(id, "NIT", "900123456", "Ferretería El Tornillo S.A.S.",
                 "contacto@tornillo.co", "3001234567", "Bucaramanga", "PRUEBA",
-                HOY.atStartOfDay(), "EMPRENDE", HOY, HOY.plusDays(30), "PRUEBA", 1);
+                HOY.atStartOfDay(), "EMPRENDE", null, HOY, HOY.plusDays(30), "PRUEBA", 1);
     }
 
     // ------------------------------------------------------------ RF-01
@@ -842,5 +845,79 @@ class ServicioPlataformaTest {
         servicio.usuariosDe(4);
 
         verify(plataforma, never()).estadoDe(any());
+    }
+
+    // ------------------------------------------------------------ cambio de plan
+
+    /**
+     * Quien cambia el plan toma primero la fila de la suscripción y nunca la de la empresa: una alta de usuario
+     * o de producto sostiene la suscripción y después lee la empresa, y pedir las dos al revés se abrazaría con
+     * ella. Sin base de datos el orden se afirma con las llamadas.
+     */
+    @Test
+    void cambiarElPlanTomaLaSuscripcionPrimeroYAnotaElAnteriorYElNuevoConElMotivo() {
+        when(plataforma.planDe(4)).thenReturn(Optional.of("EMPRENDE"));
+        when(plataforma.cambiarPlan(4, Plan.CRECE)).thenReturn(1);
+        when(plataforma.buscar(4)).thenReturn(Optional.of(empresaEnPlataforma(4)));
+
+        Optional<EmpresaEnPlataforma> r = servicio.cambiarPlan(4, new SolicitudCambioPlan(Plan.CRECE, " Pagó el plan "));
+
+        assertTrue(r.isPresent());
+        InOrder orden = inOrder(plataforma);
+        orden.verify(plataforma).bloquearSuscripcion(4);
+        orden.verify(plataforma).planDe(4);
+        orden.verify(plataforma).cambiarPlan(4, Plan.CRECE);
+        orden.verify(plataforma).registrar(USUARIO_SUPER_ADMIN, 4, AccionPlataforma.CAMBIO_PLAN,
+                "suscripciones", "plan", "4", "EMPRENDE", "CRECE", "Pagó el plan");
+        verify(plataforma, never()).identidadDe(any());
+    }
+
+    @Test
+    void cambiarElPlanDeUnaEmpresaQueNoExisteDevuelveVacioYNoEscribe() {
+        when(plataforma.planDe(99)).thenReturn(Optional.empty());
+        when(plataforma.estadoDe(99)).thenReturn(Optional.empty());
+
+        assertTrue(servicio.cambiarPlan(99, new SolicitudCambioPlan(Plan.PRO, null)).isEmpty());
+
+        verify(plataforma, never()).cambiarPlan(any(), any());
+        verify(plataforma, never()).registrar(any(), any(), any(), anyString(), anyString(), anyString(),
+                any(), any(), any());
+    }
+
+    @Test
+    void unaEmpresaSinSuscripcionNoSePuedeCambiarDePlan() {
+        when(plataforma.planDe(4)).thenReturn(Optional.empty());
+        when(plataforma.estadoDe(4)).thenReturn(Optional.of(EstadoEmpresa.PRUEBA));
+
+        assertThrows(RecursoNoEncontradoException.class,
+                () -> servicio.cambiarPlan(4, new SolicitudCambioPlan(Plan.PRO, null)));
+
+        verify(plataforma, never()).cambiarPlan(any(), any());
+    }
+
+    /** El mismo plan no es un cambio: no se anota nada, pero la solicitud pendiente se atiende (se limpia). */
+    @Test
+    void ponerElMismoPlanNoAnotaPeroLimpiaLaSolicitud() {
+        when(plataforma.planDe(4)).thenReturn(Optional.of("CRECE"));
+        when(plataforma.cambiarPlan(4, Plan.CRECE)).thenReturn(1);
+        when(plataforma.buscar(4)).thenReturn(Optional.of(empresaEnPlataforma(4)));
+
+        servicio.cambiarPlan(4, new SolicitudCambioPlan(Plan.CRECE, null));
+
+        verify(plataforma).cambiarPlan(4, Plan.CRECE);
+        verify(plataforma, never()).registrar(any(), any(), any(), anyString(), anyString(), anyString(),
+                any(), any(), any());
+    }
+
+    @Test
+    void unMotivoEnBlancoSeAnotaComoNulo() {
+        when(plataforma.planDe(4)).thenReturn(Optional.of("CRECE"));
+        when(plataforma.cambiarPlan(4, Plan.PRO)).thenReturn(1);
+        when(plataforma.buscar(4)).thenReturn(Optional.of(empresaEnPlataforma(4)));
+
+        servicio.cambiarPlan(4, new SolicitudCambioPlan(Plan.PRO, "   "));
+
+        verify(plataforma).registrar(USUARIO_SUPER_ADMIN, 4, AccionPlataforma.CAMBIO_PLAN,
+                "suscripciones", "plan", "4", "CRECE", "PRO", null);
     }
 }
