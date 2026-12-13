@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import AvisoPlan from '../../componentes/AvisoPlan.jsx'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import BarraFiltros from '../../componentes/comun/BarraFiltros.jsx'
+import Icono from '../../componentes/comun/Icono.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
@@ -9,6 +11,8 @@ import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import '../../estilos/compras.css'
+import { useMiPlan } from '../../hooks/useMiPlan.js'
+import { incluye } from '../../servicios/plan.js'
 import { useDatos } from '../../hooks/useDatos.js'
 import { listarOrdenes } from '../../servicios/api/compras.js'
 import { costoEnPesos, fechaCorta } from '../../servicios/formato.js'
@@ -28,6 +32,8 @@ const FILTROS = [
 
 /** Lista de órdenes con filtro por estado y botón «Ver más» (aumenta el límite). */
 export default function ListaOrdenes() {
+  const miPlan = useMiPlan()
+  const sinPlan = !incluye(miPlan, 'ORDENES_COMPRA')
   const [estado, setEstado] = useState('')
   const [limite, setLimite] = useState(ESCALONES[0])
   const { datos, error, sinPermiso, recargar } = useDatos(
@@ -97,8 +103,19 @@ export default function ListaOrdenes() {
       <EncabezadoPagina
         titulo="Órdenes de compra"
         subtitulo="Lo que le pides a tus proveedores y lo que ya te entregaron."
-        acciones={<Link className="boton" to="/compras/nueva">Nueva orden</Link>}
+        acciones={(
+          <Link className="boton" to="/compras/nueva">
+            Nueva orden
+            {sinPlan && (
+              <>
+                <Icono nombre="lock" tamano={14} />
+                <span className="oculto-visualmente">no incluida en tu plan</span>
+              </>
+            )}
+          </Link>
+        )}
       />
+      <AvisoPlan funcion="ORDENES_COMPRA" texto="órdenes de compra" nuevos="nuevas" />
       {!sinPermiso && !error && (
         <BarraFiltros>
           <div className="campo">

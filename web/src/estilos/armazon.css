@@ -79,6 +79,8 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
   font-size: 14px; font-weight: 500; transition: background-color .18s ease, color .18s ease;
 }
 .menu-lateral nav a svg { flex: none; }
+/* Candado de lo que el plan no incluye: al final de la fila, discreto; plegado se oculta (el lector sigue oyendo el aviso). */
+.menu-lateral nav a .menu-candado { margin-left: auto; color: var(--tinta-3); }
 .menu-lateral nav a:hover { background: var(--menu-hover); color: var(--tinta); }
 .menu-lateral nav a[aria-current="page"] {
   background: var(--menu-activo); color: var(--menu-activo-texto); font-weight: 700;
@@ -191,6 +193,7 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
   .menu-lateral.plegado .menu-cabeza { flex-direction: column; gap: var(--espacio-3); padding: 0 0 16px; }
   .menu-lateral.plegado .marca { gap: 0; }
   .menu-lateral.plegado .menu-negocio { display: none; }
+  .menu-lateral.plegado .menu-candado { display: none; }
   .menu-lateral.plegado nav { overflow-x: hidden; }
   .menu-lateral.plegado .menu-grupo-titulo { margin: 0; }
   .menu-lateral.plegado nav a { justify-content: center; gap: 0; padding: 0; }

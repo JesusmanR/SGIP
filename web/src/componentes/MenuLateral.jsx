@@ -3,7 +3,9 @@ import { Link, useLocation } from 'react-router'
 import { iniciales } from './comun/Avatar.jsx'
 import Icono from './comun/Icono.jsx'
 import TarjetaNegocio from './TarjetaNegocio.jsx'
+import { useMiPlan } from '../hooks/useMiPlan.js'
 import { etiquetaDeRol, seccionDe, seccionesDe } from '../secciones.js'
+import { incluye } from '../servicios/plan.js'
 
 /** Agrupa conservando el orden de la tabla: el grupo aparece donde aparece su primera sección. */
 function agrupar(lista) {
@@ -25,6 +27,7 @@ function agrupar(lista) {
 export default function MenuLateral({ id, rol, abierto, plegado = false, nombre, alSalir, alCerrar, alPlegar }) {
   const raiz = useRef(null)
   const { pathname } = useLocation()
+  const miPlan = useMiPlan()
   // Solo se resalta la sección más específica de la ruta: «Caja» no se enciende en Devoluciones.
   const rutaActiva = seccionDe(pathname)?.ruta
 
@@ -69,17 +72,27 @@ export default function MenuLateral({ id, rol, abierto, plegado = false, nombre,
           <div className="menu-grupo" role="group" aria-labelledby={`menu-grupo-${g.nombre}`} key={g.nombre}>
             <p className="menu-grupo-titulo menu-rotulo" id={`menu-grupo-${g.nombre}`}>{g.nombre}</p>
             <ul>
-              {g.items.map((s) => (
-                <li key={s.ruta}>
-                  <Link
-                    to={s.ruta} aria-current={s.ruta === rutaActiva ? 'page' : undefined}
-                    title={plegado ? s.etiqueta : undefined}
-                  >
-                    <Icono nombre={s.icono} tamano={19} />
-                    <span className="menu-rotulo">{s.etiqueta}</span>
-                  </Link>
-                </li>
-              ))}
+              {g.items.map((s) => {
+                // Lo que el plan no incluye sigue en el menú (para saber que existe), con candado.
+                const bloqueada = Boolean(s.funcion) && !incluye(miPlan, s.funcion)
+                return (
+                  <li key={s.ruta}>
+                    <Link
+                      to={s.ruta} aria-current={s.ruta === rutaActiva ? 'page' : undefined}
+                      title={plegado ? s.etiqueta : undefined}
+                    >
+                      <Icono nombre={s.icono} tamano={19} />
+                      <span className="menu-rotulo">{s.etiqueta}</span>
+                      {bloqueada && (
+                        <>
+                          <Icono nombre="lock" tamano={14} className="menu-candado" />
+                          <span className="oculto-visualmente">no incluida en tu plan</span>
+                        </>
+                      )}
+                    </Link>
+                  </li>
+                )
+              })}
             </ul>
           </div>
         ))}

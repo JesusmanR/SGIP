@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
+import AvisoPlan from '../../componentes/AvisoPlan.jsx'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../../componentes/comun/EstadoError.jsx'
@@ -173,6 +174,7 @@ export default function Domicilios() {
         subtitulo="Pedidos que salen de la tienda y pagos que se cobran al entregar."
         acciones={<Link to="/caja" className="boton secundario enlace-boton">Volver a la caja</Link>}
       />
+      <AvisoPlan funcion="DOMICILIOS" texto="domicilios" />
       {fallo && <Aviso tipo="peligro">{fallo}</Aviso>}
       <div className={abierto ? 'caja-rejilla' : undefined}>
         <div className="caja-columna-principal">

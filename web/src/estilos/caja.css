@@ -133,6 +133,8 @@
 .caja-cliente-actual { margin: var(--espacio-3) 0 0; display: grid; gap: var(--espacio-1); }
 .caja-formulario-cliente { margin-top: var(--espacio-3); }
 .caja-casilla-domicilio { margin: var(--espacio-3) 0 0; }
+/* Casilla deshabilitada por el plan: el motivo va al lado, con candado, en el gris auxiliar. */
+.caja-domicilio-plan { display: inline-flex; align-items: center; gap: .25rem; color: var(--tinta-3); font-size: .875rem; }
 .caja-domicilio { margin-top: var(--espacio-2); }
 
 /* ── Cobro ─────────────────────────────────────────────────────────── */

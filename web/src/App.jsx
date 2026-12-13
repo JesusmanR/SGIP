@@ -12,10 +12,14 @@ import Catalogo from './paginas/Catalogo.jsx'
 import Empresa from './paginas/Empresa.jsx'
 import Importacion from './paginas/Importacion.jsx'
 import Panel from './paginas/Panel.jsx'
+import MiPlan from './paginas/MiPlan.jsx'
+import PlanNoIncluido from './componentes/PlanNoIncluido.jsx'
+import { useMiPlan } from './hooks/useMiPlan.js'
+import { incluye } from './servicios/plan.js'
 // La landing va en el paquete principal, no bajo demanda: cargada con `lazy`, Rolldown saca un trozo
 // compartido y base.css/comun.css dejan de ser la primera hoja del build (scripts/comprobar-orden-estilos.js).
 import Landing from './landing/Landing.jsx'
-import { puedeVer, seccionesDe } from './secciones.js'
+import { puedeVer, seccionDe, seccionesDe } from './secciones.js'
 import { borrarSesion, debeCambiarClave, haySesion, inicioSegunRol, leerSesion } from './servicios/sesion.js'
 
 // Las secciones de la etapa 1 se cargan bajo demanda. Cada una es dueña de
@@ -59,6 +63,7 @@ const paginas = {
   '/precios': Precios,
   '/impuestos': Impuestos,
   '/usuarios': Usuarios,
+  '/mi-plan': MiPlan,
   '/empresa': Empresa,
   '/plataforma/empresas': PlataformaEmpresas,
   '/plataforma/tributario': PlataformaTributario,
@@ -113,6 +118,20 @@ function RutaDeSeccion({ ruta, children }) {
   return children
 }
 
+// Secciones que, sin la función en el plan, se reemplazan por la pantalla «Disponible en el plan X».
+// Las demás (domicilios, encargos, compras) siguen visibles: ahí solo se avisa que no se puede crear.
+const CERRADAS_POR_PLAN = new Set(['/importar', '/informes'])
+
+/** Muestra la pantalla de plan no incluido si la sección lo exige y el plan no la trae; si no, la página. */
+function SegunPlan({ ruta, children }) {
+  const miPlan = useMiPlan()
+  const funcion = seccionDe(ruta)?.funcion
+  if (CERRADAS_POR_PLAN.has(ruta) && funcion && !incluye(miPlan, funcion)) {
+    return <PlanNoIncluido funcion={funcion} rol={leerSesion()?.rol} />
+  }
+  return children
+}
+
 /** El armazón solo se pinta con sesión válida: sin ella, ni menú ni parpadeo. */
 function ArmazonConSesion() {
   const desvio = desvioDeSesion()
@@ -145,7 +164,7 @@ export default function App() {
             path={`${ruta}/*`}
             element={(
               <RutaDeSeccion ruta={ruta}>
-                <Suspense fallback={<EstadoCarga />}><Pagina /></Suspense>
+                <SegunPlan ruta={ruta}><Suspense fallback={<EstadoCarga />}><Pagina /></Suspense></SegunPlan>
               </RutaDeSeccion>
             )}
           />
