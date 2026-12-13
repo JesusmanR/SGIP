@@ -182,10 +182,10 @@ export default function DatosCliente({
               onChange={(e) => alternarDomicilio(e.target.checked)}
             />
             Domicilio
-            {!domicilioDelPlan && (
-              <span className="caja-domicilio-plan" id={idMotivoPlan}><Icono nombre="lock" tamano={14} /> Disponible en el plan {nombreDePlan(planMinimo('DOMICILIOS'))}</span>
-            )}
           </label>
+          {!domicilioDelPlan && (
+            <span className="caja-domicilio-plan" id={idMotivoPlan}><Icono nombre="lock" tamano={14} /> Disponible en el plan {nombreDePlan(planMinimo('DOMICILIOS'))}</span>
+          )}
           {domicilio && <DatosDeDomicilio domicilio={domicilio} cliente={cliente} alCambiar={alCambiarDomicilio} />}
         </>
       )}

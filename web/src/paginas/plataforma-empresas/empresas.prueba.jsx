@@ -881,6 +881,23 @@ describe('plan de la empresa (SUPER_ADMIN)', () => {
     await waitFor(() => expect(screen.queryByText(/solicitó/i)).not.toBeInTheDocument())
   })
 
+  it('«Descartar solicitud» solo aparece con una solicitud pendiente', async () => {
+    const tarjeta = await abrir()
+    expect(within(tarjeta).queryByRole('button', { name: 'Descartar solicitud' })).not.toBeInTheDocument()
+  })
+
+  it('«Descartar solicitud» envía el plan actual, avisa y recarga la ficha', async () => {
+    apiPlataformaEmpresas.ver.mockResolvedValueOnce({ ...BASE, plan: 'CRECE', planSolicitado: 'PRO' })
+      .mockResolvedValue({ ...BASE, plan: 'CRECE', planSolicitado: null })
+    apiPlataformaEmpresas.cambiarPlan.mockResolvedValue({ ...BASE, plan: 'CRECE' })
+    montar('/plataforma/empresas/4')
+    const tarjeta = await screen.findByRole('region', { name: 'Plan' })
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Descartar solicitud' }))
+    expect(apiPlataformaEmpresas.cambiarPlan).toHaveBeenCalledExactlyOnceWith('4', 'CRECE', '')
+    expect(await screen.findByText('Solicitud descartada.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText(/solicitó/i)).not.toBeInTheDocument())
+  })
+
   it('el motivo es opcional', async () => {
     apiPlataformaEmpresas.cambiarPlan.mockResolvedValue({ ...BASE, plan: 'CRECE' })
     const tarjeta = await abrir()

@@ -116,8 +116,8 @@ describe('Mi plan: los tres planes', () => {
     await screen.findByText('Tu plan actual es Crece.')
     expect(within(tarjeta('Crece')).queryByRole('button')).not.toBeInTheDocument()
     expect(within(tarjeta('Crece')).getByText(/tu plan actual/i)).toBeInTheDocument()
-    expect(within(tarjeta('Emprende')).getByRole('button', { name: 'Solicitar el plan Emprende' })).toBeInTheDocument()
-    expect(within(tarjeta('Pro')).getByRole('button', { name: 'Solicitar el plan Pro' })).toBeInTheDocument()
+    expect(within(tarjeta('Emprende')).getByRole('button', { name: 'Solicitar este plan (plan Emprende)' })).toBeInTheDocument()
+    expect(within(tarjeta('Pro')).getByRole('button', { name: 'Solicitar este plan (plan Pro)' })).toBeInTheDocument()
   })
 
   it('ningún botón habla de pagar, cobrar o comprar', async () => {
@@ -130,7 +130,7 @@ describe('Mi plan: los tres planes', () => {
     api.solicitarPlan.mockResolvedValue(null)
     montar()
     await screen.findByText('Tu plan actual es Crece.')
-    await userEvent.click(within(tarjeta('Pro')).getByRole('button', { name: 'Solicitar el plan Pro' }))
+    await userEvent.click(within(tarjeta('Pro')).getByRole('button', { name: 'Solicitar este plan (plan Pro)' }))
     expect(api.solicitarPlan).toHaveBeenCalledExactlyOnceWith('PRO')
     const mensaje = await screen.findByText(/solicitaste el plan pro el .+\. quedará activo cuando lo confirmemos\./i)
     expect(mensaje.closest('[role="status"]')).not.toBeNull()
@@ -144,18 +144,18 @@ describe('Mi plan: los tres planes', () => {
     api.empresa.mockResolvedValue(empresa(plan({ solicitado: 'PRO', solicitadoEn: '2026-12-10T09:30:00' })))
     montar()
     expect(await screen.findByText('Solicitaste el plan Pro el 10 dic 2026. Quedará activo cuando lo confirmemos.')).toBeInTheDocument()
-    expect(within(tarjeta('Emprende')).getByRole('button', { name: 'Solicitar el plan Emprende' })).toBeInTheDocument()
+    expect(within(tarjeta('Emprende')).getByRole('button', { name: 'Solicitar este plan (plan Emprende)' })).toBeInTheDocument()
   })
 
   it('si el servidor rechaza la solicitud, lo dice, lleva el foco al error y deja volver a intentar', async () => {
     api.solicitarPlan.mockRejectedValueOnce(Object.assign(new Error('Ese ya es tu plan.'), { estado: 400 }))
     montar()
     await screen.findByText('Tu plan actual es Crece.')
-    await userEvent.click(within(tarjeta('Emprende')).getByRole('button', { name: 'Solicitar el plan Emprende' }))
+    await userEvent.click(within(tarjeta('Emprende')).getByRole('button', { name: 'Solicitar este plan (plan Emprende)' }))
     const alerta = await screen.findByRole('alert')
     expect(alerta).toHaveTextContent('Ese ya es tu plan.')
     await waitFor(() => expect(alerta.closest('[tabindex="-1"]')).toHaveFocus())
-    expect(within(tarjeta('Emprende')).getByRole('button', { name: 'Solicitar el plan Emprende' })).toBeEnabled()
+    expect(within(tarjeta('Emprende')).getByRole('button', { name: 'Solicitar este plan (plan Emprende)' })).toBeEnabled()
     expect(screen.queryByText(/solicitaste el plan/i)).not.toBeInTheDocument()
   })
 
@@ -164,7 +164,7 @@ describe('Mi plan: los tres planes', () => {
     api.solicitarPlan.mockReturnValue(new Promise((r) => { terminar = r }))
     montar()
     await screen.findByText('Tu plan actual es Crece.')
-    const boton = within(tarjeta('Pro')).getByRole('button', { name: 'Solicitar el plan Pro' })
+    const boton = within(tarjeta('Pro')).getByRole('button', { name: 'Solicitar este plan (plan Pro)' })
     await userEvent.click(boton)
     await userEvent.click(within(tarjeta('Pro')).getByRole('button'))
     expect(api.solicitarPlan).toHaveBeenCalledTimes(1)
@@ -178,7 +178,7 @@ describe('Mi plan: los tres planes', () => {
     await screen.findByText('Tu plan actual es Crece.')
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-12-13T01:00:00Z'))
-    await userEvent.click(within(tarjeta('Pro')).getByRole('button', { name: 'Solicitar el plan Pro' }))
+    await userEvent.click(within(tarjeta('Pro')).getByRole('button', { name: 'Solicitar este plan (plan Pro)' }))
     expect(await screen.findByText('Solicitaste el plan Pro el 12 dic 2026. Quedará activo cuando lo confirmemos.')).toBeInTheDocument()
   })
 
@@ -190,14 +190,14 @@ describe('Mi plan: los tres planes', () => {
     })
     montar()
     await screen.findByText('Tu plan actual es Crece.')
-    await userEvent.click(within(tarjeta('Pro')).getByRole('button', { name: 'Solicitar el plan Pro' }))
+    await userEvent.click(within(tarjeta('Pro')).getByRole('button', { name: 'Solicitar este plan (plan Pro)' }))
     expect(await screen.findByText('Solicitaste el plan Pro el 10 dic 2026. Quedará activo cuando lo confirmemos.')).toBeInTheDocument()
   })
 
   it('los dos botones tienen nombres distintos', async () => {
     montar()
     await screen.findByText('Tu plan actual es Crece.')
-    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Solicitar el plan Emprende', 'Solicitar el plan Pro'])
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Solicitar este plan (plan Emprende)', 'Solicitar este plan (plan Pro)'])
   })
 })
 

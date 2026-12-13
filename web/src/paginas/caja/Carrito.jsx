@@ -2,6 +2,8 @@ import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import Campo from '../../componentes/comun/Campo.jsx'
 import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import { hoyISO, sumarDias } from '../../servicios/fechas.js'
+import { useMiPlan } from '../../hooks/useMiPlan.js'
+import { incluye } from '../../servicios/plan.js'
 import { PESOS } from '../../servicios/formato.js'
 import '../../estilos/caja.css'
 import { esEncargo, faltante, nombreDe, precioDe, tieneEncargo } from './venta.js'
@@ -29,6 +31,7 @@ function SelectorDeDescuento({ id, etiqueta, etiquetaTipo, tipo, valor, alCambia
 
 /** Celda de producto de una línea: nombre, avisos de faltante y, si falta existencia, la opción de venderlo como encargo. */
 function Producto({ linea, alCambiar }) {
+  const conEncargos = incluye(useMiPlan(), 'ENCARGOS')
   const nombre = nombreDe(linea)
   const falta = faltante(linea)
   const hoy = hoyISO()
@@ -43,9 +46,9 @@ function Producto({ linea, alCambiar }) {
       {falta > 0 && !linea.encargo && (
         <>
           <span className="caja-falta">Hay {Math.max(0, linea.producto.existencia)} en existencia; faltan {falta}.</span>
-          <button type="button" className="boton secundario menudo" onClick={() => alCambiar(linea.clave, { encargo: true })}>
+          {conEncargos && <button type="button" className="boton secundario menudo" onClick={() => alCambiar(linea.clave, { encargo: true })}>
             Vender como encargo
-          </button>
+          </button>}
         </>
       )}
       {linea.encargo && (

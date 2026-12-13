@@ -26,6 +26,24 @@ export default function PlanEmpresa({ empresa, alExito }) {
   const igual = plan === empresa.plan
   const falla = igual ? 'Elige un plan distinto al actual.' : null
 
+  /** Descarta la solicitud pendiente: mandar el plan actual la limpia en el servidor, sin cambiar nada ni anotar bitácora. */
+  async function descartar() {
+    if (enCurso.current) return
+    setError(null)
+    enCurso.current = true
+    setEnviando(true)
+    try {
+      await apiPlataformaEmpresas.cambiarPlan(String(empresa.empresaId), empresa.plan, '')
+      alExito('Solicitud descartada.')
+    } catch (err) {
+      setError(err.message || 'No se pudo descartar la solicitud.')
+      setTimeout(() => aviso.current?.focus(), 0)
+    } finally {
+      enCurso.current = false
+      setEnviando(false)
+    }
+  }
+
   /** Cambia el plan: valida que sea otro, lo manda con el motivo y avisa del éxito; un rechazo va en una alerta con el foco. */
   async function enviar(e) {
     e.preventDefault()
@@ -76,6 +94,11 @@ export default function PlanEmpresa({ empresa, alExito }) {
             <button type="submit" className="boton" disabled={enviando}>
               {enviando ? 'Guardando…' : 'Cambiar plan'}
             </button>
+            {empresa.planSolicitado && (
+              <button type="button" className="boton secundario" disabled={enviando} onClick={descartar}>
+                Descartar solicitud
+              </button>
+            )}
           </div>
         </form>
       </TarjetaSeccion>

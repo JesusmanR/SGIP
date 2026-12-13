@@ -64,7 +64,7 @@ test('la plataforma baja una empresa a Emprende; su administrador ve lo cerrado 
   // 4. Mi plan: plan actual y solicitud de Crece.
   await page.goto('/mi-plan')
   await expect(page.getByText('Tu plan actual es Emprende.')).toBeVisible()
-  await page.getByRole('button', { name: 'Solicitar el plan Crece' }).click()
+  await page.getByRole('button', { name: 'Solicitar este plan (plan Crece)' }).click()
   await expect(page.getByText(/Solicitaste el plan Crece/)).toBeVisible()
 
   // 5. La plataforma ve la solicitud en la lista de empresas.

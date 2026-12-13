@@ -50,6 +50,12 @@ describe('casilla Domicilio ya marcada', () => {
     expect(screen.getByRole('checkbox', { name: /domicilio/i })).toBeDisabled()
   })
 
+  it('el motivo no forma parte del nombre de la casilla (no se lee dos veces)', () => {
+    useMiPlan.mockReturnValue({ actual: 'EMPRENDE', funciones: [] })
+    ver()
+    expect(screen.getByRole('checkbox', { name: 'Domicilio' })).toBeInTheDocument()
+  })
+
   it('el motivo está en un elemento visible enlazado con aria-describedby', () => {
     useMiPlan.mockReturnValue({ actual: 'EMPRENDE', funciones: [] })
     ver()

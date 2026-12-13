@@ -384,6 +384,10 @@ hace cumplir lo que incluye. La fuente de verdad es el `enum Plan` del back (una
   `/mi-plan` muestra el uso y permite solicitar un plan. La prueba de navegador es `web/e2e/12-planes.spec.js`
   (usa su propia empresa, nunca la de la muestra).
 
+- **Despliegue:** la V55 no tiene vuelta atrás: el binario anterior escribiría `BASICO` y fallaría el `CHECK` de
+  `suscripciones.plan`. Antes de migrar, hacer una copia de la base de datos. Las empresas que estaban en prueba antes de
+  la V55 terminan su prueba como PRO (intencional: no deben amanecer bloqueadas por una regla nueva).
+
 ## 13. Lo que está planeado y no se construyó (fase siguiente)
 
 | Qué | Estado |

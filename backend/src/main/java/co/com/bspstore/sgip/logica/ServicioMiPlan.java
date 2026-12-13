@@ -10,6 +10,7 @@ import co.com.bspstore.sgip.modelo.AccionPlataforma;
 import co.com.bspstore.sgip.modelo.Funcion;
 import co.com.bspstore.sgip.modelo.Plan;
 import co.com.bspstore.sgip.modelo.SolicitudDePlan;
+import co.com.bspstore.sgip.util.Hoy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -88,7 +89,7 @@ public class ServicioMiPlan {
         }
 
         // 4. Se guarda la solicitud (reemplaza la anterior) y se anota.
-        int escritas = plataforma.guardarSolicitudDePlan(empresaId, plan, LocalDateTime.now(reloj));
+        int escritas = plataforma.guardarSolicitudDePlan(empresaId, plan, LocalDateTime.now(reloj.withZone(Hoy.ZONA)));
         if (escritas == 0) {
             throw new RecursoNoEncontradoException("Tu empresa no tiene una suscripción.");
         }

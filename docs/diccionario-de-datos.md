@@ -1,6 +1,6 @@
 # Diccionario de datos
 
-Esquema **final** de la base `sgip` (MySQL 9.7, motor InnoDB, `utf8mb4`): el resultado de aplicar en orden todas las migraciones, las V1 a V31 de `database/migrations/` (las aplica `database/aplicar.sh`, con la V8 de datos de demostración) y las V32 a V54 de `backend/src/main/resources/db/migration/` (las aplica Flyway; ver ADR-0023). Son **50 tablas, 6 vistas y 4 funciones**.
+Esquema **final** de la base `sgip` (MySQL 9.7, motor InnoDB, `utf8mb4`): el resultado de aplicar en orden todas las migraciones, las V1 a V31 de `database/migrations/` (las aplica `database/aplicar.sh`, con la V8 de datos de demostración) y las V32 a V55 de `backend/src/main/resources/db/migration/` (las aplica Flyway; ver ADR-0023). Son **50 tablas, 6 vistas y 4 funciones**.
 
 Este documento se generó leyendo el `information_schema` de una base construida con esas migraciones (lo que ve aquí es lo que hay, no lo que se planeó); el propósito de cada tabla sale de los comentarios de las migraciones y del código del back. Las tablas que el back construido todavía no usa se marcan **esquema previsto, sin uso en el back**.
 
@@ -227,7 +227,9 @@ Plan y vigencia de cada empresa: inicio y fin de la prueba gratuita (30 días, A
 |---|---|---|---|---|---|
 | `suscripcion_id` | `int` (auto-incremento) | no | — | PK |  |
 | `empresa_id` | `int` | no | — | FK→empresas, UQ | Empresa dueña de la fila (aislamiento multiempresa, ADR-0011). |
-| `plan` | `varchar(40)` | no | `BASICO` |  |  |
+| `plan` | `varchar(10)` | no | `EMPRENDE` |  | Plan que rige al terminar la prueba: EMPRENDE, CRECE o PRO (V55; antes era texto libre). |
+| `plan_solicitado` | `varchar(10)` | sí | — |  | Plan que el administrador pidió y la plataforma aún no atiende (V55); nulo si no hay solicitud. |
+| `plan_solicitado_en` | `datetime` | sí | — |  | Cuándo se hizo la solicitud, hora de Bogotá (V55). |
 | `inicio_prueba` | `date` | no | — |  |  |
 | `fin_prueba` | `date` | no | — |  | Último día de la prueba (inicio + 30 días). |
 | `vigente_hasta` | `date` | sí | — |  | Fin de la vigencia; nulo si sigue vigente. |
@@ -242,6 +244,8 @@ Plan y vigencia de cada empresa: inicio y fin de la prueba gratuita (30 días, A
 - `fk_suscripciones_empresa`: `(empresa_id)` → `empresas(empresa_id)`
 
 **Restricciones `CHECK`:**
+- `ck_suscripciones_plan`: `(plan in ('EMPRENDE','CRECE','PRO'))`
+- `ck_suscripciones_plan_solicitado`: `((plan_solicitado is null) or (plan_solicitado in ('EMPRENDE','CRECE','PRO')))`
 - `ck_suscripciones_prueba`: `(fin_prueba >= inicio_prueba)`
 
 ### empresa_config
@@ -335,7 +339,7 @@ Configuración clave-valor de la plataforma (sin empresa), con vigencia. Hoy el 
 
 ### auditoria_plataforma
 
-Bitácora de lo que hace el super administrador: altas, activaciones y desactivaciones de empresas, cambios de UVT y de impuestos, desbloqueos de usuarios y cambios de identidad de una empresa (una fila por campo cambiado).
+Bitácora de lo que hace el super administrador: altas, activaciones y desactivaciones de empresas, cambios de UVT y de impuestos, desbloqueos de usuarios, cambios de identidad de una empresa (una fila por campo cambiado) y cambios y solicitudes de plan.
 
 *Uso en el back construido:* en uso.
 
@@ -344,7 +348,7 @@ Bitácora de lo que hace el super administrador: altas, activaciones y desactiva
 | `auditoria_id` | `bigint` (auto-incremento) | no | — | PK |  |
 | `usuario_id` | `int` | no | — | FK→usuarios |  |
 | `empresa_id` | `int` | sí | — | FK→empresas | Empresa dueña de la fila (aislamiento multiempresa, ADR-0011). |
-| `accion` | `enum('EMPRESA_ALTA','EMPRESA_ACTIVACION','EMPRESA_DESACTIVACION','UVT_ALTA','UVT_CAMBIO','IMPUESTO_ALTA','IMPUESTO_CAMBIO','USUARIO_DESBLOQUEO','CAMBIO_IDENTIDAD_EMPRESA')` | no | — |  | Acción del super administrador (nueve valores). |
+| `accion` | `enum('EMPRESA_ALTA','EMPRESA_ACTIVACION','EMPRESA_DESACTIVACION','UVT_ALTA','UVT_CAMBIO','IMPUESTO_ALTA','IMPUESTO_CAMBIO','USUARIO_DESBLOQUEO','CAMBIO_IDENTIDAD_EMPRESA','CAMBIO_PLAN','SOLICITUD_PLAN')` | no | — |  | Acción registrada (once valores; CAMBIO_PLAN y SOLICITUD_PLAN desde V55). |
 | `entidad` | `varchar(40)` | no | — |  |  |
 | `campo` | `varchar(40)` | sí | — |  |  |
 | `referencia` | `varchar(60)` | no | — |  |  |
@@ -362,8 +366,8 @@ Bitácora de lo que hace el super administrador: altas, activaciones y desactiva
 - `fk_auditoria_plataforma_usuario`: `(usuario_id)` → `usuarios(usuario_id)`
 
 **Restricciones `CHECK`:**
-- `ck_auditoria_plataforma_ambito`: `(((accion in ('EMPRESA_ALTA','EMPRESA_ACTIVACION','EMPRESA_DESACTIVACION','USUARIO_DESBLOQUEO','CAMBIO_IDENTIDAD_EMPRESA')) and (empresa_id is not null)) or ((accion in ('UVT_ALTA','UVT_CAMBIO','IMPUESTO_ALTA','IMPUESTO_CAMBIO')) and (empresa_id is null)))`
-- `ck_auditoria_plataforma_cambio`: `((accion not in ('EMPRESA_ACTIVACION','EMPRESA_DESACTIVACION','UVT_CAMBIO','IMPUESTO_CAMBIO','USUARIO_DESBLOQUEO','CAMBIO_IDENTIDAD_EMPRESA')) or (valor_anterior is not null))`
+- `ck_auditoria_plataforma_ambito`: `(((accion in ('EMPRESA_ALTA','EMPRESA_ACTIVACION','EMPRESA_DESACTIVACION','USUARIO_DESBLOQUEO','CAMBIO_IDENTIDAD_EMPRESA','CAMBIO_PLAN','SOLICITUD_PLAN')) and (empresa_id is not null)) or ((accion in ('UVT_ALTA','UVT_CAMBIO','IMPUESTO_ALTA','IMPUESTO_CAMBIO')) and (empresa_id is null)))`
+- `ck_auditoria_plataforma_cambio`: `((accion not in ('EMPRESA_ACTIVACION','EMPRESA_DESACTIVACION','UVT_CAMBIO','IMPUESTO_CAMBIO','USUARIO_DESBLOQUEO','CAMBIO_IDENTIDAD_EMPRESA','CAMBIO_PLAN')) or (valor_anterior is not null))`
 
 ## Catálogo
 

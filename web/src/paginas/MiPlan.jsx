@@ -62,8 +62,9 @@ function TarjetaDePlan({ plan, actual, solicitado, enviando, alSolicitar }) {
         {!esActual && !esSolicitado && (
           <button
             type="button" className="boton secundario" disabled={enviando}
-            aria-label={`Solicitar el plan ${plan.nombre}`} onClick={() => alSolicitar(plan.codigo)}>
+            onClick={() => alSolicitar(plan.codigo)}>
             {enviando ? 'Enviando…' : 'Solicitar este plan'}
+            {' '}<span className="oculto-visualmente">(plan {plan.nombre})</span>
           </button>
         )}
       </div>

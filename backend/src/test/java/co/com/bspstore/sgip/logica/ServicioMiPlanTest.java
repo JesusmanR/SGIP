@@ -158,6 +158,18 @@ class ServicioMiPlanTest {
     // ---------------------------------------------------------------- solicitud
 
     @Test
+    void laHoraDeLaSolicitudEsLaDeBogotaAunqueElRelojVengaEnUtc() {
+        Clock utc = Clock.fixed(java.time.Instant.parse("2026-12-13T01:00:00Z"), ZoneId.of("UTC"));
+        servicio = new ServicioMiPlan(planes, plataforma, usuarios, productos, utc);
+        plan(Plan.EMPRENDE, Plan.EMPRENDE, false);
+        when(plataforma.guardarSolicitudDePlan(EMPRESA, Plan.CRECE, LocalDateTime.of(2026, 12, 12, 20, 0))).thenReturn(1);
+
+        servicio.solicitar(Plan.CRECE);
+
+        verify(plataforma).guardarSolicitudDePlan(EMPRESA, Plan.CRECE, LocalDateTime.of(2026, 12, 12, 20, 0));
+    }
+
+    @Test
     void solicitarTomaElTurnoDeLaSuscripcionPrimeroGuardaLaSolicitudYLaAnota() {
         plan(Plan.EMPRENDE, Plan.EMPRENDE, false);
         when(plataforma.guardarSolicitudDePlan(EMPRESA, Plan.CRECE, AHORA)).thenReturn(1);
