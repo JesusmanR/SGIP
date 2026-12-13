@@ -50,15 +50,16 @@ public class ServicioMiPlan {
      */
     @Transactional(readOnly = true)
     public MiPlan de(Integer empresaId) {
-        Plan actual = planes.planGuardado(empresaId);
-        Plan efectivo = planes.planEfectivo(empresaId);
+        // Una sola lectura para el plan, la prueba y la solicitud: esto corre en cada carga de página.
+        SituacionDePlan situacion = planes.situacionDe(empresaId);
+        Plan efectivo = situacion.efectivo();
         List<Funcion> funciones = Arrays.stream(Funcion.values()).filter(efectivo::incluye).toList();
         MiPlan.Limites limites = new MiPlan.Limites(efectivo.maxUsuarios(),
                 efectivo.maxProductos().isPresent() ? efectivo.maxProductos().getAsInt() : null);
         MiPlan.Uso uso = new MiPlan.Uso(usuarios.countByEmpresaIdAndActivoTrue(empresaId),
                 productos.countByEmpresaIdAndActivoTrue(empresaId));
-        SolicitudDePlan solicitud = plataforma.solicitudDePlan(empresaId).orElse(null);
-        return new MiPlan(actual, efectivo, planes.enPrueba(empresaId), funciones, limites, uso,
+        SolicitudDePlan solicitud = situacion.solicitud();
+        return new MiPlan(situacion.actual(), efectivo, situacion.enPrueba(), funciones, limites, uso,
                 solicitud == null ? null : solicitud.plan(), solicitud == null ? null : solicitud.en());
     }
 

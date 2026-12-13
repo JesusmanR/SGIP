@@ -7,7 +7,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.config.BeanPostProcessor;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
@@ -19,10 +23,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import javax.sql.DataSource;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ThreadLocalRandom;
 
 import static org.hamcrest.Matchers.contains;
@@ -30,6 +38,7 @@ import static org.hamcrest.Matchers.hasKey;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -49,6 +58,59 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 class PlanApiConBaseTest {
+
+    /** Las sentencias que la aplicación preparó contra la base desde la última vez que se vació. */
+    private static final List<String> SENTENCIAS = new CopyOnWriteArrayList<>();
+
+    /** Lo más que puede costar leer la empresa con su plan, sin importar cuántos datos tenga (por la conexión de la prueba). */
+    private static final int PRESUPUESTO_DE_CONSULTAS = 6;
+
+    /**
+     * Cuenta cada {@code prepareStatement} que la aplicación pide a la base (JdbcClient y Hibernate pasan por el
+     * mismo {@code DataSource}). No agrega dependencias: es un proxy del {@code DataSource} y de su conexión.
+     * Va al final del orden para envolver el pool ya configurado.
+     */
+    @TestConfiguration
+    static class ContadorDeSentencias {
+
+        @Bean
+        static BeanPostProcessor contarSentencias() {
+            return new BeanPostProcessor() {
+                @Override
+                public Object postProcessAfterInitialization(Object bean, String nombre) throws BeansException {
+                    return bean instanceof DataSource real ? contado(real) : bean;
+                }
+            };
+        }
+
+        private static DataSource contado(DataSource real) {
+            return (DataSource) Proxy.newProxyInstance(DataSource.class.getClassLoader(),
+                    new Class<?>[] {DataSource.class}, (proxy, metodo, args) -> {
+                        Object resultado = invocar(real, metodo, args);
+                        if ("getConnection".equals(metodo.getName())) {
+                            java.sql.Connection conexion = (java.sql.Connection) resultado;
+                            return Proxy.newProxyInstance(DataSource.class.getClassLoader(),
+                                    new Class<?>[] {java.sql.Connection.class}, (p, m, a) -> {
+                                        if ("prepareStatement".equals(m.getName()) && a != null
+                                                && a.length > 0 && a[0] instanceof String sql) {
+                                            SENTENCIAS.add(sql.strip().replaceAll("\\s+", " "));
+                                        }
+                                        return invocar(conexion, m, a);
+                                    });
+                        }
+                        return resultado;
+                    });
+        }
+
+        private static Object invocar(Object destino, java.lang.reflect.Method metodo, Object[] args)
+                throws Throwable {
+            try {
+                return metodo.invoke(destino, args);
+            } catch (InvocationTargetException e) {
+                throw e.getCause();
+            }
+        }
+    }
 
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
@@ -268,5 +330,33 @@ class PlanApiConBaseTest {
                         .content("{\"plan\":\"PRO\"}").with(comoAdmin()))
                 .andExpect(status().isForbidden());
         assertEquals("EMPRENDE", suscripcion().plan());
+    }
+
+    // ---------------------------------------------------------------- presupuesto de consultas
+
+    private List<String> sentenciasDeGetEmpresa() throws Exception {
+        SENTENCIAS.clear();
+        mvc.perform(get("/api/v1/empresa").with(comoAdmin())).andExpect(status().isOk());
+        return List.copyOf(SENTENCIAS);
+    }
+
+    /**
+     * {@code GET /api/v1/empresa} corre en cada carga de página y arma {@code miPlan}: su costo en consultas es un
+     * presupuesto fijo, el mismo con dos usuarios que con muchos más (los conteos son {@code COUNT}, no listas).
+     * La empresa del caso está en prueba vigente, que es el camino que más lee.
+     */
+    @Test
+    void leerLaEmpresaConSuPlanCuestaUnPresupuestoFijoDeConsultas() throws Exception {
+        List<String> pocas = sentenciasDeGetEmpresa();
+        assertTrue(pocas.size() <= PRESUPUESTO_DE_CONSULTAS,
+                "GET /empresa preparó " + pocas.size() + " sentencias (presupuesto " + PRESUPUESTO_DE_CONSULTAS
+                        + "): " + pocas);
+
+        for (int i = 0; i < 20; i++) {
+            insertarUsuario(empresa, "VENDEDOR", "extra" + i + "-" + marca);
+        }
+        List<String> muchas = sentenciasDeGetEmpresa();
+
+        assertEquals(pocas.size(), muchas.size(), "con más usuarios cambió el número de consultas: " + muchas);
     }
 }

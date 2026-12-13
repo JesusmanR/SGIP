@@ -3,6 +3,7 @@ package co.com.bspstore.sgip.logica;
 import co.com.bspstore.sgip.datos.RepositorioPlataforma;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
 import co.com.bspstore.sgip.modelo.Plan;
+import co.com.bspstore.sgip.modelo.SuscripcionDePlan;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -58,5 +59,21 @@ public class ServicioPlan {
         }
         LocalDate finPrueba = plataforma.finDePruebaDe(empresaId).orElse(null);
         return VigenciaDePrueba.permiteEscritura(estado, finPrueba, reloj.instant());
+    }
+
+    /**
+     * El plan guardado, si está en prueba y la solicitud pendiente con UNA sola lectura a la base, para lo que se
+     * arma en cada carga de página («Mi plan»). Es la misma decisión que {@link #planGuardado} y
+     * {@link #enPrueba}, que siguen siendo las de quien solo necesita una de las dos respuestas. Sin suscripción:
+     * Emprende, sin prueba y sin solicitud.
+     */
+    public SituacionDePlan situacionDe(Integer empresaId) {
+        SuscripcionDePlan s = plataforma.suscripcionDe(empresaId).orElse(null);
+        if (s == null) {
+            return new SituacionDePlan(Plan.EMPRENDE, false, null);
+        }
+        boolean enPrueba = s.estadoEmpresa() == EstadoEmpresa.PRUEBA
+                && VigenciaDePrueba.permiteEscritura(s.estadoEmpresa(), s.finPrueba(), reloj.instant());
+        return new SituacionDePlan(Plan.de(s.plan()).orElse(Plan.EMPRENDE), enPrueba, s.solicitud());
     }
 }

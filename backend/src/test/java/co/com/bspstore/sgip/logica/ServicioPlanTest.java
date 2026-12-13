@@ -3,12 +3,15 @@ package co.com.bspstore.sgip.logica;
 import co.com.bspstore.sgip.datos.RepositorioPlataforma;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
 import co.com.bspstore.sgip.modelo.Plan;
+import co.com.bspstore.sgip.modelo.SolicitudDePlan;
+import co.com.bspstore.sgip.modelo.SuscripcionDePlan;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.Optional;
@@ -16,6 +19,8 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -112,5 +117,66 @@ class ServicioPlanTest {
 
         assertFalse(servicio.enPrueba(EMPRESA));
         assertEquals(Plan.EMPRENDE, servicio.planEfectivo(EMPRESA));
+    }
+
+    // ------------------------------------------- la situación completa, con una sola lectura
+
+    private void suscripcion(EstadoEmpresa estado, String plan, SolicitudDePlan solicitud) {
+        when(plataforma.suscripcionDe(EMPRESA))
+                .thenReturn(Optional.of(new SuscripcionDePlan(plan, estado, FIN_PRUEBA, solicitud)));
+    }
+
+    /** «Mi plan» se arma en cada carga de página: el plan, la prueba y la solicitud salen de UNA lectura. */
+    @Test
+    void laSituacionSeLeeConUnaSolaConsultaALaBase() {
+        SolicitudDePlan solicitud = new SolicitudDePlan(Plan.PRO, LocalDateTime.of(2026, 12, 12, 10, 0));
+        suscripcion(EstadoEmpresa.PRUEBA, "EMPRENDE", solicitud);
+        ServicioPlan servicio = servicioEl(FIN_PRUEBA.minusDays(5), 10, 0);
+
+        SituacionDePlan s = servicio.situacionDe(EMPRESA);
+
+        assertEquals(Plan.EMPRENDE, s.actual());
+        assertTrue(s.enPrueba());
+        assertEquals(Plan.PRO, s.efectivo());
+        assertEquals(solicitud, s.solicitud());
+        verify(plataforma).suscripcionDe(EMPRESA);
+        verifyNoMoreInteractions(plataforma);
+    }
+
+    @Test
+    void laSituacionConservaLaReglaDelUltimoDiaYDeLaPruebaVencida() {
+        suscripcion(EstadoEmpresa.PRUEBA, "CRECE", null);
+
+        SituacionDePlan ultimoDia = servicioEl(FIN_PRUEBA, 23, 59).situacionDe(EMPRESA);
+        assertTrue(ultimoDia.enPrueba());
+        assertEquals(Plan.PRO, ultimoDia.efectivo());
+
+        SituacionDePlan vencida = servicioEl(FIN_PRUEBA.plusDays(1), 0, 0).situacionDe(EMPRESA);
+        assertFalse(vencida.enPrueba());
+        assertEquals(Plan.CRECE, vencida.efectivo());
+        assertEquals(Plan.CRECE, vencida.actual());
+    }
+
+    @Test
+    void laSituacionDeUnaEmpresaActivaODesactivadaNoEstaEnPrueba() {
+        suscripcion(EstadoEmpresa.ACTIVA, "CRECE", null);
+        assertFalse(servicioEl(FIN_PRUEBA.minusDays(5), 10, 0).situacionDe(EMPRESA).enPrueba());
+
+        suscripcion(EstadoEmpresa.DESACTIVADA, "PRO", null);
+        SituacionDePlan s = servicioEl(FIN_PRUEBA.minusDays(5), 10, 0).situacionDe(EMPRESA);
+        assertFalse(s.enPrueba());
+        assertEquals(Plan.PRO, s.efectivo());
+    }
+
+    @Test
+    void sinSuscripcionOConTextoDesconocidoLaSituacionEsEmprendeSinPrueba() {
+        when(plataforma.suscripcionDe(EMPRESA)).thenReturn(Optional.empty());
+        SituacionDePlan sin = servicioEl(FIN_PRUEBA, 10, 0).situacionDe(EMPRESA);
+        assertEquals(Plan.EMPRENDE, sin.efectivo());
+        assertFalse(sin.enPrueba());
+        assertEquals(null, sin.solicitud());
+
+        suscripcion(EstadoEmpresa.ACTIVA, "OPERADOR", null);
+        assertEquals(Plan.EMPRENDE, servicioEl(FIN_PRUEBA, 10, 0).situacionDe(EMPRESA).actual());
     }
 }

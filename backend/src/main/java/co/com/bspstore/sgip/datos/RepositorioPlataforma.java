@@ -7,6 +7,7 @@ import co.com.bspstore.sgip.modelo.EstadoEmpresa;
 import co.com.bspstore.sgip.modelo.IdentidadDeEmpresa;
 import co.com.bspstore.sgip.modelo.Plan;
 import co.com.bspstore.sgip.modelo.SolicitudDePlan;
+import co.com.bspstore.sgip.modelo.SuscripcionDePlan;
 import co.com.bspstore.sgip.modelo.TipoDocumentoEmpresa;
 import co.com.bspstore.sgip.modelo.TipoDocumento;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -279,24 +280,28 @@ public class RepositorioPlataforma {
     }
 
     /**
-     * La solicitud de plan pendiente de la empresa ({@code plan_solicitado} y {@code plan_solicitado_en}).
-     * Vacía si no hay solicitud o si la empresa no tiene suscripción. Es lectura simple: no bloquea nada.
+     * Todo lo que hace falta para saber qué plan rige hoy, en una sola consulta: el plan guardado, el estado de la
+     * empresa, el último día de la prueba y la solicitud pendiente. Vacía si la empresa no tiene suscripción.
+     * Es lectura simple: no bloquea nada (a diferencia de {@link #bloquearSuscripcion}).
      */
-    public Optional<SolicitudDePlan> solicitudDePlan(Integer empresaId) {
+    public Optional<SuscripcionDePlan> suscripcionDe(Integer empresaId) {
         return jdbc.sql("""
-                        SELECT plan_solicitado, plan_solicitado_en
-                          FROM suscripciones
-                         WHERE empresa_id = :empresa
+                        SELECT s.plan, e.estado, s.fin_prueba, s.plan_solicitado, s.plan_solicitado_en
+                          FROM suscripciones s
+                          JOIN empresas e ON e.empresa_id = s.empresa_id
+                         WHERE s.empresa_id = :empresa
                         """)
                 .param("empresa", empresaId)
-                .query((rs, fila) -> new SolicitudCruda(rs.getString("plan_solicitado"),
-                        rs.getObject("plan_solicitado_en", LocalDateTime.class)))
-                .optional()
-                .flatMap(cruda -> Plan.de(cruda.plan()).map(plan -> new SolicitudDePlan(plan, cruda.en())));
-    }
-
-    /** La fila tal cual está en la base: sin solicitud, {@code plan} es nulo. */
-    private record SolicitudCruda(String plan, LocalDateTime en) {
+                .query((rs, fila) -> {
+                    LocalDateTime pedidoEn = rs.getObject("plan_solicitado_en", LocalDateTime.class);
+                    SolicitudDePlan solicitud = Plan.de(rs.getString("plan_solicitado"))
+                            .map(pedido -> new SolicitudDePlan(pedido, pedidoEn))
+                            .orElse(null);
+                    return new SuscripcionDePlan(rs.getString("plan"),
+                            EstadoEmpresa.valueOf(rs.getString("estado")),
+                            rs.getObject("fin_prueba", LocalDate.class), solicitud);
+                })
+                .optional();
     }
 
     // ---------------------------------------------------------------- escritura

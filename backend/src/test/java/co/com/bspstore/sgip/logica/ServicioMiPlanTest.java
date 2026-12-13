@@ -27,7 +27,6 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -39,6 +38,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -71,7 +71,6 @@ class ServicioMiPlanTest {
         SecurityContextHolder.setContext(c);
         when(usuarios.countByEmpresaIdAndActivoTrue(EMPRESA)).thenReturn(3L);
         when(productos.countByEmpresaIdAndActivoTrue(EMPRESA)).thenReturn(48L);
-        when(plataforma.solicitudDePlan(EMPRESA)).thenReturn(Optional.empty());
     }
 
     @AfterEach
@@ -81,8 +80,7 @@ class ServicioMiPlanTest {
 
     private void plan(Plan guardado, Plan efectivo, boolean enPrueba) {
         when(planes.planGuardado(EMPRESA)).thenReturn(guardado);
-        when(planes.planEfectivo(EMPRESA)).thenReturn(efectivo);
-        when(planes.enPrueba(EMPRESA)).thenReturn(enPrueba);
+        when(planes.situacionDe(EMPRESA)).thenReturn(new SituacionDePlan(guardado, enPrueba, null));
     }
 
     // ---------------------------------------------------------------- miPlan
@@ -133,12 +131,28 @@ class ServicioMiPlanTest {
     @Test
     void laSolicitudPendienteSeInforma() {
         plan(Plan.EMPRENDE, Plan.EMPRENDE, false);
-        when(plataforma.solicitudDePlan(EMPRESA)).thenReturn(Optional.of(new SolicitudDePlan(Plan.PRO, AHORA)));
+        when(planes.situacionDe(EMPRESA)).thenReturn(
+                new SituacionDePlan(Plan.EMPRENDE, false, new SolicitudDePlan(Plan.PRO, AHORA)));
 
         MiPlan m = servicio.de(EMPRESA);
 
         assertEquals(Plan.PRO, m.solicitado());
         assertEquals(AHORA, m.solicitadoEn());
+    }
+
+    /**
+     * Esta lectura corre en cada carga de página: el plan, la prueba y la solicitud vienen de una sola lectura
+     * (la situación), y el servicio no vuelve a preguntar por ellos; solo cuenta usuarios y productos.
+     */
+    @Test
+    void armarMiPlanPideLaSituacionUnaVezYNadaMasAlPlan() {
+        plan(Plan.CRECE, Plan.PRO, true);
+
+        servicio.de(EMPRESA);
+
+        verify(planes).situacionDe(EMPRESA);
+        verifyNoMoreInteractions(planes);
+        verifyNoMoreInteractions(plataforma);
     }
 
     // ---------------------------------------------------------------- solicitud
