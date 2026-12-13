@@ -385,8 +385,9 @@ hace cumplir lo que incluye. La fuente de verdad es el `enum Plan` del back (una
   (usa su propia empresa, nunca la de la muestra).
 
 - **Despliegue:** la V55 no tiene vuelta atrás: el binario anterior escribiría `BASICO` y fallaría el `CHECK` de
-  `suscripciones.plan`. Antes de migrar, hacer una copia de la base de datos. Las empresas que estaban en prueba antes de
-  la V55 terminan su prueba como PRO (intencional: no deben amanecer bloqueadas por una regla nueva).
+  `suscripciones.plan`. Antes de migrar, hacer una copia de la base de datos. La V55 deja en PRO a todas las
+  empresas que ya existían (el plan viejo no se corresponde con ninguno nuevo); las que estaban en prueba la terminan
+  en PRO. Es intencional: ninguna debe amanecer bloqueada por una regla nueva. Después, la plataforma les asigna su plan.
 
 ## 13. Lo que está planeado y no se construyó (fase siguiente)
 
