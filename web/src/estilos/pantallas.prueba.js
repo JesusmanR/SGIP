@@ -10,7 +10,7 @@ const leer = (nombre) => readFileSync(`src/estilos/${nombre}.css`, 'utf8')
 const sinComentarios = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '')
 const base = sinComentarios(leer('base'))
 
-const hojas = ['acceso', 'catalogo', 'producto', 'importacion', 'panel', 'graficas', 'empresa', 'contador-prueba', 'buscador-global', 'caja', 'clientes', 'informes', 'inventario', 'usuarios', 'plataforma-empresas', 'proveedores', 'compras', 'precios', 'impuestos', 'plataforma-tributario', 'cotizaciones']
+const hojas = ['acceso', 'catalogo', 'producto', 'importacion', 'panel', 'graficas', 'empresa', 'contador-prueba', 'buscador-global', 'caja', 'clientes', 'informes', 'inventario', 'usuarios', 'plataforma-empresas', 'proveedores', 'compras', 'precios', 'impuestos', 'plataforma-tributario', 'cotizaciones', 'landing']
 
 /** Los selectores de nivel superior y los de dentro de @media, sin duplicados. */
 function selectores(css) {
@@ -96,7 +96,7 @@ describe('una hoja de pantalla solo se usa donde se importa', () => {
   recorrer('src')
 
   // Palabras que además de clase son texto corriente o clases de otra hoja con el mismo nombre.
-  const homonimos = new Set(['actual', 'codigo']) // prosa y claves de datos que se llaman igual
+  const homonimos = new Set(['actual', 'codigo', 'recibo']) // prosa y claves de datos que se llaman igual
 
   // Lo que base.css, comun.css o armazon.css ya definen es común: una hoja de
   // pantalla solo lo retoca (`.acceso .tarjeta`) y no es suyo.

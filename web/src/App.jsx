@@ -1,10 +1,11 @@
-// Enrutador principal. Registra las pantallas públicas (acceso, recuperar y cambiar clave) y,
+// Enrutador principal. Registra las pantallas públicas (landing, acceso, recuperar y cambiar clave) y,
 // bajo el armazón con menú, una ruta por cada sección de `secciones.js`. Cada sección se
 // carga bajo demanda (`lazy`) y se protege con `RutaDeSeccion` (comodidad; el backend decide).
 import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import Armazon from './componentes/Armazon.jsx'
 import EstadoCarga from './componentes/comun/EstadoCarga.jsx'
+import Landing from './landing/Landing.jsx'
 import Acceso from './paginas/Acceso.jsx'
 import RecuperarClave from './paginas/RecuperarClave.jsx'
 import CambiarClave from './paginas/CambiarClave.jsx'
@@ -120,10 +121,16 @@ function SoloConSesion({ children }) {
   return haySesion() ? children : <Navigate to="/acceso" replace />
 }
 
+/** La dirección principal: la landing para quien llega sin sesión; con sesión, su inicio de siempre. */
+function Principal() {
+  return haySesion() ? <IrAlInicio /> : <Landing />
+}
+
 /** Árbol de rutas: públicas, de cambio de clave y las secciones protegidas dentro del armazón. */
 export default function App() {
   return (
     <Routes>
+      <Route path="/" element={<Principal />} />
       <Route path="/acceso" element={<Acceso />} />
       <Route path="/recuperar-clave" element={<RecuperarClave />} />
       <Route path="/cambiar-clave" element={<SoloConSesion><CambiarClave /></SoloConSesion>} />
