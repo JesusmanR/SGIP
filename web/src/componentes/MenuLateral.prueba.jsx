@@ -1,7 +1,7 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../servicios/api.js', () => ({ api: { empresa: vi.fn() } }))
 vi.mock('../servicios/logo.js', () => ({ obtenerLogo: vi.fn() }))
@@ -122,6 +122,32 @@ describe('menú lateral', () => {
       await screen.findByText('Tornillos del Sur')
       for (const g of screen.getAllByRole('group')) expect(g).toHaveAccessibleName()
       expect(within(screen.getByRole('region', { name: 'Tu perfil' })).getByText('Ana Pérez')).toBeInTheDocument()
+    })
+    it('plegado, los botones del perfil llevan title (el de salir también)', async () => {
+      dibujar({ plegado: true, alPlegar: () => {} })
+      await screen.findByText('Tornillos del Sur')
+      expect(screen.getByRole('button', { name: 'Salir' })).toHaveAttribute('title', 'Salir')
+    })
+
+    describe('trampa de foco del cajón en el celular', () => {
+      afterEach(() => vi.restoreAllMocks())
+
+      it('el botón de plegar oculto (display:none) no cuenta: Shift+Tab en «Cerrar» salta al último y Tab desde él vuelve a «Cerrar»', async () => {
+        const real = window.getComputedStyle
+        vi.spyOn(window, 'getComputedStyle').mockImplementation((el, ...r) => {
+          const estilo = real(el, ...r)
+          return el.classList?.contains('menu-plegar') ? { ...estilo, display: 'none', getPropertyValue: () => 'none' } : estilo
+        })
+        dibujar({ plegado: false, alPlegar: () => {} })
+        await screen.findByText('Tornillos del Sur')
+        const cerrar = screen.getByRole('button', { name: 'Cerrar navegación' })
+        const salir = screen.getByRole('button', { name: 'Salir' })
+        cerrar.focus()
+        fireEvent.keyDown(cerrar, { key: 'Tab', shiftKey: true })
+        expect(salir).toHaveFocus()
+        fireEvent.keyDown(salir, { key: 'Tab' })
+        expect(cerrar).toHaveFocus()
+      })
     })
   })
 })

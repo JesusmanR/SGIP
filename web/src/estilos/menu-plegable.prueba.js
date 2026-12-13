@@ -1,5 +1,5 @@
 /**
- * El menú plegable es solo de escritorio: sus reglas viven dentro de `@media (min-width: 48.01rem)`
+ * El menú plegable es solo de escritorio: sus reglas viven dentro de `@media not all and (max-width: 48rem)`
  * (el celular sigue con el cajón), sin colores sueltos y sin animación con movimiento reducido.
  */
 import { readFileSync } from 'node:fs'
@@ -18,7 +18,7 @@ function bloque(condicion) {
 }
 
 describe('menú plegable (armazon.css)', () => {
-  const escritorio = bloque('(min-width: 48.01rem)')
+  const escritorio = bloque('not all and (max-width: 48rem)')
 
   it('toda regla de «.plegado» y «.menu-plegado» está en la @media de escritorio', () => {
     expect(escritorio).toMatch(/\.menu-lateral\.plegado/)

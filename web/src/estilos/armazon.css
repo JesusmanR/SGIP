@@ -178,7 +178,7 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
    Una columna de íconos de 4,75 rem. Los rótulos, los títulos de grupo y el nombre del perfil
    no se quitan del árbol: quedan solo para el lector de pantalla, así cada enlace y cada grupo
    conserva su nombre accesible. En el celular nada de esto aplica (el cajón es siempre ancho). */
-@media (min-width: 48.01rem) {
+@media not all and (max-width: 48rem) {
   .menu-plegar { display: grid; }
   .armazon { transition: grid-template-columns .2s ease; }
   .armazon.menu-plegado { grid-template-columns: var(--ancho-menu-plegado) minmax(0, 1fr); }

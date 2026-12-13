@@ -39,7 +39,9 @@ export default function MenuLateral({ id, rol, abierto, plegado = false, nombre,
   function alTeclear(e) {
     if (!abierto || e.key !== 'Tab') return
     // 1. Se toman los enlaces y botones del menú; 2. se envuelve el foco en los extremos.
+    // Solo lo que se pinta: el botón de plegar es display:none en el celular y no puede ser un extremo.
     const dentro = [...raiz.current.querySelectorAll('a[href], button:not([disabled])')]
+      .filter((el) => getComputedStyle(el).display !== 'none')
     const primero = dentro[0]
     const ultimo = dentro[dentro.length - 1]
     if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus() }
@@ -88,7 +90,7 @@ export default function MenuLateral({ id, rol, abierto, plegado = false, nombre,
           <strong className="menu-nombre">{nombre}</strong>
           <small>{etiquetaDeRol(rol)}</small>
         </span>
-        <button type="button" className="menu-salir" aria-label="Salir" onClick={alSalir}>
+        <button type="button" className="menu-salir" aria-label="Salir" title={plegado ? 'Salir' : undefined} onClick={alSalir}>
           <Icono nombre="logout" tamano={17} />
         </button>
       </section>
