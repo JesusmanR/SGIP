@@ -83,7 +83,7 @@ No se bloquean: lecturas de domicilios, encargos y órdenes; entregar y cobrar d
 
 ### 4.5 API
 - `GET /api/v1/empresa` (hoy en `ImagenControlador`:155-159, devuelve `EmpresaResumen`) agrega, **solo en esta respuesta** (no en el PUT de Mi empresa ni en documentos), un objeto `miPlan`:
-  `{"actual":"CRECE","efectivo":"PRO","enPrueba":true,"funciones":["IMPORTAR_PRECIOS","INFORMES","DOMICILIOS","ENCARGOS"],"limites":{"usuarios":5,"productos":5000},"uso":{"usuarios":3,"productos":48},"solicitado":null,"solicitadoEn":null}`
+  `{"actual":"CRECE","efectivo":"PRO","enPrueba":true,"funciones":["IMPORTAR_PRECIOS","INFORMES","DOMICILIOS","ENCARGOS","ORDENES_COMPRA"],"limites":{"usuarios":15,"productos":null},"uso":{"usuarios":3,"productos":48},"solicitado":null,"solicitadoEn":null}`
   `funciones` y `limites` son los del plan **efectivo**; `productos: null` = sin límite. El campo de texto `plan` que ya existe se mantiene por compatibilidad (la insignia lo usa) con el nombre legible del plan actual.
 - `POST /api/v1/empresa/plan/solicitud` `{"plan":"CRECE"}` (solo ADMINISTRADOR): guarda `plan_solicitado` y la fecha; una segunda solicitud reemplaza la anterior; 400 si el plan no existe o es el plan actual. Bitácora.
 - `PUT /api/v1/plataforma/empresas/{id}/plan` `{"plan":"CRECE","motivo":"…"}` (solo SUPER_ADMIN): cambia el plan guardado (se permite también en prueba: el efectivo sigue siendo PRO hasta que la prueba termine), limpia la solicitud, bitácora; 404 si la empresa no existe, 400 si el plan no existe. `EmpresaEnPlataforma` agrega `planSolicitado`.
