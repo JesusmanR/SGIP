@@ -11,8 +11,10 @@ import co.com.bspstore.sgip.datos.ConsultaCatalogo;
 import co.com.bspstore.sgip.datos.ProductoRepositorio;
 import co.com.bspstore.sgip.datos.ProveedorRepositorio;
 import co.com.bspstore.sgip.datos.RepositorioCostos;
+import co.com.bspstore.sgip.datos.RepositorioPlataforma;
 import co.com.bspstore.sgip.datos.RepositorioPrecios;
 import co.com.bspstore.sgip.modelo.Categoria;
+import co.com.bspstore.sgip.modelo.Plan;
 import co.com.bspstore.sgip.modelo.Producto;
 import co.com.bspstore.sgip.modelo.Proveedor;
 import org.junit.jupiter.api.AfterEach;
@@ -66,9 +68,11 @@ class ServicioProductoTest {
     @Mock ServicioInventario inventario;
     @Mock RepositorioPrecios precios;
     @Mock RepositorioCostos costos;
+    @Mock RepositorioPlataforma plataforma;
 
     /** Con el ServicioPrecios de verdad: la regla de qué se escribe y cuándo vive allí. */
     private ServicioProducto servicio;
+    private Clock reloj;
 
     private static final LocalDate HOY = LocalDate.of(2026, 11, 7);
     private static final int ID_GUARDADO = 55;
@@ -76,16 +80,22 @@ class ServicioProductoTest {
 
     @BeforeEach
     void elInventarioAceptaElSaldoInicial() {
-        Clock reloj = Clock.fixed(HOY.atTime(9, 0).atZone(ZoneId.of("America/Bogota")).toInstant(),
+        reloj = Clock.fixed(HOY.atTime(9, 0).atZone(ZoneId.of("America/Bogota")).toInstant(),
                 ZoneId.of("America/Bogota"));
-        servicio = new ServicioProducto(productos, categorias, proveedores, catalogo, inventario,
-                new ServicioPrecios(precios, reloj), costos, reloj);
+        conPlan(Plan.PRO);
         // Tolerante porque solo las pruebas de alta con existencia llegan
         // a pedirlo; las de edición y las de rechazo no lo tocan.
         lenient().when(inventario.registrarSaldoInicial(any(), anyInt())).thenReturn(
                 Optional.of(new MovimientoDeInventario(900L, ID_GUARDADO, "ARZ-500", "Arroz Diana",
                         "INGRESO", 120, 0, 120, null, "Saldo inicial del producto", null,
                         7, "Ana", LocalDateTime.now())));
+    }
+
+    /** El servicio con la empresa en ese plan (activa, sin prueba): el efectivo es el guardado. */
+    private void conPlan(Plan plan) {
+        servicio = new ServicioProducto(productos, categorias, proveedores, catalogo, inventario,
+                new ServicioPrecios(precios, reloj), costos, plataforma,
+                PlanDePrueba.servicio(plataforma, plan), reloj);
     }
 
     @AfterEach
@@ -337,6 +347,91 @@ class ServicioProductoTest {
         assertThrows(NombreRepetidoException.class,
                 () -> servicio.crear(solicitud("ARZ-600", "ARZ-A")));
         verify(productos, never()).save(any());
+    }
+
+    // ── Límite de productos del plan ─────────────────────────────────
+
+    @Test
+    void emprendeConMilProductosActivosNoCreaOtro() {
+        conPlan(Plan.EMPRENDE);
+        comoEmpresa(3);
+        when(productos.countByEmpresaIdAndActivoTrue(3)).thenReturn(1000L);
+
+        var e = assertThrows(LimitePlanException.class, () -> servicio.crear(solicitud("ARZ-500", "ARZ-500")));
+
+        assertEquals("Tu plan Emprende permite 1.000 productos. Mejora tu plan para crear más.", e.getMessage());
+        verify(productos, never()).save(any());
+        verifyNoInteractions(inventario);
+    }
+
+    @Test
+    void emprendeConNovecientosNoventaYNueveProductosSiCreaElMilesimo() {
+        conPlan(Plan.EMPRENDE);
+        comoEmpresa(3);
+        referenciasPropias();
+        elGuardadoAsignaElIdentificador();
+        when(productos.countByEmpresaIdAndActivoTrue(3)).thenReturn(999L);
+
+        servicio.crear(solicitud("ARZ-500", "ARZ-500"));
+
+        verify(productos).save(any(Producto.class));
+    }
+
+    @Test
+    void crecePermiteCincoMilProductosYNoUnoMas() {
+        conPlan(Plan.CRECE);
+        comoEmpresa(3);
+        when(productos.countByEmpresaIdAndActivoTrue(3)).thenReturn(5000L);
+
+        var e = assertThrows(LimitePlanException.class, () -> servicio.crear(solicitud("ARZ-500", "ARZ-500")));
+
+        assertEquals("Tu plan Crece permite 5.000 productos. Mejora tu plan para crear más.", e.getMessage());
+    }
+
+    @Test
+    void proNoTieneTopeDeProductosYNiSiquieraLosCuenta() {
+        conPlan(Plan.PRO);
+        comoEmpresa(3);
+        referenciasPropias();
+        elGuardadoAsignaElIdentificador();
+        lenient().when(productos.countByEmpresaIdAndActivoTrue(3)).thenReturn(10_000L);
+
+        servicio.crear(solicitud("ARZ-500", "ARZ-500"));
+
+        verify(productos).save(any(Producto.class));
+        verify(productos, never()).countByEmpresaIdAndActivoTrue(anyInt());
+    }
+
+    /** Review Focus 1: la prueba vigente rige como Pro aunque la suscripción guardada diga Emprende. */
+    @Test
+    void enPruebaVigenteConPlanGuardadoEmprendeNoHayTopeDeProductos() {
+        servicio = new ServicioProducto(productos, categorias, proveedores, catalogo, inventario,
+                new ServicioPrecios(precios, reloj), costos, plataforma,
+                PlanDePrueba.servicioEnPrueba(plataforma, Plan.EMPRENDE), reloj);
+        comoEmpresa(3);
+        referenciasPropias();
+        elGuardadoAsignaElIdentificador();
+        lenient().when(productos.countByEmpresaIdAndActivoTrue(3)).thenReturn(1000L);
+
+        servicio.crear(solicitud("ARZ-500", "ARZ-500"));
+
+        verify(productos).save(any(Producto.class));
+    }
+
+    /** El conteo solo es fiable si antes se tomó el turno de la suscripción (dos altas a la vez). */
+    @Test
+    void elAltaTomaElTurnoDeLaSuscripcionAntesDeContarYDeGuardar() {
+        conPlan(Plan.EMPRENDE);
+        comoEmpresa(3);
+        referenciasPropias();
+        elGuardadoAsignaElIdentificador();
+
+        servicio.crear(solicitud("ARZ-500", "ARZ-500"));
+
+        InOrder orden = inOrder(plataforma, productos);
+        orden.verify(plataforma).bloquearSuscripcion(3);
+        orden.verify(productos).countByEmpresaIdAndActivoTrue(3);
+        orden.verify(productos).save(any(Producto.class));
     }
 
     @Test
@@ -716,7 +811,8 @@ class ServicioProductoTest {
             }
         };
         var enLaMedianoche = new ServicioProducto(productos, categorias, proveedores, catalogo,
-                inventario, new ServicioPrecios(precios, cruzaLaMedianoche), costos, cruzaLaMedianoche);
+                inventario, new ServicioPrecios(precios, cruzaLaMedianoche), costos, plataforma,
+                PlanDePrueba.servicio(plataforma, Plan.PRO), cruzaLaMedianoche);
         var conPrecio = new SolicitudEdicionProducto(4, 9, "ARZ-500", "ARZ-500", "7701234567890",
                 "Arroz Diana", "500 g", null, new BigDecimal("3400.00"), 20,
                 new SolicitudPrecio(null, new BigDecimal("5000")), null, false, 0);
@@ -734,7 +830,8 @@ class ServicioProductoTest {
         unaEdicionLista();
         var espia = org.mockito.Mockito.spy(new ServicioPrecios(precios, Clock.systemUTC()));
         var conEspia = new ServicioProducto(productos, categorias, proveedores, catalogo,
-                inventario, espia, costos, Clock.systemUTC());
+                inventario, espia, costos, plataforma, PlanDePrueba.servicio(plataforma, Plan.PRO),
+                Clock.systemUTC());
         var conPrecio = new SolicitudEdicionProducto(4, 9, "ARZ-500", "ARZ-500", "7701234567890",
                 "Arroz Diana", "500 g", null, new BigDecimal("3400.005"), 20,
                 new SolicitudPrecio(new BigDecimal("20"), null), null, false, 0);

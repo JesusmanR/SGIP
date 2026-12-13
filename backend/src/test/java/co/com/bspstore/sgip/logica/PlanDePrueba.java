@@ -39,10 +39,26 @@ final class PlanDePrueba {
     }
 
     private static ValidadorDePlan validador(Plan guardado, EstadoEmpresa estado) {
-        RepositorioPlataforma plataforma = Mockito.mock(RepositorioPlataforma.class);
+        return new ValidadorDePlan(servicio(Mockito.mock(RepositorioPlataforma.class), guardado, estado));
+    }
+
+    /**
+     * Un {@link ServicioPlan} de verdad sobre la {@code plataforma} que da la prueba (para poder verificar
+     * después qué se le pidió, p. ej. el bloqueo de la suscripción): empresa activa con ese plan guardado.
+     */
+    static ServicioPlan servicio(RepositorioPlataforma plataforma, Plan guardado) {
+        return servicio(plataforma, guardado, EstadoEmpresa.ACTIVA);
+    }
+
+    /** Lo mismo con la prueba gratuita vigente: el efectivo es Pro aunque el guardado sea {@code guardado}. */
+    static ServicioPlan servicioEnPrueba(RepositorioPlataforma plataforma, Plan guardado) {
+        return servicio(plataforma, guardado, EstadoEmpresa.PRUEBA);
+    }
+
+    private static ServicioPlan servicio(RepositorioPlataforma plataforma, Plan guardado, EstadoEmpresa estado) {
         Mockito.lenient().when(plataforma.estadoDe(Mockito.anyInt())).thenReturn(Optional.of(estado));
         Mockito.lenient().when(plataforma.finDePruebaDe(Mockito.anyInt())).thenReturn(Optional.of(FIN_PRUEBA));
         Mockito.lenient().when(plataforma.planDe(Mockito.anyInt())).thenReturn(Optional.of(guardado.name()));
-        return new ValidadorDePlan(new ServicioPlan(plataforma, Clock.fixed(AHORA, BOGOTA)));
+        return new ServicioPlan(plataforma, Clock.fixed(AHORA, BOGOTA));
     }
 }

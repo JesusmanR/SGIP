@@ -255,6 +255,22 @@ public class RepositorioPlataforma {
                 .optional();
     }
 
+    /**
+     * Toma la fila de la suscripción de la empresa ({@code SELECT ... FOR UPDATE}) hasta el final de la
+     * transacción de quien llama, que debe tener una abierta.
+     *
+     * Es el turno de quien comprueba un tope del plan antes de crear: dos altas a la vez sobre una empresa con
+     * un solo cupo se ordenan aquí, y la segunda cuenta ya con lo que dejó la primera. La fila es la de la
+     * suscripción y no la de la empresa para no frenar con ella lo que no es un alta. Si la empresa no tiene
+     * suscripción no bloquea nada (y rige el plan más restrictivo, como en {@code ServicioPlan}).
+     */
+    public void bloquearSuscripcion(Integer empresaId) {
+        jdbc.sql("SELECT empresa_id FROM suscripciones WHERE empresa_id = :empresa FOR UPDATE")
+                .param("empresa", empresaId)
+                .query(Integer.class)
+                .list();
+    }
+
     // ---------------------------------------------------------------- escritura
 
     /** Una empresa NIT, que es lo que la columna asume por omisión. */

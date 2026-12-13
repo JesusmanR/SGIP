@@ -4,8 +4,10 @@ import co.com.bspstore.sgip.api.dto.SolicitudEdicionUsuario;
 import co.com.bspstore.sgip.api.dto.SolicitudUsuario;
 import co.com.bspstore.sgip.config.SinEmpresaException;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
+import co.com.bspstore.sgip.datos.RepositorioPlataforma;
 import co.com.bspstore.sgip.datos.RolRepositorio;
 import co.com.bspstore.sgip.datos.UsuarioRepositorio;
+import co.com.bspstore.sgip.modelo.Plan;
 import co.com.bspstore.sgip.modelo.Rol;
 import co.com.bspstore.sgip.modelo.Usuario;
 import co.com.bspstore.sgip.util.Seguridad;
@@ -26,6 +28,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.inOrder;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -45,16 +48,22 @@ class ServicioUsuariosTest {
 
     @Mock UsuarioRepositorio usuarios;
     @Mock RolRepositorio roles;
+    @Mock RepositorioPlataforma plataforma;
 
     private ServicioUsuarios servicio;
 
     @BeforeEach
     void preparar() {
-        servicio = new ServicioUsuarios(usuarios, roles);
+        conPlan(Plan.PRO);
         comoAdministradorDe(EMPRESA);
         when(roles.findByNombre(anyString()))
                 .thenAnswer(i -> Optional.of(new Rol(i.getArgument(0), "rol de prueba")));
         when(usuarios.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
+    }
+
+    /** El servicio con la empresa en ese plan (activa, sin prueba): el efectivo es el guardado. */
+    private void conPlan(Plan plan) {
+        servicio = new ServicioUsuarios(usuarios, roles, plataforma, PlanDePrueba.servicio(plataforma, plan));
     }
 
     @AfterEach
@@ -267,5 +276,125 @@ class ServicioUsuariosTest {
 
         assertTrue(resultado.isPresent());
         assertTrue(resultado.get().isActivo());
+    }
+
+    // --------------------------------------------------------- límite de usuarios del plan
+
+    @Test
+    void emprendeConDosUsuariosActivosNoCreaUnTercero() {
+        conPlan(Plan.EMPRENDE);
+        when(usuarios.countByEmpresaIdAndActivoTrue(EMPRESA)).thenReturn(2L);
+
+        var e = assertThrows(LimitePlanException.class, () -> servicio.crear(solicitud("VENDEDOR")));
+
+        assertEquals("Tu plan Emprende permite 2 usuarios activos. Desactiva uno o mejora tu plan.",
+                e.getMessage());
+        verify(usuarios, never()).save(any());
+    }
+
+    @Test
+    void emprendeConUnUsuarioActivoSiCreaElSegundo() {
+        conPlan(Plan.EMPRENDE);
+        when(usuarios.countByEmpresaIdAndActivoTrue(EMPRESA)).thenReturn(1L);
+
+        servicio.crear(solicitud("VENDEDOR"));
+
+        verify(usuarios).save(any(Usuario.class));
+    }
+
+    @Test
+    void elTopeDeCadaPlanEsElSuyo() {
+        conPlan(Plan.CRECE);
+        when(usuarios.countByEmpresaIdAndActivoTrue(EMPRESA)).thenReturn(4L);
+        servicio.crear(solicitud("VENDEDOR"));
+
+        when(usuarios.countByEmpresaIdAndActivoTrue(EMPRESA)).thenReturn(5L);
+        var e = assertThrows(LimitePlanException.class, () -> servicio.crear(solicitud("VENDEDOR")));
+        assertEquals("Tu plan Crece permite 5 usuarios activos. Desactiva uno o mejora tu plan.",
+                e.getMessage());
+
+        conPlan(Plan.PRO);
+        when(usuarios.countByEmpresaIdAndActivoTrue(EMPRESA)).thenReturn(14L);
+        servicio.crear(solicitud("VENDEDOR"));
+        when(usuarios.countByEmpresaIdAndActivoTrue(EMPRESA)).thenReturn(15L);
+        assertThrows(LimitePlanException.class, () -> servicio.crear(solicitud("VENDEDOR")));
+    }
+
+    /** Review Focus 1: la prueba vigente rige como Pro aunque la suscripción guardada diga Emprende. */
+    @Test
+    void enPruebaVigenteConPlanGuardadoEmprendeCabenQuinceUsuarios() {
+        servicio = new ServicioUsuarios(usuarios, roles, plataforma,
+                PlanDePrueba.servicioEnPrueba(plataforma, Plan.EMPRENDE));
+        when(usuarios.countByEmpresaIdAndActivoTrue(EMPRESA)).thenReturn(14L);
+
+        servicio.crear(solicitud("VENDEDOR"));
+
+        verify(usuarios).save(any(Usuario.class));
+    }
+
+    /** El conteo solo es fiable si antes se tomó el turno de la suscripción (dos altas a la vez). */
+    @Test
+    void creaTomandoElTurnoDeLaSuscripcionAntesDeContar() {
+        when(usuarios.countByEmpresaIdAndActivoTrue(EMPRESA)).thenReturn(0L);
+
+        servicio.crear(solicitud("VENDEDOR"));
+
+        var orden = inOrder(plataforma, usuarios);
+        orden.verify(plataforma).bloquearSuscripcion(EMPRESA);
+        orden.verify(usuarios).countByEmpresaIdAndActivoTrue(EMPRESA);
+        orden.verify(usuarios).save(any(Usuario.class));
+    }
+
+    @Test
+    void activarUnInactivoConElCupoLlenoDa409() {
+        conPlan(Plan.EMPRENDE);
+        Usuario desactivado = usuarioCon("VENDEDOR");
+        desactivado.desactivar();
+        when(usuarios.findByIdAndEmpresaId(20, EMPRESA)).thenReturn(Optional.of(desactivado));
+        when(usuarios.countByEmpresaIdAndActivoTrue(EMPRESA)).thenReturn(2L);
+
+        assertThrows(LimitePlanException.class, () -> servicio.activar(20));
+
+        assertFalse(desactivado.isActivo(), "no queda activado");
+        verify(usuarios, never()).save(any());
+    }
+
+    @Test
+    void activarUnInactivoConCupoLoActivaTomandoElTurno() {
+        conPlan(Plan.EMPRENDE);
+        Usuario desactivado = usuarioCon("VENDEDOR");
+        desactivado.desactivar();
+        when(usuarios.findByIdAndEmpresaId(20, EMPRESA)).thenReturn(Optional.of(desactivado));
+        when(usuarios.countByEmpresaIdAndActivoTrue(EMPRESA)).thenReturn(1L);
+
+        assertTrue(servicio.activar(20).orElseThrow().isActivo());
+
+        var orden = inOrder(plataforma, usuarios);
+        orden.verify(plataforma).bloquearSuscripcion(EMPRESA);
+        orden.verify(usuarios).countByEmpresaIdAndActivoTrue(EMPRESA);
+    }
+
+    /** Review Focus 3: reactivar a quien ya está activo no suma a nadie, así que no choca con el tope. */
+    @Test
+    void activarUnoYaActivoConElCupoLlenoNoDa409() {
+        conPlan(Plan.EMPRENDE);
+        Usuario activo = usuarioCon("VENDEDOR");
+        when(usuarios.findByIdAndEmpresaId(20, EMPRESA)).thenReturn(Optional.of(activo));
+        when(usuarios.countByEmpresaIdAndActivoTrue(EMPRESA)).thenReturn(2L);
+
+        Optional<Usuario> resultado = servicio.activar(20);
+
+        assertTrue(resultado.orElseThrow().isActivo());
+        verify(usuarios, never()).countByEmpresaIdAndActivoTrue(anyInt());
+    }
+
+    @Test
+    void activarUnUsuarioAjenoSigueDandoVacioSinMirarElPlan() {
+        conPlan(Plan.EMPRENDE);
+        when(usuarios.findByIdAndEmpresaId(20, EMPRESA)).thenReturn(Optional.empty());
+
+        assertTrue(servicio.activar(20).isEmpty());
+
+        verify(usuarios, never()).countByEmpresaIdAndActivoTrue(anyInt());
     }
 }
