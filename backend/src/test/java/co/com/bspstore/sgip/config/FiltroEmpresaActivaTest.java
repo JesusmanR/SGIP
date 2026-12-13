@@ -265,6 +265,65 @@ class FiltroEmpresaActivaTest {
         }
     }
 
+    // ------------------------------------------- pedir un plan con la prueba vencida
+
+    private static final String SOLICITUD_DE_PLAN = "/api/v1/empresa/plan/solicitud";
+
+    /**
+     * Con la prueba vencida la empresa está en consulta, y es justo entonces cuando necesita pedir un plan: esa
+     * solicitud (y solo ella) pasa. El rol lo sigue exigiendo el controlador.
+     */
+    @Test
+    void conLaPruebaVencidaElAdministradorPuedePedirUnPlan() throws Exception {
+        reloj = enBogota("2026-03-01T00:00:00-05:00");
+        comoUsuarioDe(4);
+        when(plataforma.estadoDe(4)).thenReturn(Optional.of(EstadoEmpresa.PRUEBA));
+        when(plataforma.finDePruebaDe(4)).thenReturn(Optional.of(FIN_PRUEBA));
+
+        filtro().doFilter(peticion("POST", SOLICITUD_DE_PLAN), respuesta, cadena);
+
+        verify(cadena).doFilter(any(), any());
+        assertEquals(200, respuesta.getStatus());
+    }
+
+    /** La plataforma desactivó la empresa a propósito: ahí la solicitud también se rechaza. */
+    @Test
+    void laEmpresaDesactivadaNoPuedePedirUnPlan() throws Exception {
+        comoUsuarioDe(4);
+        when(plataforma.estadoDe(4)).thenReturn(Optional.of(EstadoEmpresa.DESACTIVADA));
+
+        filtro().doFilter(peticion("POST", SOLICITUD_DE_PLAN), respuesta, cadena);
+
+        verify(cadena, never()).doFilter(any(), any());
+        assertEquals(403, respuesta.getStatus());
+    }
+
+    @Test
+    void conLaPruebaVencidaLoDemasDeLaEmpresaSigueBloqueado() throws Exception {
+        reloj = enBogota("2026-03-01T00:00:00-05:00");
+        for (String[] p : List.of(
+                new String[] {"PUT", "/api/v1/empresa"},
+                new String[] {"POST", "/api/v1/empresa/logo"},
+                new String[] {"PUT", SOLICITUD_DE_PLAN},
+                new String[] {"DELETE", SOLICITUD_DE_PLAN},
+                new String[] {"POST", SOLICITUD_DE_PLAN + "/"},
+                new String[] {"POST", SOLICITUD_DE_PLAN + "/otra"},
+                new String[] {"POST", "/api/v1/empresa/plan"},
+                new String[] {"POST", "/api/v1/empresa/plan/solicitud%2F"},
+                new String[] {"POST", "/api/v1/productos"})) {
+            comoUsuarioDe(4);
+            when(plataforma.estadoDe(4)).thenReturn(Optional.of(EstadoEmpresa.PRUEBA));
+            when(plataforma.finDePruebaDe(4)).thenReturn(Optional.of(FIN_PRUEBA));
+            var r = new MockHttpServletResponse();
+            var c = org.mockito.Mockito.mock(FilterChain.class);
+
+            filtro().doFilter(peticion(p[0], p[1]), r, c);
+
+            verify(c, never()).doFilter(any(), any());
+            assertEquals(403, r.getStatus(), p[0] + " " + p[1]);
+        }
+    }
+
     // ------------------------------------------------ quién sí puede escribir
 
     @Test
