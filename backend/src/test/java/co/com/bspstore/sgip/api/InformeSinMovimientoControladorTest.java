@@ -8,6 +8,7 @@ import co.com.bspstore.sgip.config.FiltroSesion;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.datos.RepositorioPlataforma;
 import co.com.bspstore.sgip.logica.ServicioSesion;
+import co.com.bspstore.sgip.logica.ValidadorDePlan;
 import co.com.bspstore.sgip.logica.informes.Periodo;
 import co.com.bspstore.sgip.logica.informes.PeriodoInvalidoException;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeInventario;
@@ -65,6 +66,8 @@ class InformeSinMovimientoControladorTest {
 
     @MockitoBean ServicioSesion sesiones;
     @MockitoBean RepositorioPlataforma plataforma;
+    // El controlador lo recibe; aquí no se prueba el plan (lo prueba InformesPlanTest).
+    @MockitoBean ValidadorDePlan planes;
     @MockitoBean ServicioInformePendientes pendientes;
     @MockitoBean ServicioInformeSinMovimiento servicio;
     @MockitoBean ServicioInformeVentas ventasNetas;

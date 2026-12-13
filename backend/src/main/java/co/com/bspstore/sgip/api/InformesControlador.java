@@ -4,7 +4,9 @@ import co.com.bspstore.sgip.api.dto.InformeInventario;
 import co.com.bspstore.sgip.api.dto.InformePendientes;
 import co.com.bspstore.sgip.api.dto.InformeSinMovimiento;
 import co.com.bspstore.sgip.api.dto.InformeVentas;
+import co.com.bspstore.sgip.config.ContextoEmpresa;
 import co.com.bspstore.sgip.logica.FiltroInvalidoException;
+import co.com.bspstore.sgip.logica.ValidadorDePlan;
 import co.com.bspstore.sgip.logica.informes.Agrupacion;
 import co.com.bspstore.sgip.logica.informes.EstadoDeReposicion;
 import co.com.bspstore.sgip.logica.informes.Periodo;
@@ -12,6 +14,7 @@ import co.com.bspstore.sgip.logica.informes.ServicioInformeInventario;
 import co.com.bspstore.sgip.logica.informes.ServicioInformePendientes;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeSinMovimiento;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeVentas;
+import co.com.bspstore.sgip.modelo.Funcion;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -46,13 +49,16 @@ public class InformesControlador {
     private final ServicioInformeSinMovimiento sinMovimiento;
     private final ServicioInformeVentas ventasNetas;
     private final ServicioInformePendientes pendientes;
+    private final ValidadorDePlan planes;
 
     public InformesControlador(ServicioInformeInventario inventario, ServicioInformeSinMovimiento sinMovimiento,
-                               ServicioInformeVentas ventasNetas, ServicioInformePendientes pendientes) {
+                               ServicioInformeVentas ventasNetas, ServicioInformePendientes pendientes,
+                               ValidadorDePlan planes) {
         this.inventario = inventario;
         this.sinMovimiento = sinMovimiento;
         this.ventasNetas = ventasNetas;
         this.pendientes = pendientes;
+        this.planes = planes;
     }
 
     /**
@@ -80,6 +86,7 @@ public class InformesControlador {
             @RequestParam(required = false) Integer categoriaId,
             @RequestParam(required = false) String q,
             HttpServletResponse respuesta) throws IOException {
+        exigirElExcel();
         buscarConLargoValido(q);
         Descarga salida = new Descarga(respuesta, inventario.nombreDeArchivo());
         inventario.escribirExcel(categoriaId, q, salida);
@@ -110,6 +117,7 @@ public class InformesControlador {
             @RequestParam(required = false) String hasta,
             @RequestParam(required = false) Integer categoriaId,
             HttpServletResponse respuesta) throws IOException {
+        exigirElExcel();
         Periodo periodo = sinMovimiento.periodo(desde, hasta);
         Descarga salida = new Descarga(respuesta, sinMovimiento.nombreDeArchivo(periodo));
         sinMovimiento.escribirExcel(periodo, categoriaId, salida);
@@ -142,6 +150,7 @@ public class InformesControlador {
             @RequestParam(required = false) String hasta,
             @RequestParam(required = false) String agrupar,
             HttpServletResponse respuesta) throws IOException {
+        exigirElExcel();
         Agrupacion agrupacion = Agrupacion.de(agrupar);
         Periodo periodo = ventasNetas.periodo(desde, hasta);
         Descarga salida = new Descarga(respuesta, ventasNetas.nombreDeArchivo(periodo));
@@ -168,10 +177,21 @@ public class InformesControlador {
     public void pendientesReposicionExcel(
             @RequestParam(required = false) String estado,
             HttpServletResponse respuesta) throws IOException {
+        exigirElExcel();
         EstadoDeReposicion filtro = EstadoDeReposicion.de(estado);
         Descarga salida = new Descarga(respuesta, pendientes.nombreDeArchivo());
         pendientes.escribirExcel(filtro, salida);
         salida.aplicarCabeceras();
+    }
+
+    /**
+     * Las descargas en Excel son de los planes Crece y Pro. Va lo primero de cada una, antes de validar el
+     * período y de abrir la {@link Descarga}: un 403 no debe depender de que los filtros sean válidos, y no se
+     * escribe ni un byte. Las consultas en pantalla (JSON) no pasan por aquí: la gráfica del Panel las usa en
+     * todos los planes.
+     */
+    private void exigirElExcel() {
+        planes.exigir(ContextoEmpresa.empresaActual(), Funcion.INFORMES);
     }
 
     /** Rechaza con 400 una búsqueda de más de 100 caracteres, antes de llegar a la base. */

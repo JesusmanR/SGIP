@@ -5,6 +5,7 @@ import co.com.bspstore.sgip.api.dto.ResumenCarga;
 import co.com.bspstore.sgip.config.ContextoEmpresa;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.datos.RepositorioImportacion;
+import co.com.bspstore.sgip.modelo.Funcion;
 import co.com.bspstore.sgip.util.Hoy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,13 +56,16 @@ public class ServicioImportacion {
 
     private final RepositorioImportacion importacion;
     private final List<LectorListaPrecios> lectores;
+    private final ValidadorDePlan planes;
     private final Clock reloj;
 
     public ServicioImportacion(RepositorioImportacion importacion,
                                List<LectorListaPrecios> lectores,
+                               ValidadorDePlan planes,
                                Clock reloj) {
         this.importacion = importacion;
         this.lectores = lectores;
+        this.planes = planes;
         this.reloj = reloj;
     }
 
@@ -77,6 +81,9 @@ public class ServicioImportacion {
     public ResumenCarga cargar(Integer proveedorId, String nombreArchivo,
                                long tamanoBytes, InputStream contenido) throws IOException {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 0. Importar listas de precios es de los planes Crece y Pro. Va primero: sin la función no se mide
+        //    el archivo, no se lee ni se consulta nada.
+        planes.exigir(empresa, Funcion.IMPORTAR_PRECIOS);
 
         // 1. El proveedor debe ser de la empresa y el archivo no puede pasar del tamaño máximo (se mide antes de leerlo).
         if (!importacion.proveedorPropio(empresa, proveedorId)) {
@@ -132,6 +139,9 @@ public class ServicioImportacion {
     @Transactional
     public Optional<ResumenCarga> aplicar(Long cargaId) {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // También al aplicar, y antes de bloquear nada: una carga que quedó validada cuando el plan lo permitía
+        // no se puede aplicar después de bajar de plan (el costo cambia al aplicar, no al cargar).
+        planes.exigir(empresa, Funcion.IMPORTAR_PRECIOS);
         // Orden de bloqueos: carga, productos, histórico. La cabecera se lee con
         // bloqueo y el estado se comprueba ya con ella bloqueada: dos aplicaciones de
         // la misma carga no pasan las dos la comprobación, la segunda ve «aplicada».

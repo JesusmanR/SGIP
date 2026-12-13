@@ -169,6 +169,8 @@ public class RegistradorDeVenta {
      * @param pedida        lo que mandó la caja (líneas, pagos, cliente, descuento, domicilio, cotización)
      * @param autorizacion lo que un administrador ya autorizó con su PIN (descuento, encargo); se exige solo si
      *                      la venta lo necesita
+     * @param encargosPermitidos si el plan de la empresa incluye los encargos. Si no, una línea que pida más de la
+     *                      existencia se trata como una venta común y falla con el error de existencia de siempre
      * @return la venta registrada y si es la repetición de un reintento (misma clave de idempotencia)
      * @throws VentaInvalidaException              si algún dato no se puede cobrar
      * @throws ExistenciaInsuficienteException     si falta existencia y no se pidió un encargo
@@ -176,7 +178,7 @@ public class RegistradorDeVenta {
      * @throws CotizacionNoConvertibleException    si la cotización ya no se puede convertir
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public ResultadoDeVenta registrar(SolicitudVenta pedida, Autorizacion autorizacion) {
+    public ResultadoDeVenta registrar(SolicitudVenta pedida, Autorizacion autorizacion, boolean encargosPermitidos) {
         // 0. Contexto de la operación: empresa y cajero salen de la sesión (nunca del cuerpo) y la hora del reloj del servidor.
         // Después se normaliza la solicitud y se calcula su huella, que identifica «la misma carga» para la idempotencia.
         Integer empresa = ContextoEmpresa.empresaActual();
@@ -246,7 +248,7 @@ public class RegistradorDeVenta {
         LineaVendible.toparSubtotal(pedidas);
 
         // La existencia y el encargo.
-        List<Existencia> existencias = repartirExistencias(s, productos, autorizacion);
+        List<Existencia> existencias = repartirExistencias(s, productos, autorizacion, encargosPermitidos);
         boolean hayEncargo = existencias.stream().anyMatch(e -> e.encargo() > 0);
 
         // El cálculo.
@@ -496,8 +498,10 @@ public class RegistradorDeVenta {
      * autorizado, con fecha de entrega y motivo, y sin pasar del piso permitido.
      */
     private List<Existencia> repartirExistencias(SolicitudVenta s, Map<Integer, ProductoBloqueado> productos,
-                                                 Autorizacion autorizacion) {
-        boolean pideEncargo = autorizacion.cubre().contains(ExcepcionAutorizable.ENCARGO);
+                                                 Autorizacion autorizacion, boolean encargosPermitidos) {
+        // Sin la función de encargos del plan no hay encargo, aunque la autorización lo cubriera: falta existencia
+        // y se dice como siempre («No hay existencia suficiente»), no con un error de plan.
+        boolean pideEncargo = encargosPermitidos && autorizacion.cubre().contains(ExcepcionAutorizable.ENCARGO);
         List<Existencia> repartidas = new ArrayList<>(s.lineas().size());
         // Por cada línea: existencia que quedaría y, si es negativa, validar que sea un encargo permitido.
         for (LineaSolicitada l : s.lineas()) {

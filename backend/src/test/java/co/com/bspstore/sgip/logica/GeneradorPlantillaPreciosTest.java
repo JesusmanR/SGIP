@@ -319,7 +319,7 @@ class GeneradorPlantillaPreciosTest {
 
     /** Sube el .xlsx por el servicio real y devuelve lo que juzgó. */
     private List<FilaDeCarga> subir(byte[] xlsx) throws IOException {
-        ServicioImportacion servicio = new ServicioImportacion(importacion, List.of(lector), RELOJ);
+        ServicioImportacion servicio = new ServicioImportacion(importacion, List.of(lector), PlanDePrueba.validador(co.com.bspstore.sgip.modelo.Plan.PRO), RELOJ);
         when(importacion.proveedorPropio(EMPRESA, PROVEEDOR)).thenReturn(true);
         when(importacion.insertarCarga(anyInt(), anyInt(), anyInt(), anyString(),
                 anyInt(), anyInt(), anyInt())).thenReturn(CARGA);

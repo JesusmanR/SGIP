@@ -8,6 +8,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -61,6 +62,14 @@ final class EmpresaDePrueba {
         Integer usuario = jdbc.sql("SELECT usuario_id FROM usuarios WHERE empresa_id = :empresa")
                 .param("empresa", empresa)
                 .query(Integer.class).single();
+        // Una prueba gratuita vigente con plan guardado Pro: las pruebas con base no son de planes, y sin esta fila
+        // la empresa quedaría en Emprende (sin suscripción rige el más restrictivo) y no podría importar,
+        // vender a domicilio ni crear órdenes. Las pruebas de planes cambian el plan con conPlan.
+        jdbc.sql("""
+                INSERT INTO suscripciones (empresa_id, plan, inicio_prueba, fin_prueba, estado)
+                VALUES (:e, 'PRO', :inicio, :fin, 'PRUEBA')
+                """).param("e", empresa).param("inicio", LocalDate.now().minusDays(1))
+                .param("fin", LocalDate.now().plusDays(20)).update();
         Integer categoria = categorias.save(new Categoria(empresa, "Prueba", null)).getId();
         Integer proveedor = proveedores.save(new Proveedor(empresa, "Proveedor", "P" + marca)).getId();
         return new EmpresaDePrueba(empresa, usuario, categoria, proveedor, marca);
@@ -72,6 +81,17 @@ final class EmpresaDePrueba {
         SecurityContext c = SecurityContextHolder.createEmptyContext();
         c.setAuthentication(new UsernamePasswordAuthenticationToken(u, null, List.of()));
         SecurityContextHolder.setContext(c);
+    }
+
+    /**
+     * Deja a la empresa con ese plan y ya activa, sin prueba: el plan efectivo es el guardado. Para las pruebas
+     * que comprueban lo que un plan no incluye.
+     */
+    void conPlan(JdbcClient jdbc, String plan) {
+        jdbc.sql("UPDATE suscripciones SET plan = :p, estado = 'ACTIVA' WHERE empresa_id = :e")
+                .param("p", plan).param("e", empresaId).update();
+        jdbc.sql("UPDATE empresas SET estado = 'ACTIVA' WHERE empresa_id = :e")
+                .param("e", empresaId).update();
     }
 
     void borrar(JdbcClient jdbc) {

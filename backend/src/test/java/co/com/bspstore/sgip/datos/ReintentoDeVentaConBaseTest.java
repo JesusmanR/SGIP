@@ -9,6 +9,7 @@ import co.com.bspstore.sgip.logica.RegistradorDeVenta;
 import co.com.bspstore.sgip.logica.ResultadoDeVenta;
 import co.com.bspstore.sgip.logica.ServicioAutorizacion;
 import co.com.bspstore.sgip.logica.ServicioVentas;
+import co.com.bspstore.sgip.logica.ValidadorDePlan;
 import co.com.bspstore.sgip.logica.SinTurnoAbiertoException;
 import co.com.bspstore.sgip.logica.venta.Descuento;
 import co.com.bspstore.sgip.logica.venta.TipoDescuento;
@@ -46,6 +47,7 @@ class ReintentoDeVentaConBaseTest {
     @Autowired ServicioVentas ventas;
     @Autowired ServicioAutorizacion autorizacion;
     @Autowired RegistradorDeVenta registrador;
+    @Autowired ValidadorDePlan planes;
     @Autowired RepositorioPlataforma plataforma;
     @Autowired CategoriaRepositorio categorias;
     @Autowired ProveedorRepositorio proveedores;
@@ -135,7 +137,7 @@ class ReintentoDeVentaConBaseTest {
                 List.of(new PagoSolicitado(caja.efectivoId, new BigDecimal("30000"), null, null)), "Llega hoy", null, null);
         ResultadoDeVenta primera = ventas.procesar(solicitud);
         Clock manana = Clock.offset(Clock.systemUTC(), Duration.ofDays(2));
-        ServicioVentas conElRelojDeDespues = new ServicioVentas(autorizacion, registrador, manana);
+        ServicioVentas conElRelojDeDespues = new ServicioVentas(autorizacion, registrador, planes, manana);
 
         ResultadoDeVenta reintento = conElRelojDeDespues.procesar(solicitud);
 

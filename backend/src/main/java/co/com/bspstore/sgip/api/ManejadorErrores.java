@@ -4,6 +4,7 @@ import co.com.bspstore.sgip.config.SinEmpresaException;
 import co.com.bspstore.sgip.logica.AutorizacionRequeridaException;
 import co.com.bspstore.sgip.logica.PinBloqueadoException;
 import co.com.bspstore.sgip.logica.PinInvalidoException;
+import co.com.bspstore.sgip.logica.PlanNoIncluyeException;
 import co.com.bspstore.sgip.logica.PinNuevoInvalidoException;
 import co.com.bspstore.sgip.logica.CategoriaEnUsoException;
 import co.com.bspstore.sgip.logica.ClaveActualIncorrectaException;
@@ -111,6 +112,8 @@ public class ManejadorErrores {
     public static final URI TIPO_DOCUMENTO_EMPRESA_INVALIDO =
             URI.create("urn:sgip:empresa:documento-invalido");
     public static final URI TIPO_CLAVE_ACTUAL_INCORRECTA = URI.create("urn:sgip:clave-actual-incorrecta");
+    /** El plan de la empresa no incluye lo que quiere crear: la pantalla ofrece «Ver planes» con este tipo. */
+    public static final URI TIPO_PLAN_NO_INCLUYE = URI.create("urn:sgip:plan-no-incluye");
 
     /**
      * Los errores de la caja que la pantalla reconoce por el tipo. Los tres del PIN son 403 como cualquier
@@ -251,6 +254,24 @@ public class ManejadorErrores {
         p.setTitle("Autorización requerida");
         p.setType(TIPO_AUTORIZACION_REQUERIDA);
         p.setDetail(e.getMessage());
+        return p;
+    }
+
+    /**
+     * Traduce {@link PlanNoIncluyeException} a la respuesta HTTP 403 con {@code codigo = PLAN_NO_INCLUYE}.
+     * Además del texto lleva {@code funcion} y {@code planMinimo} (los nombres del enum) para que la pantalla
+     * diga «Disponible en el plan Crece» sin leer el texto.
+     */
+    @ExceptionHandler(PlanNoIncluyeException.class)
+    public ProblemDetail planNoIncluye(PlanNoIncluyeException e) {
+        // 403 y no 402: no hay pagos en el producto, y el cliente trata el 403 como «no puedes hacer esto».
+        ProblemDetail p = ProblemDetail.forStatus(HttpStatus.FORBIDDEN);
+        p.setTitle("Tu plan no incluye esta función");
+        p.setType(TIPO_PLAN_NO_INCLUYE);
+        p.setDetail(e.getMessage());
+        p.setProperty("codigo", "PLAN_NO_INCLUYE");
+        p.setProperty("funcion", e.funcion().name());
+        p.setProperty("planMinimo", e.funcion().planMinimo().name());
         return p;
     }
 
