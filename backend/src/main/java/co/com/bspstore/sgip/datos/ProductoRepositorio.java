@@ -56,4 +56,7 @@ public interface ProductoRepositorio extends JpaRepository<Producto, Integer> {
      * necesitan una categoria viva.
      */
     long countByEmpresaIdAndCategoriaIdAndActivoTrue(Integer empresaId, Integer categoriaId);
+
+    /** Los productos activos de la empresa: lo que cuenta contra el tope del plan. */
+    long countByEmpresaIdAndActivoTrue(Integer empresaId);
 }

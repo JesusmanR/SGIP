@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { pedir } from '../api.js'
+import { alInvalidarEmpresaActual } from '../empresaActual.js'
 import { apiPlataformaEmpresas } from './plataforma-empresas.js'
 
 vi.mock('../api.js', () => ({ pedir: vi.fn() }))
@@ -47,5 +48,22 @@ describe('apiPlataformaEmpresas', () => {
   it('desbloquea a un usuario de una empresa', async () => {
     await apiPlataformaEmpresas.desbloquearUsuario(4, 9)
     expect(pedir).toHaveBeenLastCalledWith('/plataforma/empresas/4/usuarios/9/desbloquear', { method: 'POST' })
+  })
+
+  it('cambia el plan con PUT, mandando plan y motivo (nulo si está en blanco)', async () => {
+    await apiPlataformaEmpresas.cambiarPlan(4, 'CRECE', 'Pagó la factura de diciembre')
+    expect(pedir).toHaveBeenLastCalledWith('/plataforma/empresas/4/plan', {
+      method: 'PUT', body: { plan: 'CRECE', motivo: 'Pagó la factura de diciembre' },
+    })
+    await apiPlataformaEmpresas.cambiarPlan(4, 'PRO', '  ')
+    expect(pedir).toHaveBeenLastCalledWith('/plataforma/empresas/4/plan', { method: 'PUT', body: { plan: 'PRO', motivo: null } })
+  })
+
+  it('no toca la empresa guardada: el super administrador no tiene empresa', async () => {
+    const avisar = vi.fn()
+    const baja = alInvalidarEmpresaActual(avisar)
+    await apiPlataformaEmpresas.cambiarPlan(4, 'PRO', '')
+    expect(avisar).not.toHaveBeenCalled()
+    baja()
   })
 })

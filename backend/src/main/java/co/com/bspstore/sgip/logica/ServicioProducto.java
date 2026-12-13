@@ -9,7 +9,9 @@ import co.com.bspstore.sgip.datos.ConsultaCatalogo;
 import co.com.bspstore.sgip.datos.ProductoRepositorio;
 import co.com.bspstore.sgip.datos.ProveedorRepositorio;
 import co.com.bspstore.sgip.datos.RepositorioCostos;
+import co.com.bspstore.sgip.datos.RepositorioPlataforma;
 import co.com.bspstore.sgip.util.Hoy;
+import co.com.bspstore.sgip.modelo.Plan;
 import co.com.bspstore.sgip.modelo.Producto;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -72,6 +74,8 @@ public class ServicioProducto {
     private final ServicioInventario inventario;
     private final ServicioPrecios precios;
     private final RepositorioCostos costos;
+    private final RepositorioPlataforma plataforma;
+    private final ServicioPlan planes;
     private final Clock reloj;
 
     public ServicioProducto(ProductoRepositorio productos,
@@ -81,6 +85,8 @@ public class ServicioProducto {
                             ServicioInventario inventario,
                             ServicioPrecios precios,
                             RepositorioCostos costos,
+                            RepositorioPlataforma plataforma,
+                            ServicioPlan planes,
                             Clock reloj) {
         this.productos = productos;
         this.categorias = categorias;
@@ -89,6 +95,8 @@ public class ServicioProducto {
         this.inventario = inventario;
         this.precios = precios;
         this.costos = costos;
+        this.plataforma = plataforma;
+        this.planes = planes;
         this.reloj = reloj;
     }
 
@@ -175,10 +183,20 @@ public class ServicioProducto {
      * @return el producto guardado
      * @throws ReferenciaAjenaException si la categoría o el proveedor no son de la empresa
      * @throws NombreRepetidoException  si el código, el SKU o el código de barras ya existen
+     * Va en READ COMMITTED: el plan se lee antes de esperar el turno de la suscripción, y con el REPEATABLE READ de
+     * la base esa lectura fijaría la «foto» y el conteo no vería lo que otra alta confirmó mientras se esperaba.
+     * Con READ COMMITTED cada lectura ve lo ya confirmado (como en {@code ServicioRecuperacion}). Un plan sin tope
+     * no toma el turno, de modo que sus altas siguen sin esperarse entre sí.
+     *
+     * @throws LimitePlanException      si el plan de la empresa ya tiene todos los productos activos que permite
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Producto crear(SolicitudProducto s) {
         Integer empresa = ContextoEmpresa.empresaActual();
+
+        // 0. El tope del plan, primero y con el turno de la suscripción tomado antes de contar: dos altas a la
+        // vez con un solo cupo se ordenan ahí. El turno se sostiene hasta el final de esta transacción.
+        exigirCupo(empresa);
 
         // 1. La categoría y el proveedor deben ser de la empresa de la sesión.
         // La categoría se comprueba contra la empresa del contexto, no
@@ -242,6 +260,21 @@ public class ServicioProducto {
                                     + " no se encontró justo después de guardarlo."));
         }
         return guardado;
+    }
+
+    /**
+     * Falla si un producto activo más pasaría el tope del plan que rige hoy (el efectivo: con la prueba vigente,
+     * Pro). Un plan sin tope (Pro) ni toma el turno ni cuenta: no hay nada que proteger y no se serializan las altas.
+     */
+    private void exigirCupo(Integer empresa) {
+        Plan plan = planes.planEfectivo(empresa);
+        if (plan.maxProductos().isEmpty()) {
+            return;
+        }
+        plataforma.bloquearSuscripcion(empresa);
+        if (productos.countByEmpresaIdAndActivoTrue(empresa) >= plan.maxProductos().getAsInt()) {
+            throw LimitePlanException.deProductos(plan);
+        }
     }
 
     /**

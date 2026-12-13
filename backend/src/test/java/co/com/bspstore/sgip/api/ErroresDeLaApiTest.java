@@ -9,6 +9,7 @@ import co.com.bspstore.sgip.datos.ProductoImagenRepositorio;
 import co.com.bspstore.sgip.datos.RepositorioPlataforma;
 import co.com.bspstore.sgip.logica.AlmacenArchivos;
 import co.com.bspstore.sgip.logica.ServicioImagenes;
+import co.com.bspstore.sgip.logica.ServicioMiPlan;
 import co.com.bspstore.sgip.logica.GeneradorPlantillaPrecios;
 import co.com.bspstore.sgip.logica.ServicioImportacion;
 import co.com.bspstore.sgip.logica.ServicioProducto;
@@ -69,6 +70,7 @@ class ErroresDeLaApiTest {
     @MockitoBean AlmacenArchivos almacen;
     @MockitoBean ServicioSesion sesiones;
     @MockitoBean RepositorioPlataforma plataforma;
+    @MockitoBean ServicioMiPlan miPlan;
 
     @BeforeEach
     void empresaActiva() {

@@ -179,7 +179,7 @@ export default function ContadorPrueba({ rol }) {
   }
 
   if (datos.estado === 'ACTIVA') {
-    const plan = textoDePlan(empresa?.plan)
+    const plan = textoDePlan(empresa?.miPlan?.actual ?? empresa?.plan)
     return (
       <>
         <div className="contador-prueba account-badge account-badge--plan">

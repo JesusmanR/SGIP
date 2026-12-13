@@ -2,6 +2,7 @@ package co.com.bspstore.sgip.logica;
 
 import co.com.bspstore.sgip.api.dto.EmpresaEnPlataforma;
 import co.com.bspstore.sgip.api.dto.SolicitudAltaEmpresa;
+import co.com.bspstore.sgip.api.dto.SolicitudCambioPlan;
 import co.com.bspstore.sgip.api.dto.SolicitudIdentidad;
 import co.com.bspstore.sgip.api.dto.UsuarioEnPlataforma;
 import co.com.bspstore.sgip.config.ContextoEmpresa;
@@ -12,6 +13,7 @@ import co.com.bspstore.sgip.datos.UsuarioRepositorio;
 import co.com.bspstore.sgip.modelo.AccionPlataforma;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
 import co.com.bspstore.sgip.modelo.IdentidadDeEmpresa;
+import co.com.bspstore.sgip.modelo.Plan;
 import co.com.bspstore.sgip.modelo.Rol;
 import co.com.bspstore.sgip.modelo.TipoDocumentoEmpresa;
 import co.com.bspstore.sgip.modelo.Usuario;
@@ -46,7 +48,7 @@ import java.util.Optional;
 public class ServicioPlataforma {
 
     private static final String ROL_ADMINISTRADOR = "ADMINISTRADOR";
-    private static final String PLAN_POR_OMISION = "BASICO";
+    private static final Plan PLAN_POR_OMISION = Plan.EMPRENDE;
 
     private final RepositorioPlataforma plataforma;
     private final UsuarioRepositorio usuarios;
@@ -164,8 +166,7 @@ public class ServicioPlataforma {
         // prueba, completo.
         plataforma.insertarSuscripcion(
                 empresaId,
-                solicitud.plan() == null || solicitud.plan().isBlank()
-                        ? PLAN_POR_OMISION : solicitud.plan().trim(),
+                solicitud.plan() == null ? PLAN_POR_OMISION : solicitud.plan(),
                 hoy,
                 VigenciaDePrueba.finDePrueba(hoy, plataforma.diasDePrueba(hoy)));
 
@@ -287,6 +288,41 @@ public class ServicioPlataforma {
             plataforma.registrar(responsable, empresaId, AccionPlataforma.CAMBIO_IDENTIDAD_EMPRESA,
                     "empresas", "razon_social", referencia,
                     antes.razonSocial(), solicitud.razonSocial(), solicitud.motivo());
+        }
+        return plataforma.buscar(empresaId);
+    }
+
+    /**
+     * Cambia el plan guardado de una empresa y atiende su solicitud pendiente (la limpia), con el plan anterior,
+     * el nuevo, el motivo y el responsable en la bitácora. Se permite también durante la prueba: el plan efectivo
+     * sigue siendo Pro hasta que termine. Vacío si la empresa no existe, para que el controlador responda 404.
+     *
+     * Toma primero la fila de la suscripción y solo escribe en esa tabla: quien crea un usuario o un producto
+     * sostiene la suscripción y después lee la empresa, así que pedir la fila de la empresa antes (como hace
+     * {@code cambiarIdentidad}) se abrazaría con él. Si el plan no cambia no se anota nada, pero la solicitud
+     * pendiente igual se limpia: la plataforma ya la atendió.
+     */
+    @Transactional
+    public Optional<EmpresaEnPlataforma> cambiarPlan(Integer empresaId, SolicitudCambioPlan solicitud) {
+        // 1. El turno de la suscripción antes que cualquier otra cosa, y el plan que tiene hoy.
+        plataforma.bloquearSuscripcion(empresaId);
+        Optional<String> anterior = plataforma.planDe(empresaId);
+        if (anterior.isEmpty()) {
+            // Sin suscripción: o la empresa no existe (404 del controlador) o es un dato roto que se dice como tal.
+            if (plataforma.estadoDe(empresaId).isEmpty()) {
+                return Optional.empty();
+            }
+            throw new RecursoNoEncontradoException("La empresa no tiene una suscripción.");
+        }
+
+        // 2. Se escribe el plan nuevo y se limpia la solicitud.
+        plataforma.cambiarPlan(empresaId, solicitud.plan());
+
+        // 3. Se anota solo si el plan cambió.
+        if (!anterior.get().equals(solicitud.plan().name())) {
+            plataforma.registrar(responsable(), empresaId, AccionPlataforma.CAMBIO_PLAN,
+                    "suscripciones", "plan", String.valueOf(empresaId),
+                    anterior.get(), solicitud.plan().name(), texto(solicitud.motivo()));
         }
         return plataforma.buscar(empresaId);
     }

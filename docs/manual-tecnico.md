@@ -243,7 +243,7 @@ Es una sola fuente de verdad: el volcado sale de la cadena de migraciones verdad
 | Back | JUnit 5 con Spring Boot Test | 196 archivos de prueba en `backend/src/test/java/.../{api,config,datos,logica,modelo,util}`. Las `*ConBaseTest` (69) prueban contra el esquema real; las demás son unitarias. | `cd backend && ./mvnw test` (`./mvnw verify` también empaqueta) |
 | Front, unitarias | Vitest y Testing Library | 104 archivos `*.prueba.js(x)` junto al código que prueban: componentes, servicios, cálculos y reglas de estilo. | `cd web && npm test` |
 | Front, calidad | ESLint y comprobación de orden de estilos | Estilo del código y orden de las hojas CSS. | `npm run lint` y `npm run build` |
-| Front, navegador | Playwright (Chromium, escritorio y móvil) | 8 especificaciones en `web/e2e`: acceso, administrador, caja, informes, plataforma, permisos, robustez y accesibilidad. | `cd web && SGIP_E2E_URL=http://127.0.0.1:5173 npm run e2e` |
+| Front, navegador | Playwright (Chromium, escritorio y móvil) | 11 especificaciones en `web/e2e`: acceso, administrador, caja, informes, plataforma, permisos, robustez, accesibilidad, landing, menú plegable y planes. | `cd web && SGIP_E2E_URL=http://127.0.0.1:5173 npm run e2e` |
 | Base | Scripts `bash` | Aislamiento entre empresas, caja de punta a punta desde el JAR, kardex, panel, precios, importación, tributación y codificación. | `bash database/verificar_<nombre>.sh -u root -p` |
 | Arranque | `muestra/verificar_muestra.sh` | Arranca la muestra, entra como administrador y vendedor, pide el catálogo, detiene todo y comprueba que los datos no se dupliquen. | `bash muestra/verificar_muestra.sh` |
 | Paquete de entrega | `empaquetar/verificar_paquete.sh` | Genera el zip, revisa su contenido (lista blanca y secretos), lo descomprime en una ruta con tildes, lo enciende con `INICIAR-SGIP.cmd`, corre la suite e2e, sube una imagen, descarga Excel y PDF, apaga y vuelve a encender. Exige libres 3307, 8080 y 5173. | `bash empaquetar/verificar_paquete.sh [--informe-desde C:/dev/SGIP]` |
@@ -359,7 +359,37 @@ Cada decisión de arquitectura tiene su archivo en [`decisiones/`](decisiones/RE
 | [0036](decisiones/ADR-0036-correo-saliente-y-recuperacion.md) | El correo saliente tiene dos modos y se envía fuera de la petición. | Construido. |
 | [0037](decisiones/ADR-0037-la-sesion-va-en-una-cookie-httponly.md) | La sesión del navegador va en una cookie httpOnly. | Construido. |
 
-## 12. Lo que está planeado y no se construyó (fase siguiente)
+## 12. Planes y límites
+
+Cada empresa tiene un plan guardado (`suscripciones.plan`, migración `V55__planes_emprende_crece_pro.sql`) y el servidor
+hace cumplir lo que incluye. La fuente de verdad es el `enum Plan` del back (una prueba fija estas cifras); no hay cobros.
+
+| Plan | Usuarios activos | Productos activos | Funciones |
+|---|---|---|---|
+| Emprende | 2 | 1.000 | Lo básico (venta, catálogo, inventario) |
+| Crece | 5 | 5.000 | + importar precios, informes, domicilios, encargos, órdenes de compra |
+| Pro | 15 | sin límite | Todo lo de Crece |
+
+- **Prueba gratuita = Pro.** Con la prueba vigente (estado `PRUEBA` y `fin_prueba` futuro) el plan efectivo es Pro
+  (`ServicioPlan`); al activarse la empresa rige el plan guardado. Las empresas que existían antes de V55 quedaron en PRO.
+- **Función no incluida:** `403` con `codigo: "PLAN_NO_INCLUYE"`, `funcion` y `planMinimo`.
+- **Límite alcanzado:** `409` con `codigo: "LIMITE_PLAN"` al crear (o reactivar) un usuario o crear un producto por encima del tope.
+- **Dónde se comprueba:** `ValidadorDePlan` lo llaman `ServicioImportacion` (importar precios), `InformesControlador`
+  (las descargas a Excel), `ServicioVentas` (domicilios y encargos) y `ServicioCompras` (órdenes de compra); los límites,
+  `ServicioUsuarios` y `ServicioProducto`. Solo impide **crear**: lo ya registrado se sigue viendo y terminando. Las
+  consultas JSON de informes quedan abiertas (el Panel las usa).
+- **API:** `GET /api/v1/empresa` trae `miPlan`; `POST /api/v1/empresa/plan/solicitud` (el administrador pide otro plan);
+  `PUT /api/v1/plataforma/empresas/{id}/plan` (solo SUPER_ADMIN; limpia la solicitud y deja bitácora).
+- **Pantalla:** el menú muestra con candado lo no incluido, `/importar` e `/informes` dicen «Disponible en el plan X» y
+  `/mi-plan` muestra el uso y permite solicitar un plan. La prueba de navegador es `web/e2e/12-planes.spec.js`
+  (usa su propia empresa, nunca la de la muestra).
+
+- **Despliegue:** la V55 no tiene vuelta atrás: el binario anterior escribiría `BASICO` y fallaría el `CHECK` de
+  `suscripciones.plan`. Antes de migrar, hacer una copia de la base de datos. La V55 deja en PRO a todas las
+  empresas que ya existían (el plan viejo no se corresponde con ninguno nuevo); las que estaban en prueba la terminan
+  en PRO. Es intencional: ninguna debe amanecer bloqueada por una regla nueva. Después, la plataforma les asigna su plan.
+
+## 13. Lo que está planeado y no se construyó (fase siguiente)
 
 | Qué | Estado |
 |---|---|

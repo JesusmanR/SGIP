@@ -528,10 +528,10 @@ class VentaConCotizacionConBaseTest {
         Integer a = caja.producto("A", 10, "10000");
         CotizacionDetalle c = cotizar(caja.clienteId, cotizada(a, 1));
         SolicitudVenta s = venta(UUID.randomUUID(), c, true, caja.clienteId, "10000", linea(a, 1));
-        ResultadoDeVenta primera = registrador.registrar(s, new Autorizacion(null, Set.of()));
+        ResultadoDeVenta primera = registrador.registrar(s, new Autorizacion(null, Set.of()), true);
 
         // Sin pasar por la fachada: la cotización ya está CONVERTIDA por esta misma venta y aun así se devuelve.
-        ResultadoDeVenta segunda = registrador.registrar(s, new Autorizacion(null, Set.of()));
+        ResultadoDeVenta segunda = registrador.registrar(s, new Autorizacion(null, Set.of()), true);
 
         assertTrue(segunda.yaExistia());
         assertEquals(primera.venta().id(), segunda.venta().id());

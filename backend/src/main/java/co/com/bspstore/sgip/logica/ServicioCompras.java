@@ -8,6 +8,7 @@ import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.datos.ProveedorRepositorio;
 import co.com.bspstore.sgip.datos.RepositorioCompras;
 import co.com.bspstore.sgip.datos.RepositorioCompras.LineaBloqueada;
+import co.com.bspstore.sgip.modelo.Funcion;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,12 +50,14 @@ public class ServicioCompras {
     private final RepositorioCompras compras;
     private final ServicioInventario inventario;
     private final ProveedorRepositorio proveedores;
+    private final ValidadorDePlan planes;
 
     public ServicioCompras(RepositorioCompras compras, ServicioInventario inventario,
-                           ProveedorRepositorio proveedores) {
+                           ProveedorRepositorio proveedores, ValidadorDePlan planes) {
         this.compras = compras;
         this.inventario = inventario;
         this.proveedores = proveedores;
+        this.planes = planes;
     }
 
     /** Las órdenes de compra de la empresa de la sesión (opcionalmente de un estado), con sus líneas, hasta {@code limite}. */
@@ -106,10 +109,16 @@ public class ServicioCompras {
      * propósito: sería una consulta por línea para adelantarse a un caso
      * que solo ocurre si alguien manipula la petición, y la restricción
      * no se puede saltar.
+     *
+     * Crear órdenes de compra es del plan Pro. Es lo primero que se mira, antes del
+     * proveedor: sin la función no importa si el resto de la petición era válido.
+     * Recibir una orden que ya existe ({@link #recibir}) no pasa por esta puerta: bajar
+     * de plan no puede dejar mercancía pedida sin poder ingresarla.
      */
     @Transactional
     public OrdenDeCompra registrar(SolicitudOrdenCompra solicitud) {
         Integer empresa = ContextoEmpresa.empresaActual();
+        planes.exigir(empresa, Funcion.ORDENES_COMPRA);
         // 1. El proveedor debe ser de la empresa, y el consecutivo de la orden no puede estar repetido.
         String consecutivo = solicitud.consecutivo().trim();
 

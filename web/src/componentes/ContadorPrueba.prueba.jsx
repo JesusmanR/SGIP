@@ -35,6 +35,14 @@ function empresaConPlan(plan) {
   })
 }
 
+/** La empresa con `miPlan`: la insignia toma el plan de ahí. */
+function empresaConMiPlan(actual, plan = null) {
+  vi.mocked(api.empresa).mockResolvedValue({
+    id: 1, nombreComercial: 'Tornillos del Sur', logoUrl: null, plan,
+    miPlan: { actual, efectivo: actual, enPrueba: false, funciones: [] },
+  })
+}
+
 /** El contador visible. No es una región viva: el anuncio va aparte. */
 function contador() {
   return document.querySelector('.contador-prueba')
@@ -122,6 +130,14 @@ describe('visibilidad por rol y por estado', () => {
 
     expect(container).toBeEmptyDOMElement()
     expect(apiPrueba.estado).not.toHaveBeenCalled()
+  })
+
+  it('con la empresa activa la insignia toma el plan de miPlan.actual', async () => {
+    empresaConMiPlan('PRO', 'CRECE')
+    responde('ACTIVA')
+    render(<ContadorPrueba rol="ADMINISTRADOR" />)
+    await esperarPeticion()
+    expect(contador()).toHaveTextContent('Plan Pro')
   })
 
   it('con la empresa activa y plan Crece muestra «PLAN CONTRATADO» y «Plan Crece»', async () => {

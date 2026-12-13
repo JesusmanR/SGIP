@@ -1,5 +1,6 @@
 package co.com.bspstore.sgip.api;
 
+import co.com.bspstore.sgip.api.dto.EmpresaConPlan;
 import co.com.bspstore.sgip.api.dto.EmpresaResumen;
 import co.com.bspstore.sgip.api.dto.ImagenResumen;
 import co.com.bspstore.sgip.config.ContextoEmpresa;
@@ -8,6 +9,7 @@ import co.com.bspstore.sgip.datos.RepositorioPlataforma;
 import co.com.bspstore.sgip.logica.AlmacenArchivos;
 import co.com.bspstore.sgip.logica.RecursoNoEncontradoException;
 import co.com.bspstore.sgip.logica.ServicioImagenes;
+import co.com.bspstore.sgip.logica.ServicioMiPlan;
 import co.com.bspstore.sgip.modelo.Empresa;
 import co.com.bspstore.sgip.modelo.ProductoImagen;
 import org.springframework.core.io.InputStreamResource;
@@ -44,15 +46,18 @@ public class ImagenControlador {
     private final ProductoImagenRepositorio imagenes;
     private final AlmacenArchivos almacen;
     private final RepositorioPlataforma plataforma;
+    private final ServicioMiPlan miPlan;
 
     public ImagenControlador(ServicioImagenes servicio,
                              ProductoImagenRepositorio imagenes,
                              AlmacenArchivos almacen,
-                             RepositorioPlataforma plataforma) {
+                             RepositorioPlataforma plataforma,
+                             ServicioMiPlan miPlan) {
         this.servicio = servicio;
         this.imagenes = imagenes;
         this.almacen = almacen;
         this.plataforma = plataforma;
+        this.miPlan = miPlan;
     }
 
     // ── Imágenes de producto ─────────────────────────────────────────
@@ -149,13 +154,16 @@ public class ImagenControlador {
 
     // ── Logo de la empresa ───────────────────────────────────────────
     /**
-     * Los datos de la empresa de la sesión (con la dirección de su logo, si lo tiene) y su plan contratado,
-     * que es null si no tiene suscripción. Solo lectura: el plan lo cambia la plataforma, no esta pantalla.
+     * Los datos de la empresa de la sesión (con la dirección de su logo, si lo tiene), su plan contratado en
+     * texto, que es null si no tiene suscripción, y el objeto {@code miPlan} con lo que el plan trae y lo que
+     * lleva usado. Solo lectura: el plan lo cambia la plataforma, y {@code miPlan} solo sale en esta respuesta.
      */
     @GetMapping("/empresa")
-    public EmpresaResumen empresa() {
+    public EmpresaConPlan empresa() {
         Empresa e = servicio.empresaActual();
-        return EmpresaResumen.de(e, plataforma.planDe(e.getId()).orElse(null));
+        return new EmpresaConPlan(
+                EmpresaResumen.de(e, plataforma.planDe(e.getId()).orElse(null)),
+                miPlan.de(e.getId()));
     }
 
     /** Reemplaza el logo de la empresa (multipart, campo {@code archivo}) y devuelve la empresa actualizada. */

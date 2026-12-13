@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api, ErrorApi, imagenAutenticada } from './api.js'
 import { estadoDelLogo, guardarLogo } from './logoEnMemoria.js'
 import { guardarSesion, haySesion } from './sesion.js'
+import { alInvalidarEmpresaActual } from './empresaActual.js'
 
 describe('cliente del API', () => {
   beforeEach(() => {
@@ -17,6 +18,51 @@ describe('cliente del API', () => {
       json: async () => cuerpo,
     })
   }
+
+  it('un 403 PLAN_NO_INCLUYE invalida la empresa guardada (el plan pudo cambiar) y sigue lanzando el error', async () => {
+    const avisar = vi.fn()
+    const baja = alInvalidarEmpresaActual(avisar)
+    responder(403, { detail: 'Tu plan Emprende no incluye domicilios.', codigo: 'PLAN_NO_INCLUYE', funcion: 'DOMICILIOS', planMinimo: 'CRECE' })
+    await expect(api.catalogoPagina()).rejects.toMatchObject({ estado: 403 })
+    expect(avisar).toHaveBeenCalledTimes(1)
+    baja()
+  })
+
+  it('el error del servidor conserva su `codigo` (LIMITE_PLAN se distingue de otros 409)', async () => {
+    responder(409, { detail: 'Tu plan Emprende permite 2 usuarios activos.', codigo: 'LIMITE_PLAN' })
+    await expect(api.catalogoPagina()).rejects.toMatchObject({ estado: 409, codigo: 'LIMITE_PLAN' })
+  })
+
+  it('solicitarPlan manda el plan por POST, invalida la empresa guardada y no devuelve nada (204)', async () => {
+    const avisar = vi.fn()
+    const baja = alInvalidarEmpresaActual(avisar)
+    responder(204, null)
+    await expect(api.solicitarPlan('PRO')).resolves.toBeNull()
+    const [ruta, opciones] = global.fetch.mock.calls[0]
+    expect(ruta).toBe('/api/v1/empresa/plan/solicitud')
+    expect(opciones.method).toBe('POST')
+    expect(JSON.parse(opciones.body)).toEqual({ plan: 'PRO' })
+    expect(avisar).toHaveBeenCalledTimes(1)
+    baja()
+  })
+
+  it('si la solicitud del plan falla no invalida la empresa', async () => {
+    const avisar = vi.fn()
+    const baja = alInvalidarEmpresaActual(avisar)
+    responder(400, { detail: 'Ese ya es tu plan.' })
+    await expect(api.solicitarPlan('CRECE')).rejects.toMatchObject({ estado: 400 })
+    expect(avisar).not.toHaveBeenCalled()
+    baja()
+  })
+
+  it('otro 403 no invalida la empresa', async () => {
+    const avisar = vi.fn()
+    const baja = alInvalidarEmpresaActual(avisar)
+    responder(403, { detail: 'No tienes permiso.' })
+    await expect(api.catalogoPagina()).rejects.toMatchObject({ estado: 403 })
+    expect(avisar).not.toHaveBeenCalled()
+    baja()
+  })
 
   it('no manda cabecera de autorización si no hay sesión', async () => {
     responder(200, [])

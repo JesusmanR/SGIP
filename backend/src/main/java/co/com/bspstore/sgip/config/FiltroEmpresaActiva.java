@@ -92,6 +92,7 @@ public class FiltroEmpresaActiva extends OncePerRequestFilter {
             + "toda tu información, pero no registrar cambios.";
 
     private static final String RUTA_CIERRE_DE_TURNO = "/api/v1/caja/turnos/actual/cierre";
+    private static final String RUTA_SOLICITUD_DE_PLAN = "/api/v1/empresa/plan/solicitud";
 
     private final RepositorioPlataforma plataforma;
     private final Clock reloj;
@@ -174,7 +175,14 @@ public class FiltroEmpresaActiva extends OncePerRequestFilter {
             return;
         }
 
-        // 8. Si no, 403 en modo de consulta, con el mensaje de desactivada o de prueba terminada.
+        // 8. La prueba terminada es justo cuando la empresa necesita pedir un plan: esa solicitud, y solo ella,
+        //    pasa. La empresa desactivada por la plataforma no: ahí la decisión fue de la plataforma.
+        if (estado == EstadoEmpresa.PRUEBA && esSolicitudDePlan(peticion)) {
+            cadena.doFilter(peticion, respuesta);
+            return;
+        }
+
+        // 9. Si no, 403 en modo de consulta, con el mensaje de desactivada o de prueba terminada.
         rechazar(respuesta, estado == EstadoEmpresa.PRUEBA ? DETALLE_PRUEBA : DETALLE_DESACTIVADA);
     }
 
@@ -184,6 +192,19 @@ public class FiltroEmpresaActiva extends OncePerRequestFilter {
      * decodificar, como en {@link FiltroCambioClave#esRutaDeLaCuenta}.
      */
     private static boolean esCierreDeTurno(HttpServletRequest peticion) {
+        return esPostA(peticion, RUTA_CIERRE_DE_TURNO);
+    }
+
+    /**
+     * Si la petición es exactamente el POST con que el administrador pide otro plan. Una ruta, no un prefijo:
+     * editar los datos de la empresa o subir el logo siguen bloqueados. Solo se consulta con la prueba vencida.
+     */
+    private static boolean esSolicitudDePlan(HttpServletRequest peticion) {
+        return esPostA(peticion, RUTA_SOLICITUD_DE_PLAN);
+    }
+
+    /** Si es un POST a esa ruta exacta, comparada tal como llegó (sin decodificar, con el contexto quitado). */
+    private static boolean esPostA(HttpServletRequest peticion, String rutaExacta) {
         if (!HttpMethod.POST.name().equals(peticion.getMethod())) {
             return false;
         }
@@ -195,7 +216,7 @@ public class FiltroEmpresaActiva extends OncePerRequestFilter {
         String ruta = (contexto != null && !contexto.isEmpty() && uri.startsWith(contexto))
                 ? uri.substring(contexto.length())
                 : uri;
-        return RUTA_CIERRE_DE_TURNO.equals(ruta);
+        return rutaExacta.equals(ruta);
     }
 
     /**

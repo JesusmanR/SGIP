@@ -17,17 +17,24 @@ import { leerSesion, borrarSesion } from './sesion.js'
  * se arma en un solo sitio, y un 401 se traduce en un cierre de sesión
  * en lugar de en un error raro en mitad de una pantalla.
  */
+/** Evento de `window` que `pedir` lanza cuando el servidor rechaza algo por el plan (403 PLAN_NO_INCLUYE). */
+export const EVENTO_PLAN_RECHAZADO = 'sgip:plan-rechazado'
+/** Evento que se lanza cuando el plan de la empresa cambió o se pidió otro: lo guardado en pantalla hay que volver a pedirlo. */
+export const EVENTO_PLAN_CAMBIADO = 'sgip:plan-cambiado'
+
 export class ErrorApi extends Error {
   /**
    * `tipo` es el `type` del ProblemDetail. Un mismo estado tiene varias causas
    * (un 409 puede ser un código repetido o un producto que cambió), y el estado
    * solo no dice cuál: quien necesite distinguirlas mira el tipo.
    */
-  constructor(estado, detalle, tipo, titulo) {
+  constructor(estado, detalle, tipo, titulo, codigo) {
     super(detalle)
     this.estado = estado
     this.tipo = tipo
     this.titulo = titulo
+    // `codigo` es el del cuerpo del error (PLAN_NO_INCLUYE, LIMITE_PLAN): distingue causas dentro de un mismo estado.
+    this.codigo = codigo
   }
 }
 
@@ -208,15 +215,22 @@ export async function pedir(ruta, opciones = {}) {
     let detalle = 'No se pudo completar la operación.'
     let tipo
     let titulo
+    let codigo
     try {
       const cuerpo = await respuesta.json()
       if (cuerpo?.detail) detalle = cuerpo.detail
       tipo = cuerpo?.type
       titulo = cuerpo?.title
+      codigo = cuerpo?.codigo
     } catch {
       // Una respuesta sin cuerpo JSON deja el mensaje genérico.
     }
-    throw new ErrorApi(respuesta.status, detalle, tipo, titulo)
+    // El plan que la pantalla tenía guardado ya no es el real: se avisa para que lo vuelva a pedir.
+    // Es un evento y no una llamada directa para no crear un ciclo con `empresaActual.js`, que usa `api`.
+    if (respuesta.status === 403 && codigo === 'PLAN_NO_INCLUYE') {
+      globalThis.dispatchEvent?.(new Event(EVENTO_PLAN_RECHAZADO))
+    }
+    throw new ErrorApi(respuesta.status, detalle, tipo, titulo, codigo)
   }
 
   // 3. Éxito: 204 no trae cuerpo; en cualquier otro caso se devuelve el JSON.
@@ -305,6 +319,12 @@ export const api = {
     descargar(`/api/v1/informes/${nombre}/excel${consulta(filtros)}`,
       'informe.xlsx', 'No se pudo descargar el informe.'),
   empresa: () => pedir('/empresa'),
+  /** El administrador pide otro plan (204). Se quita lo guardado de la empresa para que la solicitud se vea sin recargar. */
+  solicitarPlan: async (plan) => {
+    const respuesta = await pedir('/empresa/plan/solicitud', { method: 'POST', body: { plan } })
+    globalThis.dispatchEvent?.(new Event(EVENTO_PLAN_CAMBIADO))
+    return respuesta
+  },
   /** Los cinco datos de contacto, siempre completos: lo que falte queda en blanco. Nunca el resumen del GET. */
   guardarEmpresa: (d) => pedir('/empresa', {
     method: 'PUT',

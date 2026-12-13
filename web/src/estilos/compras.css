@@ -54,3 +54,6 @@
   .resultados-producto li { flex-wrap: wrap; }
   .entrada-celda { text-align: left; }
 }
+
+/* Botón con un ícono (el candado de «Nueva orden» sin plan) al lado del texto. */
+.seccion-compras a.boton.boton-con-icono { display: inline-flex; align-items: center; gap: .4rem; }

@@ -907,7 +907,7 @@ class VentaConBaseTest {
         SolicitudVenta solicitud = venta(linea(producto, 1), efectivo("10000"));
 
         ResultadoDeVenta r = new TransactionTemplate(transacciones).execute(estado ->
-                conRelojFijo.registrar(solicitud, new co.com.bspstore.sgip.logica.Autorizacion(null, Set.of())));
+                conRelojFijo.registrar(solicitud, new co.com.bspstore.sgip.logica.Autorizacion(null, Set.of()), true));
 
         assertEquals(LocalDateTime.of(2026, 11, 12, 8, 30, 45), ventaGuardada(r.venta().id()).get("fecha"),
                 "las 13:30 UTC son las 08:30 en Bogotá");

@@ -81,4 +81,7 @@ public interface UsuarioRepositorio extends JpaRepository<Usuario, Integer> {
      * intervenir la base a mano.
      */
     long countByEmpresaIdAndRol_NombreAndActivoTrue(Integer empresaId, String rol);
+
+    /** Los usuarios activos de la empresa, administradores incluidos: lo que cuenta contra el tope del plan. */
+    long countByEmpresaIdAndActivoTrue(Integer empresaId);
 }

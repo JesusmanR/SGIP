@@ -3,6 +3,7 @@ package co.com.bspstore.sgip.api;
 import co.com.bspstore.sgip.api.dto.EmpresaEnPlataforma;
 import co.com.bspstore.sgip.api.dto.SolicitudAltaEmpresa;
 import co.com.bspstore.sgip.api.dto.SolicitudCambioEstado;
+import co.com.bspstore.sgip.api.dto.SolicitudCambioPlan;
 import co.com.bspstore.sgip.api.dto.SolicitudIdentidad;
 import co.com.bspstore.sgip.api.dto.UsuarioEnPlataforma;
 import co.com.bspstore.sgip.logica.RecursoNoEncontradoException;
@@ -105,6 +106,20 @@ public class PlataformaControlador {
             @PathVariable Integer empresaId,
             @Valid @RequestBody SolicitudIdentidad solicitud) {
         return servicio.cambiarIdentidad(empresaId, solicitud)
+                .map(ResponseEntity::ok)
+                .orElseThrow(() -> new RecursoNoEncontradoException("La empresa no existe."));
+    }
+
+    /**
+     * Cambia el plan guardado de la empresa y atiende su solicitud (la limpia). Es un PUT porque sustituye el
+     * plan; el motivo es opcional y va a la bitácora. Vale también durante la prueba. 404 si la empresa no
+     * existe, 400 si el plan no es uno de los tres.
+     */
+    @PutMapping("/{empresaId}/plan")
+    public ResponseEntity<EmpresaEnPlataforma> cambiarPlan(
+            @PathVariable Integer empresaId,
+            @Valid @RequestBody SolicitudCambioPlan solicitud) {
+        return servicio.cambiarPlan(empresaId, solicitud)
                 .map(ResponseEntity::ok)
                 .orElseThrow(() -> new RecursoNoEncontradoException("La empresa no existe."));
     }

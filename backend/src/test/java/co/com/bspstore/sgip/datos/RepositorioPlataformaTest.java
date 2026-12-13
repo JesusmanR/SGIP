@@ -94,6 +94,11 @@ class RepositorioPlataformaTest {
                 // Cambiar el NIT o la razón social recae sobre una empresa y cambia algo que ya existía.
                 () -> assertTrue(AccionPlataforma.CAMBIO_IDENTIDAD_EMPRESA.esDeEmpresa()),
                 () -> assertTrue(AccionPlataforma.CAMBIO_IDENTIDAD_EMPRESA.esCambio()),
+                // Cambiar el plan recae sobre una empresa y cambia algo que ya existía; solicitarlo no cambia nada todavía.
+                () -> assertTrue(AccionPlataforma.CAMBIO_PLAN.esDeEmpresa()),
+                () -> assertTrue(AccionPlataforma.CAMBIO_PLAN.esCambio()),
+                () -> assertTrue(AccionPlataforma.SOLICITUD_PLAN.esDeEmpresa()),
+                () -> assertFalse(AccionPlataforma.SOLICITUD_PLAN.esCambio()),
                 // Un alta no tiene valor anterior; un cambio sí.
                 () -> assertFalse(AccionPlataforma.EMPRESA_ALTA.esCambio()),
                 () -> assertFalse(AccionPlataforma.UVT_ALTA.esCambio()),

@@ -20,7 +20,9 @@ export const test = base.extend({
     await usar(`E${sello}`.toUpperCase())
   },
   api: async ({ request }, usar) => {
-    await usar(await Api.comoAdministrador(request))
+    const api = await Api.comoAdministrador(request)
+    await usar(api)
+    await api.desactivarCreados()
   },
   entrar: async ({ baseURL }, usar) => {
     await usar(async (page, sesion, ruta) => {

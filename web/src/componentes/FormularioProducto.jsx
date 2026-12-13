@@ -5,6 +5,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../servicios/api.js'
 import Campo from './comun/Campo.jsx'
+import EnlaceVerPlanes, { esLimiteDePlan } from './EnlaceVerPlanes.jsx'
+import { invalidarEmpresaActual } from '../servicios/empresaActual.js'
 import { porcentajeDesdePrecio, precioDesdePorcentaje } from '../servicios/precio.js'
 import useDialogo from './useDialogo.js'
 import '../estilos/producto.css'
@@ -285,6 +287,8 @@ export default function FormularioProducto({
   const [teniaCreditoPropio, setTeniaCreditoPropio] = useState(() => creditoEsOtraRegla(producto))
   const [otroCredito, setOtroCredito] = useState(teniaCreditoPropio)
   const [error, setError] = useState(null)
+  // El error es el límite del plan: el aviso ofrece ir a «Mi plan».
+  const [limite, setLimite] = useState(false)
   const [conflicto, setConflicto] = useState(false)
   const [recargando, setRecargando] = useState(false)
   const [guardando, setGuardando] = useState(false)
@@ -351,6 +355,7 @@ export default function FormularioProducto({
     setGuardando(true)
     setError(null)
     setConflicto(false)
+    setLimite(false)
     // Los selectores devuelven cadenas; el backend espera números.
     const comunes = {
       ...datos,
@@ -374,6 +379,8 @@ export default function FormularioProducto({
           // desde entonces, el servidor no pisa ese cambio (I1).
           version: ficha.version,
         })
+      // Un alta es un producto más para el límite del plan: se vuelve a pedir lo guardado de la empresa.
+      if (esAlta) invalidarEmpresaActual()
       onGuardado(fresco)
     } catch (e2) {
       // 4. Si falla: un conflicto de versión ofrece traer lo actual; cualquier otro error se muestra con el texto del servidor.
@@ -387,6 +394,7 @@ export default function FormularioProducto({
         // El mensaje del backend es el que sirve: dice qué código está
         // repetido o qué referencia es de otra empresa.
         setError(e2.message)
+        setLimite(esLimiteDePlan(e2))
       }
       setGuardando(false)
     }
@@ -466,6 +474,7 @@ export default function FormularioProducto({
         {error && (
           <div className="aviso error" role="alert" tabIndex={-1} ref={aviso}>
             {error}
+            {limite && <EnlaceVerPlanes />}
             {conflicto && (
               <div className="aviso-accion">
                 <button

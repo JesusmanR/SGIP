@@ -5,7 +5,9 @@ import Aviso from '../../componentes/comun/Aviso.jsx'
 import Confirmacion from '../../componentes/comun/Confirmacion.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
+import EnlaceVerPlanes, { esLimiteDePlan } from '../../componentes/EnlaceVerPlanes.jsx'
 import { apiUsuarios } from '../../servicios/api/usuarios.js'
+import { invalidarEmpresaActual } from '../../servicios/empresaActual.js'
 import { fechaCorta } from '../../servicios/formato.js'
 import ConUsuario from './ConUsuario.jsx'
 import EstadoUsuario from './EstadoUsuario.jsx'
@@ -38,6 +40,7 @@ function Ficha({ usuario, recargar, avisoInicial }) {
   const [enviando, setEnviando] = useState(false)
   const [exito, setExito] = useState(avisoInicial ?? null)
   const [error, setError] = useState(null)
+  const [limite, setLimite] = useState(false)
   const pagina = useRef(null)
   const enCurso = useRef(false)
 
@@ -50,11 +53,14 @@ function Ficha({ usuario, recargar, avisoInicial }) {
     setExito(null)
     try {
       await llamar(usuario.usuarioId)
+      // Activar y desactivar cambian el uso del plan; desbloquear no, pero volver a pedir es barato.
+      invalidarEmpresaActual()
       setConfirmando(null)
       setExito(mensajeExito)
       recargar()
     } catch (e) {
       setConfirmando(null)
+      setLimite(esLimiteDePlan(e))
       setError(e.message || 'No se pudo completar la operación.')
     } finally {
       enCurso.current = false
@@ -91,7 +97,7 @@ function Ficha({ usuario, recargar, avisoInicial }) {
       />
 
       {exito && <Aviso tipo="exito">{exito}</Aviso>}
-      {error && <Aviso tipo="peligro">{error}</Aviso>}
+      {error && <Aviso tipo="peligro">{error}{limite && <EnlaceVerPlanes />}</Aviso>}
 
       <TarjetaSeccion titulo="Datos del usuario" acciones={acciones}>
         <div className="ficha">

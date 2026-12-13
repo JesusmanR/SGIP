@@ -7,9 +7,12 @@ import co.com.bspstore.sgip.config.FiltroEmpresaActiva;
 import co.com.bspstore.sgip.config.FiltroSesion;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.datos.RepositorioPlataforma;
+import co.com.bspstore.sgip.logica.PlanSolicitadoInvalidoException;
 import co.com.bspstore.sgip.logica.ServicioEmpresa;
+import co.com.bspstore.sgip.logica.ServicioMiPlan;
 import co.com.bspstore.sgip.logica.ServicioSesion;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
+import co.com.bspstore.sgip.modelo.Plan;
 import co.com.bspstore.sgip.modelo.TipoDocumentoEmpresa;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,9 +34,12 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -61,6 +67,7 @@ class EmpresaControladorTest {
     @Autowired MockMvc mvc;
 
     @MockitoBean ServicioEmpresa servicio;
+    @MockitoBean ServicioMiPlan miPlan;
     @MockitoBean ServicioSesion sesiones;
     @MockitoBean RepositorioPlataforma plataforma;
 
@@ -166,6 +173,15 @@ class EmpresaControladorTest {
                 .andExpect(status().isOk());
     }
 
+    /** {@code miPlan} solo sale de GET /empresa: la respuesta del PUT es el resumen de siempre. */
+    @Test
+    void laRespuestaDelPutNoLlevaMiPlan() throws Exception {
+        mvc.perform(editar(CUERPO).with(como("ADMINISTRADOR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(4))
+                .andExpect(jsonPath("$.miPlan").doesNotExist());
+    }
+
     /** El tope se mide sobre el texto recortado: los espacios de los bordes no cuentan. */
     @Test
     void losEspaciosDeLosBordesNoCuentanParaElTope() throws Exception {
@@ -178,5 +194,59 @@ class EmpresaControladorTest {
     void unCorreoDeSoloEspaciosNoEsUnCorreoInvalido() throws Exception {
         mvc.perform(editar("{\"correoContacto\":\"   \"}").with(como("ADMINISTRADOR")))
                 .andExpect(status().isOk());
+    }
+
+    // ------------------------------------------- POST: pedir otro plan
+
+    private static final String RUTA_SOLICITUD = "/api/v1/empresa/plan/solicitud";
+
+    private static MockHttpServletRequestBuilder pedir(String cuerpo) {
+        return post(RUTA_SOLICITUD).contentType(MediaType.APPLICATION_JSON).content(cuerpo);
+    }
+
+    @Test
+    void elAdministradorPideUnPlanYRecibe204() throws Exception {
+        mvc.perform(pedir("{\"plan\":\"CRECE\"}").with(como("ADMINISTRADOR")))
+                .andExpect(status().isNoContent());
+
+        verify(miPlan).solicitar(Plan.CRECE);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"VENDEDOR", "CLIENTE", "SUPER_ADMIN"})
+    @NullSource
+    void soloElAdministradorPideUnPlan(String rol) throws Exception {
+        mvc.perform(pedir("{\"plan\":\"CRECE\"}").with(como(rol)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.title").value("Sin permiso para esta operación"));
+
+        verifyNoInteractions(miPlan);
+    }
+
+    @Test
+    void pedirSinAutenticarEsUn401() throws Exception {
+        mvc.perform(pedir("{\"plan\":\"CRECE\"}")).andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(miPlan);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"plan\":\"BASICO\"}", "{}", "{\"plan\":null}"})
+    void unPlanQueNoExisteOFaltaEs400(String cuerpo) throws Exception {
+        mvc.perform(pedir(cuerpo).with(como("ADMINISTRADOR")))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(miPlan);
+    }
+
+    @Test
+    void pedirElPlanQueYaTieneEs400ConSuMotivo() throws Exception {
+        doThrow(new PlanSolicitadoInvalidoException("Ya tienes el plan Crece."))
+                .when(miPlan).solicitar(Plan.CRECE);
+
+        mvc.perform(pedir("{\"plan\":\"CRECE\"}").with(como("ADMINISTRADOR")))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("Ya tienes el plan Crece."));
     }
 }

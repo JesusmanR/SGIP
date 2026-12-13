@@ -41,6 +41,12 @@ export const apiPlataformaEmpresas = {
     pedir(`${RAIZ}/${empresaId}/activar`, { method: 'POST', body: { motivo: opcional(motivo) } }),
   desactivar: (empresaId, motivo) =>
     pedir(`${RAIZ}/${empresaId}/desactivar`, { method: 'POST', body: { motivo: opcional(motivo) } }),
+  /**
+   * SUPER_ADMIN: cambia el plan guardado (EMPRENDE, CRECE o PRO) y atiende la solicitud de la empresa.
+   * El motivo es opcional y queda en la bitácora. Devuelve la empresa ya actualizada.
+   */
+  cambiarPlan: (empresaId, plan, motivo) =>
+    pedir(`${RAIZ}/${empresaId}/plan`, { method: 'PUT', body: { plan, motivo: opcional(motivo) } }),
   /** Id, nombre, correo, rol, activo y bloqueado (hoy no puede entrar). Nunca la clave. */
   listarUsuarios: (empresaId) => pedir(`${RAIZ}/${empresaId}/usuarios`),
   desbloquearUsuario: (empresaId, usuarioId) =>

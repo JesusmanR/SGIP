@@ -9,6 +9,8 @@ import co.com.bspstore.sgip.datos.ProveedorRepositorio;
 import co.com.bspstore.sgip.datos.RepositorioCompras;
 import co.com.bspstore.sgip.datos.RepositorioCompras.Cabecera;
 import co.com.bspstore.sgip.datos.RepositorioCompras.LineaBloqueada;
+import co.com.bspstore.sgip.modelo.Funcion;
+import co.com.bspstore.sgip.modelo.Plan;
 import co.com.bspstore.sgip.modelo.Proveedor;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -59,7 +61,7 @@ class ServicioComprasTest {
 
     @BeforeEach
     void preparar() {
-        servicio = new ServicioCompras(compras, inventario, proveedores);
+        servicio = new ServicioCompras(compras, inventario, proveedores, PlanDePrueba.validador(Plan.PRO));
         var u = new UsuarioAutenticado(USUARIO, "ana@tienda.co", "ADMINISTRADOR", EMPRESA);
         SecurityContext c = SecurityContextHolder.createEmptyContext();
         c.setAuthentication(new UsernamePasswordAuthenticationToken(u, null, List.of()));
@@ -162,6 +164,49 @@ class ServicioComprasTest {
 
         assertTrue(e.getMessage().contains(String.valueOf(PC)));
         verify(compras, never()).insertarOrden(anyInt(), anyInt(), anyInt(), any(), any());
+    }
+
+    // --------------------------------------------------------- el plan (spec de planes, §4.3)
+
+    private ServicioCompras conElPlan(Plan plan) {
+        return new ServicioCompras(compras, inventario, proveedores, PlanDePrueba.validador(plan));
+    }
+
+    @Test
+    void conCreceNoSePuedeCrearUnaOrdenYLaRespuestaNombraElPlanPro() {
+        PlanNoIncluyeException e = assertThrows(PlanNoIncluyeException.class,
+                () -> conElPlan(Plan.CRECE).registrar(orden(linea(PC, 100))));
+
+        assertEquals(Funcion.ORDENES_COMPRA, e.funcion());
+        assertEquals(Plan.PRO, e.funcion().planMinimo());
+        // Antes de buscar el proveedor o escribir: no se toca nada.
+        verifyNoInteractions(proveedores);
+        verify(compras, never()).insertarOrden(anyInt(), anyInt(), anyInt(), any(), any());
+    }
+
+    @Test
+    void conEmprendeTampocoSePuedeCrearUnaOrden() {
+        assertThrows(PlanNoIncluyeException.class, () -> conElPlan(Plan.EMPRENDE).registrar(orden(linea(PC, 100))));
+    }
+
+    @Test
+    void conProSiSePuedeCrearUnaOrden() {
+        conElPlan(Plan.PRO).registrar(orden(linea(PC, 100)));
+
+        verify(compras).insertarOrden(EMPRESA, 2, USUARIO, "OC-001", "primera compra");
+    }
+
+    /** Bajar de plan solo impide crear: la orden que ya existe se sigue recibiendo. */
+    @Test
+    void conCreceUnaOrdenQueYaExisteSiSePuedeRecibir() {
+        when(compras.bloquearOrden(EMPRESA, ORDEN)).thenReturn(Optional.of("ABIERTA"));
+        when(compras.bloquearLineas(EMPRESA, ORDEN))
+                .thenReturn(List.of(new LineaBloqueada(1L, PC, 100, 0)));
+
+        conElPlan(Plan.CRECE).recibir(ORDEN, entrega(PC, 60));
+
+        verify(compras).sumarRecibido(EMPRESA, 1L, 60);
+        verify(inventario).ingresarPorRecepcion(PC, 60, "REM-001", RECEPCION);
     }
 
     // --------------------------------------------------------- RF-23

@@ -342,3 +342,6 @@ a.boton.enlace-boton.secundario { color: var(--tinta); }
 .miniatura-producto--verde   { background: var(--tono-verde-fondo);   color: var(--tono-verde-trazo); }
 .miniatura-producto--naranja { background: var(--tono-naranja-fondo); color: var(--tono-naranja-trazo); }
 .miniatura-producto--azul    { background: var(--tono-azul-fondo);    color: var(--tono-azul-trazo); }
+
+/* ── Uso del plan: la línea «3 de 5 usuarios de tu plan» de Usuarios y Catálogo ── */
+.uso-plan { margin: 0 0 var(--espacio-3); color: var(--tinta-2); font-size: var(--t-etiqueta); }

@@ -9,9 +9,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App.jsx'
 import { secciones } from './secciones.js'
+import { api } from './servicios/api.js'
+import { vaciarEmpresaActual } from './servicios/empresaActual.js'
 import { guardarSesion } from './servicios/sesion.js'
 
-vi.mock('./servicios/api.js', () => ({ api: { salir: vi.fn() }, ErrorApi: class extends Error {} }))
+vi.mock('./servicios/api.js', () => ({ api: { salir: vi.fn(), empresa: vi.fn() }, ErrorApi: class extends Error {} }))
 
 vi.mock('./paginas/Acceso.jsx', () => ({ default: () => <p>pagina:/acceso</p> }))
 vi.mock('./landing/Landing.jsx', () => ({ default: () => <p>pagina:/landing</p> }))
@@ -21,6 +23,7 @@ vi.mock('./paginas/informes/Informes.jsx', () => ({ default: () => <p>pagina:/in
 vi.mock('./paginas/Catalogo.jsx', () => ({ default: () => <p>pagina:/catalogo</p> }))
 vi.mock('./paginas/clientes/Clientes.jsx', () => ({ default: () => <p>pagina:/clientes</p> }))
 vi.mock('./paginas/Importacion.jsx', () => ({ default: () => <p>pagina:/importar</p> }))
+vi.mock('./paginas/MiPlan.jsx', () => ({ default: () => <p>pagina:/mi-plan</p> }))
 vi.mock('./paginas/Empresa.jsx', () => ({ default: () => <p>pagina:/empresa</p> }))
 vi.mock('./paginas/caja/Rutas.jsx', () => ({ default: () => <p>pagina:/caja</p> }))
 vi.mock('./paginas/caja/Turnos.jsx', () => ({ default: () => <p>pagina:/caja/turnos</p> }))
@@ -51,7 +54,12 @@ function ir(ruta) {
 }
 const pagina = (ruta) => `pagina:${ruta}`
 
-beforeEach(() => sessionStorage.clear())
+beforeEach(() => {
+  sessionStorage.clear()
+  vaciarEmpresaActual()
+  api.empresa.mockReset()
+  api.empresa.mockRejectedValue(new Error('sin datos'))
+})
 
 describe('un rol que la tabla no conoce', () => {
   it.each(['/panel', '/ruta-que-no-existe'])('en %s va al acceso y su sesión se cierra', async (ruta) => {
@@ -217,5 +225,48 @@ describe('rutas de la caja', () => {
     guardarSesion({ usuarioId: 1, nombre: 'Luis', rol: 'VENDEDOR' })
     ir('/caja/cierre')
     expect(await screen.findByText('pagina:/caja')).toBeInTheDocument()
+  })
+})
+
+describe('lo que el plan no incluye', () => {
+  const planEmprende = {
+    nombreComercial: 'Tienda', logoUrl: null, plan: 'Emprende',
+    miPlan: { actual: 'EMPRENDE', efectivo: 'EMPRENDE', enPrueba: false, funciones: [] },
+  }
+
+  it('/importar sin la función muestra «Disponible en el plan Crece» y «Ver planes» al administrador', async () => {
+    api.empresa.mockResolvedValue(planEmprende)
+    guardarSesion({ usuarioId: 1, nombre: 'Ana', rol: 'ADMINISTRADOR' })
+    ir('/importar')
+    expect(await screen.findByRole('heading', { name: 'Disponible en el plan Crece' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver planes' })).toHaveAttribute('href', '/mi-plan')
+    expect(screen.queryByText('pagina:/importar')).not.toBeInTheDocument()
+  })
+
+  it('/informes sin la función también se reemplaza', async () => {
+    api.empresa.mockResolvedValue(planEmprende)
+    guardarSesion({ usuarioId: 1, nombre: 'Ana', rol: 'ADMINISTRADOR' })
+    ir('/informes')
+    expect(await screen.findByRole('heading', { name: 'Disponible en el plan Crece' })).toBeInTheDocument()
+  })
+
+  it('con la función incluida muestra la página', async () => {
+    api.empresa.mockResolvedValue({ ...planEmprende, miPlan: { ...planEmprende.miPlan, funciones: ['IMPORTAR_PRECIOS'] } })
+    guardarSesion({ usuarioId: 1, nombre: 'Ana', rol: 'ADMINISTRADOR' })
+    ir('/importar')
+    expect(await screen.findByText('pagina:/importar')).toBeInTheDocument()
+  })
+
+  it('sin datos del plan (error) no se bloquea nada', async () => {
+    guardarSesion({ usuarioId: 1, nombre: 'Ana', rol: 'ADMINISTRADOR' })
+    ir('/importar')
+    expect(await screen.findByText('pagina:/importar')).toBeInTheDocument()
+  })
+
+  it('domicilios, encargos y compras no se reemplazan: la página sigue (el aviso va dentro de ella)', async () => {
+    api.empresa.mockResolvedValue(planEmprende)
+    guardarSesion({ usuarioId: 1, nombre: 'Ana', rol: 'ADMINISTRADOR' })
+    ir('/caja/domicilios')
+    expect(await screen.findByText('pagina:/caja/domicilios')).toBeInTheDocument()
   })
 })

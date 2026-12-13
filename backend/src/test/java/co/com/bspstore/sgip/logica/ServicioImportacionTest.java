@@ -3,6 +3,8 @@ package co.com.bspstore.sgip.logica;
 import co.com.bspstore.sgip.api.dto.FilaDeCarga;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.datos.RepositorioImportacion;
+import co.com.bspstore.sgip.modelo.Funcion;
+import co.com.bspstore.sgip.modelo.Plan;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,6 +43,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -72,7 +75,7 @@ class ServicioImportacionTest {
 
     @BeforeEach
     void preparar() {
-        servicio = new ServicioImportacion(importacion, List.of(lector), RELOJ);
+        servicio = new ServicioImportacion(importacion, List.of(lector), PlanDePrueba.validador(Plan.PRO), RELOJ);
         var u = new UsuarioAutenticado(USUARIO, "ana@tienda.co", "ADMINISTRADOR", EMPRESA);
         SecurityContext c = SecurityContextHolder.createEmptyContext();
         c.setAuthentication(new UsernamePasswordAuthenticationToken(u, null, List.of()));
@@ -365,6 +368,53 @@ class ServicioImportacionTest {
         assertThrows(ReferenciaAjenaException.class,
                 () -> servicio.cargar(999, "lista.csv", 10,
                         new ByteArrayInputStream(new byte[0])));
+    }
+
+    // ------------------------------------------------------------ el plan (spec de planes, §4.3)
+
+    private ServicioImportacion conElPlan(ValidadorDePlan validador) {
+        return new ServicioImportacion(importacion, List.of(lector), validador, RELOJ);
+    }
+
+    @Test
+    void conEmprendeNoSePuedeCargarUnaListaYNoSeTocaLaBase() {
+        ServicioImportacion emprende = conElPlan(PlanDePrueba.validador(Plan.EMPRENDE));
+
+        PlanNoIncluyeException e = assertThrows(PlanNoIncluyeException.class,
+                () -> emprende.cargar(PROVEEDOR, "lista.csv", 10, new ByteArrayInputStream(new byte[0])));
+
+        assertEquals(Funcion.IMPORTAR_PRECIOS, e.funcion());
+        verifyNoInteractions(importacion);
+    }
+
+    @Test
+    void conEmprendeNoSePuedeAplicarUnaCargaYNoSeBloqueaNada() {
+        ServicioImportacion emprende = conElPlan(PlanDePrueba.validador(Plan.EMPRENDE));
+
+        assertThrows(PlanNoIncluyeException.class, () -> emprende.aplicar(CARGA));
+
+        verifyNoInteractions(importacion);
+    }
+
+    /** Review Focus 1: la prueba vigente rige como Pro aunque la suscripción diga Emprende. */
+    @Test
+    void conLaPruebaVigenteYElPlanGuardadoEmprendeSiSePuedeCargar() throws IOException {
+        ServicioImportacion enPrueba = conElPlan(PlanDePrueba.validadorEnPrueba(Plan.EMPRENDE));
+        catalogo(Map.of());
+
+        enPrueba.cargar(PROVEEDOR, "lista.csv", 10, new ByteArrayInputStream(new byte[0]));
+
+        verify(importacion).insertarCarga(anyInt(), anyInt(), anyInt(), anyString(), anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    void conCreceSiSePuedeCargar() throws IOException {
+        ServicioImportacion crece = conElPlan(PlanDePrueba.validador(Plan.CRECE));
+        catalogo(Map.of());
+
+        crece.cargar(PROVEEDOR, "lista.csv", 10, new ByteArrayInputStream(new byte[0]));
+
+        verify(importacion).insertarCarga(anyInt(), anyInt(), anyInt(), anyString(), anyInt(), anyInt(), anyInt());
     }
 
     // ------------------------------------------------ aplicar (RF-27)

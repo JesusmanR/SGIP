@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import AvisoPlan from '../../componentes/AvisoPlan.jsx'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../../componentes/comun/EstadoCarga.jsx'
@@ -327,6 +328,7 @@ export default function NuevaOrden() {
   return (
     <div className="contenido seccion-compras">
       <EncabezadoPagina titulo="Nueva orden de compra" subtitulo="Pide mercancía a un proveedor. Aún no entra al inventario." />
+      <AvisoPlan funcion="ORDENES_COMPRA" texto="órdenes de compra" nuevos="nuevas" />
       {cuerpo}
     </div>
   )

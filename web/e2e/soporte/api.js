@@ -9,6 +9,8 @@ export class Api {
   constructor(request, token) {
     this.request = request
     this.token = token
+    // Ids de los usuarios que esta instancia creó: el fixture los desactiva al terminar la prueba.
+    this.creados = []
   }
 
   static async entrar(request, correo, clave) {
@@ -34,6 +36,17 @@ export class Api {
     return r.status() === 204 ? null : r.json()
   }
 
+  /**
+   * Desactiva los usuarios que creó `crearUsuario`: el plan limita los usuarios activos y la muestra es una sola,
+   * así que sin esto el tope se alcanza a mitad de corrida. Un fallo (p. ej. la prueba ya lo desactivó) se ignora.
+   */
+  async desactivarCreados() {
+    const ids = this.creados.splice(0)
+    for (const id of ids) {
+      try { await this.post(`/usuarios/${id}/desactivar`) } catch { /* ya desactivado o inexistente */ }
+    }
+  }
+
   get(ruta) { return this.pedir('GET', ruta) }
   post(ruta, data) { return this.pedir('POST', ruta, data) }
   put(ruta, data) { return this.pedir('PUT', ruta, data) }
@@ -47,6 +60,7 @@ export class Api {
     const inicial = `Inicial-${prefijo}-1a`
     const clave = `Definitiva-${prefijo}-2b`
     const usuario = await this.post('/usuarios', { nombre: `${rol === 'VENDEDOR' ? 'Vendedor' : 'Admin'} ${prefijo}`, correo, clave: inicial, rol })
+    this.creados.push(usuario.usuarioId)
     const primera = await Api.entrar(this.request, correo, inicial)
     await new Api(this.request, primera.token).post('/auth/clave', { claveActual: inicial, claveNueva: clave })
     const sesion = await Api.entrar(this.request, correo, clave)

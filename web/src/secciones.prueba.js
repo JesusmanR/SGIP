@@ -28,6 +28,7 @@ const ESPERADO = [
   ['/impuestos', 'Impuestos', ADMIN, 'Configuración'],
   ['/caja/medios-pago', 'Medios de pago', ADMIN, 'Configuración'],
   ['/usuarios', 'Usuarios', ADMIN, 'Configuración'],
+  ['/mi-plan', 'Mi plan', ADMIN, 'Configuración'],
   ['/empresa', 'Mi empresa', TODOS, 'Configuración'],
   ['/plataforma/empresas', 'Empresas', ['SUPER_ADMIN'], 'Plataforma'],
   ['/plataforma/tributario', 'Datos tributarios', ['SUPER_ADMIN'], 'Plataforma'],
@@ -108,5 +109,18 @@ describe('íconos de las secciones', () => {
   it('las de plataforma usan building y tag', () => {
     expect(seccionDe('/plataforma/empresas').icono).toBe('building')
     expect(seccionDe('/plataforma/tributario').icono).toBe('tag')
+  })
+})
+
+describe('funciones que condiciona el plan', () => {
+  it.each([
+    ['/importar', 'IMPORTAR_PRECIOS'], ['/informes', 'INFORMES'], ['/caja/domicilios', 'DOMICILIOS'],
+    ['/caja/encargos', 'ENCARGOS'], ['/compras', 'ORDENES_COMPRA'],
+  ])('%s exige %s', (ruta, funcion) => {
+    expect(seccionDe(ruta).funcion).toBe(funcion)
+  })
+
+  it('solo esas cinco secciones llevan función', () => {
+    expect(secciones.filter((s) => s.funcion)).toHaveLength(5)
   })
 })

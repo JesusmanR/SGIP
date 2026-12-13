@@ -14,6 +14,9 @@ import java.time.LocalDateTime;
  * {@code tipoDocumento} es NIT o CC, y {@code nit} es el número tal como está guardado: las semillas
  * anteriores a la V48 pueden llevar su dígito de verificación (NNNNNNNNN-D).
  *
+ * {@code planSolicitado} es el plan que el administrador de la empresa pidió y la plataforma todavía no atendió;
+ * nulo si no hay solicitud pendiente. Cambiar el plan la limpia.
+ *
  * Lo que no trae, y no por olvido: nada operativo. Ni catálogo, ni
  * ventas, ni inventario, ni los correos de los usuarios del comercio. La
  * RN-17 dice que el super administrador «no accede a los datos
@@ -32,6 +35,7 @@ public record EmpresaEnPlataforma(
         String estado,
         LocalDateTime creadaEn,
         String plan,
+        String planSolicitado,
         LocalDate inicioPrueba,
         LocalDate finPrueba,
         String estadoSuscripcion,

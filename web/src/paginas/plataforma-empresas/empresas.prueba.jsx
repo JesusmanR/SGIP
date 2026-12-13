@@ -14,14 +14,14 @@ import Empresas from './index.jsx'
 vi.mock('../../servicios/api/plataforma-empresas.js', () => ({
   apiPlataformaEmpresas: {
     listar: vi.fn(), ver: vi.fn(), darDeAlta: vi.fn(),
-    activar: vi.fn(), desactivar: vi.fn(), cambiarIdentidad: vi.fn(), listarUsuarios: vi.fn(), desbloquearUsuario: vi.fn(),
+    activar: vi.fn(), desactivar: vi.fn(), cambiarIdentidad: vi.fn(), cambiarPlan: vi.fn(), listarUsuarios: vi.fn(), desbloquearUsuario: vi.fn(),
   },
 }))
 
 const BASE = {
   empresaId: 4, tipoDocumento: 'NIT', nit: '900123', razonSocial: 'Ferretería Norte', correoContacto: 'f@norte.co',
   telefono: '3001234567', ciudad: 'Cali', estado: 'ACTIVA', creadaEn: '2026-09-18T09:14:00',
-  plan: 'BASICO', inicioPrueba: '2026-09-18', finPrueba: '2026-12-18', estadoSuscripcion: 'AL_DIA', usuarios: 3,
+  plan: 'EMPRENDE', planSolicitado: null, inicioPrueba: '2026-09-18', finPrueba: '2026-12-18', estadoSuscripcion: 'AL_DIA', usuarios: 3,
 }
 const PRUEBA = { ...BASE, empresaId: 5, razonSocial: 'Repuestos Sur', estado: 'PRUEBA', usuarios: 1 }
 const APAGADA = { ...BASE, empresaId: 6, razonSocial: 'Tornillos Este', estado: 'DESACTIVADA', usuarios: 2 }
@@ -87,11 +87,24 @@ describe('lista de empresas', () => {
     expect(apiPlataformaEmpresas.listar).toHaveBeenCalledTimes(1)
   })
 
-  it('no habla de planes ni de cobros', async () => {
-    apiPlataformaEmpresas.listar.mockResolvedValue([BASE])
+  it('habla de planes, nunca de cobros', async () => {
+    apiPlataformaEmpresas.listar.mockResolvedValue([BASE, { ...PRUEBA, plan: 'PRO' }])
     montar()
-    await screen.findByRole('table')
-    expect(screen.queryByText(/plan|suscripci|cobro|factura/i)).not.toBeInTheDocument()
+    const tabla = await screen.findByRole('table')
+    expect(within(tabla).getByRole('columnheader', { name: 'Plan' })).toBeInTheDocument()
+    const filas = within(tabla).getAllByRole('row')
+    expect(within(filas[1]).getByText('Emprende')).toBeInTheDocument()
+    expect(within(filas[2]).getByText('Pro')).toBeInTheDocument()
+    expect(screen.queryByText(/solicit/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/cobro|factura|pago|precio|suscripci/i)).not.toBeInTheDocument()
+  })
+
+  it('la empresa que pidió otro plan lo dice junto al suyo', async () => {
+    apiPlataformaEmpresas.listar.mockResolvedValue([{ ...BASE, planSolicitado: 'CRECE' }])
+    montar()
+    const fila = within(await screen.findByRole('table')).getAllByRole('row')[1]
+    expect(within(fila).getByText('Emprende')).toBeInTheDocument()
+    expect(within(fila).getByText('Solicitó Crece')).toBeInTheDocument()
   })
 
   it('vacío: invita a dar de alta la primera', async () => {
@@ -820,5 +833,95 @@ describe('diseño nuevo: alta', () => {
     expect(within(tarjetas[1]).getByRole('heading', { level: 2, name: 'Su primer administrador' })).toBeInTheDocument()
     expect(tarjetas[1].querySelector('.tarjeta-seccion-numero')).toHaveTextContent('02')
     expect(container.querySelector('.encabezado-pagina')).toBeInTheDocument()
+  })
+})
+
+describe('plan de la empresa (SUPER_ADMIN)', () => {
+  const abrir = async (empresa = BASE) => {
+    apiPlataformaEmpresas.ver.mockResolvedValue(empresa)
+    montar('/plataforma/empresas/4')
+    return screen.findByRole('region', { name: 'Plan' })
+  }
+
+  it('los datos de la ficha dicen el plan y, si la hay, la solicitud pendiente', async () => {
+    await abrir({ ...BASE, planSolicitado: 'CRECE' })
+    const datos = screen.getByRole('region', { name: /datos de la empresa/i })
+    expect(within(datos).getByText('Plan', { selector: 'dt' }).nextSibling).toHaveTextContent('Emprende')
+    expect(within(datos).getByText('Solicitó Crece')).toBeInTheDocument()
+  })
+
+  it('sin solicitud no inventa una', async () => {
+    await abrir()
+    expect(screen.queryByText(/solicit/i)).not.toBeInTheDocument()
+  })
+
+  it('el selector ofrece los tres planes y parte del actual', async () => {
+    const tarjeta = await abrir({ ...BASE, plan: 'CRECE' })
+    const selector = within(tarjeta).getByLabelText('Plan nuevo')
+    expect(within(selector).getAllByRole('option').map((o) => o.textContent)).toEqual(['Emprende', 'Crece', 'Pro'])
+    expect(selector).toHaveValue('CRECE')
+  })
+
+  it('con una solicitud pendiente, la preselecciona', async () => {
+    const tarjeta = await abrir({ ...BASE, planSolicitado: 'PRO' })
+    expect(within(tarjeta).getByLabelText('Plan nuevo')).toHaveValue('PRO')
+  })
+
+  it('«Cambiar plan» envía el plan y el motivo, avisa y recarga la ficha', async () => {
+    apiPlataformaEmpresas.ver.mockResolvedValueOnce({ ...BASE, planSolicitado: 'PRO' })
+      .mockResolvedValue({ ...BASE, plan: 'PRO', planSolicitado: null })
+    apiPlataformaEmpresas.cambiarPlan.mockResolvedValue({ ...BASE, plan: 'PRO' })
+    montar('/plataforma/empresas/4')
+    const tarjeta = await screen.findByRole('region', { name: 'Plan' })
+    await userEvent.selectOptions(within(tarjeta).getByLabelText('Plan nuevo'), 'PRO')
+    await userEvent.type(within(tarjeta).getByLabelText('Motivo del cambio (opcional)'), 'Confirmado por teléfono')
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Cambiar plan' }))
+    expect(apiPlataformaEmpresas.cambiarPlan).toHaveBeenCalledExactlyOnceWith('4', 'PRO', 'Confirmado por teléfono')
+    expect(await screen.findByText('Plan cambiado a Pro.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText(/solicitó/i)).not.toBeInTheDocument())
+  })
+
+  it('«Descartar solicitud» solo aparece con una solicitud pendiente', async () => {
+    const tarjeta = await abrir()
+    expect(within(tarjeta).queryByRole('button', { name: 'Descartar solicitud' })).not.toBeInTheDocument()
+  })
+
+  it('«Descartar solicitud» envía el plan actual, avisa y recarga la ficha', async () => {
+    apiPlataformaEmpresas.ver.mockResolvedValueOnce({ ...BASE, plan: 'CRECE', planSolicitado: 'PRO' })
+      .mockResolvedValue({ ...BASE, plan: 'CRECE', planSolicitado: null })
+    apiPlataformaEmpresas.cambiarPlan.mockResolvedValue({ ...BASE, plan: 'CRECE' })
+    montar('/plataforma/empresas/4')
+    const tarjeta = await screen.findByRole('region', { name: 'Plan' })
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Descartar solicitud' }))
+    expect(apiPlataformaEmpresas.cambiarPlan).toHaveBeenCalledExactlyOnceWith('4', 'CRECE', '')
+    expect(await screen.findByText('Solicitud descartada.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText(/solicitó/i)).not.toBeInTheDocument())
+  })
+
+  it('el motivo es opcional', async () => {
+    apiPlataformaEmpresas.cambiarPlan.mockResolvedValue({ ...BASE, plan: 'CRECE' })
+    const tarjeta = await abrir()
+    await userEvent.selectOptions(within(tarjeta).getByLabelText('Plan nuevo'), 'CRECE')
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Cambiar plan' }))
+    expect(apiPlataformaEmpresas.cambiarPlan).toHaveBeenCalledWith('4', 'CRECE', '')
+  })
+
+  it('no envía si el plan elegido es el que ya tiene, y lo dice junto al selector', async () => {
+    const tarjeta = await abrir()
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Cambiar plan' }))
+    expect(apiPlataformaEmpresas.cambiarPlan).not.toHaveBeenCalled()
+    expect(within(tarjeta).getByLabelText('Plan nuevo')).toHaveAttribute('aria-invalid', 'true')
+    expect(tarjeta).toHaveTextContent(/elige un plan distinto al actual/i)
+  })
+
+  it('si el servidor rechaza el cambio, muestra su mensaje en una alerta con el foco y no avisa de éxito', async () => {
+    apiPlataformaEmpresas.cambiarPlan.mockRejectedValue(new ErrorApi(404, 'La empresa no existe.'))
+    const tarjeta = await abrir()
+    await userEvent.selectOptions(within(tarjeta).getByLabelText('Plan nuevo'), 'PRO')
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Cambiar plan' }))
+    const alerta = await within(tarjeta).findByRole('alert')
+    expect(alerta).toHaveTextContent('La empresa no existe.')
+    await waitFor(() => expect(alerta.closest('[tabindex="-1"]')).toHaveFocus())
+    expect(screen.queryByText(/plan cambiado/i)).not.toBeInTheDocument()
   })
 })

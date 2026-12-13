@@ -1,0 +1,31 @@
+/* Estilos de «Mi plan»: las tres tarjetas de plan y la línea de uso.
+   El color sale solo de tokens.css; las tarjetas de sección, avisos e insignias son de comun.css. */
+
+.mi-plan .tarjeta-seccion { margin-bottom: var(--espacio-4); }
+.mi-plan .aviso-estado { margin-top: var(--espacio-3); }
+.mi-plan-actual { margin: 0; font-size: var(--t-cuerpo); font-weight: 600; }
+
+.mi-plan-uso { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--espacio-2); font-size: var(--t-cuerpo); }
+
+/* Una tarjeta por plan: una columna en pantallas angostas, tres desde el ancho de escritorio. */
+.mi-plan-rejilla { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espacio-4); }
+@media (min-width: 64rem) {
+  .mi-plan-rejilla { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.mi-plan-tarjeta {
+  display: flex; flex-direction: column; gap: var(--espacio-2);
+  padding: var(--espacio-4); background: var(--tarjeta);
+  border: 1px solid var(--borde); border-radius: var(--radio-tarjeta);
+}
+/* El plan actual se distingue por el borde y por su insignia escrita, no solo por el color. */
+.mi-plan-tarjeta--actual { border: 2px solid var(--acento); }
+.mi-plan-tarjeta h3 { margin: 0; font-size: var(--t-titulo-tarjeta); font-weight: 700; }
+.mi-plan-precio { margin: 0; color: var(--tinta-2); font-size: var(--t-etiqueta); }
+.mi-plan-precio-valor { color: var(--tinta); font-size: var(--t-cifra); font-weight: 700; }
+.mi-plan-descripcion { margin: 0; color: var(--tinta-2); font-size: var(--t-cuerpo); }
+.mi-plan-lista { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--espacio-2); font-size: var(--t-cuerpo); }
+.mi-plan-lista li { display: flex; align-items: flex-start; gap: var(--espacio-2); }
+.mi-plan-lista svg { flex: none; margin-top: 2px; color: var(--exito); }
+.mi-plan-pie { margin-top: auto; padding-top: var(--espacio-3); }
+.mi-plan-pie .boton { width: 100%; min-height: var(--toque-minimo); }

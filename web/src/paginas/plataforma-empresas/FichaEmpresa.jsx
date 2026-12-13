@@ -16,6 +16,9 @@ import Confirmacion from '../../componentes/comun/Confirmacion.jsx'
 import EstadoEmpresa from './EstadoEmpresa.jsx'
 import UsuariosEmpresa from './UsuariosEmpresa.jsx'
 import IdentidadEmpresa from './IdentidadEmpresa.jsx'
+import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
+import { nombreDePlan } from '../../servicios/plan.js'
+import PlanEmpresa from './PlanEmpresa.jsx'
 import '../../estilos/plataforma-empresas.css'
 
 const VOLVER = <Link to="/plataforma/empresas">Volver a empresas</Link>
@@ -147,6 +150,13 @@ function Ficha({ empresa, usuarios, recargar, avisoInicial }) {
             <div><dt>Ciudad</dt><dd>{empresa.ciudad || '—'}</dd></div>
             <div><dt>Correo</dt><dd>{empresa.correoContacto || '—'}</dd></div>
             <div><dt>Teléfono</dt><dd>{empresa.telefono || '—'}</dd></div>
+            <div>
+              <dt>Plan</dt>
+              <dd>
+                {nombreDePlan(empresa.plan) || '—'}
+                {empresa.planSolicitado && <InsigniaEstado tono="info" bloque>Solicitó {nombreDePlan(empresa.planSolicitado)}</InsigniaEstado>}
+              </dd>
+            </div>
             <div><dt>Usuarios</dt><dd>{NUMERO.format(empresa.usuarios)}</dd></div>
             <div><dt>Creada</dt><dd>{fechaCorta(empresa.creadaEn)}</dd></div>
           </dl>
@@ -170,6 +180,14 @@ function Ficha({ empresa, usuarios, recargar, avisoInicial }) {
       )}
 
       {/* Mientras se confirma activar o desactivar solo hay un «Motivo» en pantalla. */}
+      {!pedida && (
+        <PlanEmpresa
+          key={`${empresa.plan}|${empresa.planSolicitado}`}
+          empresa={empresa}
+          alExito={(mensaje) => { setError(null); setExito(mensaje); recargar() }}
+        />
+      )}
+
       {!pedida && (
         <IdentidadEmpresa
           key={`${empresa.tipoDocumento}|${empresa.nit}|${empresa.razonSocial}`}

@@ -2,6 +2,8 @@ package co.com.bspstore.sgip.logica;
 
 import co.com.bspstore.sgip.api.dto.SolicitudVenta;
 import co.com.bspstore.sgip.api.dto.VentaRegistrada;
+import co.com.bspstore.sgip.config.ContextoEmpresa;
+import co.com.bspstore.sgip.modelo.Funcion;
 import co.com.bspstore.sgip.util.Hoy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -32,11 +34,14 @@ public class ServicioVentas {
 
     private final ServicioAutorizacion autorizacion;
     private final RegistradorDeVenta registrador;
+    private final ValidadorDePlan planes;
     private final Clock reloj;
 
-    public ServicioVentas(ServicioAutorizacion autorizacion, RegistradorDeVenta registrador, Clock reloj) {
+    public ServicioVentas(ServicioAutorizacion autorizacion, RegistradorDeVenta registrador,
+                          ValidadorDePlan planes, Clock reloj) {
         this.autorizacion = autorizacion;
         this.registrador = registrador;
+        this.planes = planes;
         this.reloj = reloj;
     }
 
@@ -64,9 +69,26 @@ public class ServicioVentas {
         if (yaRegistrada.isPresent()) {
             return yaRegistrada.get();
         }
+        // 2b. Un domicilio es del plan Crece. Va después del reintento y nunca antes: una venta con domicilio ya
+        //     registrada cuando el plan lo incluía se devuelve tal cual aunque el plan haya bajado desde entonces.
+        //     Se rechaza antes de pedir ningún PIN, y solo se consulta el plan si la venta lo pide: una venta
+        //     normal no cuesta ninguna lectura más.
+        if (enSuForma.domicilio() != null) {
+            planes.exigir(ContextoEmpresa.empresaActual(), Funcion.DOMICILIOS);
+        }
         // 3. Con el día de hoy se normalizan las fechas y se deduce qué excepciones (descuento, encargo) hay que autorizar.
         SolicitudVenta normalizada = NormalizadorDeVenta.fechas(enSuForma, Hoy.de(reloj));
         Set<ExcepcionAutorizable> necesarias = excepcionesNecesarias(normalizada);
+        // Los encargos son del plan Crece, pero sin ellos no se responde PLAN_NO_INCLUYE: para el cajero es el mismo
+        // caso de siempre, «no hay existencia». Se avisa al registrador (que es quien conoce la existencia) para que
+        // no admita el encargo, y no se pide el PIN de una excepción que no puede darse.
+        boolean encargosPermitidos = true;
+        if (necesarias.contains(ExcepcionAutorizable.ENCARGO)) {
+            encargosPermitidos = planes.incluye(ContextoEmpresa.empresaActual(), Funcion.ENCARGOS);
+            if (!encargosPermitidos) {
+                necesarias.remove(ExcepcionAutorizable.ENCARGO);
+            }
+        }
         // Sin nada que autorizar no se abre la transacción independiente de la autorización.
         // 4. Si hay algo que autorizar, se valida el PIN del administrador en su propia transacción.
         Autorizacion autorizada = necesarias.isEmpty()
@@ -74,7 +96,7 @@ public class ServicioVentas {
                 : autorizacion.autorizar(normalizada.autorizacion(), necesarias);
         // 5. Se abre la transacción de la venta y se registra.
         try {
-            return registrador.registrar(normalizada, autorizada);
+            return registrador.registrar(normalizada, autorizada, encargosPermitidos);
         } catch (VentaDuplicadaException e) {
             // Otra petición con la misma clave confirmó primero: su venta es la respuesta.
             return registrador.existente(normalizada);

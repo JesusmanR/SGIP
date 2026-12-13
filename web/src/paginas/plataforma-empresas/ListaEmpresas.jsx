@@ -9,7 +9,9 @@ import ResumenCifras from '../../componentes/comun/ResumenCifras.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
 import { apiPlataformaEmpresas } from '../../servicios/api/plataforma-empresas.js'
+import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import { NUMERO } from '../../servicios/formato.js'
+import { nombreDePlan } from '../../servicios/plan.js'
 import EstadoEmpresa from './EstadoEmpresa.jsx'
 import '../../estilos/plataforma-empresas.css'
 
@@ -25,6 +27,15 @@ const COLUMNAS = [
   },
   { clave: 'nit', titulo: 'Documento', render: (e) => `${e.tipoDocumento ?? 'NIT'} ${e.nit}` },
   { clave: 'ciudad', titulo: 'Ciudad', render: (e) => e.ciudad || '—' },
+  {
+    clave: 'plan', titulo: 'Plan',
+    render: (e) => (
+      <>
+        {nombreDePlan(e.plan) || '—'}
+        {e.planSolicitado && <InsigniaEstado tono="info" bloque>Solicitó {nombreDePlan(e.planSolicitado)}</InsigniaEstado>}
+      </>
+    ),
+  },
   { clave: 'usuarios', titulo: 'Usuarios', numerica: true, render: (e) => NUMERO.format(e.usuarios) },
   { clave: 'estado', titulo: 'Estado', render: (e) => <EstadoEmpresa estado={e.estado} /> },
 ]

@@ -13,6 +13,7 @@ import co.com.bspstore.sgip.logica.NitRepetidoException;
 import co.com.bspstore.sgip.logica.ServicioPlataforma;
 import co.com.bspstore.sgip.logica.ServicioSesion;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
+import co.com.bspstore.sgip.modelo.Plan;
 import co.com.bspstore.sgip.modelo.TipoDocumentoEmpresa;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -102,7 +103,7 @@ class PlataformaIdentidadAutorizacionTest {
 
     private static EmpresaEnPlataforma empresa() {
         return new EmpresaEnPlataforma(4, "NIT", "900123456", "Tornillo S.A.S.", null, null, null,
-                "PRUEBA", LocalDate.of(2026, 11, 1).atStartOfDay(), "BASICO", LocalDate.of(2026, 11, 1),
+                "PRUEBA", LocalDate.of(2026, 11, 1).atStartOfDay(), "EMPRENDE", null, LocalDate.of(2026, 11, 1),
                 LocalDate.of(2026, 12, 1), "PRUEBA", 1);
     }
 
@@ -212,6 +213,51 @@ class PlataformaIdentidadAutorizacionTest {
         mvc.perform(post("/api/v1/plataforma/empresas").contentType(MediaType.APPLICATION_JSON)
                         .content(altaConNit("1".repeat(41))).with(como("SUPER_ADMIN")))
                 .andExpect(status().isBadRequest());
+    }
+
+    private static String altaConPlan(String fragmentoDelPlan) {
+        return "{\"nit\":\"900123456\",\"razonSocial\":\"Tornillo S.A.S.\"," + fragmentoDelPlan
+                + "\"administradorNombre\":\"Ana\",\"administradorCorreo\":\"ana@tornillo.co\","
+                + "\"administradorClave\":\"clave-de-prueba\"}";
+    }
+
+    /** Un plan que no es de los tres (el viejo «BASICO», por ejemplo) es un 400 y no un 500 por el CHECK de la base. */
+    @Test
+    void unPlanQueNoEsDeLosTresEsUn400() throws Exception {
+        mvc.perform(post("/api/v1/plataforma/empresas").contentType(MediaType.APPLICATION_JSON)
+                        .content(altaConPlan("\"plan\":\"BASICO\",")).with(como("SUPER_ADMIN")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Cuerpo no válido"));
+
+        verifyNoInteractions(servicio);
+    }
+
+    /** El plan se escribe exactamente EMPRENDE, CRECE o PRO: en minúscula tampoco pasa. */
+    @Test
+    void elPlanEnMinusculaTambienEsUn400() throws Exception {
+        mvc.perform(post("/api/v1/plataforma/empresas").contentType(MediaType.APPLICATION_JSON)
+                        .content(altaConPlan("\"plan\":\"crece\",")).with(como("SUPER_ADMIN")))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(servicio);
+    }
+
+    @Test
+    void elAltaSinPlanLlegaConPlanNuloYConPlanLlegaTipado() throws Exception {
+        when(servicio.darDeAlta(any())).thenReturn(empresa());
+
+        mvc.perform(post("/api/v1/plataforma/empresas").contentType(MediaType.APPLICATION_JSON)
+                        .content(altaConPlan("")).with(como("SUPER_ADMIN")))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/api/v1/plataforma/empresas").contentType(MediaType.APPLICATION_JSON)
+                        .content(altaConPlan("\"plan\":\"CRECE\",")).with(como("SUPER_ADMIN")))
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<co.com.bspstore.sgip.api.dto.SolicitudAltaEmpresa> pedidos =
+                ArgumentCaptor.forClass(co.com.bspstore.sgip.api.dto.SolicitudAltaEmpresa.class);
+        verify(servicio, org.mockito.Mockito.times(2)).darDeAlta(pedidos.capture());
+        assertEquals(null, pedidos.getAllValues().get(0).plan());
+        assertEquals(Plan.CRECE, pedidos.getAllValues().get(1).plan());
     }
 
     @Test

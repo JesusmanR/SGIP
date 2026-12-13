@@ -9,6 +9,8 @@ import co.com.bspstore.sgip.api.dto.VentaRegistrada;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.logica.venta.Descuento;
 import co.com.bspstore.sgip.logica.venta.TipoDescuento;
+import co.com.bspstore.sgip.modelo.Funcion;
+import co.com.bspstore.sgip.modelo.Plan;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,6 +44,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -76,7 +79,7 @@ class ServicioVentasTest {
     @BeforeEach
     void comoVendedor() {
         entrar("VENDEDOR");
-        servicio = new ServicioVentas(autorizacion, registrador, Clock.fixed(AHORA, ZoneOffset.UTC));
+        servicio = new ServicioVentas(autorizacion, registrador, PlanDePrueba.validador(Plan.PRO), Clock.fixed(AHORA, ZoneOffset.UTC));
     }
 
     @AfterEach
@@ -136,7 +139,7 @@ class ServicioVentasTest {
 
     private SolicitudVenta lasQueRecibeElRegistrador() {
         ArgumentCaptor<SolicitudVenta> recibida = ArgumentCaptor.forClass(SolicitudVenta.class);
-        verify(registrador).registrar(recibida.capture(), any());
+        verify(registrador).registrar(recibida.capture(), any(), anyBoolean());
         return recibida.getValue();
     }
 
@@ -156,19 +159,19 @@ class ServicioVentasTest {
     @Test
     void unaVentaSinNadaQueAutorizarNoLlamaALaAutorizacionYEntregaUnaAutorizacionVacia() {
         // Evita una transacción independiente (REQUIRES_NEW) vacía por cada venta.
-        when(registrador.registrar(any(), any())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
 
         ResultadoDeVenta r = servicio.procesar(venta(linea(7, 2)));
 
         assertSame(REGISTRADA, r.venta());
         assertFalse(r.yaExistia());
         verifyNoInteractions(autorizacion);
-        verify(registrador).registrar(any(), eq(new Autorizacion(null, NADA)));
+        verify(registrador).registrar(any(), eq(new Autorizacion(null, NADA)), eq(true));
     }
 
     @Test
     void registrarDevuelveSoloLaVenta() {
-        when(registrador.registrar(any(), any())).thenReturn(new ResultadoDeVenta(REGISTRADA, true));
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, true));
 
         assertSame(REGISTRADA, servicio.registrar(venta(linea(7, 2))));
     }
@@ -178,7 +181,7 @@ class ServicioVentasTest {
     @Test
     void unDescuentoDeLineaPideAutorizarElDescuento() {
         when(autorizacion.autorizar(any(), anySet())).thenReturn(new Autorizacion(1, Set.of(ExcepcionAutorizable.DESCUENTO)));
-        when(registrador.registrar(any(), any())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
 
         servicio.procesar(venta(new LineaSolicitada(7, null, 2, new Descuento(TipoDescuento.PORCENTAJE,
                 new BigDecimal("10")), null)));
@@ -189,7 +192,7 @@ class ServicioVentasTest {
     @Test
     void unDescuentoSobreTodaLaCompraPideAutorizarElDescuento() {
         when(autorizacion.autorizar(any(), anySet())).thenReturn(new Autorizacion(1, Set.of(ExcepcionAutorizable.DESCUENTO)));
-        when(registrador.registrar(any(), any())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
 
         servicio.procesar(conDescuentoTotal(venta(linea(7, 2)), new Descuento(TipoDescuento.PESOS, new BigDecimal("500"))));
 
@@ -199,7 +202,7 @@ class ServicioVentasTest {
     @Test
     void unaFechaDeEntregaEnUnaLineaPideAutorizarElEncargo() {
         when(autorizacion.autorizar(any(), anySet())).thenReturn(new Autorizacion(1, Set.of(ExcepcionAutorizable.ENCARGO)));
-        when(registrador.registrar(any(), any())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
 
         servicio.procesar(conMotivo(venta(new LineaSolicitada(7, null, 2, null, HOY.plusDays(5))), "Llega el viernes"));
 
@@ -209,7 +212,7 @@ class ServicioVentasTest {
     @Test
     void soloElMotivoDelEncargoTambienPideAutorizarElEncargo() {
         when(autorizacion.autorizar(any(), anySet())).thenReturn(new Autorizacion(1, Set.of(ExcepcionAutorizable.ENCARGO)));
-        when(registrador.registrar(any(), any())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
 
         servicio.procesar(conMotivo(venta(linea(7, 2)), "Llega el viernes"));
 
@@ -218,7 +221,7 @@ class ServicioVentasTest {
 
     @Test
     void unMotivoEnBlancoNoCuentaComoCampoDeEncargo() {
-        when(registrador.registrar(any(), any())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
 
         servicio.procesar(conMotivo(venta(linea(7, 2)), "   "));
 
@@ -229,7 +232,7 @@ class ServicioVentasTest {
     void descuentoYEncargoJuntosPidenLasDosConUnSoloLlamado() {
         when(autorizacion.autorizar(any(), anySet())).thenReturn(new Autorizacion(1,
                 Set.of(ExcepcionAutorizable.DESCUENTO, ExcepcionAutorizable.ENCARGO)));
-        when(registrador.registrar(any(), any())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
 
         servicio.procesar(conMotivo(venta(new LineaSolicitada(7, null, 2,
                 new Descuento(TipoDescuento.PESOS, new BigDecimal("100")), HOY)), "Llega hoy"));
@@ -242,13 +245,13 @@ class ServicioVentasTest {
         var s = new SolicitudAutorizacion(4, "483920");
         Autorizacion concedida = new Autorizacion(4, Set.of(ExcepcionAutorizable.DESCUENTO));
         when(autorizacion.autorizar(any(), anySet())).thenReturn(concedida);
-        when(registrador.registrar(any(), any())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
 
         servicio.procesar(conAutorizacion(conDescuentoTotal(venta(linea(7, 2)),
                 new Descuento(TipoDescuento.PESOS, new BigDecimal("500"))), s));
 
         verify(autorizacion).autorizar(eq(s), anySet());
-        verify(registrador).registrar(any(), eq(concedida));
+        verify(registrador).registrar(any(), eq(concedida), anyBoolean());
     }
 
     @Test
@@ -258,7 +261,7 @@ class ServicioVentasTest {
         assertThrows(AutorizacionRequeridaException.class, () -> servicio.procesar(
                 conDescuentoTotal(venta(linea(7, 2)), new Descuento(TipoDescuento.PESOS, new BigDecimal("500")))));
 
-        verify(registrador, never()).registrar(any(), any());
+        verify(registrador, never()).registrar(any(), any(), anyBoolean());
     }
 
     @Test
@@ -268,7 +271,7 @@ class ServicioVentasTest {
         assertThrows(PinInvalidoException.class, () -> servicio.procesar(
                 conAutorizacion(conMotivo(venta(linea(7, 2)), "Llega el viernes"), new SolicitudAutorizacion(4, "000000"))));
 
-        verify(registrador, never()).registrar(any(), any());
+        verify(registrador, never()).registrar(any(), any(), anyBoolean());
     }
 
     // ------------------------------------------------------- la guardia de la transacción (M2)
@@ -327,7 +330,7 @@ class ServicioVentasTest {
 
     @Test
     void unDomicilioNoPideAutorizacionYLlegaAlRegistradorConSusTextosLimpios() {
-        when(registrador.registrar(any(), any())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
         var conDomicilio = new SolicitudVenta(CLAVE, 5, List.of(linea(7, 1)), null, List.of(efectivo("10000")), null, null,
                 new Domicilio(" Calle 1 ", "Cali", "3001112233", " Ana ", false));
 
@@ -366,7 +369,7 @@ class ServicioVentasTest {
 
     @Test
     void lasLineasRepetidasSumanSusCantidadesYSePasanOrdenadasPorProducto() {
-        when(registrador.registrar(any(), any())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
 
         servicio.procesar(venta(linea(9, 1), linea(7, 2), linea(7, 3)));
 
@@ -393,7 +396,7 @@ class ServicioVentasTest {
     @Test
     void lineasRepetidasConElMismoDescuentoSeFusionanAunqueLosCerosDeLaEscalaDifieran() {
         when(autorizacion.autorizar(any(), anySet())).thenReturn(new Autorizacion(1, Set.of(ExcepcionAutorizable.DESCUENTO)));
-        when(registrador.registrar(any(), any())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
         var a = new LineaSolicitada(7, null, 2, new Descuento(TipoDescuento.PORCENTAJE, new BigDecimal("10")), null);
         var b = new LineaSolicitada(7, null, 3, new Descuento(TipoDescuento.PORCENTAJE, new BigDecimal("10.00")), null);
 
@@ -424,7 +427,7 @@ class ServicioVentasTest {
         var ayer = new LineaSolicitada(7, null, 2, null, HOY.minusDays(1));
 
         assertThrows(VentaInvalidaException.class, () -> servicio.procesar(conMotivo(venta(ayer), "Llega pronto")));
-        verify(registrador, never()).registrar(any(), any());
+        verify(registrador, never()).registrar(any(), any(), anyBoolean());
         verifyNoInteractions(autorizacion);
     }
 
@@ -436,28 +439,28 @@ class ServicioVentasTest {
 
         assertThrows(VentaInvalidaException.class, () -> servicio.procesar(conMotivo(venta(imposible), "Llega pronto")));
         assertThrows(VentaInvalidaException.class, () -> servicio.procesar(conMotivo(venta(pasadoElTope), "Llega pronto")));
-        verify(registrador, never()).registrar(any(), any());
+        verify(registrador, never()).registrar(any(), any(), anyBoolean());
         verifyNoInteractions(autorizacion);
     }
 
     @Test
     void laEntregaEstimadaDeHoyMasUnAnoEsValida() {
         when(autorizacion.autorizar(any(), anySet())).thenReturn(new Autorizacion(1, Set.of(ExcepcionAutorizable.ENCARGO)));
-        when(registrador.registrar(any(), any())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
 
         servicio.procesar(conMotivo(venta(new LineaSolicitada(7, null, 2, null, HOY.plusYears(1))), "Llega en un año"));
 
-        verify(registrador).registrar(any(), any());
+        verify(registrador).registrar(any(), any(), anyBoolean());
     }
 
     @Test
     void laEntregaEstimadaDeHoyEsValida() {
         when(autorizacion.autorizar(any(), anySet())).thenReturn(new Autorizacion(1, Set.of(ExcepcionAutorizable.ENCARGO)));
-        when(registrador.registrar(any(), any())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
 
         servicio.procesar(conMotivo(venta(new LineaSolicitada(7, null, 2, null, HOY)), "Llega hoy"));
 
-        verify(registrador).registrar(any(), any());
+        verify(registrador).registrar(any(), any(), anyBoolean());
     }
 
     @Test
@@ -560,7 +563,7 @@ class ServicioVentasTest {
         assertTrue(r.yaExistia());
         assertSame(REGISTRADA, r.venta());
         verifyNoInteractions(autorizacion);
-        verify(registrador, never()).registrar(any(), any());
+        verify(registrador, never()).registrar(any(), any(), anyBoolean());
     }
 
     @Test
@@ -582,7 +585,7 @@ class ServicioVentasTest {
         assertThrows(ClaveDeIdempotenciaEnUsoException.class, () -> servicio.procesar(venta(linea(7, 2))));
 
         verifyNoInteractions(autorizacion);
-        verify(registrador, never()).registrar(any(), any());
+        verify(registrador, never()).registrar(any(), any(), anyBoolean());
     }
 
     @Test
@@ -594,7 +597,7 @@ class ServicioVentasTest {
 
     @Test
     void siOtraPeticionConLaMismaClaveGanoDevuelveLaVentaQueYaExisteConElRegistradorDeLectura() {
-        when(registrador.registrar(any(), any())).thenThrow(new VentaDuplicadaException(new RuntimeException("duplicado")));
+        when(registrador.registrar(any(), any(), anyBoolean())).thenThrow(new VentaDuplicadaException(new RuntimeException("duplicado")));
         when(registrador.existente(any())).thenReturn(new ResultadoDeVenta(REGISTRADA, true));
 
         ResultadoDeVenta r = servicio.procesar(venta(linea(7, 2)));
@@ -606,10 +609,129 @@ class ServicioVentasTest {
 
     @Test
     void sinNingunaExcepcionLaVentaNuevaNoConsultaLaExistente() {
-        when(registrador.registrar(any(), any())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
 
         servicio.procesar(venta(linea(7, 2)));
 
         verify(registrador, never()).existente(any());
+    }
+
+    // ------------------------------------------------------- el plan (spec de planes, §4.3)
+
+    private ServicioVentas conElPlan(ValidadorDePlan validador) {
+        return new ServicioVentas(autorizacion, registrador, validador, Clock.fixed(AHORA, ZoneOffset.UTC));
+    }
+
+    private static SolicitudVenta conDomicilio(SolicitudVenta base) {
+        return new SolicitudVenta(base.claveIdempotencia(), 5, base.lineas(), base.descuentoTotal(), base.pagos(),
+                base.motivoEncargo(), base.autorizacion(), new Domicilio("Calle 1", "Cali", "3001112233", "Ana", false));
+    }
+
+    private static SolicitudVenta unEncargo() {
+        return conMotivo(venta(new LineaSolicitada(7, null, 2, null, HOY.plusDays(5))), "Llega el viernes");
+    }
+
+    @Test
+    void conEmprendeUnDomicilioEs403AntesDeAutorizarYSinTocarElRegistrador() {
+        ServicioVentas emprende = conElPlan(PlanDePrueba.validador(Plan.EMPRENDE));
+
+        PlanNoIncluyeException e = assertThrows(PlanNoIncluyeException.class,
+                () -> emprende.procesar(conDomicilio(venta(linea(7, 1)))));
+
+        assertEquals(Funcion.DOMICILIOS, e.funcion());
+        verify(registrador).siYaExiste(any());
+        verify(registrador, never()).registrar(any(), any(), anyBoolean());
+        verifyNoInteractions(autorizacion);
+    }
+
+    /** Review Focus 2: la venta ya registrada se devuelve aunque el plan haya bajado desde entonces. */
+    @Test
+    void elReenvioDeUnaVentaConDomicilioYaRegistradaDevuelveLaExistenteAunqueElPlanSeaEmprende() {
+        when(registrador.siYaExiste(any())).thenReturn(Optional.of(new ResultadoDeVenta(REGISTRADA, true)));
+        ServicioVentas emprende = conElPlan(PlanDePrueba.validador(Plan.EMPRENDE));
+
+        ResultadoDeVenta r = emprende.procesar(conDomicilio(venta(linea(7, 1))));
+
+        assertTrue(r.yaExistia());
+        assertSame(REGISTRADA, r.venta());
+        verify(registrador, never()).registrar(any(), any(), anyBoolean());
+    }
+
+    @Test
+    void conCreceUnDomicilioSiPasa() {
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
+
+        conElPlan(PlanDePrueba.validador(Plan.CRECE)).procesar(conDomicilio(venta(linea(7, 1))));
+
+        verify(registrador).registrar(any(), any(), anyBoolean());
+    }
+
+    /** Review Focus 1: la prueba vigente rige como Pro aunque la suscripción diga Emprende. */
+    @Test
+    void conLaPruebaVigenteYElPlanGuardadoEmprendeUnDomicilioSiPasa() {
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
+
+        conElPlan(PlanDePrueba.validadorEnPrueba(Plan.EMPRENDE)).procesar(conDomicilio(venta(linea(7, 1))));
+
+        verify(registrador).registrar(any(), any(), anyBoolean());
+    }
+
+    /**
+     * Sin la función de encargos el encargo no se rechaza aquí con PLAN_NO_INCLUYE: la venta sigue y el
+     * registrador (que es quien conoce la existencia) la trata como una venta sin encargo, con el error de
+     * siempre si no alcanza. Tampoco se pide el PIN de una excepción que no puede darse.
+     */
+    @Test
+    void conEmprendeUnEncargoLlegaAlRegistradorSinPermisoDeEncargoYSinPedirElPin() {
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
+
+        conElPlan(PlanDePrueba.validador(Plan.EMPRENDE)).procesar(unEncargo());
+
+        verifyNoInteractions(autorizacion);
+        verify(registrador).registrar(any(), eq(new Autorizacion(null, NADA)), eq(false));
+    }
+
+    @Test
+    void conCreceUnEncargoSiPideElPinYElRegistradorPuedeAdmitirlo() {
+        when(autorizacion.autorizar(any(), anySet())).thenReturn(new Autorizacion(1, Set.of(ExcepcionAutorizable.ENCARGO)));
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
+
+        conElPlan(PlanDePrueba.validador(Plan.CRECE)).procesar(unEncargo());
+
+        assertEquals(Set.of(ExcepcionAutorizable.ENCARGO), excepcionesPedidas());
+        verify(registrador).registrar(any(), any(), eq(true));
+    }
+
+    @Test
+    void conLaPruebaVigenteYElPlanGuardadoEmprendeUnEncargoSiPuedeAdmitirse() {
+        when(autorizacion.autorizar(any(), anySet())).thenReturn(new Autorizacion(1, Set.of(ExcepcionAutorizable.ENCARGO)));
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
+
+        conElPlan(PlanDePrueba.validadorEnPrueba(Plan.EMPRENDE)).procesar(unEncargo());
+
+        verify(registrador).registrar(any(), any(), eq(true));
+    }
+
+    /** El descuento sigue pidiendo su PIN aunque el encargo no se admita: son excepciones distintas. */
+    @Test
+    void conEmprendeUnEncargoConDescuentoSoloPideElPinDelDescuento() {
+        when(autorizacion.autorizar(any(), anySet())).thenReturn(new Autorizacion(1, Set.of(ExcepcionAutorizable.DESCUENTO)));
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
+
+        conElPlan(PlanDePrueba.validador(Plan.EMPRENDE)).procesar(conMotivo(venta(new LineaSolicitada(7, null, 2,
+                new Descuento(TipoDescuento.PESOS, new BigDecimal("100")), HOY.plusDays(5))), "Llega el viernes"));
+
+        assertEquals(Set.of(ExcepcionAutorizable.DESCUENTO), excepcionesPedidas());
+        verify(registrador).registrar(any(), any(), eq(false));
+    }
+
+    @Test
+    void unaVentaNormalConEmprendeNoPideNadaAlPlan() {
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
+
+        ResultadoDeVenta r = conElPlan(PlanDePrueba.validador(Plan.EMPRENDE)).procesar(venta(linea(7, 2)));
+
+        assertSame(REGISTRADA, r.venta());
+        verifyNoInteractions(autorizacion);
     }
 }

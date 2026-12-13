@@ -4,12 +4,15 @@ import co.com.bspstore.sgip.api.dto.SolicitudEdicionUsuario;
 import co.com.bspstore.sgip.api.dto.SolicitudUsuario;
 import co.com.bspstore.sgip.config.ContextoEmpresa;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
+import co.com.bspstore.sgip.datos.RepositorioPlataforma;
 import co.com.bspstore.sgip.datos.RolRepositorio;
 import co.com.bspstore.sgip.datos.UsuarioRepositorio;
+import co.com.bspstore.sgip.modelo.Plan;
 import co.com.bspstore.sgip.modelo.Rol;
 import co.com.bspstore.sgip.modelo.Usuario;
 import co.com.bspstore.sgip.util.Seguridad;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -60,10 +63,15 @@ public class ServicioUsuarios {
 
     private final UsuarioRepositorio usuarios;
     private final RolRepositorio roles;
+    private final RepositorioPlataforma plataforma;
+    private final ServicioPlan planes;
 
-    public ServicioUsuarios(UsuarioRepositorio usuarios, RolRepositorio roles) {
+    public ServicioUsuarios(UsuarioRepositorio usuarios, RolRepositorio roles,
+                            RepositorioPlataforma plataforma, ServicioPlan planes) {
         this.usuarios = usuarios;
         this.roles = roles;
+        this.plataforma = plataforma;
+        this.planes = planes;
     }
 
     /** Los usuarios de la empresa de la sesión, ordenados por nombre. */
@@ -80,11 +88,20 @@ public class ServicioUsuarios {
 
     /**
      * Crea un usuario en la empresa de la sesión. El correo debe ser único en toda la plataforma y el rol uno de los
-     * que un administrador puede repartir; la clave se guarda derivada (hash), nunca en claro.
+     * que un administrador puede repartir; la clave se guarda derivada (hash), nunca en claro. No se crea si el plan
+     * de la empresa ya tiene todos los usuarios activos que permite.
+     *
+     * Va en READ COMMITTED: con el REPEATABLE READ de la base, la primera lectura corriente de la transacción fija
+     * la «foto» y el conteo, hecho tras esperar el turno de otra alta, no vería lo que esa alta confirmó. Con READ
+     * COMMITTED cada lectura ve lo ya confirmado (como en {@code ServicioRecuperacion}).
+     *
+     * @throws LimitePlanException si el plan no deja otro usuario activo
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Usuario crear(SolicitudUsuario solicitud) {
         Integer empresa = ContextoEmpresa.empresaActual();
+        // 0. El tope del plan, con el turno de la suscripción tomado antes de contar (en esta misma transacción).
+        exigirCupo(empresa);
         // 1. El correo se normaliza (sin espacios, en minúsculas) para que la unicidad no dependa de cómo se escriba.
         String correo = solicitud.correo().trim().toLowerCase(Locale.ROOT);
 
@@ -181,12 +198,24 @@ public class ServicioUsuarios {
         return Optional.of(usuarios.save(usuario));
     }
 
-    /** Vuelve a habilitar una cuenta desactivada de la empresa. Vacío si no es de esta empresa. */
-    @Transactional
+    /**
+     * Vuelve a habilitar una cuenta desactivada de la empresa. Vacío si no es de esta empresa.
+     *
+     * Reactivar suma un usuario activo, así que pasa por el tope del plan; reactivar a quien ya está activo no
+     * suma a nadie y no lo comprueba (un cupo lleno no debe hacer fallar una repetición inofensiva).
+     *
+     * Va en READ COMMITTED por lo mismo que {@link #crear}: la cuenta se lee antes de esperar el turno.
+     *
+     * @throws LimitePlanException si la cuenta está inactiva y el plan no deja otro usuario activo
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Optional<Usuario> activar(Integer usuarioId) {
         Integer empresa = ContextoEmpresa.empresaActual();
         return usuarios.findByIdAndEmpresaId(usuarioId, empresa)
                 .map(u -> {
+                    if (!u.isActivo()) {
+                        exigirCupo(empresa);
+                    }
                     u.activar();
                     return usuarios.save(u);
                 });
@@ -216,6 +245,19 @@ public class ServicioUsuarios {
     /** Ordenados para que el mensaje de error no cambie entre llamadas. */
     private static List<String> ordenados() {
         return ROLES_ASIGNABLES.stream().sorted().toList();
+    }
+
+    /**
+     * Falla si sumar un usuario activo pasaría el tope del plan que rige hoy (el efectivo: con la prueba vigente,
+     * Pro). Toma antes la fila de la suscripción: dos altas a la vez con un solo cupo se ordenan ahí, y la
+     * segunda cuenta ya al primero. Tiene que llamarse dentro de la transacción que luego guarda.
+     */
+    private void exigirCupo(Integer empresa) {
+        plataforma.bloquearSuscripcion(empresa);
+        Plan plan = planes.planEfectivo(empresa);
+        if (usuarios.countByEmpresaIdAndActivoTrue(empresa) >= plan.maxUsuarios()) {
+            throw LimitePlanException.deUsuarios(plan);
+        }
     }
 
     /** Falla con {@code mensaje} si la empresa tiene un solo administrador activo (el que se está tocando). */
