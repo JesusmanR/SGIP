@@ -88,7 +88,7 @@ final class EmpresaDePrueba {
      * que comprueban lo que un plan no incluye.
      */
     void conPlan(JdbcClient jdbc, String plan) {
-        jdbc.sql("UPDATE suscripciones SET plan = :p, estado = 'ACTIVA' WHERE empresa_id = :e")
+        jdbc.sql("UPDATE suscripciones SET plan = :p, estado = 'AL_DIA' WHERE empresa_id = :e")
                 .param("p", plan).param("e", empresaId).update();
         jdbc.sql("UPDATE empresas SET estado = 'ACTIVA' WHERE empresa_id = :e")
                 .param("e", empresaId).update();
