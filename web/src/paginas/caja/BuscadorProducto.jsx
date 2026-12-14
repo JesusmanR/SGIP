@@ -12,6 +12,8 @@ const CADA_CUANTO_MIRA = 400
 const MINIMO_PARA_BUSCAR = 2
 const ESPERA_AL_ESCRIBIR = 250
 const MAXIMO_EN_CUADRICULA = 12
+// Cada cuánto se vuelve a pedir la cuadrícula al vaciar el campo: un lector que escanea sin parar no la pide cada vez.
+const VIGENCIA_DE_LA_CUADRICULA = 20_000
 
 /** La cámara se ofrece solo si el navegador sabe leer códigos de barras. */
 function haySoporteDeCamara() {
@@ -126,6 +128,7 @@ export default function BuscadorProducto({
   // Búsqueda en vivo: lo que coincide con lo escrito (`{ texto, productos }`) y los productos para empezar a vender (campo vacío).
   const [coincidencias, setCoincidencias] = useState(null)
   const [inicial, setInicial] = useState([])
+  const cuadriculaPedida = useRef(null) // cuándo se pidió la cuadrícula por última vez
   const enVivo = useRef(0) // número de la búsqueda en vivo más nueva: una respuesta con otro número se descarta
   const [aviso, setAviso] = useState(null)
   const [fallo, setFallo] = useState(null)
@@ -162,13 +165,18 @@ export default function BuscadorProducto({
     const vigente = () => numero === enVivo.current
     let temporizador = null
     const traer = (consulta, alLlegar) => {
+      // Una cuadrícula que no llegó (descartada o fallida) se vuelve a pedir la próxima vez que el campo quede vacío.
+      const perdida = () => { if (consulta === '') cuadriculaPedida.current = null }
       productosPorTexto(consulta)
-        .then((lista) => { if (vigente()) alLlegar(Array.isArray(lista) ? lista : []) })
-        .catch(() => { if (vigente()) alLlegar(null) })
+        .then((lista) => { if (vigente()) alLlegar(Array.isArray(lista) ? lista : []); else perdida() })
+        .catch(() => { perdida(); if (vigente()) alLlegar(null) })
     }
     if (buscado === '') {
       setCoincidencias(null)
-      traer('', (lista) => setInicial((lista ?? []).slice(0, MAXIMO_EN_CUADRICULA)))
+      if (cuadriculaPedida.current === null || Date.now() - cuadriculaPedida.current > VIGENCIA_DE_LA_CUADRICULA) {
+        cuadriculaPedida.current = Date.now()
+        traer('', (lista) => setInicial((lista ?? []).slice(0, MAXIMO_EN_CUADRICULA)))
+      }
     } else if (buscado.length >= MINIMO_PARA_BUSCAR) {
       temporizador = setTimeout(() => {
         traer(buscado, (lista) => setCoincidencias(lista && { texto: buscado, productos: lista }))
