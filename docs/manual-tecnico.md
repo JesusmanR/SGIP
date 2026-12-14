@@ -406,8 +406,7 @@ y apagar sigue permitido). Migración `V56__catalogo_publico.sql`.
 - **Prueba de navegador:** `web/e2e/13-catalogo-qr.spec.js` (su propia empresa; abre el enlace en un contexto sin sesión
   y lo revisa a 390 px). La lectura del QR con `BarcodeDetector` se omite, con anotación, donde el navegador no lo tiene
   (el Chrome de Windows); el contenido del QR lo cubre Vitest.
-- **Despliegue:** (1) las rutas públicas no requieren sesión, así que antes de publicar SGIP en internet hay que revisar
-  el límite de peticiones por IP (estas rutas no tienen un límite propio). (2) En local el enlace usa
+- **Despliegue:** (1) las rutas públicas no requieren sesión y hoy no existe ningún límite de peticiones por IP (ver `docs/api.md`): hay que AGREGARLO antes de publicar SGIP en internet. (2) En local el enlace usa
   `127.0.0.1`: solo abre en el mismo equipo, y la pantalla lo avisa. Para que un celular lo abra hace falta el servidor publicado.
 
 ## 14. Lo que está planeado y no se construyó (fase siguiente)

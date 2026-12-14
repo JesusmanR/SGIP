@@ -203,7 +203,7 @@ Menú «Catálogo QR». Con él tus clientes escanean un código con el celular 
 4. Si quieres que dejen de verlo, toca «Dejar de publicar». Puedes volver a publicarlo cuando quieras con el mismo enlace.
 5. Si el enlace cayó en manos equivocadas, toca «Cambiar enlace» y confirma. El enlace y el código de antes dejan de funcionar y tendrás que imprimir el cartel de nuevo.
 
-Para que un producto salga en el catálogo necesita su foto, y tu negocio necesita su logo (en «Mi empresa»). Mientras SGIP corra solo en tu computador, el enlace únicamente abre en ese mismo computador; no lo abrirá el celular de un cliente hasta que SGIP esté publicado en internet. Si tu plan baja de Pro o termina la prueba, el catálogo deja de verse («Este catálogo no está disponible»).
+Para que un producto salga en el catálogo necesita su foto, y tu negocio necesita su logo (en «Mi empresa»). Mientras SGIP corra solo en tu computador, el enlace únicamente abre en ese mismo computador; no lo abrirá el celular de un cliente hasta que SGIP esté publicado en internet. Con Emprende o Crece, el menú muestra el candado y «Disponible en el plan Pro». Si tu plan deja de incluirlo (por ejemplo, al terminar la prueba con un plan menor), el catálogo deja de verse («Este catálogo no está disponible»).
 
 ## Turnos de caja, encargos y domicilios
 
