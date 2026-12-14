@@ -7,6 +7,7 @@
  */
 
 const BASE = '/api/v1/publico/catalogos'
+const MENSAJE_FALLO = 'No se pudo cargar el catálogo. Intenta de nuevo.'
 
 export class CatalogoNoDisponible extends Error {
   constructor() {
@@ -20,9 +21,15 @@ export const urlLogo = (clave) => `${BASE}/${encodeURIComponent(clave)}/logo`
 export const urlImagen = (clave, productoId) => `${BASE}/${encodeURIComponent(clave)}/productos/${encodeURIComponent(productoId)}/imagen`
 
 async function pedirPublico(ruta) {
-  const respuesta = await fetch(ruta, { method: 'GET', credentials: 'omit', headers: { Accept: 'application/json' } })
+  let respuesta
+  try {
+    respuesta = await fetch(ruta, { method: 'GET', credentials: 'omit', headers: { Accept: 'application/json' } })
+  } catch {
+    // Un fallo de red llega como TypeError en inglés del navegador: aquí se dice en español.
+    throw new Error(MENSAJE_FALLO)
+  }
   if (respuesta.status === 404) throw new CatalogoNoDisponible()
-  if (!respuesta.ok) throw new Error('No se pudo cargar el catálogo. Intenta de nuevo.')
+  if (!respuesta.ok) throw new Error(MENSAJE_FALLO)
   return respuesta.json()
 }
 

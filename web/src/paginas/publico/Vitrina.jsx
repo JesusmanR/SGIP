@@ -55,8 +55,7 @@ function Tarjeta({ clave, producto }) {
  * Vitrina pública de un negocio: la página que abre el QR. Sin sesión, pensada primero para el celular.
  * Si la clave no sirve dice una sola cosa («no disponible»), sin explicar la causa.
  */
-export default function Vitrina() {
-  const { clave } = useParams()
+function VitrinaDeClave({ clave }) {
   useMeta('referrer', 'no-referrer')
   useMeta('robots', 'noindex')
 
@@ -73,7 +72,10 @@ export default function Vitrina() {
   const [cargando, setCargando] = useState(false)
   const [errorLista, setErrorLista] = useState(null)
   const [intento, setIntento] = useState(0)
+  const [logoFallo, setLogoFallo] = useState(false)
   const solicitud = useRef(0)
+  // Lo último que se pidió: «Reintentar» repite eso mismo y no adivina la página.
+  const ultimaIntencion = useRef({ n: 0, reemplazar: true })
 
   useEffect(() => {
     document.title = 'Catálogo'
@@ -105,6 +107,7 @@ export default function Vitrina() {
 
   const pedirPagina = useCallback((n, reemplazar) => {
     const numero = ++solicitud.current
+    ultimaIntencion.current = { n, reemplazar }
     setCargando(true)
     setErrorLista(null)
     productos(clave, { busqueda, categoria, pagina: n }).then((datos) => {
@@ -124,6 +127,9 @@ export default function Vitrina() {
   // Cambiar un filtro vuelve a la página 1.
   useEffect(() => {
     if (estado !== 'abierto') return
+    // Con otro filtro la lista anterior ya no vale: se vacía antes de pedir.
+    setLista([])
+    setTotal(0)
     pedirPagina(0, true)
   }, [estado, pedirPagina])
 
@@ -145,8 +151,10 @@ export default function Vitrina() {
   return (
     <div className="vitrina">
       <header className="vitrina-cabecera">
-        {cabecera.tieneLogo && <img className="vitrina-logo" src={urlLogo(clave)} alt="" />}
-        <h1 className="vitrina-negocio">{cabecera.negocio}</h1>
+        <div className="vitrina-cabecera-interior">
+          {cabecera.tieneLogo && !logoFallo && <img className="vitrina-logo" src={urlLogo(clave)} alt="" onError={() => setLogoFallo(true)} />}
+          <h1 className="vitrina-negocio">{cabecera.negocio}</h1>
+        </div>
       </header>
       <main className="vitrina-principal">
         <div className="vitrina-filtros">
@@ -173,7 +181,10 @@ export default function Vitrina() {
             <p className="vitrina-vacio">{hayFiltro ? 'No encontramos productos con esa búsqueda.' : 'Este negocio aún no tiene productos publicados.'}</p>
           )}
         </div>
-        {errorLista && <EstadoError error={errorLista} alReintentar={() => pedirPagina(lista.length === 0 ? 0 : pagina + 1, lista.length === 0)} />}
+        {!cargando && !errorLista && total > 0 && (
+          <p className="oculto-visualmente" role="status">{total === 1 ? '1 producto' : `${total} productos`}</p>
+        )}
+        {errorLista && <EstadoError error={errorLista} alReintentar={() => pedirPagina(ultimaIntencion.current.n, ultimaIntencion.current.reemplazar)} />}
 
         {lista.length > 0 && (
           <div className="vitrina-rejilla">
@@ -189,4 +200,10 @@ export default function Vitrina() {
       <footer className="vitrina-pie">Catálogo hecho con SGIP</footer>
     </div>
   )
+}
+
+/** Con otra clave se parte de cero: la `key` descarta filtros, lista y portada de la anterior. */
+export default function Vitrina() {
+  const { clave } = useParams()
+  return <VitrinaDeClave key={clave} clave={clave} />
 }
