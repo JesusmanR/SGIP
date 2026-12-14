@@ -317,6 +317,47 @@ describe('caja: logo e impresión del recibo', () => {
   })
 })
 
+describe('caja: venta con un clic', () => {
+  it('consumidor final, un producto y «Cobrar» sin tocar nada más: se envía un pago en efectivo por el total', async () => {
+    await abrir()
+    await agregar()
+    expect(cobrar()).toBeEnabled()
+    await userEvent.click(cobrar())
+    await waitFor(() => expect(registrarVenta).toHaveBeenCalledTimes(1))
+    const s = registrarVenta.mock.calls[0][0]
+    expect(s.clienteId).toBeUndefined()
+    expect(s.pagos).toEqual([{ medioId: 1, monto: 11900, recibido: 11900 }])
+    expect(await screen.findByText(/venta registrada/i)).toBeInTheDocument()
+  })
+
+  it('con «Recibido» menor que el total no se habilita', async () => {
+    await abrir()
+    await agregar()
+    await userEvent.type(screen.getByLabelText(/^recibido$/i), '5000')
+    expect(cobrar()).toBeDisabled()
+    expect(screen.getByText(/lo recibido no alcanza/i, { selector: '.caja-total-mensaje' })).toBeInTheDocument()
+  })
+
+  it('con PIN: el pago agregado por «Cobrar» llega a la venta autorizada', async () => {
+    entrar('VENDEDOR')
+    await abrir()
+    await agregar()
+    await userEvent.type(screen.getByLabelText('Descuento de Tornillo M6'), '10')
+    expect(total()).toHaveTextContent(pesos(10710))
+    await userEvent.click(cobrar())
+    const dialogo = await screen.findByRole('dialog', { name: /autorización del administrador/i })
+    expect(registrarVenta).not.toHaveBeenCalled()
+    await screen.findByRole('option', { name: 'Laura Pérez' })
+    await userEvent.selectOptions(within(dialogo).getByLabelText(/^administrador$/i), 'Laura Pérez')
+    await userEvent.type(within(dialogo).getByLabelText(/^pin$/i), '1234')
+    await userEvent.click(within(dialogo).getByRole('button', { name: /autorizar y cobrar/i }))
+    await waitFor(() => expect(registrarVenta).toHaveBeenCalledTimes(1))
+    const s = registrarVenta.mock.calls[0][0]
+    expect(s.autorizacion).toEqual({ administradorId: 3, pin: '1234' })
+    expect(s.pagos).toEqual([{ medioId: 1, monto: 10710, recibido: 10710 }])
+  })
+})
+
 describe('caja: autorización con PIN', () => {
   async function conDescuento() {
     await agregar()
@@ -704,10 +745,10 @@ describe('caja: mientras el envío está en vuelo', () => {
     expect(cobrar()).toBeDisabled()
     soltar()
     await screen.findByLabelText('Cantidad de Pintura blanca')
-    // La línea nueva cambió el total: los pagos se borraron y hay que volver a cuadrar.
-    expect(cobrar()).toBeDisabled()
+    // La línea nueva cambió el total: los pagos se borraron; el formulario ya trae el total nuevo y no se cobró nada.
+    expect(screen.queryByRole('list', { name: /pagos de la venta/i })).not.toBeInTheDocument()
     expect(registrarVenta).not.toHaveBeenCalled()
-    await pagarTodo()
+    expect(screen.getByLabelText(/^monto$/i)).toHaveValue('35700')
     expect(cobrar()).toBeEnabled()
   })
 })

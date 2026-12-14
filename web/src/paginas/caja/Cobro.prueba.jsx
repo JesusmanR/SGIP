@@ -41,6 +41,8 @@ describe('cobro', () => {
 
   it('cobrarDeshabilitadoHastaCuadrar: solo se habilita cuando lo pagado es igual al total', async () => {
     render(<Pantalla />)
+    await userEvent.clear(screen.getByLabelText(/^monto$/i))
+    await userEvent.type(screen.getByLabelText(/^monto$/i), '5000')
     expect(cobrar()).toBeDisabled()
     await agregarPago(5000)
     expect(cobrar()).toBeDisabled()
@@ -50,6 +52,65 @@ describe('cobro', () => {
     expect(cobrar()).toBeEnabled()
     await userEvent.click(cobrar())
     expect(alCobrar).toHaveBeenCalledTimes(1)
+  })
+
+  describe('venta con un clic', () => {
+    it('sin pagos, con el monto del total y efectivo, «Cobrar» ya está habilitado y entrega ese pago', async () => {
+      render(<Pantalla />)
+      expect(cobrar()).toBeEnabled()
+      await userEvent.click(cobrar())
+      expect(alCobrar).toHaveBeenCalledTimes(1)
+      expect(alCobrar.mock.calls[0][0]).toEqual([
+        expect.objectContaining({ medioId: 1, tipo: 'EFECTIVO', monto: 11900, recibido: 11900 }),
+      ])
+      expect(screen.getByRole('list', { name: /pagos de la venta/i })).toBeInTheDocument()
+    })
+
+    it('«Recibido» menor que el monto no habilita y el aviso dice por qué', async () => {
+      render(<Pantalla />)
+      await userEvent.type(screen.getByLabelText(/^recibido$/i), '5000')
+      expect(cobrar()).toBeDisabled()
+      expect(screen.getByText(/lo recibido no alcanza/i, { selector: '.caja-total-mensaje' })).toBeInTheDocument()
+    })
+
+    it('«Recibido» mayor o igual habilita (hay cambio)', async () => {
+      render(<Pantalla />)
+      await userEvent.type(screen.getByLabelText(/^recibido$/i), '20000')
+      expect(cobrar()).toBeEnabled()
+      await userEvent.click(cobrar())
+      expect(alCobrar.mock.calls[0][0][0]).toEqual(expect.objectContaining({ monto: 11900, recibido: 20000 }))
+    })
+
+    it('un monto distinto del total no habilita: se usa «Agregar pago»', async () => {
+      render(<Pantalla />)
+      await userEvent.clear(screen.getByLabelText(/^monto$/i))
+      await userEvent.type(screen.getByLabelText(/^monto$/i), '5000')
+      expect(cobrar()).toBeDisabled()
+      expect(screen.getByText(/agrega el pago/i, { selector: '.caja-total-mensaje' })).toBeInTheDocument()
+    })
+
+    it('con tarjeta pide la referencia antes de habilitar', async () => {
+      render(<Pantalla />)
+      await userEvent.selectOptions(screen.getByLabelText(/medio de pago/i), 'Tarjeta')
+      expect(cobrar()).toBeDisabled()
+      expect(screen.getByText(/escribe el número de aprobación/i, { selector: '.caja-total-mensaje' })).toBeInTheDocument()
+      await userEvent.type(screen.getByLabelText(/aprobación/i), 'A-77')
+      expect(cobrar()).toBeEnabled()
+      await userEvent.click(cobrar())
+      expect(alCobrar.mock.calls[0][0]).toEqual([expect.objectContaining({ tipo: 'TARJETA', referencia: 'A-77' })])
+    })
+
+    it('con un pago parcial agregado, «Cobrar» sigue pidiendo cuadrar los pagos', async () => {
+      render(<Pantalla />)
+      await agregarPago(5000)
+      expect(cobrar()).toBeDisabled()
+    })
+
+    it('un bloqueo de la venta manda sobre el aviso del pago', () => {
+      render(<Pantalla bloqueo="Agrega al menos un producto." />)
+      expect(cobrar()).toBeDisabled()
+      expect(screen.getByText('Agrega al menos un producto.', { selector: '.caja-total-mensaje' })).toBeInTheDocument()
+    })
   })
 
   it('un pago de más no se agrega', async () => {

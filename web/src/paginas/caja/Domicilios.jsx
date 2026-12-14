@@ -51,11 +51,11 @@ function PanelCobro({ venta, alTerminar, alCancelar }) {
   const [fallo, setFallo] = useState(null)
 
   /** Manda los pagos a la API y, si salen bien, avisa que terminó para refrescar la lista. */
-  async function cobrar() {
+  async function cobrar(pagosDelCobro = pagos) {
     setFallo(null)
     setEnviando(true)
     try {
-      await cobrarDomicilio(venta.ventaId, pagos.map(pagoParaApi))
+      await cobrarDomicilio(venta.ventaId, pagosDelCobro.map(pagoParaApi))
       alTerminar()
     } catch (error) {
       setFallo(error.message || 'No se pudo registrar el cobro.')
