@@ -11,3 +11,11 @@ describe('estilos de las pestañas (comun.css)', () => {
     expect(foco).not.toMatch(/acento-sutil/)
   })
 })
+
+describe('selector de cliente de la caja (caja.css)', () => {
+  const caja = readFileSync('src/estilos/caja.css', 'utf8')
+  it('el marcado (fondo y ✓) sigue a aria-pressed, no a una clase', () => {
+    expect(caja).toMatch(/\.caja-opcion\[aria-pressed="true"\]\s*\{[^}]*var\(--acento-sutil\)/)
+    expect(caja).toMatch(/\.caja-opcion\[aria-pressed="true"\]::before\s*\{\s*content:\s*"✓ "/)
+  })
+})

@@ -103,11 +103,11 @@ export default function DatosCliente({
   return (
     <TarjetaSeccion numero="01" titulo="Cliente" descripcion={descripcion ?? 'Elige quién compra y, si va a domicilio, a dónde se lleva.'}>
       <div className="caja-acciones" role="group" aria-label="Quién compra">
-        <button type="button" className="boton secundario caja-opcion" aria-pressed={!cliente} onClick={irAConsumidorFinal} disabled={Boolean(bloqueadoPor)}>
+        <button type="button" className="boton secundario caja-opcion" aria-pressed={!cliente && modo === 'resumen'} onClick={irAConsumidorFinal} disabled={Boolean(bloqueadoPor)}>
           Consumidor final
         </button>
         <button
-          type="button" className="boton secundario caja-opcion" aria-pressed={Boolean(cliente)} disabled={Boolean(bloqueadoPor)}
+          type="button" className="boton secundario caja-opcion" aria-pressed={Boolean(cliente) || modo !== 'resumen'} disabled={Boolean(bloqueadoPor)}
           onClick={() => { setModo('buscar'); setFallo(null) }}
         >
           Identificar cliente
