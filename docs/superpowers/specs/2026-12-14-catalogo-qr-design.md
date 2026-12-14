@@ -1,6 +1,6 @@
 # Catálogo con código QR (plan Pro)
 
-Fecha: 2026-12-14 · Estado: aprobado por el usuario en la conversación. El orquestador propuso el diseño el 2026-12-13 y el usuario respondió «continua». La librería del QR (`uqr`) se descarga solo con el permiso explícito del usuario (§6).
+Fecha: 2026-12-14 · Estado: aprobado por el usuario en la conversación (propuesta del 2026-12-13, respuesta «continua»; permiso para descargar `uqr`: «si»). Ajustado tras la revisión EGM del mismo día.
 
 ## 1. Qué es y por qué
 
@@ -24,7 +24,7 @@ Uso real: el dueño imprime un cartel con el QR y lo pone en el mostrador o lo c
 - Pedidos, carrito o pagos desde el catálogo.
 - Un dominio propio o una URL bonita con el nombre del negocio.
 - Publicar en internet: hoy SGIP corre en local. Esto se cubre en §7.
-- Un límite de peticiones por IP en las rutas públicas. Se justifica en §5.
+- Un límite de peticiones por IP en las rutas públicas (§5).
 
 **Anti-metas: si pasa esto, fracasó aunque funcione**
 - La página pública muestra costos, proveedores, la cantidad exacta en existencia, productos inactivos o datos de otra empresa.
@@ -41,128 +41,207 @@ Uso real: el dueño imprime un cartel con el QR y lo pone en el mostrador o lo c
 
 ## 4. Diseño
 
+Este apartado ya incorpora la revisión EGM del 2026-12-14 (dos revisores: diseño y preparación). Las decisiones están en §5.
+
 ### 4.1 Datos (migración V56)
 
 Se agregan dos columnas a `empresas`:
-- `catalogo_clave CHAR(32) NULL UNIQUE`;
+- `catalogo_clave CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NULL UNIQUE`. La colación binaria importa porque base64url distingue mayúsculas.
 - `catalogo_activo BOOLEAN NOT NULL DEFAULT FALSE`.
 
-Ninguna empresa queda publicada por la migración. La clave se crea la primera vez que se enciende y se guarda en claro. Es un enlace de capacidad, no una contraseña: el administrador necesita volver a ver su QR. `diccionario-de-datos.md` se actualiza.
+Ninguna empresa queda publicada por la migración. La clave se crea la primera vez que se enciende y se guarda en claro: es un enlace de capacidad, no una contraseña, y el administrador necesita volver a ver su QR.
+
+La clave la genera un servicio con `SecureRandom`: 24 bytes en base64url sin relleno, que dan 32 caracteres. Si choca con el `UNIQUE`, reintenta hasta 3 veces.
+
+Las columnas **no** se mapean en la entidad `Empresa`: `ddl-auto validate` ignora las columnas que no están mapeadas. Las lee y escribe un repositorio JDBC propio, para que `EmpresaResumen`, que `GET /empresa` entrega también al vendedor, nunca pueda llevar la clave.
+
+`diccionario-de-datos.md` se actualiza.
 
 ### 4.2 Plan
 
-`Funcion.CATALOGO_QR(Plan.PRO, "catálogo con código QR")`. El front tiene su espejo en `web/src/servicios/plan.js`; se agrega allí también.
+`Funcion.CATALOGO_QR(Plan.PRO, "catálogo con código QR")`. El comentario de `Funcion.java` que dice que el catálogo QR «no está hasta que exista» se actualiza.
 
-Encender y cambiar el enlace exigen la función (`ValidadorDePlan.exigir` → 403 `PLAN_NO_INCLUYE`). Apagar siempre se puede.
+Se agrega en el front:
+- `CATALOGO_QR: 'PRO'` en `web/src/servicios/plan.js`;
+- su texto en `QUE_HACE` de `componentes/PlanNoIncluido.jsx`;
+- `/catalogo-qr` en `CERRADAS_POR_PLAN` de `App.jsx`, para que sin el plan la pantalla se sustituya por `PlanNoIncluido` y no solo se marque el menú.
 
-Bajar de plan no apaga la bandera: la página pública deja de responder mientras el plan efectivo no incluya la función, y vuelve con el mismo enlace si el negocio regresa a Pro.
+Hay pruebas que fijan la lista exacta de funciones y se actualizan:
+- `PlanTest`, `ServicioMiPlanTest`, `EmpresaPlanControladorTest` y `PlanApiConBaseTest`;
+- `MenuLateral.plan.prueba.jsx`, `MiPlan.prueba.jsx` y `secciones.prueba.js`.
+
+Encender y cambiar el enlace exigen la función (`ValidadorDePlan.exigir` → 403 `PLAN_NO_INCLUYE`). Apagar no la exige.
+
+Las tres son escrituras, así que `FiltroEmpresaActiva` las bloquea en modo consulta, y eso no cambia. No hace falta excepción porque en modo consulta el catálogo ya no se publica (§4.4).
+
+Bajar de plan no apaga la bandera: la página pública deja de responder mientras la puerta no se cumpla, y vuelve con el mismo enlace si el negocio regresa a Pro.
 
 ### 4.3 API del administrador (`ADMINISTRADOR`, empresa de la sesión)
 
 | Método | Ruta | Qué hace |
 |---|---|---|
-| `GET` | `/api/v1/empresa/catalogo-publico` | `{ activo, clave }`. `clave` es `null` si nunca se encendió. |
-| `PUT` | `/api/v1/empresa/catalogo-publico` | Cuerpo `{ activo: boolean }`. Encender exige el plan y crea la clave si falta. Responde con el mismo cuerpo que el `GET`. |
-| `POST` | `/api/v1/empresa/catalogo-publico/clave` | Cambia la clave (exige el plan). Responde con el mismo cuerpo que el `GET`. |
+| `GET` | `/api/v1/empresa/catalogo-publico` | 200 `{ activo, clave }`. `clave` es `null` si nunca se encendió. |
+| `PUT` | `/api/v1/empresa/catalogo-publico` | Cuerpo `{ activo: boolean }`, obligatorio. Encender exige el plan y crea la clave si falta. Responde 200 con el mismo cuerpo que el `GET`. |
+| `POST` | `/api/v1/empresa/catalogo-publico/clave` | Cambia la clave y exige el plan. Responde 200 con el mismo cuerpo que el `GET`. |
 
-Son escrituras, así que `FiltroEmpresaActiva` ya las bloquea en modo consulta. Eso no cambia.
-
-### 4.4 API pública (`permitAll`, solo `GET`, prefijo exacto `/api/v1/publico/catalogos/{clave}`)
+### 4.4 API pública (`GET` sin sesión)
 
 | Ruta | Respuesta |
 |---|---|
-| `GET /api/v1/publico/catalogos/{clave}` | `{ negocio, tieneLogo, categorias: [{ categoriaId, nombre }] }`. Solo categorías con al menos un producto activo. |
-| `GET …/{clave}/productos?busqueda&categoria&pagina` | `{ elementos, total, pagina, tamano }`. `tamano` es fijo: 24. Orden por nombre y luego por `productoId`. Cada elemento lleva `{ productoId, nombre, presentacion, categoria, precio, disponible, tieneImagen }`. `precio` es el total de contado con IVA y vale `null` si el producto no tiene la tributación configurada; la página escribe entonces «Pregunta el precio». `disponible` es existencia > 0. Fuera de rango, la página responde 400, como `/productos/lista`. |
-| `GET …/{clave}/productos/{productoId}/imagen` | La miniatura de la imagen principal. 404 si el producto no es activo, no es de esa empresa o no tiene imagen. |
-| `GET …/{clave}/logo` | El logo del negocio. 404 si no tiene. |
+| `GET /api/v1/publico/catalogos/{clave}` | `{ negocio, tieneLogo, categorias: [{ categoriaId, nombre }] }`. Solo las categorías con al menos un producto activo. |
+| `GET /api/v1/publico/catalogos/{clave}/productos?busqueda&categoria&pagina` | `{ elementos, total, pagina, tamano }`. Detalle en las notas de abajo. |
+| `GET /api/v1/publico/catalogos/{clave}/productos/{productoId}/imagen` | La miniatura guardada de la imagen principal. |
+| `GET /api/v1/publico/catalogos/{clave}/logo` | El logo del negocio. |
 
-**Una sola puerta.** Todas las rutas resuelven primero la clave a una empresa. Responden el mismo 404, con el mismo cuerpo, si:
-- la clave no existe;
+Notas sobre la ruta de productos:
+- `tamano` es fijo en 24 y no se acepta como parámetro.
+- El orden es por nombre y luego por `productoId`.
+- `pagina` negativa o que no es número da 400. Una página que pasa de la última devuelve `elementos: []`.
+- `busqueda` admite hasta 60 caracteres (si pasa, 400) y compara **solo con el nombre** del producto. No se usa `ConsultaCatalogo.FILTROS`, que también busca en código y SKU, porque permitiría confirmar un SKU tanteando.
+- Cada elemento lleva `{ productoId, nombre, presentacion, categoria, precio, disponible, tieneImagen }`.
+- `precio` es `totalContado`, el total de contado con IVA. Vale `null` en dos casos, y entonces la página escribe «Pregunta el precio»:
+  - si `totalContado` es null, porque no hay regla de margen;
+  - si `tributacionSinConfigurar = 1`, porque ese total puede no traer el IVA. Mejor no mostrar un precio menor que el del mostrador.
+- `disponible` es `existencia > 0`, sobre el campo `existencia` y no sobre `estadoStock`.
+
+**La puerta.** Cada ruta pública hace las comprobaciones en este orden:
+1. Valida la forma de la clave con `[A-Za-z0-9_-]{32}`, sin tocar la base.
+2. Resuelve la clave con **una sola consulta**, que une `empresas` con `suscripciones` y trae el estado, el fin de la prueba, el plan guardado y `catalogo_activo`.
+3. Solo después valida `pagina`, `busqueda` y `categoria`. Así un 400 nunca dice si la clave existe.
+
+La puerta responde «no disponible» si se da cualquiera de estos casos:
+- la forma de la clave no es válida, o la clave no existe;
 - `catalogo_activo` es falso;
-- el plan efectivo no incluye `CATALOGO_QR`;
-- la empresa está `DESACTIVADA`.
+- la empresa está `DESACTIVADA`;
+- la empresa está en modo consulta, es decir, `PRUEBA` con la prueba vencida;
+- el plan efectivo no incluye `CATALOGO_QR`. El plan efectivo es Pro con la prueba vigente y, si no, el plan guardado: se calcula como `ServicioPlan`, a partir de la misma fila.
 
-Una empresa en modo consulta (prueba vencida) cuenta como «el plan no lo incluye»: su plan efectivo deja de ser Pro.
+La empresa sale **solo** de la clave. Ningún método de estas rutas lee `ContextoEmpresa`, y por eso no se reutilizan `ServicioImagenes.miniaturaDe`, `ServicioProducto.pagina` ni `ImagenControlador`. Lo nuevo vive en un servicio y un repositorio propios que reciben `empresaId` explícito. Se puede llamar a `ConsultaCatalogo` solo con métodos que ya reciben `empresaId`, o escribir la consulta aparte.
 
-**Lista blanca.** El DTO público se arma campo por campo, como `ProductoParaVenta.de`, para que un campo nuevo del catálogo no llegue solo a la calle. Nunca lleva costo, proveedor, existencia, SKU, código de barras ni identificadores internos fuera de `productoId` y `categoriaId`.
+La imagen exige, en la misma consulta:
+- que el producto sea activo y de esa empresa;
+- que la imagen sea la principal;
+- que `miniatura_ruta` no sea null.
 
-**Cabeceras.** `Cache-Control: no-store` en el JSON, para que apagar se note al instante. En las imágenes, `Cache-Control: private, max-age=300`.
+Si no hay miniatura guardada, la respuesta es «no disponible»: no se genera al vuelo en una ruta anónima.
+
+**Un solo 404.** Hay una excepción propia, `CatalogoNoDisponibleException`, con su manejador. Responde 404 con un `ProblemDetail` de título y texto fijos, sin eco de la entrada. La usan todos los 404 de las rutas públicas:
+- la puerta;
+- el producto ajeno, inactivo o inexistente;
+- el producto sin imagen;
+- el negocio sin logo.
+
+Una prueba compara byte a byte los cuerpos de varias causas.
+
+**Lista blanca.** El DTO público se arma campo por campo, como `ProductoParaVenta.de`. Nunca lleva costo, proveedor, existencia, SKU, código, código de barras ni identificadores internos, salvo `productoId` y `categoriaId`.
+
+**Cabeceras.** Todas las respuestas públicas, también las de error y las imágenes, llevan:
+- `Cache-Control: no-store`, para que apagar o cambiar el enlace se note al instante;
+- `Referrer-Policy: no-referrer`;
+- `X-Robots-Tag: noindex`.
+
+**Costo.** Cada petición cuesta la consulta de la puerta más una o dos consultas propias. La página de productos lleva una prueba de presupuesto: cuenta las sentencias, como `ContadorDeSentencias`, y su número no depende de cuántos productos haya.
 
 ### 4.5 Front
 
-- **Pantalla `/catalogo-qr`** («Catálogo QR», solo administrador, `funcion: 'CATALOGO_QR'`, grupo Operación, ícono nuevo `qr`).
-  - Apagado: explica qué es y muestra el botón «Publicar catálogo».
-  - Encendido: el QR grande y el enlace con «Copiar enlace». Además, «Imprimir cartel», «Cambiar enlace» (con confirmación propia en la pantalla, no `window.confirm`) y «Dejar de publicar».
+- **Pantalla `/catalogo-qr`** («Catálogo QR», solo administrador, grupo Operación, `funcion: 'CATALOGO_QR'`, ícono nuevo `qr` en `Icono.jsx`). Se registra en el mapa `paginas` de `App.jsx`.
+  - Apagada, explica qué es y ofrece «Publicar catálogo».
+  - Encendida, muestra:
+    - el QR grande;
+    - el enlace con «Copiar enlace»;
+    - «Imprimir cartel»;
+    - «Cambiar enlace», con confirmación en la propia pantalla y no con `window.confirm`;
+    - «Dejar de publicar».
   - El enlace es `${window.location.origin}/c/${clave}`.
-  - Sin el plan, la pantalla muestra el candado y el aviso «Disponible en el plan Pro», como las demás.
-- **Cartel imprimible:** con el nombre del negocio, el QR y el texto «Escanea y mira nuestros productos y precios». Se imprime con `window.print()` y estilos `@media print`, sin PDF del servidor.
-- **Página pública `/c/:clave`.** Va fuera de `SoloConSesion` y del armazón con menú, y está pensada primero para el celular (390 px). Lleva:
+  - Sin el plan, la sustituye `PlanNoIncluido`, como `/importar` e `/informes`.
+- **Cartel imprimible:** el nombre del negocio, el QR y «Escanea y mira nuestros productos y precios». Se imprime con `window.print()` y `@media print`, sin PDF del servidor.
+- **Página pública `/c/:clave`.** Es una `<Route>` fuera de `ArmazonConSesion` y de `SoloConSesion`, como `/acceso`, y está pensada primero para el celular (390 px). Lleva:
   - la cabecera con el logo y el nombre del negocio;
   - el buscador y las píldoras de categoría;
-  - las tarjetas de producto, como la pantalla 09 del diseño de referencia: imagen o ícono de caja con tono, categoría, nombre, precio y la marca de disponibilidad;
+  - las tarjetas como la pantalla 09 de la referencia: imagen o ícono de caja con tono de `tokens.css`, categoría, nombre, precio o «Pregunta el precio», y «Disponible» o «Agotado»;
   - el botón «Ver más» para la paginación;
   - el pie «Catálogo hecho con SGIP».
 
-  Si la clave no sirve, la página dice «Este catálogo no está disponible». No dice por qué.
-
-  La página pone `<meta name="referrer" content="no-referrer">`, para que la clave no viaje a otros sitios.
-- **QR:** se dibuja en SVG en el navegador con la librería `uqr`. Ningún servidor externo genera el QR, porque la clave no debe salir del sistema.
+  Si la clave no sirve, la página dice «Este catálogo no está disponible», sin decir por qué. Pone `<meta name="referrer" content="no-referrer">` y `<meta name="robots" content="noindex">`.
+- **Cliente de la página pública.** Es un `fetch` propio, **no** `pedir` de `servicios/api.js`, porque `pedir` añade `X-SGIP-Usuario` y cierra la sesión ante un 401. Usa `credentials: 'omit'` y no manda cabeceras de sesión. Las imágenes van como `<img src="/api/v1/publico/catalogos/{clave}/…">` directas, sin `imagenAutenticada`.
+- **QR:** se dibuja en SVG en el navegador con `uqr` (`renderSVG` o `encode`). Ningún servidor externo genera el QR, porque la clave no debe salir del sistema.
 
 ### 4.6 Seguridad
 
-- `ConfiguracionSeguridad` agrega `requestMatchers(HttpMethod.GET, "/api/v1/publico/catalogos/**").permitAll()` y nada más.
-- `FiltroSesion`, `FiltroCambioClave` y `FiltroEmpresaActiva` deben dejar pasar esas rutas sin sesión, y con una sesión cualquiera sin cambiar nada.
-- La empresa sale **solo** de la clave, nunca de la sesión.
-- Una prueba de arquitectura o de seguridad fija que esa es la única ruta pública `GET` nueva.
+- `ConfiguracionSeguridad` agrega **cuatro** `requestMatchers(HttpMethod.GET, …).permitAll()` exactos, con las plantillas de §4.4. No usa `/**`, para seguir la regla «nada de prefijos» del archivo.
+- Una prueba de arquitectura recorre los `@GetMapping` bajo `/api/v1/publico/` y falla si alguno no está en esa lista de cuatro. Otra comprueba que un `POST` a esas rutas da 401.
+- `FiltroCambioClave` deja pasar exactamente esos cuatro `GET`. Compara sobre la ruta tal como llegó, sin decodificar, como `esRutaDeLaCuenta`. Así, un administrador con la clave inicial pendiente que abra su catálogo no recibe 403.
+- `FiltroSesion` no cambia. El front público no manda `X-SGIP-Usuario`, así que la cookie no autentica y no renueva la sesión.
+- `FiltroEmpresaActiva` no cambia: los `GET` pasan sin consultar.
 
 ## 5. Decisiones del orquestador (el usuario las delegó)
 
-- **Sin límite de peticiones por IP.** La clave de 192 bits hace inútil probar claves. Lo publicado es lo que el dueño decidió mostrar, y la paginación de 24 acota cada respuesta. Un limitador se agregará cuando haya un servidor público, y su configuración va con el despliegue.
-- **Precio con IVA de contado:** es lo que el cliente paga en el mostrador. El precio a crédito no se muestra.
+- **Sin límite de peticiones por IP por ahora.** La clave de 192 bits hace inútil probar claves, cada respuesta está acotada (24 productos, búsqueda de 60 caracteres, número fijo de consultas) y SGIP hoy solo corre en local. Antes de publicar en internet se revisa y se agrega un limitador con el despliegue. Queda anotado en el manual técnico.
+- **Precio con IVA de contado**, que es lo que se paga en el mostrador. El precio a crédito no se muestra. Si el total puede no traer el IVA, se muestra «Pregunta el precio».
 - **«Disponible» o «Agotado», sin cifra:** la cantidad exacta es información del negocio.
-- **Sin descripción larga del producto** en la primera versión: la tarjeta queda limpia, como en el diseño de referencia.
+- **Búsqueda solo por nombre**, para no filtrar SKU ni códigos.
+- **En modo consulta no se publica** (revisión EGM): una prueba vencida con plan guardado Pro no debe seguir mostrando el catálogo de un negocio que ya no puede ni apagarlo.
+- **Sin descripción larga del producto** en la primera versión.
+- **El menú dice «Catálogo QR»**, como lo promete la landing, aunque ya exista «Catálogo», que es el inventario del administrador.
 
 ## 6. Dependencia nueva
 
-`uqr` 0.1.3 en el front (licencia MIT, sin dependencias, 79 KB desempaquetada). Se descarga solo con el permiso explícito del usuario. Mientras tanto, el backend y la página pública se construyen sin ella. Si el usuario no da el permiso, el plan B es un codificador QR propio, verificado en Chrome con `BarcodeDetector`.
+`uqr` 0.1.3 en el front: licencia MIT, sin dependencias, 79 KB desempaquetada. El usuario autorizó la descarga el 2026-12-14 y ya está en la rama (commit 9943f15).
 
 ## 7. Restricción de despliegue
 
-Hoy SGIP corre en el computador del usuario (`127.0.0.1:5173`). Un celular no puede abrir ese enlace. En local, el catálogo se prueba desde el mismo equipo. Para que funcione con clientes reales hace falta el servidor publicado, que está pendiente. El manual técnico lo dice en una línea, y la pantalla «Catálogo QR» muestra un aviso cuando el origen es `localhost` o `127.0.0.1`: «Este enlace solo abre en este computador hasta que SGIP esté publicado en internet».
+Hoy SGIP corre en el computador del usuario (`127.0.0.1:5173`), así que un celular no puede abrir ese enlace. En local, el catálogo se prueba desde el mismo equipo. Para que lo usen clientes reales hace falta el servidor publicado, que está pendiente.
+
+El manual técnico lo dice en una línea. La pantalla «Catálogo QR» muestra un aviso cuando el origen es `localhost`, `127.0.0.1` o `[::1]`: «Este enlace solo abre en este computador hasta que SGIP esté publicado en internet».
 
 ## 8. Pruebas (criterios de aceptación)
 
-**Backend (con base de datos, `conBase`)**
-- Encender crea la clave, y volver a encender la conserva.
-- Apagar deja la clave.
+**Backend (con base, `conBase`)**
+- Encender crea la clave; volver a encender la conserva; apagar deja la clave.
 - Cambiar la clave invalida la anterior: la ruta pública da 404.
-- Con Emprende o Crece, encender y cambiar la clave dan 403 `PLAN_NO_INCLUYE`, y apagar da 204 o 200.
-- La ruta pública da el mismo 404 en los cuatro casos de §4.4.
-- La ruta pública no muestra productos inactivos ni de otra empresa.
-- El JSON público no contiene `costo`, `existencia`, `proveedor` ni `sku`. Esto se comprueba sobre el texto de la respuesta.
-- La imagen de un producto de otra empresa da 404 con la clave propia.
-- Paginación: tamaño 24, el total respeta los filtros y una página negativa da 400.
+- Con Emprende o Crece, encender y cambiar la clave dan 403 `PLAN_NO_INCLUYE`, y apagar da 200.
+- La ruta pública da el mismo 404, idéntico byte a byte, en estos casos:
+  - forma inválida;
+  - clave inexistente;
+  - apagado;
+  - `DESACTIVADA`;
+  - prueba vencida;
+  - plan sin la función;
+  - producto ajeno;
+  - producto sin imagen;
+  - negocio sin logo.
+- Un `pagina=-1` con clave inexistente da 404, no 400.
+- No aparecen productos inactivos ni de otra empresa.
+- Con una sesión de la empresa B, la clave de A muestra los productos de A.
+- Buscar por el SKU o el código de un producto no lo devuelve.
+- El texto JSON no contiene `costo`, `existencia`, `proveedor`, `sku` ni `codigoBarras`.
+- El precio vale `null` sin regla de margen y con `tributacionSinConfigurar = 1`.
+- Paginación: tamaño 24, el total respeta los filtros, una página pasada la última viene vacía y una página negativa da 400.
+- Las cabeceras `no-store`, `no-referrer` y `noindex` están en las respuestas de éxito, de error y de imagen.
+- Presupuesto de sentencias de la página de productos.
 
 **Seguridad**
-- La ruta pública responde sin sesión, y un `POST` a ella sigue dando 401.
-- Las rutas del administrador sin sesión dan 401, y con un vendedor dan 403.
+- Las rutas públicas responden sin sesión; un `POST` a ellas da 401.
+- Un usuario con el cambio de clave pendiente recibe 200 en un `GET` público.
+- Las rutas del administrador sin sesión dan 401; con un vendedor, 403.
+- La prueba de arquitectura de los cuatro `GET`.
 
 **Front (Vitest)**
-- La pantalla, apagada y encendida, y su candado.
+- La pantalla apagada y encendida, y `PlanNoIncluido` sin el plan.
 - La confirmación de «Cambiar enlace».
-- La página pública: tarjetas, «Agotado», «Pregunta el precio», la búsqueda, la categoría, «Ver más» y «no disponible».
 - El aviso de localhost.
+- El SVG del QR codifica el enlace: se decodifica la matriz de `encode` o se compara con `encode(enlace)`.
+- La página pública: tarjetas, «Agotado», «Pregunta el precio», búsqueda, categoría, «Ver más», «no disponible», y que el `fetch` va sin credenciales ni `X-SGIP-Usuario`.
 
-**E2E** (`13-catalogo-qr.spec.js`, con su propia empresa)
-1. Publicar el catálogo.
-2. Abrir `/c/<clave>` en un contexto sin sesión y ver los productos.
-3. Cambiar el enlace: el viejo dice «no disponible».
-4. Pasar la empresa a Crece: candado y «no disponible».
-5. Leer el QR del SVG con `BarcodeDetector` en Chrome y comprobar que da el enlace.
+**E2E** (`web/e2e/13-catalogo-qr.spec.js`, con su propia empresa creada desde la plataforma, como `12-planes.spec.js`)
+1. La empresa nueva está en prueba y rige como Pro. El administrador publica el catálogo.
+2. Se abre `/c/<clave>` en un contexto de navegador sin sesión y se ven los productos.
+3. Al cambiar el enlace, el viejo dice «no disponible» y el nuevo funciona.
+4. La plataforma desactiva y activa la empresa, lo que termina la prueba. Luego le asigna Crece desde «Cambiar plan». El catálogo público dice «no disponible» y la pantalla muestra `PlanNoIncluido`.
+5. Si `'BarcodeDetector' in window`, se lee el QR del SVG y se comprueba que da el enlace. Si no está, se omite solo ese paso, con una anotación, porque Vitest ya cubre el contenido del QR.
 
 ## 9. Lo que queda al constructor
 
-- Los nombres de las clases.
-- La consulta SQL concreta. Debe reutilizar `v_precios_producto` o la consulta de `/productos/lista`, y tener un índice si el `EXPLAIN` lo pide.
-- El reparto de componentes del front.
+- Los nombres de clases y componentes.
+- La consulta SQL concreta de la página pública. Debe ser propia o usar métodos con `empresaId` explícito, y llevar un índice si el `EXPLAIN` lo pide.
 - El tono de cada tarjeta sin imagen, tomado de `tokens.css`.
