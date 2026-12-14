@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
  * cambiar el enlace (spec del catálogo QR, §4.2 y §4.3).
  *
  * La empresa es siempre la de la sesión. Encender y cambiar el enlace exigen la función del plan; apagar no, para
- * que un negocio que bajó de plan pueda retirar lo que ya publicó. Bajar de plan no apaga la bandera: la página
+ * que el servidor nunca impida retirar un catálogo; sin el plan, la puerta pública ya responde 404. Bajar de plan no apaga la bandera: la página
  * pública deja de responder mientras la puerta no se cumpla y vuelve con el mismo enlace si regresa a Pro.
  */
 @Service

@@ -164,7 +164,7 @@ El catálogo con código QR visto por quien tiene el enlace (plan Pro). Son las 
 | `GET` | `/api/v1/publico/catalogos/{clave}/productos/{productoId}/imagen` | ninguno | La miniatura guardada de la imagen principal del producto (nunca se genera al vuelo). | ruta `clave`, `productoId` | bytes de la imagen |
 | `GET` | `/api/v1/publico/catalogos/{clave}/logo` | ninguno | El logo del negocio. | ruta `clave` | bytes de la imagen |
 
-Cada petición cuesta la consulta de la puerta más una o dos propias, sin importar cuántos productos haya (una prueba con base lo comprueba). Todavía no hay límite de peticiones por IP: hoy SGIP corre solo en local, y se agrega con el despliegue en internet.
+Cada petición cuesta la consulta de la puerta más, como mucho, dos propias (el logo, ninguna), sin importar cuántos productos haya (una prueba con base lo comprueba). Todavía no hay límite de peticiones por IP: hoy SGIP corre solo en local, y se agrega con el despliegue en internet.
 
 ## Mi empresa y usuarios
 
