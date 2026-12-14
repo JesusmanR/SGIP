@@ -50,11 +50,14 @@ async function prepararCatalogo(request, sesion, prefijo) {
   await subir('/empresa/logo')
   const categoria = await api.crearCategoria(prefijo)
   const proveedor = await api.crearProveedor(prefijo)
-  const producto = await api.crearProducto({
-    categoriaId: categoria.id, proveedorId: proveedor.id, codigo: `${prefijo}-Q1`, nombre: `Tornillo ${prefijo}`,
-  })
-  await subir(`/productos/${producto.productoId ?? producto.id}/imagenes`)
-  return { nombre: producto.nombre ?? `Tornillo ${prefijo}` }
+  const nombres = [`Tornillo ${prefijo}`, `Tuerca ${prefijo}`, `Arandela${prefijo}${'X'.repeat(60 - prefijo.length - 8)}`]
+  for (const [i, nombre] of nombres.entries()) {
+    const producto = await api.crearProducto({
+      categoriaId: categoria.id, proveedorId: proveedor.id, codigo: `${prefijo}-Q${i + 1}`, nombre,
+    })
+    await subir(`/productos/${producto.productoId}/imagenes`)
+  }
+  return { nombre: nombres[0], nombreLargo: nombres[2] }
 }
 
 /** Publica desde la pantalla del administrador y devuelve el enlace que muestra. */
@@ -71,12 +74,12 @@ function sinSesion(browser, baseURL, extra = {}) {
   return browser.newContext({ baseURL, locale: 'es-CO', ...extra })
 }
 
-test('el administrador publica su catálogo, un cliente lo abre sin sesión y el enlace nuevo reemplaza al viejo', async ({
+test('el administrador publica su catálogo, un cliente lo abre sin sesión (también en 390 px) y el enlace nuevo reemplaza al viejo', async ({
   page, browser, baseURL, entrar, request, prefijo,
 }, info) => {
   test.skip(esMovil(info), 'El flujo de plataforma se recorre en escritorio')
   const { sesion } = await crearEmpresa({ page, entrar, request, prefijo })
-  const { nombre } = await prepararCatalogo(request, sesion, prefijo)
+  const { nombre, nombreLargo } = await prepararCatalogo(request, sesion, prefijo)
 
   // 1. La empresa en prueba rige como Pro: su administrador publica.
   await entrar(page, sesion, '/panel')
@@ -105,31 +108,23 @@ test('el administrador publica su catálogo, un cliente lo abre sin sesión y el
     await expect(publica.getByText('Este catálogo no está disponible')).toBeVisible()
     await publica.goto(nuevo)
     await expect(publica.getByText(nombre)).toBeVisible()
-  } finally {
-    await cliente.close()
-  }
-})
 
-test('la página pública cabe en un teléfono de 390 px sin desborde horizontal', async ({
-  page, browser, baseURL, entrar, request, prefijo,
-}, info) => {
-  test.skip(esMovil(info), 'El flujo de plataforma se recorre en escritorio')
-  const { sesion } = await crearEmpresa({ page, entrar, request, prefijo })
-  const { nombre } = await prepararCatalogo(request, sesion, prefijo)
-  await entrar(page, sesion, '/panel')
-  const enlace = await publicar(page)
-
-  const cliente = await sinSesion(browser, baseURL, {
-    viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
-  })
-  try {
-    const publica = await cliente.newPage()
-    await publica.goto(enlace)
-    await expect(publica.getByText(nombre)).toBeVisible()
-    const { ancho, visible } = await publica.evaluate(() => ({
-      ancho: document.documentElement.scrollWidth, visible: window.innerWidth,
-    }))
-    expect(ancho).toBeLessThanOrEqual(visible)
+    // Un teléfono de 390 px: tres productos, uno con un nombre largo sin espacios, sin desborde horizontal.
+    const telefono = await sinSesion(browser, baseURL, {
+      viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
+    })
+    try {
+      const movil = await telefono.newPage()
+      await movil.goto(nuevo)
+      await expect(movil.getByText(nombreLargo)).toBeVisible()
+      await expect(movil.getByText(nombre)).toBeVisible()
+      const { ancho, visible } = await movil.evaluate(() => ({
+        ancho: document.documentElement.scrollWidth, visible: window.innerWidth,
+      }))
+      expect(ancho, `scrollWidth ${ancho} contra ${visible}`).toBeLessThanOrEqual(visible)
+    } finally {
+      await telefono.close()
+    }
   } finally {
     await cliente.close()
   }
@@ -188,7 +183,12 @@ test('el código QR del cartel codifica el enlace del catálogo', async ({ page,
   await entrar(page, sesion, '/panel')
   const enlace = await publicar(page)
   const leido = await page.evaluate(async () => {
-    const svg = document.querySelector('svg.codigo-qr')
+    const original = document.querySelector('svg.codigo-qr')
+    // Un SVG suelto no hereda las hojas de estilo ni resuelve var(--qr-*): se copia el relleno ya calculado.
+    const svg = original.cloneNode(true)
+    for (const sel of ['.codigo-qr-fondo', '.codigo-qr-tinta']) {
+      svg.querySelector(sel).setAttribute('fill', getComputedStyle(original.querySelector(sel)).fill)
+    }
     const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }))
     const img = new Image()
     img.src = url
