@@ -53,6 +53,7 @@ class ImpuestoConsumoConBaseTest {
     @Autowired PlatformTransactionManager transacciones;
 
     private final List<EmpresaDePrueba> empresas = new ArrayList<>();
+    private int productosCreados;
 
     @AfterEach
     void borrarLoQueCreo() {
@@ -83,7 +84,7 @@ class ImpuestoConsumoConBaseTest {
     /** Un producto de la categoría de la empresa con precio de contado fijo de 10 000. */
     private Integer producto(EmpresaDePrueba de) {
         KeyHolder llave = new GeneratedKeyHolder();
-        String codigo = "INC-" + de.marca + "-" + System.nanoTime();
+        String codigo = "INC" + (++productosCreados) + "-" + de.marca;
         jdbc.sql("""
                 INSERT INTO productos (empresa_id, categoria_id, proveedor_id, codigo, sku, nombre, costo)
                 VALUES (:e, :cat, :prov, :codigo, :codigo, 'Producto de prueba', 5000)
