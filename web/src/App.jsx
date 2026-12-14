@@ -25,6 +25,7 @@ import { borrarSesion, debeCambiarClave, haySesion, inicioSegunRol, leerSesion }
 // Las secciones de la etapa 1 se cargan bajo demanda. Cada una es dueña de
 // su carpeta y de sus subrutas: aquí solo se registra una vez.
 // La landing también: quien entra con sesión nunca la ve, así que no tiene por qué descargarla.
+const CatalogoQr = lazy(() => import('./paginas/CatalogoQr.jsx'))
 const Informes = lazy(() => import('./paginas/informes/Informes.jsx'))
 const Caja = lazy(() => import('./paginas/caja/Rutas.jsx'))
 const Turnos = lazy(() => import('./paginas/caja/Turnos.jsx'))
@@ -55,6 +56,7 @@ const paginas = {
   '/panel': Panel,
   '/informes': Informes,
   '/catalogo': Catalogo,
+  '/catalogo-qr': CatalogoQr,
   '/clientes': Clientes,
   '/importar': Importacion,
   '/proveedores': Proveedores,
@@ -120,7 +122,7 @@ function RutaDeSeccion({ ruta, children }) {
 
 // Secciones que, sin la función en el plan, se reemplazan por la pantalla «Disponible en el plan X».
 // Las demás (domicilios, encargos, compras) siguen visibles: ahí solo se avisa que no se puede crear.
-const CERRADAS_POR_PLAN = new Set(['/importar', '/informes'])
+const CERRADAS_POR_PLAN = new Set(['/importar', '/informes', '/catalogo-qr'])
 
 /** Muestra la pantalla de plan no incluido si la sección lo exige y el plan no la trae; si no, la página. */
 function SegunPlan({ ruta, children }) {

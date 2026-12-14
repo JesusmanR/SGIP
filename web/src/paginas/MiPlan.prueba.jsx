@@ -19,7 +19,7 @@ import { apiPrueba } from '../servicios/api/prueba.js'
 import { invalidarEmpresaActual, vaciarEmpresaActual } from '../servicios/empresaActual.js'
 import { guardarSesion } from '../servicios/sesion.js'
 
-const TODAS = ['IMPORTAR_PRECIOS', 'INFORMES', 'DOMICILIOS', 'ENCARGOS', 'ORDENES_COMPRA']
+const TODAS = ['IMPORTAR_PRECIOS', 'INFORMES', 'DOMICILIOS', 'ENCARGOS', 'ORDENES_COMPRA', 'CATALOGO_QR']
 const plan = (cambios = {}) => ({
   actual: 'CRECE', efectivo: 'CRECE', enPrueba: false, funciones: TODAS.slice(0, 4),
   limites: { usuarios: 5, productos: 5000 }, uso: { usuarios: 3, productos: 48 },

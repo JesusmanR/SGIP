@@ -8,9 +8,10 @@ describe('servicios/plan', () => {
     expect(nombreDePlan('PRO')).toBe('Pro')
   })
 
-  it('planMinimo: cuatro funciones desde Crece y las órdenes de compra solo Pro', () => {
+  it('planMinimo: cuatro funciones desde Crece; las órdenes de compra y el catálogo QR solo Pro', () => {
     for (const f of ['IMPORTAR_PRECIOS', 'INFORMES', 'DOMICILIOS', 'ENCARGOS']) expect(planMinimo(f)).toBe('CRECE')
     expect(planMinimo('ORDENES_COMPRA')).toBe('PRO')
+    expect(planMinimo('CATALOGO_QR')).toBe('PRO')
   })
 
   it('incluye mira las funciones del plan efectivo', () => {

@@ -17,6 +17,12 @@ describe('PlanNoIncluido', () => {
     expect(screen.getByRole('heading', { name: 'Disponible en el plan Pro' })).toBeInTheDocument()
   })
 
+  it('el catálogo QR pide el plan Pro y explica qué hace', () => {
+    ver({ funcion: 'CATALOGO_QR', rol: 'ADMINISTRADOR' })
+    expect(screen.getByRole('heading', { name: 'Disponible en el plan Pro' })).toBeInTheDocument()
+    expect(screen.getByText(/código qr/i)).toBeInTheDocument()
+  })
+
   it('otro rol no ve «Ver planes»: se le pide hablar con su administrador', () => {
     ver({ funcion: 'INFORMES', rol: 'VENDEDOR' })
     expect(screen.queryByRole('link', { name: 'Ver planes' })).not.toBeInTheDocument()
