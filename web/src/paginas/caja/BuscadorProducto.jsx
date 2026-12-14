@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import { BusquedaAgotada, productoPorCodigo, productosPorTexto } from '../../servicios/api/caja.js'
+import { PESOS } from '../../servicios/formato.js'
 import '../../estilos/caja.css'
 import Dialogo from './Dialogo.jsx'
 
 // Formatos que reconoce la cámara (API BarcodeDetector del navegador): los de barras y el QR (RF-18), y cada cuánto se mira un cuadro.
 const FORMATOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code']
 const CADA_CUANTO_MIRA = 400
+// Búsqueda mientras se escribe: desde cuántos caracteres, cuánto se espera tras la última tecla y cuántas tarjetas se muestran con el campo vacío.
+const MINIMO_PARA_BUSCAR = 2
+const ESPERA_AL_ESCRIBIR = 250
+const MAXIMO_EN_CUADRICULA = 12
 
 /** La cámara se ofrece solo si el navegador sabe leer códigos de barras. */
 function haySoporteDeCamara() {
@@ -118,6 +123,10 @@ export default function BuscadorProducto({
   const orden = useRef(0)
   const mostrada = useRef({}) // por texto: la búsqueda más nueva cuyo resultado ya se mostró
   const anulada = useRef({}) // por texto: hasta qué búsqueda se descartó
+  // Búsqueda en vivo: lo que coincide con lo escrito (`{ texto, productos }`) y los productos para empezar a vender (campo vacío).
+  const [coincidencias, setCoincidencias] = useState(null)
+  const [inicial, setInicial] = useState([])
+  const enVivo = useRef(0) // número de la búsqueda en vivo más nueva: una respuesta con otro número se descarta
   const [aviso, setAviso] = useState(null)
   const [fallo, setFallo] = useState(null)
   const [camara, setCamara] = useState(false)
@@ -143,6 +152,39 @@ export default function BuscadorProducto({
   const avisar = useRef(alCambiarPendientes)
   avisar.current = alCambiarPendientes
   useEffect(() => { avisar.current?.(pendientes) }, [pendientes])
+
+  // Mientras se escribe: con el campo vacío se piden los productos para empezar; desde 2 caracteres y 250 ms
+  // sin teclear se buscan las coincidencias. Cada cambio invalida la búsqueda anterior, así una respuesta
+  // atrasada nunca pisa a la nueva. Un fallo aquí es silencioso: Enter y «Buscar» siguen disponibles.
+  useEffect(() => {
+    const buscado = texto.trim()
+    const numero = ++enVivo.current
+    const vigente = () => numero === enVivo.current
+    let temporizador = null
+    const traer = (consulta, alLlegar) => {
+      productosPorTexto(consulta)
+        .then((lista) => { if (vigente()) alLlegar(Array.isArray(lista) ? lista : []) })
+        .catch(() => { if (vigente()) alLlegar(null) })
+    }
+    if (buscado === '') {
+      setCoincidencias(null)
+      traer('', (lista) => setInicial((lista ?? []).slice(0, MAXIMO_EN_CUADRICULA)))
+    } else if (buscado.length >= MINIMO_PARA_BUSCAR) {
+      temporizador = setTimeout(() => {
+        traer(buscado, (lista) => setCoincidencias(lista && { texto: buscado, productos: lista }))
+      }, ESPERA_AL_ESCRIBIR)
+    } else {
+      setCoincidencias(null)
+    }
+    return () => { clearTimeout(temporizador); enVivo.current++ }
+  }, [texto])
+
+  /** Desde una coincidencia o una tarjeta: agrega, vacía el campo y deja el foco listo para el siguiente. */
+  function agregarDeLaLista(producto) {
+    agregar.current(producto)
+    setTexto('')
+    campo.current?.focus()
+  }
 
   const olvidar = (codigo) => setDesconocidos((lista) => lista.filter((c) => c !== codigo))
 
@@ -343,6 +385,51 @@ export default function BuscadorProducto({
           </button>
         </div>
       ))}
+
+      <p role="status" aria-label="Estado de la búsqueda" className="oculto-visualmente">
+        {coincidencias && (coincidencias.productos.length === 0
+          ? `No hay productos que coincidan con «${coincidencias.texto}».`
+          : `${coincidencias.productos.length} ${coincidencias.productos.length === 1 ? 'coincidencia' : 'coincidencias'}.`)}
+      </p>
+
+      {coincidencias && coincidencias.productos.length > 0 && (
+        <ul className="caja-resultados" aria-label="Coincidencias con lo escrito">
+          {coincidencias.productos.map((p) => (
+            <li key={p.id}>
+              <span>
+                <strong>{p.nombre}</strong>
+                <span className="sub-linea">{p.codigo}{p.presentacion ? ` · ${p.presentacion}` : ''} · {p.existencia} en existencia</span>
+                {!sePuedeVender(p) && <span className="sub-linea">{p.motivoNoVendible}</span>}
+              </span>
+              <button
+                type="button" className="boton secundario" disabled={!sePuedeVender(p)}
+                aria-label={`Agregar ${p.nombre}`} onClick={() => agregarDeLaLista(p)}
+              >
+                Agregar
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {texto.trim() === '' && grupos.length === 0 && inicial.length > 0 && (
+        <ul className="caja-cuadricula" aria-label="Productos para empezar a vender">
+          {inicial.map((p) => (
+            <li key={p.id}>
+              <button
+                type="button" className="caja-tarjeta-producto" disabled={!sePuedeVender(p)}
+                aria-label={`Agregar ${p.nombre}`} onClick={() => agregarDeLaLista(p)}
+              >
+                <strong className="caja-tarjeta-nombre">{p.nombre}</strong>
+                <span className="caja-tarjeta-codigo">{p.codigo}</span>
+                {sePuedeVender(p) && typeof p.precio === 'number'
+                  ? <span className="caja-tarjeta-precio cifra">{PESOS.format(p.precio)}</span>
+                  : <span className="caja-tarjeta-motivo">{p.motivoNoVendible || 'No se puede vender'}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {camara && (
         <DialogoCamara
