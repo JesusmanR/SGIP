@@ -25,7 +25,7 @@ const sumar = (pagos, filtro = () => true) => pagos.filter(filtro).reduce((a, p)
  */
 export default function Cobro({
   vista, medios, saldo, medioSaldoId = null, pagos, alCambiarPagos, bloqueo, contraEntrega, sinConexion, enviando,
-  congelado = false, esperando = false, alCobrar,
+  congelado = false, esperando = false, alCobrar, cargandoMedios = false,
   titulo = 'Resumen de la venta', rotulo = 'Resumen', desglose = true, totalRotulo = 'Total a cobrar',
 }) {
   // Cálculos del cobro: cuánto del saldo a favor queda, qué medios se ofrecen, cuánto se ha pagado y cuánto falta.
@@ -49,7 +49,8 @@ export default function Cobro({
 
   // Sugiere lo que falta por pagar: el caso normal es un solo pago por el total.
   // El monto a agregar se rellena con lo que falta por pagar.
-  useEffect(() => { setMonto(String(pendiente)) }, [pendiente])
+  // La referencia de un comprobante es de ese monto: si el total cambia, se escribe otra vez (el «Recibido» puede quedarse).
+  useEffect(() => { setMonto(String(pendiente)); setReferencia('') }, [pendiente])
 
   const medio = opciones.find((m) => String(m.id) === String(medioId)) ?? opciones[0]
 
@@ -58,12 +59,13 @@ export default function Cobro({
    * recibido; tarjeta/transferencia: referencia; saldo: tope disponible). Devuelve `{ pago }` o `{ error }`.
    */
   function construirPago() {
+    if (!medio && cargandoMedios) return { error: 'Cargando medios de pago…' }
     if (!medio) return { error: 'No hay medios de pago activos. Pídele al administrador que los configure.' }
     const valor = monto.trim()
     if (!ENTERO.test(valor) || Number(valor) <= 0) return { error: 'Escribe un monto en pesos enteros mayor que cero.' }
     const importe = Number(valor)
     if (importe > pendiente) return { error: 'El monto no puede pasar de lo que falta por pagar.' }
-    const pago = { clave: `pago-${++consecutivo}`, medioId: medio.id, tipo: medio.tipo, nombre: medio.nombre, monto: importe }
+    const pago = { medioId: medio.id, tipo: medio.tipo, nombre: medio.nombre, monto: importe }
     if (medio.tipo === 'EFECTIVO') {
       const entregado = recibido.trim() === '' ? importe : Number(recibido.trim())
       if (!ENTERO.test(String(entregado))) return { error: 'Escribe lo recibido en pesos enteros.' }
@@ -85,7 +87,7 @@ export default function Cobro({
     setError(null)
     const { pago, error: motivo } = construirPago()
     if (motivo) return setError(motivo)
-    alCambiarPagos([...pagos, pago])
+    alCambiarPagos([...pagos, { ...pago, clave: `pago-${++consecutivo}` }])
     setRecibido('')
     setReferencia('')
   }
@@ -94,7 +96,7 @@ export default function Cobro({
   // Con pagos parciales o varios medios se sigue usando «Agregar pago».
   const { pago: pagoDelFormulario, error: motivoDelPago } = construirPago()
   const formularioCubreElTotal = pagos.length === 0 && !contraEntrega && total > 0 && pagoDelFormulario?.monto === total
-  const pagosParaCobrar = formularioCubreElTotal ? [pagoDelFormulario] : pagos
+  const pagosParaCobrar = formularioCubreElTotal ? [pagoDelFormulario] : pagos // sin `clave` hasta que se agrega de verdad
 
   // Con la venta congelada (resultado ambiguo) solo se reintenta: «Cobrar» queda quieto.
   // El botón «Cobrar» usa la misma regla que la pantalla de la caja (`puedeCobrar`).
@@ -116,8 +118,9 @@ export default function Cobro({
 
   /** «Cobrar»: si el pago estaba solo en el formulario, lo agrega a la lista y entrega los pagos finales. */
   function cobrar() {
-    if (formularioCubreElTotal) alCambiarPagos(pagosParaCobrar)
-    alCobrar(pagosParaCobrar)
+    const aEnviar = formularioCubreElTotal ? [{ ...pagoDelFormulario, clave: `pago-${++consecutivo}` }] : pagos
+    if (formularioCubreElTotal) alCambiarPagos(aEnviar)
+    alCobrar(aEnviar)
   }
 
   return (

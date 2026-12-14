@@ -181,6 +181,17 @@ describe('nueva cotización', () => {
     expect(screen.getByTestId('total-cotizacion')).toHaveTextContent(pesos(119000))
   })
 
+  it('el buscador busca mientras se escribe, pero no ofrece la cuadrícula de productos de la caja', async () => {
+    const { productosPorTexto } = await import('../../servicios/api/caja.js')
+    montar('/cotizaciones/nueva')
+    await screen.findByLabelText(/buscar producto/i)
+    await new Promise((r) => setTimeout(r, 30))
+    expect(productosPorTexto).not.toHaveBeenCalledWith('')
+    expect(screen.queryByRole('list', { name: /para empezar a vender/i })).not.toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText(/buscar producto/i), 'pintura')
+    expect(await screen.findByRole('list', { name: /coincidencias con lo escrito/i })).toBeInTheDocument()
+  })
+
   it('las líneas usan el mismo carrito compacto que la caja (contenedor y clases por celda)', async () => {
     montar('/cotizaciones/nueva')
     await agregar(TORNILLO)

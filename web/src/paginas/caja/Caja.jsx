@@ -109,6 +109,7 @@ function Venta({ turno }) {
   const [descuentoTotal, setDescuentoTotal] = useState(SIN_DESCUENTO)
   const [motivoEncargo, setMotivoEncargo] = useState('')
   const [pagos, setPagos] = useState([])
+  const pagoAgregadoSolo = useRef(null) // los pagos de antes, si «Cobrar» agregó el pago y el PIN aún no se confirma
   const [saldo, setSaldo] = useState(0)
   const [medioSaldoId, setMedioSaldoId] = useState(null)
   // Una venta restaurada tras recargar: ya no hay carrito, solo se puede reintentar su cuerpo guardado o abandonarla.
@@ -335,6 +336,7 @@ function Venta({ turno }) {
 
   /** Envía la venta. Devuelve el texto del error, o null si quedó registrada. */
   async function enviar(autorizacion, pagosDeLaVenta = pagos) {
+    pagoAgregadoSolo.current = null // ya se envió: el pago queda con la venta
     setMensaje(null)
     // 1. Se arma el cuerpo con la clave de idempotencia y se envía (con la autorización del administrador si hizo falta).
     // 2. Venta restaurada tras recargar: no hay carrito del que armar el recibo, solo se confirma el consecutivo.
@@ -379,11 +381,21 @@ function Venta({ turno }) {
     return resultado.error ?? null
   }
 
+  /** Cierra el PIN sin autorizar: si no se envió nada, el pago que «Cobrar» agregó solo se quita. */
+  function cancelarPin() {
+    if (pagoAgregadoSolo.current) setPagos(pagoAgregadoSolo.current)
+    pagoAgregadoSolo.current = null
+    setDialogo(null)
+  }
+
   /** Botón «Cobrar»: si el descuento o la venta sin existencia exigen autorización y quien vende no es administrador, pide el PIN; si no, envía. */
   function iniciarCobro(pagosDelCobro = pagos) {
     // Con PIN el diálogo se abre ya con esos pagos en el estado; sin PIN se envían de una vez.
-    if (necesitaPin) setDialogo('pin')
-    else enviar(undefined, pagosDelCobro)
+    if (necesitaPin) {
+      // Si «Cobrar» acaba de agregar el pago, se recuerda cómo estaban los pagos por si se cancela el PIN.
+      pagoAgregadoSolo.current = pagosDelCobro.length > pagos.length ? pagos : null
+      setDialogo('pin')
+    } else enviar(undefined, pagosDelCobro)
   }
 
   // «Reintentar» respeta lo mismo que «Cobrar»: bloqueos, pagos que cuadran y conexión.
@@ -504,7 +516,7 @@ function Venta({ turno }) {
           )}
 
           <Cobro
-            vista={vista} medios={medios.datos ?? []} saldo={saldo} medioSaldoId={medioSaldoId} pagos={pagos} alCambiarPagos={setPagos}
+            cargandoMedios={medios.cargando} vista={vista} medios={medios.datos ?? []} saldo={saldo} medioSaldoId={medioSaldoId} pagos={pagos} alCambiarPagos={setPagos}
             bloqueo={bloqueo} contraEntrega={contraEntrega} sinConexion={sinConexion}
             enviando={envio.enviando} congelado={congelado} esperando={escaneando} alCobrar={(pagosDelCobro) => iniciarCobro(pagosDelCobro)}
           />
@@ -512,7 +524,7 @@ function Venta({ turno }) {
       </div>
 
       {dialogo === 'pin' && (
-        <DialogoPin motivos={motivos} alConfirmar={enviar} alCerrar={() => setDialogo(null)} />
+        <DialogoPin motivos={motivos} alConfirmar={enviar} alCerrar={cancelarPin} />
       )}
     </>
   )

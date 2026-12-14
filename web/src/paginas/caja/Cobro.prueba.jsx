@@ -12,12 +12,13 @@ beforeEach(() => vi.clearAllMocks())
 const VISTA = { subtotal: 10000, descuento: 0, iva: 1900, total: 11900, motivo: null, lineas: [{}] }
 const MEDIOS_CAJA = MEDIOS.filter((m) => m.tipo !== 'SALDO_A_FAVOR')
 
-function Pantalla({ vista = VISTA, saldo = 0, bloqueo = null, contraEntrega = false, sinConexion = false, medios = MEDIOS }) {
+function Pantalla({ vista = VISTA, saldo = 0, bloqueo = null, contraEntrega = false, sinConexion = false, medios = MEDIOS, cargandoMedios = false }) {
   const [pagos, setPagos] = useState([])
   return (
     <Cobro
       vista={vista} medios={medios} saldo={saldo} pagos={pagos} alCambiarPagos={setPagos}
       bloqueo={bloqueo} contraEntrega={contraEntrega} sinConexion={sinConexion} enviando={false} alCobrar={alCobrar}
+      cargandoMedios={cargandoMedios}
     />
   )
 }
@@ -98,6 +99,25 @@ describe('cobro', () => {
       expect(cobrar()).toBeEnabled()
       await userEvent.click(cobrar())
       expect(alCobrar.mock.calls[0][0]).toEqual([expect.objectContaining({ tipo: 'TARJETA', referencia: 'A-77' })])
+    })
+
+    it('con transferencia pide la referencia antes de habilitar', async () => {
+      render(<Pantalla />)
+      await userEvent.selectOptions(screen.getByLabelText(/medio de pago/i), 'Transferencia')
+      expect(cobrar()).toBeDisabled()
+      expect(screen.getByText(/escribe la referencia/i, { selector: '.caja-total-mensaje' })).toBeInTheDocument()
+    })
+
+    it('mientras cargan los medios de pago no dice que no hay medios', () => {
+      render(<Pantalla medios={[]} cargandoMedios />)
+      expect(cobrar()).toBeDisabled()
+      expect(screen.queryByText(/no hay medios de pago activos/i)).not.toBeInTheDocument()
+      expect(screen.getByText(/cargando medios de pago/i, { selector: '.caja-total-mensaje' })).toBeInTheDocument()
+    })
+
+    it('si de verdad no hay medios activos, lo dice', () => {
+      render(<Pantalla medios={[]} />)
+      expect(screen.getByText(/no hay medios de pago activos/i, { selector: '.caja-total-mensaje' })).toBeInTheDocument()
     })
 
     it('con un pago parcial agregado, «Cobrar» sigue pidiendo cuadrar los pagos', async () => {
