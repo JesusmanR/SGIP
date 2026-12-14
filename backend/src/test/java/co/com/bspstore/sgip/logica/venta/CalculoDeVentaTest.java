@@ -514,7 +514,7 @@ class CalculoDeVentaTest {
         for (String clase : new String[] {"ICA", "iva", null}) {
             IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> CalculoDeVenta.calcular(
                     List.of(deClase(1, 1_000, IVA_19, "GRAVADO", clase)), null), String.valueOf(clase));
-            assertEquals("Clase de impuesto desconocida.", e.getMessage());
+            assertEquals("Clase de impuesto desconocida", e.getMessage());
         }
     }
 

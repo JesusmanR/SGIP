@@ -72,7 +72,7 @@ public final class CalculoDeVenta {
     private static final String DESCUENTO_DESMESURADO =
             "El descuento tiene más cifras de las que se admiten.";
     private static final String DESCUENTO_MAYOR = "El descuento no puede ser mayor que el valor al que se aplica.";
-    private static final String CLASE_DESCONOCIDA = "Clase de impuesto desconocida.";
+    private static final String CLASE_DESCONOCIDA = "Clase de impuesto desconocida";
     private static final String EFECTIVO_RECIBIDO =
             "El efectivo recibido debe ser un monto en pesos enteros que cubra el total en efectivo.";
 
