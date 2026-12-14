@@ -64,4 +64,11 @@ describe('cliente de la vitrina', () => {
     const error = await portada(CLAVE).catch((e) => e)
     expect(error).not.toBeInstanceOf(CatalogoNoDisponible)
   })
+
+  it('un 200 con cuerpo que no es JSON se dice en español', async () => {
+    fetch.mockResolvedValue({ ok: true, status: 200, json: async () => { throw new SyntaxError('Unexpected token < in JSON') } })
+    const error = await portada(CLAVE).catch((e) => e)
+    expect(error).not.toBeInstanceOf(CatalogoNoDisponible)
+    expect(error.message).toBe('No se pudo cargar el catálogo. Intenta de nuevo.')
+  })
 })

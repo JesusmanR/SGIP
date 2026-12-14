@@ -153,6 +153,31 @@ describe('vitrina pública', () => {
     expect(screen.queryByText('Producto 1')).toBeNull()
   })
 
+  it('«Ver más» que falla y se reintenta pide la página 1 y agrega a la lista', async () => {
+    const primera = Array.from({ length: 24 }, (_, i) => producto(i + 1))
+    productos.mockResolvedValueOnce(pagina(primera, 26))
+      .mockRejectedValueOnce(new Error('red'))
+      .mockResolvedValueOnce(pagina([producto(25), producto(26)], 26, 1))
+    montar()
+    await screen.findByText('Producto 24')
+    await userEvent.click(screen.getByRole('button', { name: /ver más/i }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /reintentar/i }))
+    expect(await screen.findByText('Producto 26')).toBeInTheDocument()
+    expect(productos).toHaveBeenLastCalledWith(CLAVE, expect.objectContaining({ pagina: 1 }))
+    expect(screen.getByText('Producto 1')).toBeInTheDocument()
+    expect(screen.getByText('Producto 24')).toBeInTheDocument()
+  })
+
+  it('el aviso para lectores de pantalla ya está montado, vacío, mientras carga', async () => {
+    productos.mockImplementation(() => new Promise(() => {}))
+    montar()
+    await screen.findByRole('heading', { name: 'Black Steel Parts' })
+    const aviso = document.querySelector('p.oculto-visualmente[role="status"]')
+    expect(aviso).not.toBeNull()
+    expect(aviso).toHaveTextContent('')
+  })
+
   it('un logo que no carga no se pinta', async () => {
     montar()
     await screen.findByText('Producto 1')
