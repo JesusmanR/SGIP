@@ -187,6 +187,64 @@ class BusquedaCajaConsultasConBaseTest {
         assertEquals("Lata 19", encontrados.get(19).nombre());
     }
 
+    // ------------------------------------------------------- la lista inicial (sin texto)
+
+    @Test
+    void sinTextoDevuelveLosPrimerosDoceVendiblesPorNombre() {
+        for (int i = 14; i >= 0; i--) {
+            crear(empresa, "P%02d-%s".formatted(i, empresa.marca), null, "Producto %02d".formatted(i));
+        }
+
+        List<ProductoParaCaja> inicial = caja.buscar("", 0);
+
+        assertEquals(12, inicial.size());
+        assertEquals("Producto 00", inicial.get(0).nombre());
+        assertEquals("Producto 11", inicial.get(11).nombre());
+        assertTrue(inicial.stream().allMatch(ProductoParaCaja::vendible));
+        assertEquals(5, caja.buscar("   ", 5).size(), "el límite pedido se respeta");
+        assertEquals(15, caja.buscar(null, 500).size(), "y el tope es veinte, no doce");
+    }
+
+    @Test
+    void sinTextoNoAparecenInactivosSinPrecioNiProductosDeOtraEmpresa() {
+        EmpresaDePrueba otra = nuevaEmpresa("Caja ajena");
+        crear(otra, "AJENO-" + otra.marca, null, "Aaa ajeno");
+        Producto activo = crear(empresa, codigo("A"), null, "Bbb activo");
+        Producto inactivo = crear(empresa, codigo("I"), null, "Aaa inactivo");
+        desactivar(empresa, inactivo.getId());
+        Producto sinPrecio = new Producto(empresa.empresaId, empresa.categoriaId, empresa.proveedorId,
+                codigo("S"), codigo("S"), "Aaa sin precio", new BigDecimal("1000.00"));
+        repositorioProductos.save(sinPrecio);
+
+        List<Integer> inicial = caja.buscar("", 0).stream().map(ProductoParaCaja::id).toList();
+
+        assertEquals(List.of(activo.getId()), inicial);
+    }
+
+    @Test
+    void sinTextoHaceUnaConsultaCoincidan15O30() {
+        for (int i = 0; i < 15; i++) {
+            crear(empresa, "P%02d-%s".formatted(i, empresa.marca), null, "Producto %02d".formatted(i));
+        }
+        Mockito.clearInvocations(jdbc);
+        int pocos = caja.buscar("", 0).size();
+        long consultasConPocos = sentencias();
+
+        for (int i = 15; i < 30; i++) {
+            crear(empresa, "P%02d-%s".formatted(i, empresa.marca), null, "Producto %02d".formatted(i));
+        }
+        Mockito.clearInvocations(jdbc);
+        int muchos = caja.buscar("", 0).size();
+        long consultasConMuchos = sentencias();
+
+        System.out.println("CONSULTAS de la lista inicial: con 15 productos " + consultasConPocos
+                + " ; con 30 (devuelve " + muchos + ") " + consultasConMuchos);
+        assertEquals(12, pocos);
+        assertEquals(12, muchos);
+        assertEquals(1, consultasConPocos);
+        assertEquals(1, consultasConMuchos);
+    }
+
     // ------------------------------------------------------- las consultas
 
     @Test

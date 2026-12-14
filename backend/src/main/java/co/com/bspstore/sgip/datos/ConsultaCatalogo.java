@@ -179,6 +179,11 @@ public class ConsultaCatalogo {
                 .list();
     }
 
+    /** La lista inicial de la caja: los primeros productos vendibles por nombre. Aún sin escribir. */
+    public List<ProductoEnCatalogo> listarVendibles(Integer empresaId, int limite) {
+        throw new UnsupportedOperationException("pendiente");
+    }
+
     /**
      * Una página del catálogo con los mismos filtros que {@link #listar}: {@code desde} filas saltadas y a lo sumo
      * {@code tamano} devueltas. Pasada la última fila no devuelve nada; no es un error.
