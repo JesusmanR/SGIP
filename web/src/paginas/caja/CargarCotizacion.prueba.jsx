@@ -140,6 +140,18 @@ describe('caja: cargar cotización', () => {
     expect(JSON.stringify(cuerpo)).not.toMatch(/"precio(Unitario|Hoy)?":/)
   })
 
+  it('cobrar con un clic una cotización cargada: sin «Agregar pago», con su cotización y un pago por el total', async () => {
+    await abrirCaja()
+    await cargar(cotizacion())
+    await screen.findByLabelText('Cantidad de Tornillo M6')
+    await userEvent.click(screen.getByRole('button', { name: /^cobrar$/i }))
+    await waitFor(() => expect(registrarVenta).toHaveBeenCalledTimes(1))
+    const cuerpo = registrarVenta.mock.calls[0][0]
+    expect(cuerpo.cotizacion).toEqual({ id: 12, preciosCongelados: true })
+    expect(cuerpo.pagos).toHaveLength(1)
+    expect(cuerpo.pagos[0]).toEqual(expect.objectContaining({ medioId: 1 }))
+  })
+
   it('cobrar una vencida manda preciosCongelados falso', async () => {
     await abrirCaja()
     await cargar(vencida())

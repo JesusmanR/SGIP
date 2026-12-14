@@ -1,12 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import { BusquedaAgotada, productoPorCodigo, productosPorTexto } from '../../servicios/api/caja.js'
+import { PESOS } from '../../servicios/formato.js'
 import '../../estilos/caja.css'
 import Dialogo from './Dialogo.jsx'
 
 // Formatos que reconoce la cámara (API BarcodeDetector del navegador): los de barras y el QR (RF-18), y cada cuánto se mira un cuadro.
 const FORMATOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code']
 const CADA_CUANTO_MIRA = 400
+// Búsqueda mientras se escribe: desde cuántos caracteres, cuánto se espera tras la última tecla y cuántas tarjetas se muestran con el campo vacío.
+const MINIMO_PARA_BUSCAR = 2
+const ESPERA_AL_ESCRIBIR = 250
+const MAXIMO_EN_CUADRICULA = 12
+// Cada cuánto se vuelve a pedir la cuadrícula al vaciar el campo: un lector que escanea sin parar no la pide cada vez.
+const VIGENCIA_DE_LA_CUADRICULA = 20_000
 
 /** La cámara se ofrece solo si el navegador sabe leer códigos de barras. */
 function haySoporteDeCamara() {
@@ -99,8 +106,9 @@ function DialogoCamara({ alLeer, alCerrar }) {
  * ofrece buscar por nombre. La caja no crea productos: los crea el administrador en el catálogo.
  */
 export default function BuscadorProducto({
-  alAgregar, entradaRef, alCambiarPendientes, sePuedeVender = (producto) => producto.vendible,
+  alAgregar, entradaRef, alCambiarPendientes, sePuedeVender = (producto) => producto.vendible, conCuadricula = false,
 }) {
+  const idBase = useId()
   const propia = useRef(null)
   const campo = entradaRef ?? propia
   const [texto, setTexto] = useState('')
@@ -118,6 +126,12 @@ export default function BuscadorProducto({
   const orden = useRef(0)
   const mostrada = useRef({}) // por texto: la búsqueda más nueva cuyo resultado ya se mostró
   const anulada = useRef({}) // por texto: hasta qué búsqueda se descartó
+  // Búsqueda en vivo: lo que coincide con lo escrito (`{ texto, productos }`) y los productos para empezar a vender (campo vacío).
+  const [coincidencias, setCoincidencias] = useState(null)
+  const [inicial, setInicial] = useState([])
+  const cuadriculaPedida = useRef(null) // cuándo se pidió la cuadrícula por última vez
+  const enCuadricula = useRef(0)
+  const enVivo = useRef(0) // número de la búsqueda en vivo más nueva: una respuesta con otro número se descarta
   const [aviso, setAviso] = useState(null)
   const [fallo, setFallo] = useState(null)
   const [camara, setCamara] = useState(false)
@@ -143,6 +157,47 @@ export default function BuscadorProducto({
   const avisar = useRef(alCambiarPendientes)
   avisar.current = alCambiarPendientes
   useEffect(() => { avisar.current?.(pendientes) }, [pendientes])
+
+  // Mientras se escribe: desde 2 caracteres y 250 ms sin teclear se buscan las coincidencias. Cada cambio
+  // invalida la búsqueda anterior, así una respuesta atrasada nunca pisa a la nueva. Un fallo aquí es
+  // silencioso: Enter y «Buscar» siguen disponibles.
+  const buscado = texto.trim()
+  useEffect(() => {
+    const numero = ++enVivo.current
+    let temporizador = null
+    if (buscado.length >= MINIMO_PARA_BUSCAR) {
+      temporizador = setTimeout(() => {
+        productosPorTexto(buscado)
+          .then((lista) => { if (numero === enVivo.current) setCoincidencias({ texto: buscado, productos: Array.isArray(lista) ? lista : [] }) })
+          .catch(() => { if (numero === enVivo.current) setCoincidencias(null) })
+      }, ESPERA_AL_ESCRIBIR)
+    } else {
+      setCoincidencias(null)
+    }
+    return () => { clearTimeout(temporizador); enVivo.current++ }
+  }, [buscado])
+
+  // Con el campo vacío se piden los productos para empezar a vender, sin repetir la petición en cada escaneo
+  // (vale unos segundos). Esta petición lleva su propio número: escribir una letra no la descarta.
+  const vacio = buscado === ''
+  useEffect(() => {
+    if (!conCuadricula || !vacio) return
+    if (cuadriculaPedida.current !== null && Date.now() - cuadriculaPedida.current <= VIGENCIA_DE_LA_CUADRICULA) return
+    cuadriculaPedida.current = Date.now()
+    const numero = ++enCuadricula.current
+    productosPorTexto('')
+      .then((lista) => {
+        if (numero === enCuadricula.current) setInicial((Array.isArray(lista) ? lista : []).slice(0, MAXIMO_EN_CUADRICULA))
+      })
+      .catch(() => {}) // la marca de tiempo se conserva: un servidor caído no recibe una petición por escaneo
+  }, [vacio, conCuadricula])
+
+  /** Desde una coincidencia o una tarjeta: agrega, vacía el campo y deja el foco listo para el siguiente. */
+  function agregarDeLaLista(producto) {
+    agregar.current(producto)
+    setTexto('')
+    campo.current?.focus()
+  }
 
   const olvidar = (codigo) => setDesconocidos((lista) => lista.filter((c) => c !== codigo))
 
@@ -343,6 +398,59 @@ export default function BuscadorProducto({
           </button>
         </div>
       ))}
+
+      <p role="status" aria-label="Estado de la búsqueda" className="oculto-visualmente">
+        {coincidencias && (coincidencias.productos.length === 0
+          ? `No hay productos que coincidan con «${coincidencias.texto}».`
+          : `${coincidencias.productos.length} ${coincidencias.productos.length === 1 ? 'coincidencia' : 'coincidencias'}.`)}
+      </p>
+
+      {/* Con resultados de Enter o de «Buscar por nombre» a la vista no se repiten los mismos botones «Agregar». */}
+      {grupos.length === 0 && coincidencias && coincidencias.productos.length > 0 && (
+        <ul className="caja-resultados" aria-label="Coincidencias con lo escrito">
+          {coincidencias.productos.map((p) => (
+            <li key={p.id}>
+              <span>
+                <strong>{p.nombre}</strong>
+                <span className="sub-linea">{p.codigo}{p.presentacion ? ` · ${p.presentacion}` : ''} · {p.existencia} en existencia</span>
+                {!sePuedeVender(p) && <span className="sub-linea">{p.motivoNoVendible}</span>}
+              </span>
+              <button
+                type="button" className="boton secundario" disabled={!sePuedeVender(p)}
+                aria-label={`Agregar ${p.nombre}`} onClick={() => agregarDeLaLista(p)}
+              >
+                Agregar
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {conCuadricula && texto.trim() === '' && grupos.length === 0 && inicial.length > 0 && (
+        <ul className="caja-cuadricula" aria-label="Productos para empezar a vender">
+          {inicial.map((p) => {
+            const vendible = sePuedeVender(p)
+            const idCodigo = `${idBase}-c${p.id}`
+            const idDetalle = `${idBase}-d${p.id}`
+            return (
+              <li key={p.id}>
+                {/* aria-disabled y no disabled: la tarjeta sigue en el orden del teclado y su motivo se anuncia. */}
+                <button
+                  type="button" className="caja-tarjeta-producto" aria-disabled={!vendible || undefined}
+                  aria-label={`Agregar ${p.nombre}`} aria-describedby={`${idCodigo} ${idDetalle}`}
+                  onClick={() => { if (vendible) agregarDeLaLista(p) }}
+                >
+                  <strong className="caja-tarjeta-nombre">{p.nombre}</strong>
+                  <span className="caja-tarjeta-codigo" id={idCodigo}>{p.codigo}</span>
+                  {vendible && typeof p.precio === 'number'
+                    ? <span className="caja-tarjeta-precio cifra" id={idDetalle}>{PESOS.format(p.precio)}</span>
+                    : <span className="caja-tarjeta-motivo" id={idDetalle}>{p.motivoNoVendible || 'No se puede vender'}</span>}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
 
       {camara && (
         <DialogoCamara

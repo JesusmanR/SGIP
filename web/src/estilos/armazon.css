@@ -58,7 +58,7 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
    menú se desplaza y una sombra arriba o abajo avisa de que hay más (las dos primeras capas
    tapan la sombra cuando ya se llegó al extremo). */
 .menu-lateral nav {
-  flex: 1; overflow-y: auto; min-height: 0;
+  flex: 1; overflow-y: auto; min-height: 0; scrollbar-width: thin;
   background:
     linear-gradient(var(--menu-fondo) 30%, transparent) center top / 100% 24px no-repeat local,
     linear-gradient(transparent, var(--menu-fondo) 70%) center bottom / 100% 24px no-repeat local,
@@ -199,7 +199,9 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
     position: absolute; top: 5px; left: calc(50% + 2px); margin: 0; padding: 1px;
     background: var(--menu-fondo); border-radius: 50%; width: 12px; height: 12px;
   }
-  .menu-lateral.plegado nav { overflow-x: hidden; }
+  /* El riel de 75 px no luce barra: se sigue desplazando con la rueda y el teclado. */
+  .menu-lateral.plegado nav { overflow-x: hidden; scrollbar-width: none; }
+  .menu-lateral.plegado nav::-webkit-scrollbar { display: none; }
   .menu-lateral.plegado .menu-grupo-titulo { margin: 0; }
   .menu-lateral.plegado nav a { justify-content: center; gap: 0; padding: 0; }
   .menu-lateral.plegado .menu-perfil { flex-direction: column; gap: var(--espacio-2); padding: 12px 0 0; }

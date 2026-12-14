@@ -90,6 +90,17 @@ describe('domicilios', () => {
     expect(screen.queryByRole('region', { name: /cobro de V-0043/i })).not.toBeInTheDocument()
   })
 
+  it('«Registrar cobro» con un clic: «Cobrar» ya está habilitado y envía el pago del formulario', async () => {
+    montar()
+    await screen.findByText('V-0042')
+    await userEvent.click(screen.getByRole('tab', { name: /por cobrar/i }))
+    await userEvent.click(await screen.findByRole('button', { name: /registrar cobro.*V-0043/i }))
+    const cobro = await screen.findByRole('region', { name: /cobro de V-0043/i })
+    listarDomicilios.mockImplementation(async () => [COBRAR_HOY])
+    await userEvent.click(within(cobro).getByRole('button', { name: /^cobrar$/i }))
+    await waitFor(() => expect(cobrarDomicilio).toHaveBeenCalledWith(101, [{ medioId: 1, monto: 85000, recibido: 85000 }]))
+  })
+
   it('el cobro de un domicilio no ofrece «Saldo a favor» aunque el cliente tenga saldo, y ni siquiera lo consulta', async () => {
     saldoDeCliente.mockResolvedValue({ saldo: 30000, medioId: 9 })
     montar()

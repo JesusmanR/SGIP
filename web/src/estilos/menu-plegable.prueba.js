@@ -46,4 +46,13 @@ describe('menú plegable (armazon.css)', () => {
   it('no usa colores literales en las reglas nuevas', () => {
     expect(escritorio).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i)
   })
+
+  it('el riel plegado oculta la barra del nav (sigue desplazándose) y el menú abierto usa barra fina', () => {
+    const plegado = /\.menu-lateral\.plegado nav\s*\{([^}]*)\}/.exec(escritorio)?.[1] ?? ''
+    expect(plegado).toMatch(/scrollbar-width:\s*none/)
+    expect(plegado).not.toMatch(/overflow(-y)?:\s*hidden/)
+    expect(escritorio).toMatch(/\.menu-lateral\.plegado nav::-webkit-scrollbar\s*\{\s*display:\s*none/)
+    const abierto = /\.menu-lateral nav\s*\{([^}]*)\}/.exec(css)?.[1] ?? ''
+    expect(abierto).toMatch(/scrollbar-width:\s*thin/)
+  })
 })

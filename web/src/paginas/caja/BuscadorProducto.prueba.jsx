@@ -1,4 +1,5 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { StrictMode } from 'react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -11,9 +12,20 @@ vi.mock('../../servicios/api/caja.js')
 const alAgregar = vi.fn()
 const campo = () => screen.getByLabelText(/buscar producto/i)
 
+// Las pruebas de Enter y de «buscar por nombre» no cuentan con la cuadrícula inicial: el campo vacío (`''`) no
+// devuelve productos y las respuestas «de una vez» se reservan para las búsquedas con texto.
+let porVenir = []
+const proximaBusqueda = (respuesta) => porVenir.push(respuesta)
+const conTexto = () => productosPorTexto.mock.calls.filter((c) => c[0] !== '')
 beforeEach(() => {
   vi.resetAllMocks()
   prepararApi()
+  porVenir = []
+  const porNombre = productosPorTexto.getMockImplementation()
+  productosPorTexto.mockImplementation(async (texto) => {
+    if (texto === '') return []
+    return porVenir.length > 0 ? porVenir.shift()(texto) : porNombre(texto)
+  })
 })
 afterEach(() => {
   delete window.BarcodeDetector
@@ -21,6 +33,7 @@ afterEach(() => {
 })
 
 const montar = () => render(<BuscadorProducto alAgregar={alAgregar} />)
+const montarConCuadricula = () => render(<BuscadorProducto alAgregar={alAgregar} conCuadricula />)
 
 describe('buscador de producto', () => {
   it('Enter con un código lo busca por código, lo agrega y deja el campo limpio y con el foco', async () => {
@@ -147,7 +160,7 @@ describe('buscador de producto', () => {
     })
 
     it('si la búsqueda por nombre falla, queda la advertencia del código para atenderla a mano', async () => {
-      productosPorTexto.mockRejectedValueOnce(new Error('Se cayó'))
+      proximaBusqueda(() => Promise.reject(new Error('Se cayó')))
       montar()
       await userEvent.type(campo(), 'pintura{Enter}')
       expect(await screen.findByText(/no encontramos ese código: pintura/i)).toBeInTheDocument()
@@ -158,7 +171,7 @@ describe('buscador de producto', () => {
       montar()
       await userEvent.type(campo(), '7701234567890{Enter}')
       await waitFor(() => expect(alAgregar).toHaveBeenCalledWith(TORNILLO))
-      expect(productosPorTexto).not.toHaveBeenCalled()
+      expect(conTexto()).toHaveLength(0)
     })
 
     it('dos códigos desconocidos con la primera búsqueda en vuelo: ninguno se pierde (resultados o advertencia)', async () => {
@@ -195,7 +208,7 @@ describe('buscador de producto', () => {
       await userEvent.type(campo(), 'pintura{Enter}')
       await screen.findByRole('button', { name: 'Agregar Pintura blanca' })
       let soltar
-      productosPorTexto.mockImplementationOnce(() => new Promise((resolver) => { soltar = resolver }))
+      proximaBusqueda(() => new Promise((resolver) => { soltar = resolver }))
       await userEvent.type(campo(), 'pintura{Enter}')
       await userEvent.click(screen.getByRole('button', { name: /descartar los resultados de pintura/i }))
       await act(async () => { soltar([PINTURA]) })
@@ -204,8 +217,8 @@ describe('buscador de producto', () => {
 
     it('un resultado atrasado nunca pisa a uno más nuevo del mismo nombre', async () => {
       let soltarViejo
-      productosPorTexto.mockImplementationOnce(() => new Promise((resolver) => { soltarViejo = resolver }))
-      productosPorTexto.mockImplementationOnce(async () => [PINTURA])
+      proximaBusqueda(() => new Promise((resolver) => { soltarViejo = resolver }))
+      proximaBusqueda(async () => [PINTURA])
       montar()
       await userEvent.type(campo(), 'pintura{Enter}pintura{Enter}')
       await screen.findByRole('button', { name: 'Agregar Pintura blanca' })
@@ -217,7 +230,7 @@ describe('buscador de producto', () => {
     it('mientras la búsqueda por nombre sigue en vuelo cuenta como pendiente: no se cobra con ella a medias', async () => {
       const alCambiarPendientes = vi.fn()
       let soltar
-      productosPorTexto.mockImplementationOnce(() => new Promise((resolver) => { soltar = resolver }))
+      proximaBusqueda(() => new Promise((resolver) => { soltar = resolver }))
       render(<BuscadorProducto alAgregar={alAgregar} alCambiarPendientes={alCambiarPendientes} />)
       await userEvent.type(campo(), 'pintura{Enter}')
       await waitFor(() => expect(productoPorCodigo).toHaveBeenCalled())
@@ -244,11 +257,11 @@ describe('buscador de producto', () => {
     })
 
     it('el botón «Buscar por nombre» de un código sin encontrar sigue funcionando a mano', async () => {
-      productosPorTexto.mockRejectedValueOnce(new Error('Se cayó'))
+      proximaBusqueda(() => Promise.reject(new Error('Se cayó')))
       montar()
       await userEvent.type(campo(), 'pintura{Enter}')
       await userEvent.click(await screen.findByRole('button', { name: /buscar por nombre el código pintura/i }))
-      expect(productosPorTexto).toHaveBeenCalledTimes(2)
+      expect(conTexto()).toHaveLength(2)
       await userEvent.click(await screen.findByRole('button', { name: 'Agregar Pintura blanca' }))
       expect(alAgregar).toHaveBeenCalledWith(PINTURA)
       expect(screen.queryByText(/no encontramos ese código/i)).not.toBeInTheDocument()
@@ -257,7 +270,7 @@ describe('buscador de producto', () => {
     })
 
     it('un nombre lento no frena los escaneos que vienen detrás', async () => {
-      productosPorTexto.mockImplementationOnce(() => new Promise(() => {}))
+      proximaBusqueda(() => new Promise(() => {}))
       montar()
       await userEvent.type(campo(), 'pintura{Enter}7701234567890{Enter}')
       await waitFor(() => expect(alAgregar).toHaveBeenCalledWith(TORNILLO))
@@ -379,6 +392,207 @@ describe('buscador de producto', () => {
       await act(async () => {})
       await userEvent.click(screen.getByRole('button', { name: /cerrar/i }))
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+  })
+})
+
+describe('buscador de la caja: coincidencias mientras se escribe y cuadrícula inicial', () => {
+  beforeEach(() => prepararApi())
+  const llamadasCon = (texto) => productosPorTexto.mock.calls.filter((c) => c[0] === texto).length
+
+  it('con una sola letra no busca; desde 2 caracteres busca tras 250 ms y muestra las coincidencias', async () => {
+    montarConCuadricula()
+    await screen.findByRole('list', { name: /para empezar a vender/i })
+    productosPorTexto.mockClear()
+    await userEvent.type(campo(), 'p')
+    await new Promise((r) => setTimeout(r, 300))
+    expect(productosPorTexto).not.toHaveBeenCalled()
+    await userEvent.type(campo(), 'in')
+    expect(productosPorTexto).not.toHaveBeenCalled() // todavía en espera
+    const lista = await screen.findByRole('list', { name: /coincidencias con lo escrito/i })
+    expect(productosPorTexto).toHaveBeenCalledTimes(1)
+    expect(productosPorTexto).toHaveBeenCalledWith('pin')
+    expect(within(lista).getByRole('button', { name: 'Agregar Pintura blanca' })).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: /para empezar a vender/i })).not.toBeInTheDocument()
+  })
+
+  it('escribir deprisa solo consulta el texto final (espera de 250 ms)', async () => {
+    montarConCuadricula()
+    await screen.findByRole('list', { name: /para empezar a vender/i })
+    productosPorTexto.mockClear()
+    await userEvent.type(campo(), 'pintura')
+    await screen.findByRole('list', { name: /coincidencias con lo escrito/i })
+    expect(productosPorTexto.mock.calls.map((c) => c[0])).toEqual(['pintura'])
+  })
+
+  it('una respuesta vieja no pisa a la más nueva', async () => {
+    let soltarVieja
+    productosPorTexto.mockImplementation((texto) => (texto === 'pi'
+      ? new Promise((resolver) => { soltarVieja = () => resolver([PINTURA]) })
+      : Promise.resolve(texto === 'tor' ? [TORNILLO] : [])))
+    montar()
+    await userEvent.type(campo(), 'pi')
+    await waitFor(() => expect(llamadasCon('pi')).toBe(1))
+    await userEvent.clear(campo())
+    await userEvent.type(campo(), 'tor')
+    expect(await screen.findByRole('button', { name: 'Agregar Tornillo M6' })).toBeInTheDocument()
+    soltarVieja()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('button', { name: 'Agregar Pintura blanca' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Agregar Tornillo M6' })).toBeInTheDocument()
+  })
+
+  it('un clic en una coincidencia la agrega, vacía el campo y devuelve el foco', async () => {
+    montar()
+    await userEvent.type(campo(), 'pintura')
+    await userEvent.click(await screen.findByRole('button', { name: 'Agregar Pintura blanca' }))
+    expect(alAgregar).toHaveBeenCalledWith(PINTURA)
+    expect(campo()).toHaveValue('')
+    expect(campo()).toHaveFocus()
+  })
+
+  it('Enter sigue igual: encola el código y vacía el campo sin esperar a la búsqueda', async () => {
+    montar()
+    await userEvent.type(campo(), '7701234567890{Enter}')
+    expect(campo()).toHaveValue('')
+    await waitFor(() => expect(alAgregar).toHaveBeenCalledWith(TORNILLO))
+    expect(llamadasCon('7701234567890')).toBe(0)
+  })
+
+  it('lo no vendible se ve con su motivo y no se puede agregar', async () => {
+    montar()
+    await userEvent.type(campo(), 'sin precio')
+    const boton = await screen.findByRole('button', { name: `Agregar ${SIN_PRECIO.nombre}` })
+    expect(boton).toBeDisabled()
+    expect(screen.getAllByText(SIN_PRECIO.motivoNoVendible).length).toBeGreaterThan(0)
+  })
+
+  it('el estado de la búsqueda se anuncia en una región discreta', async () => {
+    montar()
+    await userEvent.type(campo(), 'pintura')
+    await screen.findByRole('list', { name: /coincidencias con lo escrito/i })
+    expect(screen.getByRole('status', { name: /estado de la búsqueda/i })).toHaveTextContent(/1 coincidencia/i)
+    await userEvent.clear(campo())
+    await userEvent.type(campo(), 'zzz')
+    await waitFor(() => expect(screen.getByRole('status', { name: /estado de la búsqueda/i })).toHaveTextContent(/no hay productos/i))
+  })
+
+  it('con el campo vacío pide productosPorTexto("") y muestra hasta 12 tarjetas con nombre, código y precio', async () => {
+    const muchos = Array.from({ length: 15 }, (_, i) => ({ ...TORNILLO, id: 100 + i, nombre: `Producto ${i}`, codigo: `C-${i}`, precio: 1000 }))
+    productosPorTexto.mockImplementation(async (texto) => (texto === '' ? muchos : []))
+    montarConCuadricula()
+    const lista = await screen.findByRole('list', { name: /para empezar a vender/i })
+    expect(productosPorTexto).toHaveBeenCalledWith('')
+    expect(within(lista).getAllByRole('button')).toHaveLength(12)
+    const primera = within(lista).getByRole('button', { name: 'Agregar Producto 0' })
+    expect(primera).toHaveTextContent('C-0')
+    expect(primera).toHaveTextContent(/1\.000/)
+    await userEvent.click(primera)
+    expect(alAgregar).toHaveBeenCalledWith(muchos[0])
+  })
+
+  it('si la cuadrícula falla no rompe: el buscador sigue funcionando', async () => {
+    productosPorTexto.mockImplementation(async (texto) => { if (texto === '') throw new Error('x'); return [] })
+    montarConCuadricula()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('list', { name: /para empezar a vender/i })).not.toBeInTheDocument()
+    await userEvent.type(campo(), '7701234567890{Enter}')
+    await waitFor(() => expect(alAgregar).toHaveBeenCalledWith(TORNILLO))
+  })
+
+  it('sin «conCuadricula» (cotizaciones) no se pide ni se muestra la cuadrícula, pero la búsqueda en vivo sí funciona', async () => {
+    montar()
+    await new Promise((r) => setTimeout(r, 30))
+    expect(productosPorTexto).not.toHaveBeenCalled()
+    expect(screen.queryByRole('list', { name: /para empezar a vender/i })).not.toBeInTheDocument()
+    await userEvent.type(campo(), 'pintura')
+    expect(await screen.findByRole('list', { name: /coincidencias con lo escrito/i })).toBeInTheDocument()
+  })
+
+  it('montado en StrictMode (doble efecto de desarrollo) la cuadrícula se muestra', async () => {
+    render(<StrictMode><BuscadorProducto alAgregar={alAgregar} conCuadricula /></StrictMode>)
+    expect(await screen.findByRole('list', { name: /para empezar a vender/i })).toBeInTheDocument()
+  })
+
+  it('escribir una letra con la cuadrícula en vuelo no la descarta', async () => {
+    let soltar
+    productosPorTexto.mockImplementation((texto) => (texto === ''
+      ? new Promise((resolver) => { soltar = () => resolver([PINTURA]) })
+      : Promise.resolve([])))
+    montarConCuadricula()
+    await waitFor(() => expect(soltar).toBeDefined())
+    await userEvent.type(campo(), 'p')
+    await act(async () => { soltar() })
+    await userEvent.clear(campo())
+    expect(await screen.findByRole('button', { name: 'Agregar Pintura blanca' })).toBeInTheDocument()
+    expect(productosPorTexto.mock.calls.filter((c) => c[0] === '')).toHaveLength(1)
+  })
+
+  describe('vigencia de la cuadrícula (temporizadores falsos)', () => {
+    const vacias = () => productosPorTexto.mock.calls.filter((c) => c[0] === '').length
+    // Con temporizadores falsos userEvent se queda esperando (su envoltorio usa setTimeout): se escribe con eventos directos.
+    const escanear = async (codigo) => {
+      fireEvent.change(campo(), { target: { value: codigo } })
+      fireEvent.submit(campo().closest('form'))
+      await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    }
+    beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: false }))
+    afterEach(() => vi.useRealTimers())
+    const asentar = () => act(async () => { await vi.advanceTimersByTimeAsync(0) })
+
+    it('dos escaneos en menos de 20 s piden la cuadrícula una sola vez; pasados 20 s se vuelve a pedir', async () => {
+      montarConCuadricula()
+      await asentar()
+      expect(vacias()).toBe(1)
+      await escanear('7701234567890')
+      await escanear('7709990001112')
+      expect(vacias()).toBe(1)
+      await act(async () => { await vi.advanceTimersByTimeAsync(20_500) })
+      await escanear('7701234567890')
+      expect(vacias()).toBe(2)
+    })
+
+    it('si el servidor falla, tampoco se repite en cada escaneo: la marca de tiempo se conserva', async () => {
+      productosPorTexto.mockImplementation(async (texto) => { if (texto === '') throw new Error('x'); return [] })
+      montarConCuadricula()
+      await asentar()
+      await escanear('7701234567890')
+      await escanear('7709990001112')
+      expect(vacias()).toBe(1)
+      await act(async () => { await vi.advanceTimersByTimeAsync(20_500) })
+      await escanear('7701234567890')
+      expect(vacias()).toBe(2)
+    })
+  })
+
+  it('mientras haya resultados de Enter, las coincidencias en vivo no repiten los botones «Agregar»', async () => {
+    montar()
+    await userEvent.type(campo(), 'pintura{Enter}')
+    await screen.findByRole('button', { name: 'Agregar Pintura blanca' })
+    await userEvent.type(campo(), 'pintura')
+    await new Promise((r) => setTimeout(r, 350))
+    expect(screen.getAllByRole('button', { name: 'Agregar Pintura blanca' })).toHaveLength(1)
+    expect(screen.queryByRole('list', { name: /coincidencias con lo escrito/i })).not.toBeInTheDocument()
+  })
+
+  describe('tarjetas de la cuadrícula', () => {
+    it('el precio y el motivo se anuncian con aria-describedby, no los tapa el nombre accesible', async () => {
+      montarConCuadricula()
+      const lista = await screen.findByRole('list', { name: /para empezar a vender/i })
+      const buena = within(lista).getByRole('button', { name: 'Agregar Pintura blanca' })
+      expect(buena).toHaveAccessibleDescription(/20\.000/)
+      const mala = within(lista).getByRole('button', { name: `Agregar ${SIN_PRECIO.nombre}` })
+      expect(mala).toHaveAccessibleDescription(new RegExp(SIN_PRECIO.motivoNoVendible))
+    })
+
+    it('una tarjeta no vendible usa aria-disabled (sigue en el orden del teclado) y no agrega nada', async () => {
+      montarConCuadricula()
+      const lista = await screen.findByRole('list', { name: /para empezar a vender/i })
+      const mala = within(lista).getByRole('button', { name: `Agregar ${SIN_PRECIO.nombre}` })
+      expect(mala).toHaveAttribute('aria-disabled', 'true')
+      expect(mala).not.toBeDisabled()
+      await userEvent.click(mala)
+      expect(alAgregar).not.toHaveBeenCalled()
     })
   })
 })

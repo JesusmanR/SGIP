@@ -43,6 +43,18 @@ describe('cliente de la venta', () => {
     expect(screen.getByRole('button', { name: /identificar cliente/i })).toBeInTheDocument()
   })
 
+  it('mientras se identifica, «Identificar cliente» queda marcado y «Consumidor final» no; al volver se invierte', async () => {
+    render(<Pantalla />)
+    const identificarBtn = screen.getByRole('button', { name: /identificar cliente/i })
+    expect(identificarBtn).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(identificarBtn)
+    expect(identificarBtn).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Consumidor final' })).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(screen.getByRole('button', { name: 'Consumidor final' }))
+    expect(identificarBtn).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: 'Consumidor final' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('un cliente que existe completa sus datos y se usa', async () => {
     render(<Pantalla />)
     await identificar()

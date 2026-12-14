@@ -15,8 +15,9 @@ const sumar = (pagos, filtro = () => true) => pagos.filter(filtro).reduce((a, p)
  * El total y el cobro. Los importes son la vista previa; al registrar la venta el
  * servidor calcula los definitivos y el recibo usa esos.
  *
- * «Cobrar» solo se habilita cuando lo pagado es igual al total (en contra entrega no
- * hay pagos: se registra para cobrar al entregar). Sin conexión no se cobra nada.
+ * «Cobrar» solo se habilita cuando lo pagado es igual al total, o cuando, sin pagos agregados, el
+ * formulario del medio cubre exactamente el total (entonces agrega ese pago y cobra). En contra entrega no
+ * hay pagos: se registra para cobrar al entregar. Sin conexión no se cobra nada.
  *
  * Se reutiliza para cobrar un domicilio contra entrega: `titulo` y `rotulo` cambian el
  * encabezado, `desglose={false}` oculta subtotal/IVA/descuento (el saldo por cobrar no los
@@ -24,7 +25,7 @@ const sumar = (pagos, filtro = () => true) => pagos.filter(filtro).reduce((a, p)
  */
 export default function Cobro({
   vista, medios, saldo, medioSaldoId = null, pagos, alCambiarPagos, bloqueo, contraEntrega, sinConexion, enviando,
-  congelado = false, esperando = false, alCobrar,
+  congelado = false, esperando = false, alCobrar, cargandoMedios = false,
   titulo = 'Resumen de la venta', rotulo = 'Resumen', desglose = true, totalRotulo = 'Total a cobrar',
 }) {
   // Cálculos del cobro: cuánto del saldo a favor queda, qué medios se ofrecen, cuánto se ha pagado y cuánto falta.
@@ -48,42 +49,79 @@ export default function Cobro({
 
   // Sugiere lo que falta por pagar: el caso normal es un solo pago por el total.
   // El monto a agregar se rellena con lo que falta por pagar.
-  useEffect(() => { setMonto(String(pendiente)) }, [pendiente])
+  // La referencia de un comprobante es de ese monto: si el total cambia, se escribe otra vez (el «Recibido» puede quedarse).
+  useEffect(() => { setMonto(String(pendiente)); setReferencia('') }, [pendiente])
 
   const medio = opciones.find((m) => String(m.id) === String(medioId)) ?? opciones[0]
 
-  /** Agrega un pago: valida el monto y los datos que pide cada medio (efectivo: recibido; tarjeta/transferencia: referencia; saldo: tope disponible). */
-  function agregar() {
-    setError(null)
-    if (!medio) return setError('No hay medios de pago activos. Pídele al administrador que los configure.')
+  /**
+   * Arma el pago que describe el formulario y valida el monto y los datos que pide cada medio (efectivo:
+   * recibido; tarjeta/transferencia: referencia; saldo: tope disponible). Devuelve `{ pago }` o `{ error }`.
+   */
+  function construirPago() {
+    if (!medio && cargandoMedios) return { error: 'Cargando medios de pago…' }
+    if (!medio) return { error: 'No hay medios de pago activos. Pídele al administrador que los configure.' }
     const valor = monto.trim()
-    if (!ENTERO.test(valor) || Number(valor) <= 0) return setError('Escribe un monto en pesos enteros mayor que cero.')
+    if (!ENTERO.test(valor) || Number(valor) <= 0) return { error: 'Escribe un monto en pesos enteros mayor que cero.' }
     const importe = Number(valor)
-    if (importe > pendiente) return setError('El monto no puede pasar de lo que falta por pagar.')
-    const pago = { clave: `pago-${++consecutivo}`, medioId: medio.id, tipo: medio.tipo, nombre: medio.nombre, monto: importe }
+    if (importe > pendiente) return { error: 'El monto no puede pasar de lo que falta por pagar.' }
+    const pago = { medioId: medio.id, tipo: medio.tipo, nombre: medio.nombre, monto: importe }
     if (medio.tipo === 'EFECTIVO') {
       const entregado = recibido.trim() === '' ? importe : Number(recibido.trim())
-      if (!ENTERO.test(String(entregado))) return setError('Escribe lo recibido en pesos enteros.')
-      if (entregado < importe) return setError('Lo recibido no alcanza para cubrir el monto.')
+      if (!ENTERO.test(String(entregado))) return { error: 'Escribe lo recibido en pesos enteros.' }
+      if (entregado < importe) return { error: 'Lo recibido no alcanza para cubrir el monto.' }
       pago.recibido = entregado
     } else if (medio.tipo === 'TARJETA' || medio.tipo === 'TRANSFERENCIA') {
       if (!referencia.trim()) {
-        return setError(medio.tipo === 'TARJETA' ? 'Escribe el número de aprobación.' : 'Escribe la referencia.')
+        return { error: medio.tipo === 'TARJETA' ? 'Escribe el número de aprobación.' : 'Escribe la referencia.' }
       }
       pago.referencia = referencia.trim()
     } else if (medio.tipo === 'SALDO_A_FAVOR' && importe > saldoDisponible) {
-      return setError(`El saldo a favor disponible es ${PESOS.format(saldoDisponible)}.`)
+      return { error: `El saldo a favor disponible es ${PESOS.format(saldoDisponible)}.` }
     }
-    alCambiarPagos([...pagos, pago])
+    return { pago }
+  }
+
+  /** «Agregar pago»: suma el pago del formulario a la lista o muestra por qué no se puede. */
+  function agregar() {
+    setError(null)
+    const { pago, error: motivo } = construirPago()
+    if (motivo) return setError(motivo)
+    alCambiarPagos([...pagos, { ...pago, clave: `pago-${++consecutivo}` }])
     setRecibido('')
     setReferencia('')
   }
 
+  // Venta con un clic: sin pagos agregados, el formulario que cubre exactamente el total ya es el pago.
+  // Con pagos parciales o varios medios se sigue usando «Agregar pago».
+  const { pago: pagoDelFormulario, error: motivoDelPago } = construirPago()
+  const formularioCubreElTotal = pagos.length === 0 && !contraEntrega && total > 0 && pagoDelFormulario?.monto === total
+  const pagosParaCobrar = formularioCubreElTotal ? [pagoDelFormulario] : pagos // sin `clave` hasta que se agrega de verdad
+
   // Con la venta congelada (resultado ambiguo) solo se reintenta: «Cobrar» queda quieto.
-  // El botón «Cobrar» solo se habilita con la misma regla que usa la pantalla de la caja (`puedeCobrar`).
-  const habilitado = puedeCobrar({ bloqueo, vista, pagos, contraEntrega, sinConexion, enviando: enviando || congelado || esperando })
-  const mensaje = bloqueo ?? (sinConexion ? 'Sin conexión: no se puede cobrar.' : '')
+  // El botón «Cobrar» usa la misma regla que la pantalla de la caja (`puedeCobrar`).
+  const habilitado = puedeCobrar({
+    bloqueo, vista, pagos: pagosParaCobrar, contraEntrega, sinConexion, enviando: enviando || congelado || esperando,
+  })
+
+  /** Por qué «Cobrar» no se puede pulsar todavía (vacío si nada lo impide). */
+  function avisoDeCobro() {
+    if (bloqueo) return bloqueo
+    if (sinConexion) return 'Sin conexión: no se puede cobrar.'
+    if (habilitado || contraEntrega || total <= 0 || enviando || congelado || esperando) return ''
+    // Si el mismo motivo ya está a la vista como alerta del formulario, no se repite.
+    if (pagos.length === 0) return motivoDelPago === error ? '' : motivoDelPago ?? 'El monto debe ser igual al total, o agrega el pago con «Agregar pago».'
+    return 'Agrega el pago que falta para cubrir el total.'
+  }
+  const mensaje = avisoDeCobro()
   const textoBoton = contraEntrega ? 'Registrar para cobrar en la entrega' : enviando ? 'Cobrando…' : 'Cobrar'
+
+  /** «Cobrar»: si el pago estaba solo en el formulario, lo agrega a la lista y entrega los pagos finales. */
+  function cobrar() {
+    const aEnviar = formularioCubreElTotal ? [{ ...pagoDelFormulario, clave: `pago-${++consecutivo}` }] : pagos
+    if (formularioCubreElTotal) alCambiarPagos(aEnviar)
+    alCobrar(aEnviar)
+  }
 
   return (
     <section className="caja-cobro caja-resumen" aria-labelledby={idTitulo}>
@@ -174,7 +212,7 @@ export default function Cobro({
       )}
 
       <div className="caja-cobrar-bloque">
-        <button type="button" className="boton caja-cobrar" disabled={!habilitado} onClick={alCobrar}>{textoBoton}</button>
+        <button type="button" className="boton caja-cobrar" disabled={!habilitado} onClick={cobrar}>{textoBoton}</button>
         {/* La región existe siempre, vacía si no hay nada que decir: así el lector anuncia el cambio. */}
         <p className="caja-total-mensaje" role="status">{mensaje}</p>
       </div>

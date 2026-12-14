@@ -109,6 +109,7 @@ function Venta({ turno }) {
   const [descuentoTotal, setDescuentoTotal] = useState(SIN_DESCUENTO)
   const [motivoEncargo, setMotivoEncargo] = useState('')
   const [pagos, setPagos] = useState([])
+  const pagoAgregadoSolo = useRef(null) // los pagos de antes, si «Cobrar» agregó el pago y el PIN aún no se confirma
   const [saldo, setSaldo] = useState(0)
   const [medioSaldoId, setMedioSaldoId] = useState(null)
   // Una venta restaurada tras recargar: ya no hay carrito, solo se puede reintentar su cuerpo guardado o abandonarla.
@@ -334,7 +335,8 @@ function Venta({ turno }) {
   }
 
   /** Envía la venta. Devuelve el texto del error, o null si quedó registrada. */
-  async function enviar(autorizacion) {
+  async function enviar(autorizacion, pagosDeLaVenta = pagos) {
+    pagoAgregadoSolo.current = null // ya se envió: el pago queda con la venta
     setMensaje(null)
     // 1. Se arma el cuerpo con la clave de idempotencia y se envía (con la autorización del administrador si hizo falta).
     // 2. Venta restaurada tras recargar: no hay carrito del que armar el recibo, solo se confirma el consecutivo.
@@ -342,7 +344,7 @@ function Venta({ turno }) {
     // 4. Si no, se interpreta el fallo: ignorado, descartada o mensaje para el cajero.
     const eraRestaurada = restaurada
     const resultado = await envio.enviar((clave) => armarSolicitud({
-      claveIdempotencia: clave, cliente, lineas, descuentoTotal, pagos, motivoEncargo, domicilio, cotizacion,
+      claveIdempotencia: clave, cliente, lineas, descuentoTotal, pagos: pagosDeLaVenta, motivoEncargo, domicilio, cotizacion,
     }), autorizacion, motivos)
     if (resultado.venta && eraRestaurada) {
       // No hay carrito del que armar el recibo: se confirma la venta y su recibo se consulta aparte.
@@ -353,7 +355,7 @@ function Venta({ turno }) {
     }
     if (resultado.venta) {
       setRecibo(armarRecibo({
-        empresa: empresa.datos ?? {}, venta: resultado.venta, lineas, pagos, cliente,
+        empresa: empresa.datos ?? {}, venta: resultado.venta, lineas, pagos: pagosDeLaVenta, cliente,
         cajero: sesion?.nombre ?? turno.cajero, domicilio,
       }))
       setDialogo(null)
@@ -379,10 +381,21 @@ function Venta({ turno }) {
     return resultado.error ?? null
   }
 
+  /** Cierra el PIN sin autorizar: si no se envió nada, el pago que «Cobrar» agregó solo se quita. */
+  function cancelarPin() {
+    if (pagoAgregadoSolo.current) setPagos(pagoAgregadoSolo.current)
+    pagoAgregadoSolo.current = null
+    setDialogo(null)
+  }
+
   /** Botón «Cobrar»: si el descuento o la venta sin existencia exigen autorización y quien vende no es administrador, pide el PIN; si no, envía. */
-  function iniciarCobro() {
-    if (necesitaPin) setDialogo('pin')
-    else enviar(undefined)
+  function iniciarCobro(pagosDelCobro = pagos) {
+    // Con PIN el diálogo se abre ya con esos pagos en el estado; sin PIN se envían de una vez.
+    if (necesitaPin) {
+      // Si «Cobrar» acaba de agregar el pago, se recuerda cómo estaban los pagos por si se cancela el PIN.
+      pagoAgregadoSolo.current = pagosDelCobro.length > pagos.length ? pagos : null
+      setDialogo('pin')
+    } else enviar(undefined, pagosDelCobro)
   }
 
   // «Reintentar» respeta lo mismo que «Cobrar»: bloqueos, pagos que cuadran y conexión.
@@ -441,18 +454,13 @@ function Venta({ turno }) {
               (contenedor de consultas de tamaño) cuando «Cliente» se volvía a montar al cargar una cotización (H-1). */}
           <fieldset className="caja-congelable" disabled={congelado}>
             <div className="caja-secciones">
-              <DatosCliente
-                key={epoca} cliente={cliente} alCambiarCliente={cambiarCliente}
-                domicilio={domicilio} alCambiarDomicilio={cambiarDomicilio}
-                bloqueadoPor={cotizacion && `El cliente es el de la cotización ${cotizacion.numero}. Para cambiarlo, quita la cotización.`}
-              />
-              <TarjetaSeccion numero="02" titulo="Productos" descripcion="Escanea o busca y agrega los artículos de esta venta.">
+              <TarjetaSeccion numero="01" titulo="Productos" descripcion="Escanea o busca y agrega los artículos de esta venta.">
                 <CargarCotizacion
                   cotizacion={cotizacion} hayLineas={lineas.length > 0} alCargar={cargarCotizacion} alCancelar={() => { cargaN.current += 1 }}
                   alQuitar={quitarCotizacion} quitando={quitandoCotizacion}
                 />
                 <BuscadorProducto
-                  entradaRef={buscador} alAgregar={agregarDelCatalogo} alCambiarPendientes={(n) => setEscaneando(n > 0)}
+                  conCuadricula entradaRef={buscador} alAgregar={agregarDelCatalogo} alCambiarPendientes={(n) => setEscaneando(n > 0)}
                   // Con una cotización vigente, un producto cotizado se vende al precio congelado aunque hoy no tenga precio.
                   sePuedeVender={(p) => p.vendible || Boolean(cotizacion?.productos?.[p.id]?.congelado)}
                 />
@@ -463,6 +471,12 @@ function Venta({ turno }) {
                   motivoEncargo={motivoEncargo} alCambiarMotivo={cambiarMotivo}
                 />
               </TarjetaSeccion>
+              <DatosCliente
+                numero="02"
+                key={epoca} cliente={cliente} alCambiarCliente={cambiarCliente}
+                domicilio={domicilio} alCambiarDomicilio={cambiarDomicilio}
+                bloqueadoPor={cotizacion && `El cliente es el de la cotización ${cotizacion.numero}. Para cambiarlo, quita la cotización.`}
+              />
             </div>
           </fieldset>
         </div>
@@ -473,7 +487,7 @@ function Venta({ turno }) {
               {MENSAJE_AMBIGUO}
               {restaurada && ' La página se recargó con esta venta a medias: reintenta y quedará registrada una sola vez.'}
               <span className="caja-acciones">
-                <button type="button" className="boton" disabled={!puedeReintentar} onClick={iniciarCobro}>
+                <button type="button" className="boton" disabled={!puedeReintentar} onClick={() => iniciarCobro()}>
                   Reintentar el cobro
                 </button>
                 <button type="button" className="boton secundario" disabled={envio.enviando} onClick={() => setAbandonando(true)}>
@@ -502,15 +516,15 @@ function Venta({ turno }) {
           )}
 
           <Cobro
-            vista={vista} medios={medios.datos ?? []} saldo={saldo} medioSaldoId={medioSaldoId} pagos={pagos} alCambiarPagos={setPagos}
+            cargandoMedios={medios.cargando} vista={vista} medios={medios.datos ?? []} saldo={saldo} medioSaldoId={medioSaldoId} pagos={pagos} alCambiarPagos={setPagos}
             bloqueo={bloqueo} contraEntrega={contraEntrega} sinConexion={sinConexion}
-            enviando={envio.enviando} congelado={congelado} esperando={escaneando} alCobrar={iniciarCobro}
+            enviando={envio.enviando} congelado={congelado} esperando={escaneando} alCobrar={(pagosDelCobro) => iniciarCobro(pagosDelCobro)}
           />
         </div>
       </div>
 
       {dialogo === 'pin' && (
-        <DialogoPin motivos={motivos} alConfirmar={enviar} alCerrar={() => setDialogo(null)} />
+        <DialogoPin motivos={motivos} alConfirmar={enviar} alCerrar={cancelarPin} />
       )}
     </>
   )

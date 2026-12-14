@@ -91,6 +91,19 @@ describe('caja: maquetación', () => {
   })
 })
 
+describe('caja: orden de caja registradora', () => {
+  it('primero «01 Productos» y después «02 Cliente», con Consumidor final elegido; el cobro va después', async () => {
+    await abrir()
+    const tarjetas = screen.getAllByRole('region').filter((r) => r.classList.contains('tarjeta-seccion'))
+    expect(tarjetas.map((t) => t.querySelector('h2').textContent)).toEqual(['Productos', 'Cliente'])
+    expect(tarjetas.map((t) => t.querySelector('.tarjeta-seccion-numero').textContent)).toEqual(['01', '02'])
+    expect(screen.getByRole('button', { name: 'Consumidor final' })).toHaveAttribute('aria-pressed', 'true')
+    const cobro = screen.getByRole('heading', { name: /resumen de la venta/i })
+    expect(tarjetas[1].compareDocumentPosition(cobro) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(buscador()).toHaveFocus()
+  })
+})
+
 describe('caja: buscar y agregar', () => {
   it('enterConCodigoAgregaYSumaCantidad', async () => {
     await abrir()
@@ -314,6 +327,47 @@ describe('caja: logo e impresión del recibo', () => {
     expect(await screen.findByText(/no se pudo abrir la impresión/i)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /nueva venta/i }))
     expect(screen.queryByText(/no se pudo abrir la impresión/i)).not.toBeInTheDocument()
+  })
+})
+
+describe('caja: venta con un clic', () => {
+  it('consumidor final, un producto y «Cobrar» sin tocar nada más: se envía un pago en efectivo por el total', async () => {
+    await abrir()
+    await agregar()
+    expect(cobrar()).toBeEnabled()
+    await userEvent.click(cobrar())
+    await waitFor(() => expect(registrarVenta).toHaveBeenCalledTimes(1))
+    const s = registrarVenta.mock.calls[0][0]
+    expect(s.clienteId).toBeUndefined()
+    expect(s.pagos).toEqual([{ medioId: 1, monto: 11900, recibido: 11900 }])
+    expect(await screen.findByText(/venta registrada/i)).toBeInTheDocument()
+  })
+
+  it('con «Recibido» menor que el total no se habilita', async () => {
+    await abrir()
+    await agregar()
+    await userEvent.type(screen.getByLabelText(/^recibido$/i), '5000')
+    expect(cobrar()).toBeDisabled()
+    expect(screen.getByText(/lo recibido no alcanza/i, { selector: '.caja-total-mensaje' })).toBeInTheDocument()
+  })
+
+  it('con PIN: el pago agregado por «Cobrar» llega a la venta autorizada', async () => {
+    entrar('VENDEDOR')
+    await abrir()
+    await agregar()
+    await userEvent.type(screen.getByLabelText('Descuento de Tornillo M6'), '10')
+    expect(total()).toHaveTextContent(pesos(10710))
+    await userEvent.click(cobrar())
+    const dialogo = await screen.findByRole('dialog', { name: /autorización del administrador/i })
+    expect(registrarVenta).not.toHaveBeenCalled()
+    await screen.findByRole('option', { name: 'Laura Pérez' })
+    await userEvent.selectOptions(within(dialogo).getByLabelText(/^administrador$/i), 'Laura Pérez')
+    await userEvent.type(within(dialogo).getByLabelText(/^pin$/i), '1234')
+    await userEvent.click(within(dialogo).getByRole('button', { name: /autorizar y cobrar/i }))
+    await waitFor(() => expect(registrarVenta).toHaveBeenCalledTimes(1))
+    const s = registrarVenta.mock.calls[0][0]
+    expect(s.autorizacion).toEqual({ administradorId: 3, pin: '1234' })
+    expect(s.pagos).toEqual([{ medioId: 1, monto: 10710, recibido: 10710 }])
   })
 })
 
@@ -704,11 +758,88 @@ describe('caja: mientras el envío está en vuelo', () => {
     expect(cobrar()).toBeDisabled()
     soltar()
     await screen.findByLabelText('Cantidad de Pintura blanca')
-    // La línea nueva cambió el total: los pagos se borraron y hay que volver a cuadrar.
-    expect(cobrar()).toBeDisabled()
+    // La línea nueva cambió el total: los pagos se borraron; el formulario ya trae el total nuevo y no se cobró nada.
+    expect(screen.queryByRole('list', { name: /pagos de la venta/i })).not.toBeInTheDocument()
     expect(registrarVenta).not.toHaveBeenCalled()
-    await pagarTodo()
+    expect(screen.getByLabelText(/^monto$/i)).toHaveValue('35700')
     expect(cobrar()).toBeEnabled()
+  })
+})
+
+describe('caja: venta con un clic, casos de borde', () => {
+  it('resultado ambiguo: «Reintentar» queda habilitado, reenvía el mismo cuerpo con su pago y el recibo lo trae', async () => {
+    registrarVenta.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    await abrir()
+    await agregar()
+    await userEvent.click(cobrar())
+    await screen.findByText(/no sabemos si se registró/i)
+    expect(screen.getByRole('button', { name: /reintentar el cobro/i })).toBeEnabled()
+    await userEvent.click(screen.getByRole('button', { name: /reintentar el cobro/i }))
+    await waitFor(() => expect(registrarVenta).toHaveBeenCalledTimes(2))
+    expect(registrarVenta.mock.calls[1][0]).toEqual(registrarVenta.mock.calls[0][0])
+    expect(registrarVenta.mock.calls[1][0].pagos).toEqual([{ medioId: 1, monto: 11900, recibido: 11900 }])
+    expect(await screen.findByText(/venta registrada/i)).toBeInTheDocument()
+    expect(document.body).toHaveTextContent(/efectivo/i)
+  })
+
+  it('doble clic en «Cobrar»: una sola venta y un solo pago', async () => {
+    await abrir()
+    await agregar()
+    await userEvent.dblClick(cobrar())
+    await waitFor(() => expect(registrarVenta).toHaveBeenCalled())
+    await screen.findByText(/venta registrada/i)
+    expect(registrarVenta).toHaveBeenCalledTimes(1)
+    expect(registrarVenta.mock.calls[0][0].pagos).toHaveLength(1)
+  })
+
+  it('contra entrega: el cuerpo lleva pagos vacíos aunque el formulario de pago esté completo', async () => {
+    await abrir()
+    await agregar()
+    await userEvent.type(screen.getByLabelText(/^recibido$/i), '20000')
+    await userEvent.click(screen.getByRole('button', { name: /identificar cliente/i }))
+    await userEvent.type(screen.getByLabelText(/^identificación/i), ANA.identificacion)
+    await userEvent.click(screen.getByRole('button', { name: /buscar cliente/i }))
+    await userEvent.click(await screen.findByRole('button', { name: /usar este cliente/i }))
+    await userEvent.click(screen.getByLabelText('Domicilio'))
+    await userEvent.type(screen.getByLabelText(/quién recibe/i), 'Ana')
+    await userEvent.click(screen.getByLabelText(/¿paga contra entrega\?/i))
+    await userEvent.click(screen.getByRole('button', { name: /registrar para cobrar en la entrega/i }))
+    await waitFor(() => expect(registrarVenta).toHaveBeenCalledTimes(1))
+    expect(registrarVenta.mock.calls[0][0].pagos).toEqual([])
+  })
+
+  it('si se cancela el PIN sin enviar nada, el pago que «Cobrar» agregó solo se quita', async () => {
+    entrar('VENDEDOR')
+    await abrir()
+    await agregar()
+    await userEvent.type(screen.getByLabelText('Descuento de Tornillo M6'), '10')
+    await userEvent.click(cobrar())
+    await screen.findByRole('dialog', { name: /autorización del administrador/i })
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(registrarVenta).not.toHaveBeenCalled()
+    expect(screen.queryByRole('list', { name: /pagos de la venta/i })).not.toBeInTheDocument()
+    expect(screen.getByLabelText(/^monto$/i)).toHaveValue('10710')
+    expect(cobrar()).toBeEnabled()
+  })
+})
+
+describe('caja: la referencia de un pago no sobrevive a un cambio de total', () => {
+  it('con tarjeta y su aprobación escritas, al agregar otro producto «Cobrar» pide la aprobación otra vez', async () => {
+    await abrir()
+    await agregar()
+    await userEvent.selectOptions(screen.getByLabelText(/medio de pago/i), 'Tarjeta')
+    await userEvent.type(screen.getByLabelText(/aprobación/i), 'A-100')
+    expect(cobrar()).toBeEnabled()
+    await agregar(PINTURA)
+    await screen.findByLabelText('Cantidad de Pintura blanca')
+    expect(screen.getByLabelText(/aprobación/i)).toHaveValue('')
+    expect(cobrar()).toBeDisabled()
+    await userEvent.type(screen.getByLabelText(/aprobación/i), 'A-200')
+    expect(cobrar()).toBeEnabled()
+    await userEvent.click(cobrar())
+    await waitFor(() => expect(registrarVenta).toHaveBeenCalledTimes(1))
+    expect(registrarVenta.mock.calls[0][0].pagos).toEqual([{ medioId: 2, monto: 35700, referencia: 'A-200' }])
   })
 })
 
