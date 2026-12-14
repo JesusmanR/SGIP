@@ -40,6 +40,28 @@ describe('cobro', () => {
     expect(screen.getByLabelText(/^monto$/i)).toHaveValue('11900')
   })
 
+  it('con impuesto al consumo: «IVA» muestra el impuesto menos el INC y aparte va «Impuesto al consumo»', () => {
+    // Caso compartido 1: iva (todo) 2 430 e inc 720.
+    render(<Pantalla vista={{ subtotal: 20000, descuento: 2000, iva: 2430, inc: 720, total: 20430, motivo: null, lineas: [{}] }} />)
+    const fila = (rotulo) => screen.getByText(rotulo, { selector: 'dt' }).closest('div')
+    expect(fila(/^IVA$/)).toHaveTextContent(pesos(1710))
+    expect(fila(/^Impuesto al consumo$/)).toHaveTextContent(pesos(720))
+    expect(screen.getByTestId('total-a-cobrar')).toHaveTextContent(pesos(20430))
+  })
+
+  it('sin impuesto al consumo no hay fila de INC y el IVA es todo el impuesto', () => {
+    render(<Pantalla vista={{ ...VISTA, inc: 0 }} />)
+    expect(screen.queryByText(/impuesto al consumo/i)).not.toBeInTheDocument()
+    expect(screen.getByText(/^IVA$/, { selector: 'dt' }).closest('div')).toHaveTextContent(pesos(1900))
+  })
+
+  it('el cobro con un clic del caso compartido 1 entrega un pago de 20 430', async () => {
+    render(<Pantalla vista={{ subtotal: 20000, descuento: 2000, iva: 2430, inc: 720, total: 20430, motivo: null, lineas: [{}] }} />)
+    expect(cobrar()).toBeEnabled()
+    await userEvent.click(cobrar())
+    expect(alCobrar).toHaveBeenCalledWith([expect.objectContaining({ monto: 20430, recibido: 20430 })])
+  })
+
   it('cobrarDeshabilitadoHastaCuadrar: solo se habilita cuando lo pagado es igual al total', async () => {
     render(<Pantalla />)
     await userEvent.clear(screen.getByLabelText(/^monto$/i))

@@ -7,7 +7,7 @@ import {
   abrirTurno, CLAVE_EN_USO, datosDeLaEmpresa, mediosDePago, productoPorCodigo, productosPorTexto, registrarVenta, saldoDeCliente, turnoActual,
 } from '../../servicios/api/caja.js'
 import { CLAVE_VENTA_PENDIENTE } from '../../servicios/ventaPendiente.js'
-import { ANA, LLAVE_A, LLAVE_B, MEDIOS, PINTURA, TORNILLO, entrar, errorApi, pesos, prepararApi, ventaDelServidor, esperarCabeceraComun } from './ayuda.js'
+import { ANA, GASEOSA, LLAVE_A, LLAVE_B, MEDIOS, PINTURA, TORNILLO, entrar, errorApi, pesos, prepararApi, ventaDelServidor, esperarCabeceraComun } from './ayuda.js'
 import Caja from './Caja.jsx'
 import * as logoServicio from '../../servicios/logo.js'
 
@@ -368,6 +368,28 @@ describe('caja: venta con un clic', () => {
     const s = registrarVenta.mock.calls[0][0]
     expect(s.autorizacion).toEqual({ administradorId: 3, pin: '1234' })
     expect(s.pagos).toEqual([{ medioId: 1, monto: 10710, recibido: 10710 }])
+  })
+})
+
+describe('caja: impuesto al consumo (caso compartido 1)', () => {
+  it('IVA y INC de 10 000 con 2 000 de descuento: el cobro con un clic paga 20 430 y el recibo separa IVA e INC', async () => {
+    await abrir()
+    await agregar(TORNILLO)
+    await agregar(GASEOSA)
+    await userEvent.selectOptions(screen.getByLabelText('Tipo de descuento de toda la compra'), 'PESOS')
+    await userEvent.type(screen.getByLabelText('Descuento de toda la compra'), '2000')
+    const resumen = screen.getByRole('region', { name: /resumen de la venta/i })
+    expect(within(resumen).getByTestId('total-a-cobrar')).toHaveTextContent(pesos(20430))
+    expect(within(resumen).getByText(/^IVA$/).closest('div')).toHaveTextContent(pesos(1710))
+    expect(within(resumen).getByText(/^Impuesto al consumo$/).closest('div')).toHaveTextContent(pesos(720))
+    await userEvent.click(cobrar())
+    await waitFor(() => expect(registrarVenta).toHaveBeenCalledTimes(1))
+    expect(registrarVenta.mock.calls[0][0].pagos).toEqual([{ medioId: 1, monto: 20430, recibido: 20430 }])
+    const recibo = await screen.findByRole('article', { name: /recibo de venta/i })
+    expect(recibo).toHaveTextContent(`· INC ${pesos(720)}`)
+    expect(recibo).toHaveTextContent(`· IVA ${pesos(1710)}`)
+    expect(within(recibo).getByText(/^Impuesto al consumo/)).toHaveTextContent(pesos(720))
+    expect(within(recibo).getByText(/^IVA/, { selector: '.recibo-fila' })).toHaveTextContent(pesos(1710))
   })
 })
 

@@ -18,10 +18,17 @@ export const pesos = (n) => PESOS.format(n).replaceAll(String.fromCharCode(160),
 export const TORNILLO = {
   id: 30, codigo: 'TOR-6', nombre: 'Tornillo M6', presentacion: 'Caja x100', codigoBarras: '7701234567890',
   existencia: 50, precio: 10000, tarifaIva: 0.19, tratamientoIva: 'GRAVADO', vendible: true, motivoNoVendible: null,
+  claseImpuesto: 'IVA',
 }
 export const PINTURA = {
   id: 31, codigo: 'PIN-1', nombre: 'Pintura blanca', presentacion: 'Galón', codigoBarras: '7709990001112',
   existencia: 3, precio: 20000, tarifaIva: 0.19, tratamientoIva: 'GRAVADO', vendible: true, motivoNoVendible: null,
+}
+// Un producto con impuesto al consumo (INC 8 %), al mismo precio que el tornillo: con él se arma el caso compartido 1.
+export const GASEOSA = {
+  id: 33, codigo: 'GAS-1', nombre: 'Gaseosa 400 ml', presentacion: 'Botella', codigoBarras: '7700000000033',
+  existencia: 40, precio: 10000, tarifaIva: 0.08, tratamientoIva: 'GRAVADO', vendible: true, motivoNoVendible: null,
+  claseImpuesto: 'INC',
 }
 export const SIN_PRECIO = {
   id: 32, codigo: 'SIN-1', nombre: 'Lija sin precio', presentacion: 'Hoja', codigoBarras: '7700000000001',
@@ -37,7 +44,7 @@ export const LLAVE_B = {
   id: 10, codigo: 'LLA-B', nombre: 'Llave B', presentacion: 'Unidad', codigoBarras: '7700000000010',
   existencia: 9, precio: 1003, tarifaIva: 0, tratamientoIva: 'EXENTO', vendible: true, motivoNoVendible: null,
 }
-export const PRODUCTOS = [TORNILLO, PINTURA, SIN_PRECIO, LLAVE_A, LLAVE_B]
+export const PRODUCTOS = [TORNILLO, PINTURA, SIN_PRECIO, LLAVE_A, LLAVE_B, GASEOSA]
 
 export const MEDIOS = [
   { id: 1, nombre: 'Efectivo', tipo: 'EFECTIVO', activo: true, deSistema: false },
@@ -75,9 +82,10 @@ export function ventaDelServidor(solicitud) {
     const producto = PRODUCTOS.find((p) => p.id === l.productoId)
     const precio = producto.precio
     const tarifa = producto.tarifaIva
+    const clase = producto.claseImpuesto ?? 'IVA'
     const subtotal = precio * l.cantidad
     const propio = descontado(l.descuento, subtotal)
-    return { productoId: l.productoId, cantidad: l.cantidad, precio, tarifa, subtotal, propio, base: subtotal - propio }
+    return { productoId: l.productoId, cantidad: l.cantidad, precio, tarifa, clase, subtotal, propio, base: subtotal - propio }
   })
   const suma = lineas.reduce((a, l) => a + l.base, 0)
   const aDescontar = descontado(solicitud.descuentoTotal, suma)
@@ -97,7 +105,7 @@ export function ventaDelServidor(solicitud) {
     const iva = mitad(base * Math.round(l.tarifa * 10000), 10000)
     return {
       productoId: l.productoId, cantidad: l.cantidad, precioUnitario: l.precio, subtotal: l.subtotal,
-      descuento, base, tarifaIva: l.tarifa, tratamientoIva: 'GRAVADO', iva, total: base + iva,
+      descuento, base, tarifaIva: l.tarifa, tratamientoIva: 'GRAVADO', claseImpuesto: l.clase, iva, total: base + iva,
     }
   })
   const total = calculadas.reduce((a, l) => a + l.total, 0)

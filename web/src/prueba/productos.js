@@ -31,6 +31,7 @@ export const PC = {
   margenContado: 20, margenCredito: 25, precioFijoContado: null, precioFijoCredito: null,
   porcentajeContado: 20, porcentajeCredito: 25,
   version: 3,
+  claseImpuesto: 'IVA',
 }
 
 export const CEL = {
@@ -48,6 +49,7 @@ export const CEL = {
   margenContado: 20, margenCredito: 25, precioFijoContado: null, precioFijoCredito: null,
   porcentajeContado: 20, porcentajeCredito: 25,
   version: 3,
+  claseImpuesto: 'IVA',
 }
 
 export const MON = {
@@ -65,6 +67,25 @@ export const MON = {
   margenContado: 25, margenCredito: 30, precioFijoContado: null, precioFijoCredito: null,
   porcentajeContado: 25, porcentajeCredito: 30,
   version: 3,
+  claseImpuesto: 'IVA',
+}
+
+/**
+ * Un producto con impuesto al consumo (INC 8 %): la empresa lo activó y el
+ * producto no tiene regla de IVA propia. Contado 10.000 → 10.800; crédito
+ * 10.500 → 11.340. Lo mismo, con el interruptor apagado, es INC con tarifa 0
+ * y total igual al precio (`BEB_SIN_INC`).
+ */
+export const BEB = {
+  ...MON,
+  productoId: 4, codigo: 'BEB-004', sku: 'BEB-004', nombre: 'Gaseosa 400 ml', presentacion: 'Botella',
+  categoriaId: 3, categoria: 'Monitores', costo: 8000, existencia: 40, estadoStock: 'ACTIVO',
+  precioContado: 10000, precioCredito: 10500, tratamientoIva: 'GRAVADO', tarifaContado: 0.08,
+  totalContado: 10800, totalCredito: 11340, baseContado: 'SOBRE_COSTO', baseCredito: 'SOBRE_COSTO',
+  claseImpuesto: 'INC',
+}
+export const BEB_SIN_INC = {
+  ...BEB, tratamientoIva: 'NO_GRAVADO', tarifaContado: 0, totalContado: 10000, totalCredito: 10500,
 }
 
 export const CATEGORIAS = [

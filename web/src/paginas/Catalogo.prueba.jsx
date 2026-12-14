@@ -19,7 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Catalogo from './Catalogo.jsx'
 import { api } from '../servicios/api.js'
 import { guardarSesion } from '../servicios/sesion.js'
-import { CATEGORIAS, CEL, MON, PC, PROVEEDORES, fila, pagina } from '../prueba/productos.js'
+import { BEB, BEB_SIN_INC, CATEGORIAS, CEL, MON, PC, PROVEEDORES, fila, pagina } from '../prueba/productos.js'
 
 vi.mock('../servicios/api.js', () => ({
   api: {
@@ -98,6 +98,27 @@ describe('catálogo de productos', () => {
       const f = fila(screen, 'PC-001')
       expect(f.textContent.match(/con IVA/g)).toHaveLength(1)
       expect(f).toHaveTextContent('3.123.750')
+    })
+  })
+
+  describe('el impuesto al consumo', () => {
+    it('un producto con INC dice «con INC 8 %» en contado y en crédito, y nunca «con IVA»', async () => {
+      api.catalogoPagina.mockResolvedValue(pagina([PC, BEB]))
+      montar()
+      await conFilas()
+      const f = fila(screen, 'BEB-004')
+      expect(f.textContent.match(/con INC 8 %/g)).toHaveLength(2)
+      expect(f).toHaveTextContent(/con INC 8 % .*10\.800/)
+      expect(f).toHaveTextContent(/con INC 8 % .*11\.340/)
+      expect(f).not.toHaveTextContent('con IVA')
+    })
+
+    it('con el interruptor apagado (INC con tarifa 0) no hay anotación de impuesto', async () => {
+      api.catalogoPagina.mockResolvedValue(pagina([PC, BEB_SIN_INC]))
+      montar()
+      await conFilas()
+      const f = fila(screen, 'BEB-004')
+      expect(f).not.toHaveTextContent(/con (INC|IVA)/)
     })
   })
 
