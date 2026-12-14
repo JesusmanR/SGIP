@@ -54,7 +54,7 @@ function Formulario({ catalogo, categorias, configuracion }) {
   const ver = (campo) => (intentos > 0 ? fallos[campo] : null)
   const elegido = catalogo.find((i) => i.codigo === datos.impuesto)
   const claseElegida = elegido?.clase ?? 'IVA'
-  const sinActivar = elegido && (claseElegida === CLASE_INC ? !configuracion.responsableInc : !configuracion.responsableIva)
+  const sinActivar = elegido && configuracion && (claseElegida === CLASE_INC ? !configuracion.responsableInc : !configuracion.responsableIva)
 
   useEffect(() => {
     if (intentos > 0) formulario.current?.querySelector('[aria-invalid="true"]')?.focus()
@@ -97,7 +97,7 @@ function Formulario({ catalogo, categorias, configuracion }) {
     <div className="contenido seccion-impuestos">
       <p className="volver"><Link to="/impuestos">Volver a impuestos</Link></p>
       <EncabezadoPagina
-        titulo="Nueva regla de IVA"
+        titulo="Nueva regla de impuesto"
         subtitulo="Elige a qué productos se aplica y qué impuesto llevan."
       />
 
@@ -196,7 +196,7 @@ function Formulario({ catalogo, categorias, configuracion }) {
 /** Trae el catálogo y las categorías para elegir: carga, error con reintento y sin permiso. */
 export default function FormularioReglaIva() {
   const { datos, error, sinPermiso, recargar } = useDatos(
-    () => Promise.all([apiImpuestos.catalogo(), apiImpuestos.categorias(), apiImpuestos.configuracion()]),
+    () => Promise.all([apiImpuestos.catalogo(), apiImpuestos.categorias(), apiImpuestos.configuracion().catch(() => null)]),
     [],
   )
   if (datos) return <Formulario catalogo={datos[0]} categorias={datos[1]} configuracion={datos[2]} />
@@ -207,7 +207,7 @@ export default function FormularioReglaIva() {
   else cuerpo = <EstadoCarga mensaje="Cargando impuestos y categorías…" />
   return (
     <div className="contenido seccion-impuestos">
-      <EncabezadoPagina titulo="Nueva regla de IVA" />
+      <EncabezadoPagina titulo="Nueva regla de impuesto" />
       {cuerpo}
     </div>
   )

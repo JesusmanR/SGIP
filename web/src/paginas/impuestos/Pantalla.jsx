@@ -21,9 +21,9 @@ function Contenido({ datos, aviso, recargar }) {
     <div className="pila">
       <Configuracion
         guardada={datos} alGuardar={recargar}
-        hayReglaGeneral={Boolean(reglas.datos?.some(esReglaGeneralDeIva))}
+        hayReglaGeneral={datos.responsableIva && Boolean(reglas.datos?.some(esReglaGeneralDeIva))}
       />
-      <ReglasIva reglas={reglas} responsable={datos.responsableIva} avisoInicial={aviso} />
+      <ReglasIva reglas={reglas} responsable={datos.responsableIva} responsableInc={datos.responsableInc === true} avisoInicial={aviso} />
       <CatalogoImpuestos />
     </div>
   )

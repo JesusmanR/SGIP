@@ -11,7 +11,7 @@ import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import '../../estilos/impuestos.css'
 import { apiImpuestos } from '../../servicios/api/impuestos.js'
 import { TONO_DE_VIGENCIA, estadoDeVigencia, fechaDia, hoyISO, textoDeVigencia } from '../../servicios/fechas.js'
-import { descripcionDeImpuesto, textoDeAlcance } from './tributos.js'
+import { CLASE_INC, descripcionDeImpuesto, textoDeAlcance } from './tributos.js'
 
 /** Lo que cada acción le dice a quien la va a hacer; todo en palabras de tienda. */
 function confirmacion(accion, regla, hoy) {
@@ -38,14 +38,17 @@ function confirmacion(accion, regla, hoy) {
 }
 
 /** Insignia de la vigencia de una regla: rige hoy, empieza en fecha futura o cerrada. */
-function EstadoRegla({ regla, hoy, responsable }) {
+function EstadoRegla({ regla, hoy, responsable, responsableInc }) {
   const estado = estadoDeVigencia(regla, hoy)
   const texto = estado === 'rige' ? 'Rige hoy'
     : estado === 'proxima' ? `Empieza el ${fechaDia(regla.vigenteDesde)}` : 'Cerrada'
   return (
     <span className="estado-con-nota">
       <InsigniaEstado tono={TONO_DE_VIGENCIA[estado]}>{texto}</InsigniaEstado>
-      {estado === 'rige' && !responsable && (
+      {estado === 'rige' && regla.clase === CLASE_INC && !responsableInc && (
+        <small>No se cobra mientras no actives el impuesto al consumo.</small>
+      )}
+      {estado === 'rige' && regla.clase !== CLASE_INC && !responsable && (
         <small>No se cobra mientras la empresa no sea responsable de IVA.</small>
       )}
     </span>
@@ -83,7 +86,7 @@ function Acciones({ regla, hoy, alElegir }) {
  * Una empresa que no cobra IVA y no tiene reglas no ve esta sección: no le
  * hace falta.
  */
-export default function ReglasIva({ reglas, responsable, avisoInicial }) {
+export default function ReglasIva({ reglas, responsable, responsableInc = false, avisoInicial }) {
   const { datos, error, sinPermiso, recargar } = reglas
   const [verCerradas, setVerCerradas] = useState(false)
   const [pidiendo, setPidiendo] = useState(null)
@@ -127,8 +130,8 @@ export default function ReglasIva({ reglas, responsable, avisoInicial }) {
 
   if (sinPermiso) return <EstadoSinPermiso />
   if (error) return <EstadoError error={error} alReintentar={recargar} />
-  if (!datos) return <EstadoCarga mensaje="Cargando reglas de IVA…" />
-  if (!responsable && datos.length === 0 && !exito) return null
+  if (!datos) return <EstadoCarga mensaje="Cargando reglas de impuestos…" />
+  if (!responsable && !responsableInc && datos.length === 0 && !exito) return null
 
   // Se filtran las reglas visibles: las cerradas solo si el usuario pide verlas.
   const rigen = datos.filter((r) => r.vigente)
@@ -148,31 +151,36 @@ export default function ReglasIva({ reglas, responsable, avisoInicial }) {
       ),
     },
     { clave: 'vigencia', titulo: 'Vigencia', render: (r) => textoDeVigencia(r) },
-    { clave: 'estado', titulo: 'Estado', render: (r) => <EstadoRegla regla={r} hoy={hoy} responsable={responsable} /> },
+    { clave: 'estado', titulo: 'Estado', render: (r) => <EstadoRegla regla={r} hoy={hoy} responsable={responsable} responsableInc={responsableInc} /> },
     { clave: 'acciones', titulo: 'Acciones', render: (r) => <Acciones regla={r} hoy={hoy} alElegir={(accion, regla) => setPidiendo({ accion, regla })} /> },
   ]
 
   return (
     <TarjetaSeccion
-      titulo={<span tabIndex={-1} ref={seccion}>Reglas de IVA</span>}
+      titulo={<span tabIndex={-1} ref={seccion}>Reglas de impuestos</span>}
       descripcion="Dicen qué impuesto lleva cada producto: todos, los de una categoría o uno solo. Si varias alcanzan al mismo producto, gana la más específica."
       acciones={<Link to="/impuestos/reglas/nueva" className="boton enlace-boton">Nueva regla</Link>}
     >
 
-        {responsable && rigen.length === 0 && (
+        {responsableInc && (
+          <p className="nota">
+            Los productos que ninguna regla alcanza llevan el impuesto al consumo (8 %).
+          </p>
+        )}
+        {!responsableInc && responsable && rigen.length === 0 && (
           <Aviso tipo="aviso">
             Falta configurar: dijiste que cobras IVA y todavía no hay una regla que rija. Mientras tanto, tus
             productos se venden al precio, sin IVA, y salen marcados con un aviso. Esto no impide vender.
           </Aviso>
         )}
-        {responsable && rigen.length > 0 && !rigen.some((r) => r.especificidad === 0) && (
+        {!responsableInc && responsable && rigen.length > 0 && !rigen.some((r) => r.especificidad === 0) && (
           <p className="nota">
             Los productos que ninguna regla alcanza se venden sin IVA y salen marcados con un aviso.
           </p>
         )}
-        {!responsable && (
+        {!responsable && (!responsableInc || datos.some((r) => r.clase !== CLASE_INC)) && (
           <p className="nota">
-            Tus reglas se conservan, pero no se aplican mientras tu respuesta sea «No»: si vuelves a cobrar IVA,
+            Tus reglas de IVA se conservan, pero no se aplican mientras tu respuesta sea «No»: si vuelves a cobrar IVA,
             rigen otra vez.
           </p>
         )}
@@ -199,10 +207,10 @@ export default function ReglasIva({ reglas, responsable, avisoInicial }) {
           </label>
         )}
         {datos.length === 0 ? (
-          <p className="nota">Todavía no hay reglas de IVA.</p>
+          <p className="nota">Todavía no hay reglas de impuestos.</p>
         ) : (
           visibles.length > 0 && (
-            <TablaOTarjetas etiqueta="Reglas de IVA" columnas={columnas} filas={visibles} claveFila={(r) => r.reglaId} />
+            <TablaOTarjetas etiqueta="Reglas de impuestos" columnas={columnas} filas={visibles} claveFila={(r) => r.reglaId} />
           )
         )}
         <p className="nota impuestos-nota-final">

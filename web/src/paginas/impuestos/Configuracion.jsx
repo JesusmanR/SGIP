@@ -173,12 +173,12 @@ export default function Configuracion({ guardada, alGuardar, hayReglaGeneral = f
             <input type="checkbox" checked={datos.inc} onChange={marca('inc')} aria-describedby="explicacion-inc" />
             <span className="impuestos-opcion-texto">
               <strong>Sí, cobro impuesto al consumo</strong>
-              <small id="explicacion-inc">
-                Lo cobran restaurantes, cafeterías, panaderías y pastelerías por la comida y bebida que venden.
-                {' '}Si tu negocio es de una persona, con un solo local y vende menos de 3.500 UVT al año, no estás obligado.
-              </small>
             </span>
           </label>
+          <small id="explicacion-inc" className="campo-mensaje">
+            Lo cobran restaurantes, cafeterías, panaderías y pastelerías por la comida y bebida que venden.
+            {' '}Si tu negocio es de una persona, con un solo local y vende menos de 3.500 UVT al año, no estás obligado.
+          </small>
         </fieldset>
         {datos.inc && (
           <Aviso tipo="aviso">
