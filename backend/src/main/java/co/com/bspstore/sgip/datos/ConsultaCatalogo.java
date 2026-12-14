@@ -153,6 +153,31 @@ public class ConsultaCatalogo {
             ORDER BY v.nombre, v.producto_id
             """.formatted(COLUMNAS, FILTROS_SOBRE_PRODUCTOS);
 
+    /**
+     * La lista inicial de la caja, a la vista de las pruebas: el {@code EXPLAIN} la examina tal cual.
+     *
+     * Es el patrón de {@link #SQL_PAGINA}: elige primero los candidatos en `productos`, por el índice
+     * (empresa_id, nombre, producto_id) de la V54, y solo después los une a la vista de precios, que es lo único
+     * que sabe si un producto es vendible. Ordenar y cortar sobre la vista calcularía el precio de todos los
+     * productos de la empresa cada vez que se abre la caja. {@code :candidatos} es un margen sobre lo que se
+     * pide (véase {@link #MARGEN_DE_CANDIDATOS}), porque algunos candidatos pueden no tener precio y no entrar.
+     * Los criterios de «vendible» son los de {@link #listarVendibles}.
+     */
+    static final String SQL_LISTA_INICIAL = """
+            SELECT %s FROM (
+                SELECT pg.producto_id AS id_de_la_pagina FROM productos pg
+                 WHERE pg.empresa_id = :empresa AND pg.activo = 1
+                 ORDER BY pg.nombre, pg.producto_id
+                 LIMIT :candidatos
+            ) AS pagina
+            JOIN v_precios_producto v ON v.producto_id = pagina.id_de_la_pagina
+             AND v.empresa_id = :empresa
+            WHERE v.precio_contado >= 0.5
+              AND v.precio_contado < 999999999999.5
+            ORDER BY v.nombre, v.producto_id
+             LIMIT :limite
+            """.formatted(COLUMNAS);
+
     private static final String SQL_CONTAR = """
             SELECT COUNT(*) FROM productos
             %s""".formatted(FILTROS_SOBRE_PRODUCTOS);

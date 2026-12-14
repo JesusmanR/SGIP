@@ -191,7 +191,7 @@ class BusquedaCajaConsultasConBaseTest {
 
     @Test
     void sinTextoDevuelveLosPrimerosDoceVendiblesPorNombre() {
-        for (int i = 14; i >= 0; i--) {
+        for (int i = 24; i >= 0; i--) {
             crear(empresa, "P%02d-%s".formatted(i, empresa.marca), null, "Producto %02d".formatted(i));
         }
 
@@ -202,7 +202,27 @@ class BusquedaCajaConsultasConBaseTest {
         assertEquals("Producto 11", inicial.get(11).nombre());
         assertTrue(inicial.stream().allMatch(ProductoParaCaja::vendible));
         assertEquals(5, caja.buscar("   ", 5).size(), "el límite pedido se respeta");
-        assertEquals(15, caja.buscar(null, 500).size(), "y el tope es veinte, no doce");
+        assertEquals(20, caja.buscar(null, 500).size(), "y el tope es veinte, no doce ni veinticinco");
+    }
+
+    @Test
+    void sinTextoSiLosPrimerosPorNombreNoTienenPrecioSigueDandoLosVendibles() {
+        // Más candidatos sin precio que el margen que toma la consulta rápida: debe rellenar con la completa.
+        for (int i = 0; i < 60; i++) {
+            Producto sinPrecio = new Producto(empresa.empresaId, empresa.categoriaId, empresa.proveedorId,
+                    "S%02d-%s".formatted(i, empresa.marca), "S%02d-%s".formatted(i, empresa.marca),
+                    "Aaa sin precio %02d".formatted(i), new BigDecimal("1000.00"));
+            repositorioProductos.save(sinPrecio);
+        }
+        for (int i = 0; i < 3; i++) {
+            crear(empresa, "Z%02d-%s".formatted(i, empresa.marca), null, "Zzz con precio %02d".formatted(i));
+        }
+
+        List<ProductoParaCaja> inicial = caja.buscar("", 0);
+
+        assertEquals(List.of("Zzz con precio 00", "Zzz con precio 01", "Zzz con precio 02"),
+                inicial.stream().map(ProductoParaCaja::nombre).toList());
+        assertTrue(inicial.stream().allMatch(ProductoParaCaja::vendible));
     }
 
     @Test
