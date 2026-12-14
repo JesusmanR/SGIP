@@ -48,7 +48,7 @@ function DatosDeDomicilio({ domicilio, cliente, alCambiar }) {
  * Todo esto vive solo en el estado de la pantalla.
  */
 export default function DatosCliente({
-  cliente, alCambiarCliente, domicilio, alCambiarDomicilio, conDomicilio = true, descripcion, bloqueadoPor,
+  cliente, alCambiarCliente, domicilio, alCambiarDomicilio, conDomicilio = true, descripcion, bloqueadoPor, numero = '01',
 }) {
   const idMotivoPlan = useId()
   const domicilioDelPlan = incluye(useMiPlan(), 'DOMICILIOS')
@@ -101,7 +101,7 @@ export default function DatosCliente({
   }
 
   return (
-    <TarjetaSeccion numero="01" titulo="Cliente" descripcion={descripcion ?? 'Elige quién compra y, si va a domicilio, a dónde se lleva.'}>
+    <TarjetaSeccion numero={numero} titulo="Cliente" descripcion={descripcion ?? 'Elige quién compra y, si va a domicilio, a dónde se lleva.'}>
       <div className="caja-acciones" role="group" aria-label="Quién compra">
         <button type="button" className="boton secundario caja-opcion" aria-pressed={!cliente && modo === 'resumen'} onClick={irAConsumidorFinal} disabled={Boolean(bloqueadoPor)}>
           Consumidor final

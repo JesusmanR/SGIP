@@ -442,12 +442,7 @@ function Venta({ turno }) {
               (contenedor de consultas de tamaño) cuando «Cliente» se volvía a montar al cargar una cotización (H-1). */}
           <fieldset className="caja-congelable" disabled={congelado}>
             <div className="caja-secciones">
-              <DatosCliente
-                key={epoca} cliente={cliente} alCambiarCliente={cambiarCliente}
-                domicilio={domicilio} alCambiarDomicilio={cambiarDomicilio}
-                bloqueadoPor={cotizacion && `El cliente es el de la cotización ${cotizacion.numero}. Para cambiarlo, quita la cotización.`}
-              />
-              <TarjetaSeccion numero="02" titulo="Productos" descripcion="Escanea o busca y agrega los artículos de esta venta.">
+              <TarjetaSeccion numero="01" titulo="Productos" descripcion="Escanea o busca y agrega los artículos de esta venta.">
                 <CargarCotizacion
                   cotizacion={cotizacion} hayLineas={lineas.length > 0} alCargar={cargarCotizacion} alCancelar={() => { cargaN.current += 1 }}
                   alQuitar={quitarCotizacion} quitando={quitandoCotizacion}
@@ -464,6 +459,12 @@ function Venta({ turno }) {
                   motivoEncargo={motivoEncargo} alCambiarMotivo={cambiarMotivo}
                 />
               </TarjetaSeccion>
+              <DatosCliente
+                numero="02"
+                key={epoca} cliente={cliente} alCambiarCliente={cambiarCliente}
+                domicilio={domicilio} alCambiarDomicilio={cambiarDomicilio}
+                bloqueadoPor={cotizacion && `El cliente es el de la cotización ${cotizacion.numero}. Para cambiarlo, quita la cotización.`}
+              />
             </div>
           </fieldset>
         </div>

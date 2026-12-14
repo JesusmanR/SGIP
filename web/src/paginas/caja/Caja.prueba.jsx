@@ -91,6 +91,19 @@ describe('caja: maquetación', () => {
   })
 })
 
+describe('caja: orden de caja registradora', () => {
+  it('primero «01 Productos» y después «02 Cliente», con Consumidor final elegido; el cobro va después', async () => {
+    await abrir()
+    const tarjetas = screen.getAllByRole('region').filter((r) => r.classList.contains('tarjeta-seccion'))
+    expect(tarjetas.map((t) => t.querySelector('h2').textContent)).toEqual(['Productos', 'Cliente'])
+    expect(tarjetas.map((t) => t.querySelector('.tarjeta-seccion-numero').textContent)).toEqual(['01', '02'])
+    expect(screen.getByRole('button', { name: 'Consumidor final' })).toHaveAttribute('aria-pressed', 'true')
+    const cobro = screen.getByRole('heading', { name: /resumen de la venta/i })
+    expect(tarjetas[1].compareDocumentPosition(cobro) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(buscador()).toHaveFocus()
+  })
+})
+
 describe('caja: buscar y agregar', () => {
   it('enterConCodigoAgregaYSumaCantidad', async () => {
     await abrir()
