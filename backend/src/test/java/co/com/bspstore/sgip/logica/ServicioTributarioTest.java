@@ -89,7 +89,7 @@ class ServicioTributarioTest {
     private TipoImpuestoNacional tipo(String tratamiento, String tarifa, String umbral) {
         return new TipoImpuestoNacional(1, "EXCL_UMBRAL_PC", "Computadores", tratamiento,
                 new BigDecimal(tarifa), umbral == null ? null : new BigDecimal(umbral),
-                "Art. 424 E.T.", LocalDate.of(2026, 1, 1), null, true);
+                "Art. 424 E.T.", LocalDate.of(2026, 1, 1), null, true, "IVA");
     }
 
     // -------------------------------------------------------------- UVT
