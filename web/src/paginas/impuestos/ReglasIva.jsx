@@ -31,8 +31,8 @@ function confirmacion(accion, regla, hoy, responsableInc) {
     detalle: `${empiezaHoy
       ? `La regla de ${donde} empezó hoy: se aplicará hasta el final de hoy y desde mañana ya no.`
       : `La regla de ${donde} dejará de aplicarse desde hoy.`} No se borra: las ventas ya hechas se siguen explicando con ella. ${regla.clase === CLASE_INC
-        ? ` Los productos que alcanzaba quedarán sin esta regla${responsableInc ? '; los que no tengan otra regla propia llevarán el impuesto al consumo (8 %)' : ''}.`
-        : ' Los productos que alcanzaba quedarán sin regla de IVA hasta que crees otra.'}`,
+        ? `Los productos que alcanzaba quedarán sin esta regla${responsableInc ? '; los que no tengan otra regla propia llevarán el impuesto al consumo (8 %)' : ''}.`
+        : 'Los productos que alcanzaba quedarán sin regla de IVA hasta que crees otra.'}`,
     boton: 'Sí, cerrar',
     hasta: empiezaHoy ? hoy : undefined,
     exito: 'Regla cerrada. Se conserva en el historial.',
