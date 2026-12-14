@@ -1,6 +1,6 @@
 # Catálogo de la API REST de SGIP
 
-Generado leyendo los 29 controladores de `backend/src/main/java/co/com/bspstore/sgip/api/` (129 endpoints). La fuente de verdad es el código: si una ruta cambia, este documento se vuelve a derivar de allí. Todo cuelga de `/api/v1`. El front la consume desde un único punto, `web/src/servicios/api.js` (y `servicios/api/*.js`).
+Generado leyendo los 29 controladores de `backend/src/main/java/co/com/bspstore/sgip/api/` (131 endpoints). La fuente de verdad es el código: si una ruta cambia, este documento se vuelve a derivar de allí. Todo cuelga de `/api/v1`. El front la consume desde un único punto, `web/src/servicios/api.js` (y `servicios/api/*.js`).
 
 ## Cómo leer este catálogo
 
@@ -131,6 +131,7 @@ El ciclo de vida de las empresas, para el super administrador (RF-01 a RF-03).
 | `GET` | `/api/v1/plataforma/empresas/{empresaId}/usuarios` | SUPER_ADMIN | Los usuarios de la empresa y cuáles no pueden entrar hoy (bloqueados o inactivos). | ruta `{empresaId}` | `List<UsuarioEnPlataforma>` |
 | `POST` | `/api/v1/plataforma/empresas/{empresaId}/usuarios/{usuarioId}/desbloquear` | SUPER_ADMIN | Levanta el bloqueo por intentos fallidos de un usuario de esa empresa (ADR-0028). | ruta `{empresaId}`; ruta `{usuarioId}` | sin cuerpo |
 | `POST` | `/api/v1/plataforma/empresas/{empresaId}/desactivar` | SUPER_ADMIN | Desactiva una empresa: queda en modo consulta (se lee todo, no se escribe). | cuerpo `SolicitudCambioEstado`; ruta `{empresaId}` | `EmpresaEnPlataforma` |
+| `PUT` | `/api/v1/plataforma/empresas/{empresaId}/plan` | SUPER_ADMIN | Cambia el plan guardado de la empresa y atiende su solicitud (la limpia). El motivo es opcional (hasta 200 caracteres) y va a la bitácora solo si el plan cambió. Vale también durante la prueba. 404 si la empresa no existe, 400 si el plan no es uno de los tres. | cuerpo `SolicitudCambioPlan`; ruta `{empresaId}` | `EmpresaEnPlataforma` |
 
 ### `/api/v1/plataforma/tributario` (TributarioControlador)
 
@@ -174,6 +175,7 @@ Los datos de contacto de la empresa, editados por su administrador.
 | Método | Ruta | Rol | Qué hace | Entrada | Respuesta |
 |---|---|---|---|---|---|
 | `PUT` | `/api/v1/empresa` | ADMINISTRADOR | El administrador edita los cinco datos de contacto de su empresa (`nombreComercial`, `direccion`, `ciudad`, `telefono`, `correoContacto`); es una sustitución completa (lo que no llega queda vacío). Cualquier otro campo (NIT, razón social…) da 400 `urn:sgip:campo-no-permitido`. | cuerpo `SolicitudDatosEmpresa` | `EmpresaResumen` |
+| `POST` | `/api/v1/empresa/plan/solicitud` | ADMINISTRADOR | El administrador pide otro plan para su empresa; no lo cambia, deja la solicitud a la vista de la plataforma. Una segunda solicitud reemplaza la anterior. 204 sin cuerpo; 400 si el plan no existe o ya es el que tiene. Vale también con la prueba vencida (modo consulta). | cuerpo `SolicitudPlan` | sin cuerpo (204) |
 
 ### `/api/v1/empresa/catalogo-publico` (CatalogoPublicoControlador)
 
@@ -523,6 +525,7 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **SolicitudAutorizacion** — `administradorId`: Integer, `pin`: String
 - **SolicitudCambioClave** — `claveActual`: String, `claveNueva`: String
 - **SolicitudCambioEstado** — `motivo`: String
+- **SolicitudCambioPlan** — `plan`: Plan (`EMPRENDE`, `CRECE` o `PRO`), `motivo`: String, opcional (máx. 200)
 - **SolicitudCatalogoPublico** — `activo`: Boolean
 - **SolicitudCategoria** — `nombre`: String, `descripcion`: String
 - **SolicitudCierre** — `efectivoContado`: BigDecimal, `observacion`: String
@@ -539,6 +542,7 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **SolicitudMedioPago** — `nombre`: String, `tipo`: TipoMedio
 - **SolicitudOrdenCompra** — `proveedorId`: Integer, `consecutivo`: String, `observacion`: String, `items`: List<LineaOrden>
 - **SolicitudPin** — `pinActual`: String, `pinNuevo`: String
+- **SolicitudPlan** — `plan`: Plan (`EMPRENDE`, `CRECE` o `PRO`)
 - **SolicitudPrecio** — `porcentaje`: BigDecimal, `precio`: BigDecimal
 - **SolicitudProducto** — `categoriaId`: Integer, `proveedorId`: Integer, `codigo`: String, `sku`: String, `codigoBarras`: String, `nombre`: String, `presentacion`: String, `descripcion`: String, `costo`: BigDecimal, `existencia`: Integer, `existenciaMinima`: Integer, `contado`: SolicitudPrecio, `credito`: SolicitudPrecio
 - **SolicitudProveedor** — `razonSocial`: String, `nit`: String, `contacto`: String, `correo`: String, `telefono`: String, `plazoDias`: Integer

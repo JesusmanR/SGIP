@@ -276,6 +276,41 @@ class VitrinaConBaseTest {
     }
 
     @Test
+    void el400NoRepiteLaClaveNiLaRuta() throws Exception {
+        for (String ruta : List.of("/productos?pagina=-1", "/productos?pagina=abc", "/productos?categoria=x",
+                "/productos?busqueda=" + "x".repeat(61))) {
+            MvcResult r = pedir(BASE + clave + ruta);
+            String texto = r.getResponse().getContentAsString();
+
+            assertEquals(400, r.getResponse().getStatus(), ruta);
+            assertFalse(texto.contains(clave), "el 400 repite la clave en " + ruta + ": " + texto);
+            assertFalse(texto.contains("catalogos"), "el 400 repite la ruta: " + texto);
+        }
+    }
+
+    @Test
+    void conLaPruebaVigenteYEmprendeGuardadoElCatalogoPublicadoResponde200() throws Exception {
+        // Empresa recién creada: en PRUEBA con 20 días por delante, sin conPlan. El plan guardado es Emprende,
+        // pero con la prueba vigente rige Pro y el catálogo se ve.
+        EmpresaDePrueba nueva = EmpresaDePrueba.crear("Vitrina Prueba", plataforma, jdbc, categorias, proveedores);
+        try {
+            jdbc.sql("UPDATE suscripciones SET plan = 'EMPRENDE' WHERE empresa_id = :e")
+                    .param("e", nueva.empresaId).update();
+            producto(nueva, "Visible en prueba", 5);
+            String claveNueva = publicar(nueva);
+
+            assertEquals(200, pedir(BASE + claveNueva).getResponse().getStatus());
+            assertEquals(List.of("Visible en prueba"), nombres(productos(claveNueva)));
+
+            // Y al vencer la prueba con Emprende guardado deja de verse.
+            nueva.conPruebaVencida(jdbc, "EMPRENDE");
+            assertEquals(404, pedir(BASE + claveNueva).getResponse().getStatus());
+        } finally {
+            nueva.borrar(jdbc);
+        }
+    }
+
+    @Test
     void paginaNegativaConClaveInexistenteDa404YConClaveValidaDa400() throws Exception {
         MvcResult sinClave = pedir(BASE + CLAVE_QUE_NO_EXISTE + "/productos?pagina=-1");
         assertEquals(404, sinClave.getResponse().getStatus());

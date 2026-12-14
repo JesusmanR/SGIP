@@ -11,6 +11,7 @@ import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.datos.RepositorioPlataforma;
 import co.com.bspstore.sgip.logica.ArchivoDeVitrina;
 import co.com.bspstore.sgip.logica.CatalogoNoDisponibleException;
+import co.com.bspstore.sgip.logica.FiltroInvalidoException;
 import co.com.bspstore.sgip.logica.ServicioSesion;
 import co.com.bspstore.sgip.logica.ServicioVitrina;
 import org.junit.jupiter.api.BeforeEach;
@@ -118,7 +119,7 @@ class VitrinaSeguridadTest {
     void otraRutaBajoLaMismaBaseNoEstaAbierta() throws Exception {
         // Ni una ruta hermana, ni el prefijo, ni una barra final: solo las cuatro plantillas exactas.
         for (String ruta : List.of("/api/v1/publico/catalogos", "/api/v1/publico/catalogos/",
-                BASE + "/otra", BASE + "/productos/11", BASE + "/productos/11/imagen/mas",
+                BASE + "/", BASE + "/productos/", BASE + "/logo/", BASE + "/otra", BASE + "/productos/11", BASE + "/productos/11/imagen/mas",
                 BASE + "/logo/mas", "/api/v1/publico/otra/" + CLAVE)) {
             mvc.perform(get(ruta)).andExpect(status().isUnauthorized());
         }
@@ -196,6 +197,22 @@ class VitrinaSeguridadTest {
                     .andReturn().getResponse().getContentAsString();
             assertEquals(esperado, cuerpo, ruta);
         }
+    }
+
+    @Test
+    void elFiltroInvalidoDeLasRutasPublicasNoRepiteLaClaveNiLaRuta() throws Exception {
+        when(servicio.productos(any(), any(), any(), any()))
+                .thenThrow(new FiltroInvalidoException("La página debe ser un número entero, cero o mayor."));
+
+        ResultActions r = mvc.perform(get(BASE + "/productos").param("pagina", "-1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Filtro no válido"))
+                .andExpect(jsonPath("$.instance").value("about:blank"));
+        lasTresCabeceras(r);
+
+        String cuerpo = r.andReturn().getResponse().getContentAsString();
+        assertFalse(cuerpo.contains(CLAVE), "el 400 repite la clave: " + cuerpo);
+        assertFalse(cuerpo.contains("/api/"), "el 400 repite la ruta: " + cuerpo);
     }
 
     @Test
