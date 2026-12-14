@@ -30,6 +30,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import java.util.List;
 import java.util.Optional;
 
+import static org.hamcrest.Matchers.hasKey;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -100,6 +101,7 @@ class CatalogoPublicoAutorizacionTest {
         mvc.perform(get(RUTA).with(como("ADMINISTRADOR")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.activo").value(false))
+                .andExpect(jsonPath("$", hasKey("clave")))
                 .andExpect(jsonPath("$.clave").value((Object) null));
     }
 

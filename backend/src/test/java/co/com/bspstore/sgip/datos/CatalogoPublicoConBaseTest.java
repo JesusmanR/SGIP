@@ -22,6 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 
+import static org.hamcrest.Matchers.hasKey;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -113,6 +114,7 @@ class CatalogoPublicoConBaseTest {
         mvc.perform(get(RUTA).with(comoAdmin()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.activo").value(false))
+                .andExpect(jsonPath("$", hasKey("clave")))
                 .andExpect(jsonPath("$.clave").value((Object) null));
     }
 

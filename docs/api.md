@@ -497,6 +497,7 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **SolicitudAutorizacion** — `administradorId`: Integer, `pin`: String
 - **SolicitudCambioClave** — `claveActual`: String, `claveNueva`: String
 - **SolicitudCambioEstado** — `motivo`: String
+- **SolicitudCatalogoPublico** — `activo`: Boolean
 - **SolicitudCategoria** — `nombre`: String, `descripcion`: String
 - **SolicitudCierre** — `efectivoContado`: BigDecimal, `observacion`: String
 - **SolicitudCliente** — `nombre`: String, `tipoDocumento`: TipoDocumento, `identificacion`: String, `correo`: String, `telefono`: String, `direccion`: String, `ciudad`: String, `autorizacionDatos`: boolean
