@@ -4,8 +4,8 @@
 .vitrina--aparte { align-items: center; justify-content: center; padding: var(--espacio-5) var(--espacio-4); text-align: center; }
 .vitrina-aviso { font-family: var(--familia-titulo); font-size: var(--t-titulo-pantalla); font-weight: 700; margin: 0; }
 
-.vitrina-cabecera { padding: var(--espacio-3) var(--espacio-4); background: var(--tarjeta); border-bottom: 1px solid var(--borde); }
-.vitrina-cabecera-interior { display: flex; align-items: center; gap: var(--espacio-3); max-width: var(--ancho-vitrina); margin: 0 auto; }
+.vitrina-cabecera { padding: var(--espacio-3) 0; background: var(--tarjeta); border-bottom: 1px solid var(--borde); }
+.vitrina-cabecera-interior { display: flex; align-items: center; gap: var(--espacio-3); max-width: var(--ancho-vitrina); margin: 0 auto; padding: 0 var(--espacio-4); box-sizing: border-box; }
 .vitrina-logo { width: 40px; height: 40px; object-fit: contain; border-radius: var(--radio-control); flex: none; }
 .vitrina-negocio { margin: 0; font-family: var(--familia-titulo); font-size: var(--t-titulo-pantalla); font-weight: 700; overflow-wrap: anywhere; }
 
