@@ -1,7 +1,7 @@
 /** Página pública del catálogo: lo que ve un cliente al escanear el QR, sin cuenta. */
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Vitrina from './Vitrina.jsx'
@@ -23,6 +23,7 @@ const pagina = (elementos, total = elementos.length, n = 0) => ({ elementos, tot
 function montar() {
   return render(
     <MemoryRouter initialEntries={[`/c/${CLAVE}`]}>
+      <Link to={`/c/${'C'.repeat(32)}`}>otro</Link>
       <Routes><Route path="/c/:clave" element={<Vitrina />} /></Routes>
     </MemoryRouter>,
   )
@@ -137,6 +138,81 @@ describe('vitrina pública', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /reintentar/i }))
     expect(await screen.findByText('Producto 1')).toBeInTheDocument()
+  })
+
+  it('«Reintentar» tras fallar un filtro repite ese filtro desde la página 0 y reemplaza la lista', async () => {
+    montar()
+    await screen.findByText('Producto 1')
+    productos.mockRejectedValueOnce(new Error('red')).mockResolvedValue(pagina([producto(9)]))
+    await userEvent.click(screen.getByRole('button', { name: 'Tornillos' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByText('Producto 1')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: /reintentar/i }))
+    expect(await screen.findByText('Producto 9')).toBeInTheDocument()
+    expect(productos).toHaveBeenLastCalledWith(CLAVE, expect.objectContaining({ categoria: 2, pagina: 0 }))
+    expect(screen.queryByText('Producto 1')).toBeNull()
+  })
+
+  it('un logo que no carga no se pinta', async () => {
+    montar()
+    await screen.findByText('Producto 1')
+    const logo = document.querySelector('.vitrina-logo')
+    expect(logo).not.toBeNull()
+    fireEvent.error(logo)
+    expect(document.querySelector('.vitrina-logo')).toBeNull()
+  })
+
+  it('al cambiar la clave con la página montada no se arrastran los filtros', async () => {
+    montar()
+    await screen.findByText('Producto 1')
+    await userEvent.type(screen.getByRole('searchbox', { name: /buscar/i }), 'tubo')
+    await waitFor(() => expect(productos).toHaveBeenLastCalledWith(CLAVE, expect.objectContaining({ busqueda: 'tubo' })))
+    await userEvent.click(screen.getByRole('button', { name: 'Tornillos' }))
+    await userEvent.click(screen.getByRole('link', { name: 'otro' }))
+    const otra = 'C'.repeat(32)
+    await waitFor(() => expect(portada).toHaveBeenLastCalledWith(otra))
+    await screen.findByText('Producto 1')
+    expect(screen.getByRole('searchbox', { name: /buscar/i })).toHaveValue('')
+    const ultima = productos.mock.calls.at(-1)
+    expect(ultima[0]).toBe(otra)
+    expect(ultima[1].busqueda).toBeFalsy()
+    expect(ultima[1].categoria ?? null).toBeNull()
+  })
+
+  it('si dos respuestas llegan en orden inverso gana la última solicitud', async () => {
+    montar()
+    await screen.findByText('Producto 1')
+    let resolver1
+    let resolver2
+    productos
+      .mockImplementationOnce(() => new Promise((r) => { resolver1 = r }))
+      .mockImplementationOnce(() => new Promise((r) => { resolver2 = r }))
+    await userEvent.click(screen.getByRole('button', { name: 'Tornillos' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Todos' }))
+    resolver2(pagina([producto(9)]))
+    await screen.findByText('Producto 9')
+    resolver1(pagina([producto(8)]))
+    await new Promise((r) => { setTimeout(r, 20) })
+    expect(screen.queryByText('Producto 8')).toBeNull()
+    expect(screen.getByText('Producto 9')).toBeInTheDocument()
+  })
+
+  it('el buscador admite hasta 60 caracteres', async () => {
+    montar()
+    expect(await screen.findByRole('searchbox', { name: /buscar/i })).toHaveAttribute('maxlength', '60')
+  })
+
+  it('anuncia a los lectores de pantalla cuántos productos hay', async () => {
+    montar()
+    const anuncio = await screen.findByText('3 productos')
+    expect(anuncio).toHaveAttribute('role', 'status')
+    expect(anuncio).toHaveClass('oculto-visualmente')
+  })
+
+  it('en singular dice «1 producto»', async () => {
+    productos.mockResolvedValue(pagina([producto(1)], 1))
+    montar()
+    expect(await screen.findByText('1 producto')).toBeInTheDocument()
   })
 
   it('pone referrer y noindex mientras está montada y los quita al salir', async () => {

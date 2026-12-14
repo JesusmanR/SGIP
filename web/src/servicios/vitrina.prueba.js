@@ -52,6 +52,13 @@ describe('cliente de la vitrina', () => {
     expect(leerSesion()).toMatchObject({ usuarioId: 7 })
   })
 
+  it('un fallo de red se dice en español y no es «no disponible»', async () => {
+    fetch.mockRejectedValue(new TypeError('Failed to fetch'))
+    const error = await portada(CLAVE).catch((e) => e)
+    expect(error).not.toBeInstanceOf(CatalogoNoDisponible)
+    expect(error.message).toBe('No se pudo cargar el catálogo. Intenta de nuevo.')
+  })
+
   it('otro error no es «no disponible»', async () => {
     fetch.mockResolvedValue(json({}, 500))
     const error = await portada(CLAVE).catch((e) => e)
