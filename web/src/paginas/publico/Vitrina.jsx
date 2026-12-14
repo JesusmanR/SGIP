@@ -68,7 +68,8 @@ export default function Vitrina() {
   const [categoria, setCategoria] = useState(null)
   const [lista, setLista] = useState([])
   const [total, setTotal] = useState(0)
-  const [pagina, setPagina] = useState(1)
+  // El servidor cuenta las páginas desde 0.
+  const [pagina, setPagina] = useState(0)
   const [cargando, setCargando] = useState(false)
   const [errorLista, setErrorLista] = useState(null)
   const [intento, setIntento] = useState(0)
@@ -123,7 +124,7 @@ export default function Vitrina() {
   // Cambiar un filtro vuelve a la página 1.
   useEffect(() => {
     if (estado !== 'abierto') return
-    pedirPagina(1, true)
+    pedirPagina(0, true)
   }, [estado, pedirPagina])
 
   if (estado === 'no-disponible') {
@@ -139,6 +140,7 @@ export default function Vitrina() {
   }
 
   const quedan = lista.length < total
+  const hayFiltro = busqueda !== '' || categoria !== null
   const primeraCarga = cargando && lista.length === 0
   return (
     <div className="vitrina">
@@ -167,9 +169,11 @@ export default function Vitrina() {
 
         <div aria-live="polite">
           {primeraCarga && <EstadoCarga mensaje="Cargando productos…" />}
-          {!cargando && !errorLista && lista.length === 0 && <p className="vitrina-vacio">No encontramos productos con esa búsqueda.</p>}
+          {!cargando && !errorLista && lista.length === 0 && (
+            <p className="vitrina-vacio">{hayFiltro ? 'No encontramos productos con esa búsqueda.' : 'Este negocio aún no tiene productos publicados.'}</p>
+          )}
         </div>
-        {errorLista && <EstadoError error={errorLista} alReintentar={() => pedirPagina(lista.length === 0 ? 1 : pagina + 1, lista.length === 0)} />}
+        {errorLista && <EstadoError error={errorLista} alReintentar={() => pedirPagina(lista.length === 0 ? 0 : pagina + 1, lista.length === 0)} />}
 
         {lista.length > 0 && (
           <div className="vitrina-rejilla">
