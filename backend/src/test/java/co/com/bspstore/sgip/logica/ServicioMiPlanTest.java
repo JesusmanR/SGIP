@@ -95,7 +95,7 @@ class ServicioMiPlanTest {
         assertEquals(Plan.PRO, m.efectivo());
         assertTrue(m.enPrueba());
         assertEquals(List.of(Funcion.IMPORTAR_PRECIOS, Funcion.INFORMES, Funcion.DOMICILIOS, Funcion.ENCARGOS,
-                Funcion.ORDENES_COMPRA), m.funciones());
+                Funcion.ORDENES_COMPRA, Funcion.CATALOGO_QR), m.funciones());
         assertEquals(15, m.limites().usuarios());
         assertNull(m.limites().productos());
         assertEquals(3, m.uso().usuarios());

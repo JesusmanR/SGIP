@@ -19,6 +19,7 @@ const ESPERADO = [
   ['/panel', 'Panel', ADMIN, 'Operación'],
   ['/informes', 'Informes', ADMIN, 'Operación'],
   ['/catalogo', 'Catálogo', TODOS, 'Operación'],
+  ['/catalogo-qr', 'Catálogo QR', ADMIN, 'Operación'],
   ['/clientes', 'Clientes', VENDEN, 'Operación'],
   ['/importar', 'Importar precios', ADMIN, 'Operación'],
   ['/proveedores', 'Proveedores', ADMIN, 'Compras'],
@@ -115,12 +116,12 @@ describe('íconos de las secciones', () => {
 describe('funciones que condiciona el plan', () => {
   it.each([
     ['/importar', 'IMPORTAR_PRECIOS'], ['/informes', 'INFORMES'], ['/caja/domicilios', 'DOMICILIOS'],
-    ['/caja/encargos', 'ENCARGOS'], ['/compras', 'ORDENES_COMPRA'],
+    ['/caja/encargos', 'ENCARGOS'], ['/compras', 'ORDENES_COMPRA'], ['/catalogo-qr', 'CATALOGO_QR'],
   ])('%s exige %s', (ruta, funcion) => {
     expect(seccionDe(ruta).funcion).toBe(funcion)
   })
 
-  it('solo esas cinco secciones llevan función', () => {
-    expect(secciones.filter((s) => s.funcion)).toHaveLength(5)
+  it('solo esas seis secciones llevan función', () => {
+    expect(secciones.filter((s) => s.funcion)).toHaveLength(6)
   })
 })

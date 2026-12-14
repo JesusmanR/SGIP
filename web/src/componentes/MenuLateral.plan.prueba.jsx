@@ -14,7 +14,7 @@ import { guardarSesion } from '../servicios/sesion.js'
 const EMPRESA = { nombreComercial: 'Tienda', razonSocial: 'Tienda S.A.S.', logoUrl: null, plan: null }
 const PLAN = (actual, funciones) => ({ miPlan: { actual, efectivo: actual, enPrueba: false, funciones } })
 const EMPRENDE_Y_CRECE = { ...EMPRESA, ...PLAN('CRECE', ['INFORMES', 'DOMICILIOS', 'ENCARGOS']) }
-const TODAS = ['IMPORTAR_PRECIOS', 'INFORMES', 'DOMICILIOS', 'ENCARGOS', 'ORDENES_COMPRA']
+const TODAS = ['IMPORTAR_PRECIOS', 'INFORMES', 'DOMICILIOS', 'ENCARGOS', 'ORDENES_COMPRA', 'CATALOGO_QR']
 
 function dibujar(rol = 'ADMINISTRADOR', props = {}) {
   guardarSesion({ usuarioId: 1, nombre: 'Ana', rol })

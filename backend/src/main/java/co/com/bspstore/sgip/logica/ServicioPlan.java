@@ -7,6 +7,7 @@ import co.com.bspstore.sgip.modelo.SuscripcionDePlan;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 
 /**
@@ -58,7 +59,7 @@ public class ServicioPlan {
             return false;
         }
         LocalDate finPrueba = plataforma.finDePruebaDe(empresaId).orElse(null);
-        return VigenciaDePrueba.permiteEscritura(estado, finPrueba, reloj.instant());
+        return enPrueba(estado, finPrueba, reloj.instant());
     }
 
     /**
@@ -72,8 +73,25 @@ public class ServicioPlan {
         if (s == null) {
             return new SituacionDePlan(Plan.EMPRENDE, false, null);
         }
-        boolean enPrueba = s.estadoEmpresa() == EstadoEmpresa.PRUEBA
-                && VigenciaDePrueba.permiteEscritura(s.estadoEmpresa(), s.finPrueba(), reloj.instant());
+        boolean enPrueba = enPrueba(s.estadoEmpresa(), s.finPrueba(), reloj.instant());
         return new SituacionDePlan(Plan.de(s.plan()).orElse(Plan.EMPRENDE), enPrueba, s.solicitud());
+    }
+
+    /**
+     * El plan que rige para una empresa con estos datos, sin leer nada: Pro si está en su prueba vigente y, si no, el
+     * plan guardado (Emprende si el texto no es de los tres). Es la regla de {@link #planEfectivo} y de
+     * {@link #situacionDe} escrita una sola vez, para quien ya trae la fila de la empresa y su suscripción, como la
+     * puerta del catálogo público: ahí una sola consulta trae todo y no hay sesión de la que sacar el identificador.
+     *
+     * Una prueba vencida o una empresa desactivada devuelven el plan guardado: que además estén en modo consulta
+     * es otra pregunta, de {@link VigenciaDePrueba#permiteEscritura}.
+     */
+    static Plan efectivo(EstadoEmpresa estado, LocalDate finPrueba, String planGuardado, Instant ahora) {
+        return enPrueba(estado, finPrueba, ahora) ? Plan.PRO : Plan.de(planGuardado).orElse(Plan.EMPRENDE);
+    }
+
+    /** «En prueba» como lo entiende el filtro de escritura: la empresa está en PRUEBA y {@code finPrueba} no pasó. */
+    private static boolean enPrueba(EstadoEmpresa estado, LocalDate finPrueba, Instant ahora) {
+        return estado == EstadoEmpresa.PRUEBA && VigenciaDePrueba.permiteEscritura(estado, finPrueba, ahora);
     }
 }

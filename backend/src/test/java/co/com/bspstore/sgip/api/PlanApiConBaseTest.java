@@ -7,12 +7,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.config.BeanPostProcessor;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -23,14 +20,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-import javax.sql.DataSource;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Proxy;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ThreadLocalRandom;
 
 import static org.hamcrest.Matchers.contains;
@@ -57,60 +50,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Tag("conBase")
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(ContadorDeSentencias.class)
 class PlanApiConBaseTest {
-
-    /** Las sentencias que la aplicación preparó contra la base desde la última vez que se vació. */
-    private static final List<String> SENTENCIAS = new CopyOnWriteArrayList<>();
 
     /** Lo más que puede costar leer la empresa con su plan, sin importar cuántos datos tenga (por la conexión de la prueba). */
     private static final int PRESUPUESTO_DE_CONSULTAS = 6;
-
-    /**
-     * Cuenta cada {@code prepareStatement} que la aplicación pide a la base (JdbcClient y Hibernate pasan por el
-     * mismo {@code DataSource}). No agrega dependencias: es un proxy del {@code DataSource} y de su conexión.
-     * Va al final del orden para envolver el pool ya configurado.
-     */
-    @TestConfiguration
-    static class ContadorDeSentencias {
-
-        @Bean
-        static BeanPostProcessor contarSentencias() {
-            return new BeanPostProcessor() {
-                @Override
-                public Object postProcessAfterInitialization(Object bean, String nombre) throws BeansException {
-                    return bean instanceof DataSource real ? contado(real) : bean;
-                }
-            };
-        }
-
-        private static DataSource contado(DataSource real) {
-            return (DataSource) Proxy.newProxyInstance(DataSource.class.getClassLoader(),
-                    new Class<?>[] {DataSource.class}, (proxy, metodo, args) -> {
-                        Object resultado = invocar(real, metodo, args);
-                        if ("getConnection".equals(metodo.getName())) {
-                            java.sql.Connection conexion = (java.sql.Connection) resultado;
-                            return Proxy.newProxyInstance(DataSource.class.getClassLoader(),
-                                    new Class<?>[] {java.sql.Connection.class}, (p, m, a) -> {
-                                        if ("prepareStatement".equals(m.getName()) && a != null
-                                                && a.length > 0 && a[0] instanceof String sql) {
-                                            SENTENCIAS.add(sql.strip().replaceAll("\\s+", " "));
-                                        }
-                                        return invocar(conexion, m, a);
-                                    });
-                        }
-                        return resultado;
-                    });
-        }
-
-        private static Object invocar(Object destino, java.lang.reflect.Method metodo, Object[] args)
-                throws Throwable {
-            try {
-                return metodo.invoke(destino, args);
-            } catch (InvocationTargetException e) {
-                throw e.getCause();
-            }
-        }
-    }
 
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
@@ -218,7 +162,7 @@ class PlanApiConBaseTest {
                 .andExpect(jsonPath("$.miPlan.efectivo").value("PRO"))
                 .andExpect(jsonPath("$.miPlan.enPrueba").value(true))
                 .andExpect(jsonPath("$.miPlan.funciones", contains("IMPORTAR_PRECIOS", "INFORMES", "DOMICILIOS",
-                        "ENCARGOS", "ORDENES_COMPRA")))
+                        "ENCARGOS", "ORDENES_COMPRA", "CATALOGO_QR")))
                 .andExpect(jsonPath("$.miPlan.limites.usuarios").value(15))
                 .andExpect(jsonPath("$.miPlan.limites", hasKey("productos")))
                 .andExpect(jsonPath("$.miPlan.limites.productos").value((Object) null))
@@ -335,9 +279,9 @@ class PlanApiConBaseTest {
     // ---------------------------------------------------------------- presupuesto de consultas
 
     private List<String> sentenciasDeGetEmpresa() throws Exception {
-        SENTENCIAS.clear();
+        ContadorDeSentencias.vaciar();
         mvc.perform(get("/api/v1/empresa").with(comoAdmin())).andExpect(status().isOk());
-        return List.copyOf(SENTENCIAS);
+        return ContadorDeSentencias.leer();
     }
 
     /**

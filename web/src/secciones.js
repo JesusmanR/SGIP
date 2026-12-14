@@ -31,6 +31,7 @@ export const secciones = [
   { ruta: '/panel', icono: 'grid', etiqueta: 'Panel', roles: ADMIN, grupo: 'Operación' },
   { ruta: '/informes', icono: 'chart', etiqueta: 'Informes', roles: ADMIN, grupo: 'Operación', funcion: 'INFORMES' },
   { ruta: '/catalogo', icono: 'catalog', etiqueta: 'Catálogo', roles: DE_EMPRESA, grupo: 'Operación' },
+  { ruta: '/catalogo-qr', icono: 'qr', etiqueta: 'Catálogo QR', roles: ADMIN, grupo: 'Operación', funcion: 'CATALOGO_QR' },
   { ruta: '/clientes', icono: 'users', etiqueta: 'Clientes', roles: VENDEN, grupo: 'Operación' },
   { ruta: '/importar', icono: 'upload', etiqueta: 'Importar precios', roles: ADMIN, grupo: 'Operación', funcion: 'IMPORTAR_PRECIOS' },
   { ruta: '/proveedores', icono: 'building', etiqueta: 'Proveedores', roles: ADMIN, grupo: 'Compras' },

@@ -2,7 +2,7 @@
 // esto solo evita ofrecer lo que no se puede usar. Sin datos del plan, nunca se bloquea nada.
 const NOMBRES = { EMPRENDE: 'Emprende', CRECE: 'Crece', PRO: 'Pro' }
 const MINIMO = {
-  IMPORTAR_PRECIOS: 'CRECE', INFORMES: 'CRECE', DOMICILIOS: 'CRECE', ENCARGOS: 'CRECE', ORDENES_COMPRA: 'PRO',
+  IMPORTAR_PRECIOS: 'CRECE', INFORMES: 'CRECE', DOMICILIOS: 'CRECE', ENCARGOS: 'CRECE', ORDENES_COMPRA: 'PRO', CATALOGO_QR: 'PRO',
 }
 
 /** «CRECE» -> «Crece». Un código desconocido se devuelve tal cual. */

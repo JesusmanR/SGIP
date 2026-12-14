@@ -53,6 +53,14 @@ const TRAZOS = {
       <circle cx="17.5" cy="17.5" r="2.5" />
     </>
   ),
+  qr: (
+    <>
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+      <path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4" />
+    </>
+  ),
   swap: <path d="m17 3 4 4-4 4M3 7h18M7 21l-4-4 4-4M21 17H3" />,
   settings: (
     <>

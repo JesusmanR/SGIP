@@ -243,7 +243,7 @@ Es una sola fuente de verdad: el volcado sale de la cadena de migraciones verdad
 | Back | JUnit 5 con Spring Boot Test | 196 archivos de prueba en `backend/src/test/java/.../{api,config,datos,logica,modelo,util}`. Las `*ConBaseTest` (69) prueban contra el esquema real; las demás son unitarias. | `cd backend && ./mvnw test` (`./mvnw verify` también empaqueta) |
 | Front, unitarias | Vitest y Testing Library | 104 archivos `*.prueba.js(x)` junto al código que prueban: componentes, servicios, cálculos y reglas de estilo. | `cd web && npm test` |
 | Front, calidad | ESLint y comprobación de orden de estilos | Estilo del código y orden de las hojas CSS. | `npm run lint` y `npm run build` |
-| Front, navegador | Playwright (Chromium, escritorio y móvil) | 11 especificaciones en `web/e2e`: acceso, administrador, caja, informes, plataforma, permisos, robustez, accesibilidad, landing, menú plegable y planes. | `cd web && SGIP_E2E_URL=http://127.0.0.1:5173 npm run e2e` |
+| Front, navegador | Playwright (Chromium, escritorio y móvil) | 12 especificaciones en `web/e2e`: acceso, administrador, caja, informes, plataforma, permisos, robustez, accesibilidad, landing, menú plegable, planes y catálogo QR. | `cd web && SGIP_E2E_URL=http://127.0.0.1:5173 npm run e2e` |
 | Base | Scripts `bash` | Aislamiento entre empresas, caja de punta a punta desde el JAR, kardex, panel, precios, importación, tributación y codificación. | `bash database/verificar_<nombre>.sh -u root -p` |
 | Arranque | `muestra/verificar_muestra.sh` | Arranca la muestra, entra como administrador y vendedor, pide el catálogo, detiene todo y comprueba que los datos no se dupliquen. | `bash muestra/verificar_muestra.sh` |
 | Paquete de entrega | `empaquetar/verificar_paquete.sh` | Genera el zip, revisa su contenido (lista blanca y secretos), lo descomprime en una ruta con tildes, lo enciende con `INICIAR-SGIP.cmd`, corre la suite e2e, sube una imagen, descarga Excel y PDF, apaga y vuelve a encender. Exige libres 3307, 8080 y 5173. | `bash empaquetar/verificar_paquete.sh [--informe-desde C:/dev/SGIP]` |
@@ -368,7 +368,7 @@ hace cumplir lo que incluye. La fuente de verdad es el `enum Plan` del back (una
 |---|---|---|---|
 | Emprende | 2 | 1.000 | Lo básico (venta, catálogo, inventario) |
 | Crece | 5 | 5.000 | + importar precios, informes, domicilios, encargos, órdenes de compra |
-| Pro | 15 | sin límite | Todo lo de Crece |
+| Pro | 15 | sin límite | Todo lo de Crece + catálogo QR |
 
 - **Prueba gratuita = Pro.** Con la prueba vigente (estado `PRUEBA` y `fin_prueba` futuro) el plan efectivo es Pro
   (`ServicioPlan`); al activarse la empresa rige el plan guardado. Las empresas que existían antes de V55 quedaron en PRO.
@@ -389,7 +389,27 @@ hace cumplir lo que incluye. La fuente de verdad es el `enum Plan` del back (una
   empresas que ya existían (el plan viejo no se corresponde con ninguno nuevo); las que estaban en prueba la terminan
   en PRO. Es intencional: ninguna debe amanecer bloqueada por una regla nueva. Después, la plataforma les asigna su plan.
 
-## 13. Lo que está planeado y no se construyó (fase siguiente)
+## 13. Catálogo QR
+
+El administrador publica una página pública de solo lectura con los productos y precios del negocio y la reparte como
+un código QR. Es función del plan Pro (`Funcion` del back; con otro plan, encender o cambiar el enlace da `403 PLAN_NO_INCLUYE`
+y apagar sigue permitido). Migración `V56__catalogo_publico.sql`.
+
+- **Administrador (con sesión):** `GET /api/v1/empresa/catalogo-publico`, `PUT` con `{activo}` y `POST .../clave`
+  (cambia la clave y deja inválido el enlace anterior). Lo atiende `CatalogoPublicoControlador` con `ServicioCatalogoPublico`.
+- **Público (sin sesión):** `GET /api/v1/publico/catalogos/{clave}…` (portada, productos paginados de a 24, imágenes y logo),
+  con `VitrinaControlador` y `ServicioVitrina`. Cualquier caso «no disponible» (clave mala o cambiada, apagado, empresa
+  desactivada, prueba vencida, plan sin la función) responde el mismo 404, idéntico byte a byte, y las respuestas llevan
+  `no-store`, `no-referrer` y `noindex`. No se devuelve costo, existencia, proveedor, SKU ni código de barras.
+- **Front:** pantalla `/catalogo-qr` (QR dibujado en el navegador con `uqr`, sin servicios externos; copiar enlace,
+  imprimir cartel, cambiar enlace con confirmación, dejar de publicar) y página pública `/c/:clave`.
+- **Prueba de navegador:** `web/e2e/13-catalogo-qr.spec.js` (su propia empresa; abre el enlace en un contexto sin sesión
+  y lo revisa a 390 px). La lectura del QR con `BarcodeDetector` se omite, con anotación, donde el navegador no lo tiene
+  (el Chrome de Windows); el contenido del QR lo cubre Vitest.
+- **Despliegue:** (1) las rutas públicas no requieren sesión y hoy no existe ningún límite de peticiones por IP (ver `docs/api.md`): hay que AGREGARLO antes de publicar SGIP en internet. (2) En local el enlace usa
+  `127.0.0.1`: solo abre en el mismo equipo, y la pantalla lo avisa. Para que un celular lo abra hace falta el servidor publicado.
+
+## 14. Lo que está planeado y no se construyó (fase siguiente)
 
 | Qué | Estado |
 |---|---|

@@ -19,12 +19,15 @@ import { incluye } from './servicios/plan.js'
 // La landing va en el paquete principal, no bajo demanda: cargada con `lazy`, Rolldown saca un trozo
 // compartido y base.css/comun.css dejan de ser la primera hoja del build (scripts/comprobar-orden-estilos.js).
 import Landing from './landing/Landing.jsx'
+// La vitrina pública del catálogo QR también va en el paquete principal, por la misma razón que la landing.
+import Vitrina from './paginas/publico/Vitrina.jsx'
 import { puedeVer, seccionDe, seccionesDe } from './secciones.js'
 import { borrarSesion, debeCambiarClave, haySesion, inicioSegunRol, leerSesion } from './servicios/sesion.js'
 
 // Las secciones de la etapa 1 se cargan bajo demanda. Cada una es dueña de
 // su carpeta y de sus subrutas: aquí solo se registra una vez.
 // La landing también: quien entra con sesión nunca la ve, así que no tiene por qué descargarla.
+const CatalogoQr = lazy(() => import('./paginas/CatalogoQr.jsx'))
 const Informes = lazy(() => import('./paginas/informes/Informes.jsx'))
 const Caja = lazy(() => import('./paginas/caja/Rutas.jsx'))
 const Turnos = lazy(() => import('./paginas/caja/Turnos.jsx'))
@@ -55,6 +58,7 @@ const paginas = {
   '/panel': Panel,
   '/informes': Informes,
   '/catalogo': Catalogo,
+  '/catalogo-qr': CatalogoQr,
   '/clientes': Clientes,
   '/importar': Importacion,
   '/proveedores': Proveedores,
@@ -120,7 +124,7 @@ function RutaDeSeccion({ ruta, children }) {
 
 // Secciones que, sin la función en el plan, se reemplazan por la pantalla «Disponible en el plan X».
 // Las demás (domicilios, encargos, compras) siguen visibles: ahí solo se avisa que no se puede crear.
-const CERRADAS_POR_PLAN = new Set(['/importar', '/informes'])
+const CERRADAS_POR_PLAN = new Set(['/importar', '/informes', '/catalogo-qr'])
 
 /** Muestra la pantalla de plan no incluido si la sección lo exige y el plan no la trae; si no, la página. */
 function SegunPlan({ ruta, children }) {
@@ -155,6 +159,7 @@ export default function App() {
       <Route path="/" element={<Principal />} />
       <Route path="/acceso" element={<Acceso />} />
       <Route path="/recuperar-clave" element={<RecuperarClave />} />
+      <Route path="/c/:clave" element={<Vitrina />} />
       <Route path="/cambiar-clave" element={<SoloConSesion><CambiarClave /></SoloConSesion>} />
       <Route element={<ArmazonConSesion />}>
         {/* Una ruta por sección de la tabla `paginas`; `/*` deja que cada sección maneje sus subrutas. */}

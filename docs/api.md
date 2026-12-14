@@ -1,6 +1,6 @@
 # Catálogo de la API REST de SGIP
 
-Generado leyendo los 27 controladores de `backend/src/main/java/co/com/bspstore/sgip/api/` (121 endpoints). La fuente de verdad es el código: si una ruta cambia, este documento se vuelve a derivar de allí. Todo cuelga de `/api/v1`. El front la consume desde un único punto, `web/src/servicios/api.js` (y `servicios/api/*.js`).
+Generado leyendo los 29 controladores de `backend/src/main/java/co/com/bspstore/sgip/api/` (131 endpoints). La fuente de verdad es el código: si una ruta cambia, este documento se vuelve a derivar de allí. Todo cuelga de `/api/v1`. El front la consume desde un único punto, `web/src/servicios/api.js` (y `servicios/api/*.js`).
 
 ## Cómo leer este catálogo
 
@@ -12,7 +12,8 @@ Generado leyendo los 27 controladores de `backend/src/main/java/co/com/bspstore/
 
 ### Autenticación
 
-- **Cuatro rutas públicas**, todas `POST`: `/api/v1/auth/login`, `/api/v1/auth/logout` (para poder borrar siempre la cookie), `/api/v1/auth/recuperacion` y `/api/v1/auth/recuperacion/confirmar`. Todo lo demás exige sesión.
+- **Cuatro rutas públicas de cuenta**, todas `POST`: `/api/v1/auth/login`, `/api/v1/auth/logout` (para poder borrar siempre la cookie), `/api/v1/auth/recuperacion` y `/api/v1/auth/recuperacion/confirmar`. Y **cuatro rutas públicas de lectura**, todas `GET`, las del [catálogo público](#catálogo-público-sin-sesión) bajo `/api/v1/publico/catalogos`. Todo lo demás exige sesión.
+- **La regla de las rutas públicas.** Una ruta se abre sin sesión solo escribiéndola, exacta y con su verbo, en `ConfiguracionSeguridad` (`RutasPublicasDelCatalogo` para las del catálogo): nada de prefijos ni de `/**`. Una prueba (`RutasPublicasTest`) recorre todos los controladores y falla si bajo `/api/v1/publico/` hay algo que no sea esos cuatro `GET`; un `POST` (o cualquier otro verbo) a esas mismas rutas da 401.
 - La sesión es un **token opaco** (256 bits de azar, sin datos dentro) que se manda en la cabecera `Authorization: Bearer <token>`. El servidor guarda solo su hash SHA-256 en la tabla `sesiones`; vale si está allí, vigente y el usuario sigue activo. No hay JWT. El navegador no manda ese token a mano: lo lleva una cookie `HttpOnly` (ver abajo).
 - **Cookie del navegador** ([ADR-0037](decisiones/ADR-0037-la-sesion-va-en-una-cookie-httponly.md)). `POST /auth/login` además de devolver el token en el JSON emite `Set-Cookie: sgip_sesion=<token>; HttpOnly; SameSite=Strict; Path=/api` (con `Secure` si `sgip.sesion.cookie-segura=true`). Una petición con esa cookie solo se autentica si trae la cabecera **`X-SGIP-Usuario: <usuarioId>`** igual al dueño de la sesión; sin ella, o con otro número (solo dígitos), da 401. Si la petición trae `Authorization: Bearer`, solo se usa esa cabecera y no se cae a la cookie. Los clientes que no son navegador siguen con `Bearer`. No hay CORS: eso, con `SameSite=Strict`, es la defensa contra CSRF.
 - **Salir** (`POST /auth/logout`) es pública, responde siempre 204 y siempre borra la cookie (`Max-Age=0`).
@@ -24,7 +25,7 @@ Generado leyendo los 27 controladores de `backend/src/main/java/co/com/bspstore/
 
 En este orden (`ConfiguracionSeguridad`): `FiltroSesion` → `FiltroCambioClave` → `FiltroEmpresaActiva`.
 
-1. **Cambio de clave obligatorio** (`FiltroCambioClave`). Un usuario con `cambio_clave_req` solo puede llamar a cuatro rutas `POST`: `/auth/clave`, `/auth/logout`, `/auth/recuperacion` y `/auth/recuperacion/confirmar`. Cualquier otra responde **403** con `codigo: CAMBIO_CLAVE_REQUERIDO`.
+1. **Cambio de clave obligatorio** (`FiltroCambioClave`). Un usuario con `cambio_clave_req` solo puede llamar a cuatro rutas `POST`: `/auth/clave`, `/auth/logout`, `/auth/recuperacion` y `/auth/recuperacion/confirmar`, y a los cuatro `GET` del catálogo público, que no son de su cuenta (el administrador que abre el enlace de su catálogo no recibe 403). Cualquier otra responde **403** con `codigo: CAMBIO_CLAVE_REQUERIDO`. Las rutas se comparan exactas, sobre la ruta tal como llegó, sin decodificar.
 2. **Modo consulta** (`FiltroEmpresaActiva`, RN-15). Si la empresa está `DESACTIVADA`, o en `PRUEBA` con la prueba vencida (desde las 00:00 de Bogotá del día siguiente al último, sin tarea programada), **toda petición que no sea de lectura** (`GET`, `HEAD`, `OPTIONS`, `TRACE`) responde **403** con un texto fijo; las lecturas siguen dando 200. No afecta al super administrador ni a las peticiones sin autenticar. **Excepciones**: las cuatro rutas de la cuenta de arriba y `POST /api/v1/caja/turnos/actual/cierre` (cerrar el turno no trae dinero nuevo).
 3. El método HTTP decide, no una lista de rutas: un endpoint nuevo de escritura queda bloqueado en modo consulta sin que nadie lo recuerde.
 
@@ -74,7 +75,8 @@ Toda respuesta de error es un `ProblemDetail` (RFC 9457) con `Content-Type: appl
 
 - [Acceso y cuenta](#acceso-y-cuenta): `/api/v1/auth`, `/api/v1`, `/api/v1/empresa/prueba`
 - [Plataforma (super administrador)](#plataforma-super-administrador): `/api/v1/plataforma/empresas`, `/api/v1/plataforma/tributario`
-- [Mi empresa y usuarios](#mi-empresa-y-usuarios): `/api/v1/empresa`, `/api/v1/empresa/tributacion`, `/api/v1/usuarios`, `/api/v1`
+- [Catálogo público (sin sesión)](#catálogo-público-sin-sesión): `/api/v1/publico/catalogos`
+- [Mi empresa y usuarios](#mi-empresa-y-usuarios): `/api/v1/empresa`, `/api/v1/empresa/catalogo-publico`, `/api/v1/empresa/tributacion`, `/api/v1/usuarios`, `/api/v1`
 - [Catálogo](#catálogo): `/api/v1/productos`, `/api/v1/categorias`, `/api/v1`, `/api/v1/proveedores`
 - [Precios](#precios): `/api/v1/precios/reglas`
 - [Importación de listas de precios](#importación-de-listas-de-precios): `/api/v1/importaciones`
@@ -129,6 +131,7 @@ El ciclo de vida de las empresas, para el super administrador (RF-01 a RF-03).
 | `GET` | `/api/v1/plataforma/empresas/{empresaId}/usuarios` | SUPER_ADMIN | Los usuarios de la empresa y cuáles no pueden entrar hoy (bloqueados o inactivos). | ruta `{empresaId}` | `List<UsuarioEnPlataforma>` |
 | `POST` | `/api/v1/plataforma/empresas/{empresaId}/usuarios/{usuarioId}/desbloquear` | SUPER_ADMIN | Levanta el bloqueo por intentos fallidos de un usuario de esa empresa (ADR-0028). | ruta `{empresaId}`; ruta `{usuarioId}` | sin cuerpo |
 | `POST` | `/api/v1/plataforma/empresas/{empresaId}/desactivar` | SUPER_ADMIN | Desactiva una empresa: queda en modo consulta (se lee todo, no se escribe). | cuerpo `SolicitudCambioEstado`; ruta `{empresaId}` | `EmpresaEnPlataforma` |
+| `PUT` | `/api/v1/plataforma/empresas/{empresaId}/plan` | SUPER_ADMIN | Cambia el plan guardado de la empresa y atiende su solicitud (la limpia). El motivo es opcional (hasta 200 caracteres) y va a la bitácora solo si el plan cambió. Vale también durante la prueba. 404 si la empresa no existe, 400 si el plan no es uno de los tres. | cuerpo `SolicitudCambioPlan`; ruta `{empresaId}` | `EmpresaEnPlataforma` |
 
 ### `/api/v1/plataforma/tributario` (TributarioControlador)
 
@@ -142,6 +145,27 @@ Los datos tributarios de alcance nacional (RF-05).
 | `GET` | `/api/v1/plataforma/tributario/impuestos` | SUPER_ADMIN | Catálogo nacional de tipos de impuesto (`tipos_impuesto`). | — | `List<TipoImpuestoNacional>` |
 | `PUT` | `/api/v1/plataforma/tributario/impuestos/{codigo}` | SUPER_ADMIN | Cambia la tarifa, el umbral y el fundamento de un tipo de impuesto. | cuerpo `SolicitudTipoImpuesto`; ruta `{codigo}` | `TipoImpuestoNacional` |
 
+## Catálogo público (sin sesión)
+
+### `/api/v1/publico/catalogos` (VitrinaControlador)
+
+El catálogo con código QR visto por quien tiene el enlace (plan Pro). Son las **únicas rutas de lectura que se abren sin sesión**: la clave del enlace (32 caracteres de `[A-Za-z0-9_-]`, que el administrador enciende y cambia en `/empresa/catalogo-publico`) es la única credencial y la única fuente de la empresa; ninguna de estas rutas lee la sesión, y con la sesión de otro negocio se ve exactamente lo mismo. Rol: ninguno.
+
+**La puerta.** Cada ruta hace, en este orden: (1) valida la forma de la clave sin tocar la base; (2) resuelve la clave con una sola consulta (empresa y suscripción); (3) solo entonces valida `pagina`, `busqueda`, `categoria` y el identificador del producto. Responde «no disponible» si la forma no es válida o la clave no existe, si el catálogo está apagado, si la empresa está `DESACTIVADA` o en modo consulta (prueba vencida), o si el plan que rige hoy no incluye `CATALOGO_QR` (Pro con la prueba vigente; si no, el plan guardado).
+
+**Un solo 404.** Todos los 404 de estas rutas (la puerta, un producto ajeno, inactivo, inexistente o con un identificador que no es número, un producto sin miniatura guardada, un negocio sin logo, un archivo que se perdió del disco) son el mismo `ProblemDetail` de título «Catálogo no disponible» y detalle «Este catálogo no está disponible.», idéntico byte a byte, sin repetir la clave ni la ruta (`instance` es `about:blank`). Un 400 solo sale después de la puerta, con un texto fijo.
+
+**Cabeceras.** Todas las respuestas, también las de error, las imágenes y el 401 de un `POST`, llevan `Cache-Control: no-store`, `Referrer-Policy: no-referrer` y `X-Robots-Tag: noindex` (`CabecerasPublicas`, un filtro que corre antes de la cadena de seguridad).
+
+| Método | Ruta | Rol | Qué hace | Entrada | Respuesta |
+|---|---|---|---|---|---|
+| `GET` | `/api/v1/publico/catalogos/{clave}` | ninguno | El nombre del negocio (comercial o, si falta, la razón social), si tiene logo y las categorías con al menos un producto activo. | ruta `clave` | `Vitrina` |
+| `GET` | `/api/v1/publico/catalogos/{clave}/productos` | ninguno | Una página de 24 productos activos del negocio, por nombre y luego por `productoId`. `busqueda` (hasta 60 caracteres, si pasa es 400) compara **solo con el nombre**: no busca por código, SKU ni código de barras. `categoria` y `pagina` (desde 0) son enteros no negativos; si no, 400. Una página pasada la última devuelve `elementos: []`. El tamaño es fijo y no es parámetro. `precio` es el total de contado con IVA, y es `null` sin regla de margen o con la tributación sin configurar; `disponible` es existencia mayor que cero. | ruta `clave`; query `busqueda`?, `categoria`?, `pagina`? | `PaginaDeVitrina` |
+| `GET` | `/api/v1/publico/catalogos/{clave}/productos/{productoId}/imagen` | ninguno | La miniatura guardada de la imagen principal del producto (nunca se genera al vuelo). | ruta `clave`, `productoId` | bytes de la imagen |
+| `GET` | `/api/v1/publico/catalogos/{clave}/logo` | ninguno | El logo del negocio. | ruta `clave` | bytes de la imagen |
+
+Cada petición cuesta la consulta de la puerta más, como mucho, dos propias (el logo, ninguna), sin importar cuántos productos haya (una prueba con base lo comprueba). Todavía no hay límite de peticiones por IP: hoy SGIP corre solo en local, y se agrega con el despliegue en internet.
+
 ## Mi empresa y usuarios
 
 ### `/api/v1/empresa` (EmpresaControlador)
@@ -151,6 +175,17 @@ Los datos de contacto de la empresa, editados por su administrador.
 | Método | Ruta | Rol | Qué hace | Entrada | Respuesta |
 |---|---|---|---|---|---|
 | `PUT` | `/api/v1/empresa` | ADMINISTRADOR | El administrador edita los cinco datos de contacto de su empresa (`nombreComercial`, `direccion`, `ciudad`, `telefono`, `correoContacto`); es una sustitución completa (lo que no llega queda vacío). Cualquier otro campo (NIT, razón social…) da 400 `urn:sgip:campo-no-permitido`. | cuerpo `SolicitudDatosEmpresa` | `EmpresaResumen` |
+| `POST` | `/api/v1/empresa/plan/solicitud` | ADMINISTRADOR | El administrador pide otro plan para su empresa; no lo cambia, deja la solicitud a la vista de la plataforma. Una segunda solicitud reemplaza la anterior. 204 sin cuerpo; 400 si el plan no existe o ya es el que tiene. Vale también con la prueba vencida (modo consulta). | cuerpo `SolicitudPlan` | sin cuerpo (204) |
+
+### `/api/v1/empresa/catalogo-publico` (CatalogoPublicoControlador)
+
+El catálogo con código QR de la empresa de la sesión (plan Pro), visto por su administrador. Las tres rutas responden 200 con el mismo cuerpo, `EstadoCatalogo` `{ activo, clave }`; `clave` es `null` si nunca se encendió, y apagar la conserva. Las rutas que sirven el catálogo a quien no tiene sesión están en el [catálogo público](#catálogo-público-sin-sesión).
+
+| Método | Ruta | Rol | Qué hace | Entrada | Respuesta |
+|---|---|---|---|---|---|
+| `GET` | `/api/v1/empresa/catalogo-publico` | ADMINISTRADOR | El estado: si está publicado y la clave del enlace. | — | `EstadoCatalogo` |
+| `PUT` | `/api/v1/empresa/catalogo-publico` | ADMINISTRADOR | Enciende o apaga. Encender exige el plan (403 `PLAN_NO_INCLUYE` sin Pro) y crea la clave si falta; volver a encender la conserva. Apagar no exige el plan. Sin `activo` da 400. | cuerpo `SolicitudCatalogoPublico` `{ activo: boolean }` | `EstadoCatalogo` |
+| `POST` | `/api/v1/empresa/catalogo-publico/clave` | ADMINISTRADOR | Cambia la clave: el enlace anterior deja de funcionar. Exige el plan (403 `PLAN_NO_INCLUYE`). No cambia si está publicado o no. 409 si tres claves seguidas chocan (casi imposible; repetir lo resuelve). | — | `EstadoCatalogo` |
 
 ### `/api/v1/empresa/tributacion` (ConfiguracionTributariaControlador)
 
@@ -416,6 +451,7 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **Alcance** — `categoriaId`: Integer, `proveedorId`: Integer, `productos`: int
 - **AlertaUvt** — `activa`: boolean, `anio`: int, `diasRestantes`: long
 - **CargaEnPanel** — `cargaId`: Long, `proveedor`: String, `nombreArchivo`: String, `estado`: String, `fecha`: LocalDateTime, `fechaAplicacion`: LocalDateTime, `leidos`: int, `aceptados`: int, `rechazados`: int
+- **CategoriaDeVitrina** — `categoriaId`: Integer, `nombre`: String
 - **CategoriaResumen** — `id`: Integer, `nombre`: String, `descripcion`: String
 - **Cifras** — `referenciasActivas`: int, `altasDeLaSemana`: int, `enExistenciaCritica`: int, `agotadas`: int, `capitalAlCosto`: BigDecimal, `capitalAPrecioVenta`: BigDecimal, `unidadesPendientes`: int
 - **Cliente** — `id`: Integer, `nombre`: String, `tipoDocumento`: TipoDocumento, `identificacion`: String, `correo`: String, `telefono`: String, `direccion`: String, `ciudad`: String, `consumidorFinal`: boolean
@@ -464,11 +500,13 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **PaginaDeClientes** — `elementos`: List<ClienteEnLista>, `pagina`: int, `tamano`: int, `total`: long
 - **PaginaDeCotizaciones** — `elementos`: List<CotizacionEnLista>, `pagina`: int, `tamano`: int, `total`: long
 - **PaginaDeProductos** — `elementos`: List<VistaDeProducto> (el vendedor recibe `ProductoParaVenta`, sin costo), `pagina`: int, `tamano`: int, `total`: long
+- **PaginaDeVitrina** — `elementos`: List<ProductoDeVitrina>, `total`: long, `pagina`: int, `tamano`: int
 - **Pago** — `medioId`: Integer, `medio`: String, `tipo`: TipoMedio, `monto`: BigDecimal
 - **PagoDeRecibo** — `medio`: String, `tipo`: TipoMedio, `monto`: BigDecimal, `recibido`: BigDecimal, `referencia`: String
 - **PagoSolicitado** — `medioId`: Integer, `monto`: BigDecimal, `recibido`: BigDecimal, `referencia`: String
 - **Panel** — `cifras`: Cifras, `criticas`: List<ExistenciaCritica>, `ultimaCarga`: CargaEnPanel, `cruces`: List<CruceDeUmbral>, `movimientos`: List<DiaDeMovimiento>
 - **Periodo** — `desde`: LocalDate, `hasta`: LocalDate
+- **ProductoDeVitrina** — `productoId`: Integer, `nombre`: String, `presentacion`: String, `categoria`: String, `precio`: BigDecimal, `disponible`: boolean, `tieneImagen`: boolean
 - **ProductoEnCatalogo** — `productoId`: Integer, `codigo`: String, `sku`: String, `nombre`: String, `presentacion`: String, `descripcion`: String, `codigoBarras`: String, `categoriaId`: Integer, `categoria`: String, `proveedorId`: Integer, `proveedor`: String, `costo`: BigDecimal, `existencia`: Integer, `existenciaMinima`: Integer, `estadoStock`: String, `precioContado`: BigDecimal, `precioCredito`: BigDecimal, `tratamientoIva`: String, `tarifaContado`: BigDecimal, `totalContado`: BigDecimal, `totalCredito`: BigDecimal, `baseContado`: String, `baseCredito`: String, `tributacionSinConfigurar`: Integer, `cercaUmbral`: Integer, `cercaUmbralCredito`: Integer, `cruzaUmbralEnCredito`: Integer, `imagenPrincipalId`: Integer, `tieneImagen`: Integer, `margenContado`: BigDecimal, `margenCredito`: BigDecimal, `precioFijoContado`: BigDecimal, `precioFijoCredito`: BigDecimal, `porcentajeContado`: BigDecimal, `porcentajeCredito`: BigDecimal, `version`: Integer, `costoProvisional`: boolean
 - **ProveedorResumen** — `id`: Integer, `razonSocial`: String, `nit`: String, `contacto`: String, `correo`: String, `telefono`: String, `plazoDias`: int
 - **Recibo** — `empresa`: String, `nitEmpresa`: String, `consecutivo`: String, `fecha`: OffsetDateTime, `cajero`: String, `cliente`: String, `identificacionCliente`: String, `lineas`: List<LineaDeRecibo>, `subtotal`: BigDecimal, `descuento`: BigDecimal, `iva`: BigDecimal, `total`: BigDecimal, `pagos`: List<PagoDeRecibo>, `cambio`: BigDecimal, `marcas`: List<String>, `tipoDocumentoEmpresa`: String, `direccionEmpresa`: String, `telefonoEmpresa`: String
@@ -487,6 +525,8 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **SolicitudAutorizacion** — `administradorId`: Integer, `pin`: String
 - **SolicitudCambioClave** — `claveActual`: String, `claveNueva`: String
 - **SolicitudCambioEstado** — `motivo`: String
+- **SolicitudCambioPlan** — `plan`: Plan (`EMPRENDE`, `CRECE` o `PRO`), `motivo`: String, opcional (máx. 200)
+- **SolicitudCatalogoPublico** — `activo`: Boolean
 - **SolicitudCategoria** — `nombre`: String, `descripcion`: String
 - **SolicitudCierre** — `efectivoContado`: BigDecimal, `observacion`: String
 - **SolicitudCliente** — `nombre`: String, `tipoDocumento`: TipoDocumento, `identificacion`: String, `correo`: String, `telefono`: String, `direccion`: String, `ciudad`: String, `autorizacionDatos`: boolean
@@ -502,6 +542,7 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **SolicitudMedioPago** — `nombre`: String, `tipo`: TipoMedio
 - **SolicitudOrdenCompra** — `proveedorId`: Integer, `consecutivo`: String, `observacion`: String, `items`: List<LineaOrden>
 - **SolicitudPin** — `pinActual`: String, `pinNuevo`: String
+- **SolicitudPlan** — `plan`: Plan (`EMPRENDE`, `CRECE` o `PRO`)
 - **SolicitudPrecio** — `porcentaje`: BigDecimal, `precio`: BigDecimal
 - **SolicitudProducto** — `categoriaId`: Integer, `proveedorId`: Integer, `codigo`: String, `sku`: String, `codigoBarras`: String, `nombre`: String, `presentacion`: String, `descripcion`: String, `costo`: BigDecimal, `existencia`: Integer, `existenciaMinima`: Integer, `contado`: SolicitudPrecio, `credito`: SolicitudPrecio
 - **SolicitudProveedor** — `razonSocial`: String, `nit`: String, `contacto`: String, `correo`: String, `telefono`: String, `plazoDias`: Integer
@@ -522,6 +563,7 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **ValorUvt** — `anio`: Integer, `valor`: BigDecimal, `resolucion`: String
 - **VentaConsultada** — `id`: Long, `consecutivo`: String, `estado`: String, `estadoPago`: String, `total`: BigDecimal, `cliente`: Cliente, `lineas`: List<Linea>, `pagos`: List<Pago>, `reembolsadoSinSaldo`: BigDecimal
 - **VentaRegistrada** — `id`: Long, `consecutivo`: String, `total`: BigDecimal, `cambio`: BigDecimal, `lineas`: List<LineaCalculada>, `empresa`: CopiaDeEmpresa
+- **Vitrina** — `negocio`: String, `tieneLogo`: boolean, `categorias`: List<CategoriaDeVitrina>
 
 ## Lo que la API no tiene (todavía)
 

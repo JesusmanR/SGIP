@@ -23,6 +23,7 @@ vi.mock('./paginas/informes/Informes.jsx', () => ({ default: () => <p>pagina:/in
 vi.mock('./paginas/Catalogo.jsx', () => ({ default: () => <p>pagina:/catalogo</p> }))
 vi.mock('./paginas/clientes/Clientes.jsx', () => ({ default: () => <p>pagina:/clientes</p> }))
 vi.mock('./paginas/Importacion.jsx', () => ({ default: () => <p>pagina:/importar</p> }))
+vi.mock('./paginas/CatalogoQr.jsx', () => ({ default: () => <p>pagina:/catalogo-qr</p> }))
 vi.mock('./paginas/MiPlan.jsx', () => ({ default: () => <p>pagina:/mi-plan</p> }))
 vi.mock('./paginas/Empresa.jsx', () => ({ default: () => <p>pagina:/empresa</p> }))
 vi.mock('./paginas/caja/Rutas.jsx', () => ({ default: () => <p>pagina:/caja</p> }))
@@ -261,6 +262,19 @@ describe('lo que el plan no incluye', () => {
     guardarSesion({ usuarioId: 1, nombre: 'Ana', rol: 'ADMINISTRADOR' })
     ir('/importar')
     expect(await screen.findByText('pagina:/importar')).toBeInTheDocument()
+  })
+
+  it('/catalogo-qr sin la función muestra «Disponible en el plan Pro»; con ella, la página', async () => {
+    api.empresa.mockResolvedValue(planEmprende)
+    guardarSesion({ usuarioId: 1, nombre: 'Ana', rol: 'ADMINISTRADOR' })
+    const { unmount } = ir('/catalogo-qr')
+    expect(await screen.findByRole('heading', { name: 'Disponible en el plan Pro' })).toBeInTheDocument()
+    expect(screen.queryByText('pagina:/catalogo-qr')).not.toBeInTheDocument()
+    unmount()
+    vaciarEmpresaActual()
+    api.empresa.mockResolvedValue({ ...planEmprende, miPlan: { ...planEmprende.miPlan, funciones: ['CATALOGO_QR'] } })
+    ir('/catalogo-qr')
+    expect(await screen.findByText('pagina:/catalogo-qr')).toBeInTheDocument()
   })
 
   it('domicilios, encargos y compras no se reemplazan: la página sigue (el aviso va dentro de ella)', async () => {

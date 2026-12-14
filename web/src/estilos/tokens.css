@@ -52,6 +52,9 @@
   --borde-control:   #8A869A;   /* perímetro de un control: exige 3:1 */
 
   /* ── Neutros de marca ───────────────────────────────────────────── */
+  /* Código QR: tinta oscura sobre fondo claro siempre (un lector no lee el QR invertido); el tema oscuro no los cambia. */
+  --qr-fondo:        #FFFFFF;
+  --qr-tinta:        #1E1B2E;
   --salvia:          #A39DB8;
   --bruma:           #B8B4C6;   /* control deshabilitado */
 
@@ -200,6 +203,8 @@ input[type="number"] {
   --borde: #34304A;
   --borde-suave: #2A2638;
   --borde-control: #7F7A96;
+  --qr-fondo: #FFFFFF;
+  --qr-tinta: #1E1B2E;
   --salvia: #6F6A86;
   --bruma: #4A465C;
   --exito: #6FD4AE;
@@ -255,6 +260,8 @@ input[type="number"] {
     --borde: #DEDCE6;
     --borde-suave: #E9E8ED;
     --borde-control: #8A869A;
+    --qr-fondo: #FFFFFF;
+    --qr-tinta: #1E1B2E;
     --salvia: #A39DB8;
     --bruma: #B8B4C6;
     --exito: #15624A;

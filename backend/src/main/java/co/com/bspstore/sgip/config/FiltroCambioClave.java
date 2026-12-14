@@ -35,6 +35,9 @@ import java.io.IOException;
  * lo incluye; sin quitarlo, la excepción dejaría de aplicar si algún día
  * la aplicación se sirve bajo un prefijo.
  *
+ * Y una más, que no es de la cuenta: las cuatro lecturas {@code GET} del catálogo público, que cualquiera abre
+ * sin sesión ({@link RutasPublicasDelCatalogo}). Se comparan igual de exactas.
+ *
  * ## De dónde sale el estado
  *
  * De {@link UsuarioAutenticado#debeCambiarClave()}, que {@link FiltroSesion}
@@ -70,8 +73,9 @@ public class FiltroCambioClave extends OncePerRequestFilter {
                 .map(UsuarioAutenticado::debeCambiarClave)
                 .orElse(false);
 
-        // 2. Sin cambio pendiente, o si pide cambiar clave / salir / recuperar, la petición sigue su camino.
-        if (!pendiente || esRutaDeLaCuenta(peticion)) {
+        // 2. Sin cambio pendiente, o si pide cambiar clave / salir / recuperar, o es una lectura del catálogo público,
+        //    la petición sigue su camino.
+        if (!pendiente || esRutaDeLaCuenta(peticion) || esLecturaDelCatalogoPublico(peticion)) {
             cadena.doFilter(peticion, respuesta);
             return;
         }
@@ -103,6 +107,16 @@ public class FiltroCambioClave extends OncePerRequestFilter {
                 : uri;
         return RUTA_CLAVE.equals(ruta) || RUTA_SALIDA.equals(ruta)
                 || RUTA_RECUPERACION.equals(ruta) || RUTA_CONFIRMACION.equals(ruta);
+    }
+
+    /**
+     * Si la petición es exactamente un GET a una de las cuatro rutas del catálogo público. Quien lo abre no hace
+     * nada con su cuenta: es el enlace de un negocio que mira cualquiera, y un administrador con la clave inicial
+     * pendiente que abra el suyo para ver cómo quedó no debe recibir un 403. Se compara sobre la ruta tal como
+     * llegó, sin decodificar, y solo el {@code GET}: es la misma lista de {@link RutasPublicasDelCatalogo}.
+     */
+    static boolean esLecturaDelCatalogoPublico(HttpServletRequest peticion) {
+        return "GET".equals(peticion.getMethod()) && RutasPublicasDelCatalogo.coincideCruda(peticion);
     }
 
     /**

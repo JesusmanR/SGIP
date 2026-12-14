@@ -5,8 +5,7 @@ package co.com.bspstore.sgip.modelo;
  *
  * Solo están las funciones que existen hoy y que alguna vez se niegan. Lo que todos los planes traen
  * (caja con recibo, clientes y proveedores, cotizaciones, control de inventario, panel) no es una
- * {@code Funcion}: un valor que ningún plan niega no sirve para decidir nada. El catálogo con código QR
- * tampoco está hasta que exista.
+ * {@code Funcion}: un valor que ningún plan niega no sirve para decidir nada.
  *
  * Cada función sabe desde qué plan se incluye. Es el único sitio donde se escribe esa decisión:
  * {@link Plan#incluye(Funcion)}, el mensaje de «Disponible en el plan X» y el candado de la pantalla
@@ -18,7 +17,8 @@ public enum Funcion {
     INFORMES(Plan.CRECE, "informes en Excel"),
     DOMICILIOS(Plan.CRECE, "domicilios"),
     ENCARGOS(Plan.CRECE, "encargos"),
-    ORDENES_COMPRA(Plan.PRO, "órdenes de compra");
+    ORDENES_COMPRA(Plan.PRO, "órdenes de compra"),
+    CATALOGO_QR(Plan.PRO, "catálogo con código QR");
 
     private final Plan planMinimo;
     private final String texto;

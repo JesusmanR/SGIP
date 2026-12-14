@@ -7,6 +7,7 @@ import '../estilos/comun.css'
 const QUE_HACE = {
   IMPORTAR_PRECIOS: 'Actualiza los costos de muchos productos a la vez con la lista de tu proveedor.',
   INFORMES: 'Descarga tus ventas, inventario y más en Excel.',
+  CATALOGO_QR: 'Publica tu catálogo con un código QR que tus clientes escanean para ver tus productos y precios.',
 }
 
 /**

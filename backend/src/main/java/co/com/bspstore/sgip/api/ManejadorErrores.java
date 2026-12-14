@@ -1,7 +1,9 @@
 package co.com.bspstore.sgip.api;
 
+import co.com.bspstore.sgip.config.RutasPublicasDelCatalogo;
 import co.com.bspstore.sgip.config.SinEmpresaException;
 import co.com.bspstore.sgip.logica.AutorizacionRequeridaException;
+import co.com.bspstore.sgip.logica.CatalogoNoDisponibleException;
 import co.com.bspstore.sgip.logica.PinBloqueadoException;
 import co.com.bspstore.sgip.logica.PlanSolicitadoInvalidoException;
 import co.com.bspstore.sgip.logica.PinInvalidoException;
@@ -70,6 +72,7 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.sql.SQLException;
 import java.util.stream.Collectors;
@@ -735,6 +738,23 @@ public class ManejadorErrores {
         return p;
     }
 
+    /**
+     * El único 404 del catálogo público: el mismo cuerpo, byte a byte, para una clave mal escrita, inexistente,
+     * apagada, de un negocio en modo consulta o sin el plan, y para un producto ajeno, sin imagen o un negocio
+     * sin logo. Título y texto fijos, sin la clave ni la ruta: quien sondea no debe poder distinguir la causa.
+     *
+     * Lleva {@code instance} escrito: si fuera nulo, Spring lo rellena con la ruta pedida y el cuerpo
+     * repetiría la clave.
+     */
+    @ExceptionHandler(CatalogoNoDisponibleException.class)
+    public ProblemDetail catalogoNoDisponible(CatalogoNoDisponibleException e) {
+        ProblemDetail p = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
+        p.setTitle("Catálogo no disponible");
+        p.setDetail("Este catálogo no está disponible.");
+        p.setInstance(URI.create("about:blank"));
+        return p;
+    }
+
     /** Traduce {@link EstadoDeCargaInvalidoException} a la respuesta HTTP 409 «La carga no admite esa operación». */
     @ExceptionHandler(EstadoDeCargaInvalidoException.class)
     public ProblemDetail estadoDeCargaInvalido(EstadoDeCargaInvalidoException e) {
@@ -883,12 +903,16 @@ public class ManejadorErrores {
 
     /** Traduce {@link FiltroInvalidoException} a la respuesta HTTP 400 «Filtro no válido». */
     @ExceptionHandler(FiltroInvalidoException.class)
-    public ProblemDetail filtroInvalido(FiltroInvalidoException e) {
+    public ProblemDetail filtroInvalido(FiltroInvalidoException e, HttpServletRequest peticion) {
         // Llega por la dirección y no por el cuerpo, de modo que la
         // validación declarativa no lo alcanza.
         ProblemDetail p = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
         p.setTitle("Filtro no válido");
         p.setDetail(e.getMessage());
+        if (RutasPublicasDelCatalogo.coincide(peticion)) {
+            // Sin esto Spring rellena instance con la ruta pedida, y esa ruta lleva la clave del catálogo.
+            p.setInstance(URI.create("about:blank"));
+        }
         return p;
     }
 

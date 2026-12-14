@@ -65,7 +65,8 @@ public class ConfiguracionSeguridad {
     /**
      * Arma la cadena de filtros HTTP: sin CSRF ni sesión (la defensa contra CSRF es la cabecera
      * {@code X-SGIP-Usuario} que exige la cookie, sin CORS, más {@code SameSite=Strict}); el ingreso, la salida y la
-     * recuperación son públicos y todo lo demás exige autenticación.
+     * recuperación (cuatro {@code POST}) y las cuatro lecturas del catálogo público (cuatro {@code GET}) son públicos
+     * y todo lo demás exige autenticación.
      * @return la cadena con los filtros de sesión, cambio de clave y empresa activa en ese orden
      */
     @Bean
@@ -84,6 +85,14 @@ public class ConfiguracionSeguridad {
                         // Dos rutas exactas, solo POST: nada de prefijos.
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/recuperacion").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/recuperacion/confirmar").permitAll()
+                        // El catálogo público con código QR (plan Pro) se lee sin sesión: cuatro GET exactos, con las
+                        // plantillas de RutasPublicasDelCatalogo, y nada de «/**». La clave del enlace es la
+                        // credencial; la puerta de ServicioVitrina decide si el catálogo está disponible. Un POST
+                        // a estas mismas rutas no coincide con ninguna regla y cae en «authenticated»: 401.
+                        .requestMatchers(HttpMethod.GET, RutasPublicasDelCatalogo.VITRINA).permitAll()
+                        .requestMatchers(HttpMethod.GET, RutasPublicasDelCatalogo.PRODUCTOS).permitAll()
+                        .requestMatchers(HttpMethod.GET, RutasPublicasDelCatalogo.IMAGEN).permitAll()
+                        .requestMatchers(HttpMethod.GET, RutasPublicasDelCatalogo.LOGO).permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(filtroSesion, UsernamePasswordAuthenticationFilter.class)
                 // Después del de sesión y no antes: necesita saber quién
