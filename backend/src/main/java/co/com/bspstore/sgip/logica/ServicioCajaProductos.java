@@ -24,7 +24,7 @@ import java.util.Optional;
  * <h2>Consultas</h2>
  *
  * Por código cuesta una consulta si es un código de barras y dos si es un código interno o no
- * existe; por texto, una. Ninguna depende de cuántos productos haya. Primero se prueba el
+ * existe; por texto y la lista inicial, una. Ninguna depende de cuántos productos haya. Primero se prueba el
  * código de barras porque es lo que lee la pistola, y el interno solo si no hay coincidencia.
  */
 @Service
@@ -32,6 +32,8 @@ public class ServicioCajaProductos {
 
     /** Lo más que devuelve una búsqueda por texto, sea cual sea el límite que se pida. */
     static final int LIMITE_MAXIMO = 20;
+    /** Cuántos productos lista la caja al empezar, sin texto que buscar. */
+    static final int LISTA_INICIAL = 12;
     static final int TEXTO_MAXIMO = 100;
     /** Lo que cabe en {@code productos.codigo} y {@code productos.codigo_barras}. */
     static final int CODIGO_MAXIMO = 60;
@@ -77,22 +79,29 @@ public class ServicioCajaProductos {
     /**
      * Los productos activos cuyo nombre, código o SKU contienen el texto, por nombre. Devuelve
      * a lo sumo {@value #LIMITE_MAXIMO}: un límite menor o igual a cero pide el máximo, y uno
-     * mayor se recorta. 400 si el texto está en blanco o pasa de {@value #TEXTO_MAXIMO} caracteres.
+     * mayor se recorta. 400 si el texto pasa de {@value #TEXTO_MAXIMO} caracteres.
+     *
+     * Sin texto (nulo, vacío o en blanco) no hay nada que buscar: es la lista inicial de la caja,
+     * los primeros {@value #LISTA_INICIAL} productos vendibles por nombre (un límite positivo la
+     * acorta o la alarga hasta el máximo). Con una sola consulta en los dos casos.
      */
     @Transactional(readOnly = true)
     public List<ProductoParaCaja> buscar(String texto, int limite) {
-        // 1. Se limpia el texto y se rechaza si está en blanco o es demasiado largo.
+        // 1. Se limpia el texto y se rechaza si es demasiado largo.
         String limpio = texto == null ? "" : texto.trim();
-        if (limpio.isEmpty()) {
-            throw new FiltroInvalidoException("El texto a buscar no puede estar vacío.");
-        }
         if (limpio.length() > TEXTO_MAXIMO) {
             throw new FiltroInvalidoException("El texto a buscar admite hasta " + TEXTO_MAXIMO + " caracteres.");
         }
-        // 2. El límite pedido se acota a LIMITE_MAXIMO: cero o menos pide el máximo.
+        Integer empresa = ContextoEmpresa.empresaActual();
+        // 2. Sin texto: la lista inicial, de los productos que se pueden vender.
+        if (limpio.isEmpty()) {
+            int tope = (limite <= 0) ? LISTA_INICIAL : Math.min(limite, LIMITE_MAXIMO);
+            return catalogo.listarVendibles(empresa, tope).stream().map(ServicioCajaProductos::mapear).toList();
+        }
+        // 3. El límite pedido se acota a LIMITE_MAXIMO: cero o menos pide el máximo.
         int tope = (limite <= 0) ? LIMITE_MAXIMO : Math.min(limite, LIMITE_MAXIMO);
-        // 3. Una sola consulta al catálogo de la empresa de la sesión, y cada fila se pasa a la ficha de la caja.
-        return catalogo.listar(ContextoEmpresa.empresaActual(), limpio, null, null, null, tope).stream()
+        // 4. Una sola consulta al catálogo de la empresa de la sesión, y cada fila se pasa a la ficha de la caja.
+        return catalogo.listar(empresa, limpio, null, null, null, tope).stream()
                 .map(ServicioCajaProductos::mapear)
                 .toList();
     }

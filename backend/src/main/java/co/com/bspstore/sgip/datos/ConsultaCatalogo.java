@@ -179,9 +179,27 @@ public class ConsultaCatalogo {
                 .list();
     }
 
-    /** La lista inicial de la caja: los primeros productos vendibles por nombre. Aún sin escribir. */
+    /**
+     * La lista inicial de la caja, sin texto que buscar: los primeros productos vendibles de la empresa, por nombre
+     * y, a igual nombre, identificador, en una sola sentencia. «Vendible» es lo mismo que decide
+     * {@code ServicioCajaProductos}: el precio de contado, redondeado a pesos, es mayor que cero y cabe en una
+     * venta (hasta 12 cifras enteras). Redondear a pesos con medios hacia arriba equivale a pedir al menos 0,5 y
+     * menos de 999999999999,5; sin precio (nulo) la comparación falla y el producto no entra. La vista solo
+     * muestra productos activos.
+     */
     public List<ProductoEnCatalogo> listarVendibles(Integer empresaId, int limite) {
-        throw new UnsupportedOperationException("pendiente");
+        return jdbc.sql("""
+                        SELECT %s FROM v_precios_producto v
+                         WHERE empresa_id = :empresa
+                           AND precio_contado >= 0.5
+                           AND precio_contado < 999999999999.5
+                         ORDER BY nombre, producto_id
+                         LIMIT :limite
+                        """.formatted(COLUMNAS))
+                .param("empresa", empresaId)
+                .param("limite", limite)
+                .query(ProductoEnCatalogo.class)
+                .list();
     }
 
     /**
