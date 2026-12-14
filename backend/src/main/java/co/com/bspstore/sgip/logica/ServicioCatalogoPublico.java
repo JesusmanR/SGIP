@@ -47,7 +47,7 @@ public class ServicioCatalogoPublico {
         if (activo) {
             planes.exigir(empresaId, Funcion.CATALOGO_QR);
             if (repositorio.estadoDe(empresaId).clave() == null) {
-                crearClave(empresaId);
+                crearClave(empresaId, true);
             }
         }
         repositorio.guardarActivo(empresaId, activo);
@@ -59,17 +59,24 @@ public class ServicioCatalogoPublico {
     public EstadoCatalogo cambiarClave() {
         Integer empresaId = ContextoEmpresa.empresaActual();
         planes.exigir(empresaId, Funcion.CATALOGO_QR);
-        crearClave(empresaId);
+        crearClave(empresaId, false);
         return repositorio.estadoDe(empresaId);
     }
 
     /**
      * Genera y guarda una clave; si choca con la de otra empresa prueba con otra, hasta {@link #INTENTOS} veces.
      * Agotarlos es un 409 que pide repetir (con 192 bits al azar no ocurre; si ocurriera, repetir lo resuelve).
+     *
+     * Al encender solo se escribe si falta ({@code soloSiFalta}): si otra petición ya dejó la clave (doble clic),
+     * no se pisa y quien llama relee la que quedó. Al cambiar el enlace se reemplaza siempre.
      */
-    private void crearClave(Integer empresaId) {
+    private void crearClave(Integer empresaId, boolean soloSiFalta) {
         for (int i = 0; i < INTENTOS; i++) {
-            if (repositorio.guardarClave(empresaId, generador.nueva())) {
+            String clave = generador.nueva();
+            boolean guardada = soloSiFalta
+                    ? repositorio.guardarClaveSiFalta(empresaId, clave)
+                    : repositorio.guardarClave(empresaId, clave);
+            if (guardada) {
                 return;
             }
         }

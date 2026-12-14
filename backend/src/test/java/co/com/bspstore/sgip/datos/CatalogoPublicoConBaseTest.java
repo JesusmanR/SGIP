@@ -101,12 +101,38 @@ class CatalogoPublicoConBaseTest {
                 .param("e", empresa.empresaId).query(Boolean.class).single();
     }
 
-    @Test
-    void laMigracionNoPublicaNinguna() {
-        Integer publicadas = jdbc.sql("SELECT COUNT(*) FROM empresas WHERE catalogo_activo")
-                .query(Integer.class).single();
+    private record Columna(String nulo, String porOmision, String colacion, Long largo) {}
 
-        assertEquals(0, publicadas);
+    /**
+     * Lo que la V56 deja en el esquema, sin depender de las empresas que haya en la base: la bandera nace apagada
+     * y no admite nulos, la clave distingue mayúsculas, mide 32 y es única.
+     */
+    @Test
+    void laMigracionDejaLaBanderaApagadaPorOmision() {
+        Columna activo = columna("catalogo_activo");
+        assertEquals("NO", activo.nulo());
+        assertEquals("0", activo.porOmision());
+
+        Columna clave = columna("catalogo_clave");
+        assertEquals("YES", clave.nulo());
+        assertEquals("ascii_bin", clave.colacion());
+        assertEquals(32L, clave.largo());
+
+        Integer unicos = jdbc.sql("""
+                SELECT COUNT(*) FROM information_schema.statistics
+                 WHERE table_schema = DATABASE() AND table_name = 'empresas'
+                   AND column_name = 'catalogo_clave' AND non_unique = 0
+                """).query(Integer.class).single();
+        assertTrue(unicos > 0, "falta el índice único sobre catalogo_clave");
+    }
+
+    private Columna columna(String nombre) {
+        return jdbc.sql("""
+                SELECT is_nullable AS nulo, column_default AS porOmision, collation_name AS colacion,
+                       character_maximum_length AS largo
+                  FROM information_schema.columns
+                 WHERE table_schema = DATABASE() AND table_name = 'empresas' AND column_name = :columna
+                """).param("columna", nombre).query(Columna.class).single();
     }
 
     @Test
@@ -209,6 +235,28 @@ class CatalogoPublicoConBaseTest {
 
         assertTrue(repositorio.guardarClave(empresa.empresaId, clave));
         assertFalse(repositorio.guardarClave(otra.empresaId, clave));
+
+        assertNull(repositorio.estadoDe(otra.empresaId).clave());
+    }
+
+    @Test
+    void guardarClaveSiFaltaNoPisaUnaClaveYaGuardadaYDevuelveTrue() {
+        String primera = new GeneradorDeClave().nueva();
+        String segunda = new GeneradorDeClave().nueva();
+
+        assertTrue(repositorio.guardarClaveSiFalta(empresa.empresaId, primera));
+        assertTrue(repositorio.guardarClaveSiFalta(empresa.empresaId, segunda));
+
+        assertEquals(primera, repositorio.estadoDe(empresa.empresaId).clave());
+    }
+
+    @Test
+    void guardarClaveSiFaltaDevuelveFalseSiLaTieneOtraEmpresa() {
+        otra = EmpresaDePrueba.crear("Catalogo B", plataforma, jdbc, categorias, proveedores);
+        String clave = new GeneradorDeClave().nueva();
+        assertTrue(repositorio.guardarClave(empresa.empresaId, clave));
+
+        assertFalse(repositorio.guardarClaveSiFalta(otra.empresaId, clave));
 
         assertNull(repositorio.estadoDe(otra.empresaId).clave());
     }

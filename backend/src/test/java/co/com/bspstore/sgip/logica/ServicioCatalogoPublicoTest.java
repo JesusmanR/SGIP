@@ -78,14 +78,14 @@ class ServicioCatalogoPublicoTest {
         when(repositorio.estadoDe(EMPRESA)).thenReturn(new EstadoCatalogo(false, null))
                 .thenReturn(new EstadoCatalogo(true, "K".repeat(32)));
         when(generador.nueva()).thenReturn("K".repeat(32));
-        when(repositorio.guardarClave(EMPRESA, "K".repeat(32))).thenReturn(true);
+        when(repositorio.guardarClaveSiFalta(EMPRESA, "K".repeat(32))).thenReturn(true);
 
         EstadoCatalogo e = servicio.cambiarActivo(true);
 
         assertEquals(new EstadoCatalogo(true, "K".repeat(32)), e);
         InOrder orden = inOrder(planes, repositorio);
         orden.verify(planes).exigir(EMPRESA, Funcion.CATALOGO_QR);
-        orden.verify(repositorio).guardarClave(EMPRESA, "K".repeat(32));
+        orden.verify(repositorio).guardarClaveSiFalta(EMPRESA, "K".repeat(32));
         orden.verify(repositorio).guardarActivo(EMPRESA, true);
     }
 
@@ -98,6 +98,7 @@ class ServicioCatalogoPublicoTest {
         verify(repositorio).guardarActivo(EMPRESA, true);
         verifyNoInteractions(generador);
         verify(repositorio, never()).guardarClave(eq(EMPRESA), anyString());
+        verify(repositorio, never()).guardarClaveSiFalta(eq(EMPRESA), anyString());
     }
 
     @Test
@@ -109,6 +110,7 @@ class ServicioCatalogoPublicoTest {
         verifyNoInteractions(planes, generador);
         verify(repositorio).guardarActivo(EMPRESA, false);
         verify(repositorio, never()).guardarClave(eq(EMPRESA), anyString());
+        verify(repositorio, never()).guardarClaveSiFalta(eq(EMPRESA), anyString());
     }
 
     @Test
@@ -161,18 +163,38 @@ class ServicioCatalogoPublicoTest {
         when(repositorio.estadoDe(EMPRESA)).thenReturn(new EstadoCatalogo(false, null))
                 .thenReturn(new EstadoCatalogo(true, "B".repeat(32)));
         when(generador.nueva()).thenReturn("A".repeat(32), "B".repeat(32));
-        when(repositorio.guardarClave(EMPRESA, "A".repeat(32))).thenReturn(false);
-        when(repositorio.guardarClave(EMPRESA, "B".repeat(32))).thenReturn(true);
+        when(repositorio.guardarClaveSiFalta(EMPRESA, "A".repeat(32))).thenReturn(false);
+        when(repositorio.guardarClaveSiFalta(EMPRESA, "B".repeat(32))).thenReturn(true);
 
         assertEquals("B".repeat(32), servicio.cambiarActivo(true).clave());
 
         verify(repositorio).guardarActivo(EMPRESA, true);
+        verify(repositorio, never()).guardarClave(eq(EMPRESA), anyString());
+    }
+
+    /**
+     * El doble clic: otra petición dejó la clave entre la lectura y la escritura. {@code guardarClaveSiFalta}
+     * devuelve true sin escribir, y la respuesta es la clave que quedó, no la que este hilo generó.
+     */
+    @Test
+    void siOtraPeticionYaDejoLaClaveDevuelveEsaSinLanzar() {
+        when(repositorio.estadoDe(EMPRESA)).thenReturn(new EstadoCatalogo(false, null))
+                .thenReturn(new EstadoCatalogo(true, "O".repeat(32)));
+        when(generador.nueva()).thenReturn("G".repeat(32));
+        when(repositorio.guardarClaveSiFalta(EMPRESA, "G".repeat(32))).thenReturn(true);
+
+        EstadoCatalogo e = servicio.cambiarActivo(true);
+
+        assertEquals(new EstadoCatalogo(true, "O".repeat(32)), e);
+        verify(generador, times(1)).nueva();
+        verify(repositorio, never()).guardarClave(eq(EMPRESA), anyString());
     }
 
     @Test
     void tras3ChoquesSeguidosSeRindeConUn409YNoEnciendeNada() {
         when(repositorio.estadoDe(EMPRESA)).thenReturn(new EstadoCatalogo(false, null));
         when(generador.nueva()).thenReturn("A".repeat(32));
+        when(repositorio.guardarClaveSiFalta(EMPRESA, "A".repeat(32))).thenReturn(false);
         when(repositorio.guardarClave(EMPRESA, "A".repeat(32))).thenReturn(false);
 
         assertThrows(RegistroRepetidoException.class, () -> servicio.cambiarActivo(true));

@@ -42,7 +42,27 @@ public class RepositorioCatalogoPublico {
     }
 
     /**
-     * Guarda la clave del enlace. Devuelve {@code false} si ya la tiene otra empresa (el {@code UNIQUE}), para
+     * Crea la clave solo si la empresa todavía no tiene una: el {@code IS NULL} hace que dos «encender» a la vez
+     * (un doble clic) no se pisen, porque la segunda escritura no cambia nada. Devuelve {@code true} si escribió o
+     * si ya había clave, y {@code false} solo cuando la clave generada la tiene otra empresa (el {@code UNIQUE}).
+     */
+    public boolean guardarClaveSiFalta(Integer empresaId, String clave) {
+        try {
+            jdbc.sql("""
+                            UPDATE empresas SET catalogo_clave = :clave
+                             WHERE empresa_id = :empresa AND catalogo_clave IS NULL
+                            """)
+                    .param("clave", clave)
+                    .param("empresa", empresaId)
+                    .update();
+            return true;
+        } catch (DuplicateKeyException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Cambia la clave del enlace, tenga o no una. Devuelve {@code false} si ya la tiene otra empresa (el {@code UNIQUE}), para
      * que quien la generó pruebe con otra; cualquier otro error sigue su camino.
      */
     public boolean guardarClave(Integer empresaId, String clave) {
