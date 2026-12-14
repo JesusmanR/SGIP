@@ -5,7 +5,6 @@ import Confirmacion from '../componentes/comun/Confirmacion.jsx'
 import EncabezadoPagina from '../componentes/comun/EncabezadoPagina.jsx'
 import EstadoCarga from '../componentes/comun/EstadoCarga.jsx'
 import EstadoError from '../componentes/comun/EstadoError.jsx'
-import Icono from '../componentes/comun/Icono.jsx'
 import TarjetaSeccion from '../componentes/comun/TarjetaSeccion.jsx'
 import { useDatos } from '../hooks/useDatos.js'
 import { useEmpresaActual } from '../hooks/useEmpresaActual.js'
@@ -69,9 +68,9 @@ function Encendido({ clave, nombre, enviando, alCambiar, alApagar }) {
           <p className="catalogo-qr-enlace">{enlace}</p>
           <div className="catalogo-qr-acciones">
             <button type="button" className="boton" onClick={copiar}>
-              <Icono nombre="check" tamano={16} /> Copiar enlace
+              Copiar enlace
             </button>
-            <button type="button" className="boton secundario" onClick={() => window.print()}>Imprimir cartel</button>
+            <button type="button" className="boton secundario" disabled={!nombre} onClick={() => window.print()}>Imprimir cartel</button>
           </div>
           <p className="catalogo-qr-copiado" role="status">
             {copiado === true && 'Enlace copiado'}
@@ -87,7 +86,7 @@ function Encendido({ clave, nombre, enviando, alCambiar, alApagar }) {
               pregunta="¿Cambiar el enlace del catálogo?"
               detalle="El enlace y el código actuales dejarán de funcionar. Tendrás que imprimir el cartel de nuevo."
               textoConfirmar="Sí, cambiar el enlace" enviando={enviando}
-              alConfirmar={async () => { await alCambiar(); setConfirmando(false); setCopiado(null) }}
+              alConfirmar={async () => { if (await alCambiar()) { setConfirmando(false); setCopiado(null) } }}
               alCancelar={() => setConfirmando(false)}
               focoEstable={botonCambiar}
             />
@@ -120,18 +119,21 @@ export default function CatalogoQr() {
   const enCurso = useRef(false)
 
   const estado = nuevo ?? datos
-  const nombre = (empresa?.nombreComercial?.trim() || empresa?.razonSocial?.trim()) || 'Mi negocio'
+  // Sin el nombre real (cargando o con error) no se imprime un cartel con un nombre inventado.
+  const nombre = empresa?.nombreComercial?.trim() || empresa?.razonSocial?.trim() || ''
 
   /** Una acción a la vez: guarda el estado que devuelve el servidor o muestra su mensaje. */
   async function ejecutar(accion) {
-    if (enCurso.current) return
+    if (enCurso.current) return false
     enCurso.current = true
     setEnviando(true)
     setFallo(null)
     try {
       setNuevo(await accion())
+      return true
     } catch (e) {
       setFallo(e.message || 'No se pudo completar la operación.')
+      return false
     } finally {
       enCurso.current = false
       setEnviando(false)

@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
+import { encode } from 'uqr'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import CatalogoQr from './CatalogoQr.jsx'
@@ -67,6 +69,44 @@ describe('Catálogo QR encendido', () => {
     for (const n of ['Copiar enlace', 'Imprimir cartel', 'Cambiar enlace', 'Dejar de publicar']) {
       expect(screen.getByRole('button', { name: n })).toBeInTheDocument()
     }
+  })
+
+  it('el QR codifica el enlace del catálogo', async () => {
+    montar()
+    const svg = await screen.findByRole('img', { name: /código qr/i })
+    const { data } = encode(`${window.location.origin}/c/k123`)
+    const margen = 4
+    const dibujadas = [...svg.querySelector('path').getAttribute('d').matchAll(/M(\d+),(\d+)h1v1h-1z/g)]
+      .map((m) => `${Number(m[1]) - margen},${Number(m[2]) - margen}`).sort()
+    const esperadas = data.flatMap((fila, y) => fila.flatMap((c, x) => (c ? [`${x},${y}`] : []))).sort()
+    expect(dibujadas).toEqual(esperadas)
+  })
+
+  it('«Imprimir cartel» espera al nombre real del negocio', async () => {
+    api.empresa.mockReturnValue(new Promise(() => {}))
+    montar()
+    expect(await screen.findByRole('button', { name: 'Imprimir cartel' })).toBeDisabled()
+    expect(screen.queryByText('Mi negocio')).not.toBeInTheDocument()
+  })
+
+  it('«Imprimir cartel» sigue apagado si la empresa no se pudo leer', async () => {
+    api.empresa.mockRejectedValue(new Error('caído'))
+    montar()
+    expect(await screen.findByRole('button', { name: 'Imprimir cartel' })).toBeDisabled()
+  })
+
+  it('«Copiar enlace» no lleva ícono', async () => {
+    montar()
+    expect((await screen.findByRole('button', { name: 'Copiar enlace' })).querySelector('svg')).toBeNull()
+  })
+
+  it('si cambiar el enlace falla, la confirmación sigue abierta y se ve el error', async () => {
+    vi.mocked(cambiarClave).mockRejectedValue(new Error('No se pudo cambiar el enlace.'))
+    montar()
+    await userEvent.click(await screen.findByRole('button', { name: 'Cambiar enlace' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, cambiar el enlace' }))
+    expect(await screen.findByText('No se pudo cambiar el enlace.')).toBeInTheDocument()
+    expect(screen.getByText(/dejarán de funcionar/i)).toBeInTheDocument()
   })
 
   it('el cartel lleva el nombre del negocio y el texto literal', async () => {
@@ -145,5 +185,14 @@ describe('Catálogo QR con error', () => {
     montar()
     await userEvent.click(await screen.findByRole('button', { name: /reintentar/i }))
     expect(await screen.findByRole('button', { name: 'Publicar catálogo' })).toBeInTheDocument()
+  })
+})
+
+describe('hoja de impresión', () => {
+  it('al imprimir oculta el armazón y lo deja en bloque', () => {
+    const css = readFileSync('src/estilos/catalogo-qr.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const print = css.slice(css.indexOf('@media print'))
+    expect(print).toMatch(/\.menu-lateral,\s*\.armazon-barra,\s*\.armazon-velo,\s*\.saltar\s*\{\s*display:\s*none\s*!important/)
+    expect(print).toMatch(/\.armazon\s*\{\s*display:\s*block;\s*min-height:\s*0/)
   })
 })

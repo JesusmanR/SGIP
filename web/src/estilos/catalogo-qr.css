@@ -30,6 +30,9 @@
 
 /* Al imprimir solo queda el cartel, arriba de la hoja. Todo lo demás se oculta sin dejar su hueco. */
 @media print {
+  /* El armazón (menú, barra, velo, enlace de salto) ocupa hoja aunque esté oculto: se quita y la página queda en bloque. */
+  .menu-lateral, .armazon-barra, .armazon-velo, .saltar { display: none !important; }
+  .armazon { display: block; min-height: 0; }
   body * { visibility: hidden; }
   .catalogo-qr-pantalla { display: none !important; }
   .catalogo-qr-cartel, .catalogo-qr-cartel * { visibility: visible; }
