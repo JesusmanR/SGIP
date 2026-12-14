@@ -106,8 +106,10 @@ public class RepositorioVentas {
     /**
      * El precio de contado SIN IVA, la tarifa, el tratamiento y la clase del impuesto de cada producto, en una sola
      * consulta. La vista solo muestra productos activos y los que no tienen regla de precio salen
-     * con precio nulo; quien llama decide qué es vendible. Una clase nula se lee como {@code 'IVA'}: es el único
-     * sitio donde se completa; el cálculo de la venta rechaza una clase nula.
+     * con precio nulo; quien llama decide qué es vendible. La vista ya completa la clase ({@code COALESCE} a
+     * {@code 'IVA'}); el que se repite aquí es solo una red de seguridad. También lee esa misma columna de la vista
+     * el camino «hoy» de la cotización ({@code RepositorioCotizaciones}). El cálculo de la venta rechaza una clase
+     * nula.
      */
     public List<PrecioVigente> preciosVigentes(Integer empresaId, Collection<Integer> ids) {
         return jdbc.sql("""

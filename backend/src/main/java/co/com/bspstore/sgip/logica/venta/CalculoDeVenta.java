@@ -43,8 +43,9 @@ import java.util.List;
  * <p>Lo que esta clase NO valida y debe validar la frontera (el DTO y el servicio de ventas):
  * <ul>
  *   <li>un tope de cantidad por línea (aquí solo se topa el importe que resulta);
- *   <li>que el producto exista, sea de la empresa y esté activo, y que el precio, la tarifa y el
- *       tratamiento salgan de la vista de precios y no del cliente;
+ *   <li>que el producto exista, sea de la empresa y esté activo, y que el precio, la tarifa, el
+ *       tratamiento y la clase de impuesto salgan de la vista de precios y no del cliente (la clase llega por
+ *       {@code LineaVendible}, igual que el precio, tanto en la venta como en la cotización de hoy);
  *   <li>que el precio sea mayor que cero: aquí se acepta 0, pero {@code venta_items} exige
  *       {@code precio_unitario > 0};
  *   <li>que no haya productos repetidos: {@code UNIQUE (venta_id, producto_id)}; aquí no se fusionan;

@@ -6,7 +6,9 @@ import java.math.BigDecimal;
  * Una línea de la venta tal como la pide el mostrador, ya con el precio que fijó el servidor.
  * El {@code precioUnitario} es SIN IVA; {@code descuento} puede ser nulo.
  *
- * La arman {@code NormalizadorDeVenta} y {@code LineaVendible} y la recibe {@code CalculoDeVenta.calcular}.
+ * La arma solo {@code LineaVendible}, con el precio, la tarifa, el tratamiento y la clase que lee de la vista de
+ * precios ({@code NormalizadorDeVenta} no la arma: solo valida lo que pide el cliente), y la recibe
+ * {@code CalculoDeVenta.calcular}.
  *
  * @param productoId     producto pedido
  * @param cantidad       unidades
