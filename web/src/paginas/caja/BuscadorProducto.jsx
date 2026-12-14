@@ -129,6 +129,7 @@ export default function BuscadorProducto({
   const [coincidencias, setCoincidencias] = useState(null)
   const [inicial, setInicial] = useState([])
   const cuadriculaPedida = useRef(null) // cuándo se pidió la cuadrícula por última vez
+  const enCuadricula = useRef(0)
   const enVivo = useRef(0) // número de la búsqueda en vivo más nueva: una respuesta con otro número se descarta
   const [aviso, setAviso] = useState(null)
   const [fallo, setFallo] = useState(null)
@@ -156,36 +157,39 @@ export default function BuscadorProducto({
   avisar.current = alCambiarPendientes
   useEffect(() => { avisar.current?.(pendientes) }, [pendientes])
 
-  // Mientras se escribe: con el campo vacío se piden los productos para empezar; desde 2 caracteres y 250 ms
-  // sin teclear se buscan las coincidencias. Cada cambio invalida la búsqueda anterior, así una respuesta
-  // atrasada nunca pisa a la nueva. Un fallo aquí es silencioso: Enter y «Buscar» siguen disponibles.
+  // Mientras se escribe: desde 2 caracteres y 250 ms sin teclear se buscan las coincidencias. Cada cambio
+  // invalida la búsqueda anterior, así una respuesta atrasada nunca pisa a la nueva. Un fallo aquí es
+  // silencioso: Enter y «Buscar» siguen disponibles.
+  const buscado = texto.trim()
   useEffect(() => {
-    const buscado = texto.trim()
     const numero = ++enVivo.current
-    const vigente = () => numero === enVivo.current
     let temporizador = null
-    const traer = (consulta, alLlegar) => {
-      // Una cuadrícula que no llegó (descartada o fallida) se vuelve a pedir la próxima vez que el campo quede vacío.
-      const perdida = () => { if (consulta === '') cuadriculaPedida.current = null }
-      productosPorTexto(consulta)
-        .then((lista) => { if (vigente()) alLlegar(Array.isArray(lista) ? lista : []); else perdida() })
-        .catch(() => { perdida(); if (vigente()) alLlegar(null) })
-    }
-    if (buscado === '') {
-      setCoincidencias(null)
-      if (cuadriculaPedida.current === null || Date.now() - cuadriculaPedida.current > VIGENCIA_DE_LA_CUADRICULA) {
-        cuadriculaPedida.current = Date.now()
-        traer('', (lista) => setInicial((lista ?? []).slice(0, MAXIMO_EN_CUADRICULA)))
-      }
-    } else if (buscado.length >= MINIMO_PARA_BUSCAR) {
+    if (buscado.length >= MINIMO_PARA_BUSCAR) {
       temporizador = setTimeout(() => {
-        traer(buscado, (lista) => setCoincidencias(lista && { texto: buscado, productos: lista }))
+        productosPorTexto(buscado)
+          .then((lista) => { if (numero === enVivo.current) setCoincidencias({ texto: buscado, productos: Array.isArray(lista) ? lista : [] }) })
+          .catch(() => { if (numero === enVivo.current) setCoincidencias(null) })
       }, ESPERA_AL_ESCRIBIR)
     } else {
       setCoincidencias(null)
     }
     return () => { clearTimeout(temporizador); enVivo.current++ }
-  }, [texto])
+  }, [buscado])
+
+  // Con el campo vacío se piden los productos para empezar a vender, sin repetir la petición en cada escaneo
+  // (vale unos segundos). Esta petición lleva su propio número: escribir una letra no la descarta.
+  const vacio = buscado === ''
+  useEffect(() => {
+    if (!vacio) return
+    if (cuadriculaPedida.current !== null && Date.now() - cuadriculaPedida.current <= VIGENCIA_DE_LA_CUADRICULA) return
+    cuadriculaPedida.current = Date.now()
+    const numero = ++enCuadricula.current
+    productosPorTexto('')
+      .then((lista) => {
+        if (numero === enCuadricula.current) setInicial((Array.isArray(lista) ? lista : []).slice(0, MAXIMO_EN_CUADRICULA))
+      })
+      .catch(() => { cuadriculaPedida.current = null }) // se vuelve a pedir la próxima vez que el campo quede vacío
+  }, [vacio])
 
   /** Desde una coincidencia o una tarjeta: agrega, vacía el campo y deja el foco listo para el siguiente. */
   function agregarDeLaLista(producto) {
