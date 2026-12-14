@@ -44,7 +44,9 @@ responsables del INC (art. 512-13), así que **nada se activa por defecto**.
 - Que una empresa que no activa el INC vea cualquier cambio en precios, totales,
   recibos o informes.
 - Que activar el INC le cambie los precios a un negocio que ya configuró IVA en
-  categorías o productos.
+  categorías o productos. (La regla **general** sí cede ante el INC: es lo que
+  se le explicó al usuario, «todos los productos llevan el 8 %», y la pantalla
+  lo avisa al activarlo; ver 5.5.)
 - Que la caja calcule un total distinto del que guarda el servidor (el «Cobrar
   con un clic» agregaría un pago que no cuadra y la venta fallaría).
 - Que se pierdan datos de la muestra del usuario al migrar.
@@ -88,13 +90,19 @@ El usuario aprobó la propuesta que usa A.
   siguen correctos sin tocarlos. La línea de INC se guarda con
   `tratamiento_iva = 'GRAVADO'`.
 - Cabecera: `ventas.inc` y `cotizaciones.inc`, `DECIMAL(14,2) NOT NULL DEFAULT 0`,
-  con `CHECK (inc >= 0)`. `iva` queda como la suma de las líneas de IVA e `inc`
-  como la suma de las de INC.
-- `ventas.total` y `cotizaciones.total` son columnas generadas STORED; pasan a
-  `subtotal - descuento + iva + inc + envio`. Primero se intenta
-  `MODIFY COLUMN ... GENERATED ALWAYS AS (...) STORED` y se comprueba con una
-  prueba conBase; si MySQL no lo permite, se quita y se vuelve a crear la
-  columna (el valor se recalcula solo, no se pierde nada).
+  con `CHECK (inc >= 0 AND inc <= iva)`. **`iva` de la cabecera sigue siendo la
+  suma del impuesto de todas las líneas** (el nombre es histórico: hoy significa
+  «impuestos de la venta») e `inc` es **la parte de esa suma que es INC**. El
+  IVA que se muestra es `iva - inc`.
+- Por eso `ventas.total`, `cotizaciones.total` y `ventas.neto_a_recibir`
+  (columnas generadas; la última depende de `total`, V12:305) **no se tocan**:
+  su fórmula `subtotal - descuento + iva + envio` ya incluye el INC. La V57 no
+  reescribe ninguna columna generada y solo agrega columnas con valor por
+  defecto. Revertir es apagar el interruptor: lo ya vendido queda como se
+  vendió.
+- El diccionario de datos y el ADR-0038 dejan escrito el significado de `iva`,
+  `valor_iva` y `tarifa_iva` («el impuesto de la línea o de la venta, sea de la
+  clase que sea»), para que nadie los lea como «solo IVA».
 
 ### 5.2 Qué impuesto lleva un producto (`v_regla_iva`)
 
@@ -117,9 +125,41 @@ Después, cada impuesto se activa según **su** clase:
 La vista expone además `clase_impuesto` (la clase del tipo ganador; `'IVA'`
 cuando no hay ninguno) y `responsable_inc`.
 
-`tributacion_sin_configurar` sigue valiendo 1 solo cuando la empresa es
-responsable de IVA y el producto se queda sin regla; si le aplica el INC por
-defecto, vale 0.
+**Forma de la vista (fijada, no se deja al constructor).** El `LATERAL` actual
+(V38:139-153) se conserva y sigue eligiendo la regla real ganadora, ahora
+devolviendo también `ri.producto_id IS NOT NULL OR ri.categoria_id IS NOT NULL`
+como `especifica`. Fuera del `LATERAL`, un `LEFT JOIN tipos_impuesto inc ON
+inc.codigo = 'INC_8' AND inc.activo = TRUE AND ec.responsable_inc = TRUE`
+(una sola fila, sin costo por producto). El tipo efectivo es:
+
+```
+si c.especifica                 → la regla real (c.*)
+si no, si inc.tipo_impuesto_id  → INC_8 (sin regla_iva_id)
+si no                           → la regla real general, o ninguna
+```
+
+Cada columna (`tipo_impuesto_id`, `codigo_impuesto`, `clase_impuesto`,
+`tratamiento`, `umbral_uvt`, `tarifa`, `regla_iva_id`) se calcula con ese
+`CASE`. La tarifa ya **no** depende de `regla_iva_id IS NULL` (V38:124-128),
+sino de que haya tipo efectivo: la fila virtual del INC no tiene regla pero sí
+tarifa. Si `INC_8` está inactivo en el catálogo, el interruptor no tiene efecto
+(como si estuviera apagado). La fila virtual no tiene vigencia: rige mientras
+el interruptor esté encendido.
+
+`tributacion_sin_configurar` (V36:205) deja de mirar `regla_iva_id IS NULL` y
+mira «sin tipo efectivo»: vale 1 solo cuando la empresa es responsable de IVA
+y el producto se queda sin ningún impuesto; si le aplica el INC por defecto,
+vale 0.
+
+**Rendimiento.** El `LATERAL` sigue siendo uno solo y el INC es un `JOIN` de
+una fila, así que el costo de la vista no debe subir. Las pruebas de
+presupuesto que ya existen sobre la vista (precios, catálogo, informes) deben
+seguir en verde sin aflojar sus límites.
+
+**Lo que no cambia.** Las consultas que filtran `EXCLUIDO_HASTA_UMBRAL`
+(panel, importación, precios) solo tratan el umbral del IVA; el INC no tiene
+umbral, así que no se tocan. El listado de reglas
+(`RepositorioConfiguracionTributaria`) agrega `t.clase` a su selección.
 
 `v_precios_producto` lee la tarifa como hoy (`precio × (1 + tarifa)`) y expone
 `clase_impuesto`. Con la clase INC no hay umbral: los avisos de
@@ -136,18 +176,29 @@ Tabla que deben cumplir las pruebas:
 | falso | verdadero | categoría `IVA_19` | `NO_GRAVADO`, 0 % |
 | verdadero | verdadero | producto `EXCLUIDO` | `EXCLUIDO`, 0 % |
 | cualquiera | falso | producto `INC_8` | `NO_GRAVADO`, 0 % |
+| verdadero | verdadero | producto `INC_8` | INC, 8 % |
+| falso | verdadero | ninguna, pero `INC_8` inactivo en el catálogo | `NO_GRAVADO`, 0 % (como apagado) |
+| verdadero | verdadero | ninguna | INC, 8 %, `tributacion_sin_configurar = 0` |
+| verdadero | falso | ninguna | vacío, 0 %, `tributacion_sin_configurar = 1` (como hoy) |
 
 ### 5.3 Venta y cotización
 
 - `LineaVendible`, `LineaPedida`, `LineaCalculada`: llevan `claseImpuesto`
   (`"IVA"` o `"INC"`), leída de la vista.
 - `CalculoDeVenta`: el impuesto de cada línea se calcula igual que hoy (base
-  después de repartir el descuento × tarifa, redondeo a peso con HALF_UP). La
-  venta suma aparte `iva` (líneas IVA) e `inc` (líneas INC).
-  `VentaCalculada` gana `inc`; su total incluye `inc`.
+  después de repartir el descuento × tarifa, redondeo a peso con HALF_UP). Una
+  línea INC es `GRAVADO` con su tarifa (0,08), así que `validarLinea` no cambia
+  su regla de tratamientos. Una clase que no sea `IVA` ni `INC` se rechaza
+  («Clase de impuesto desconocida»), igual que hoy el tratamiento desconocido.
+  `VentaCalculada.iva` sigue siendo la suma de todas las líneas y gana `inc`
+  (la suma de las líneas INC); el total no cambia de fórmula.
 - `RegistradorDeVenta` y `RepositorioVentas` guardan `clase_impuesto` por línea
   e `inc` en la cabecera. Igual en `ServicioCotizaciones` y
   `RepositorioCotizaciones`.
+- Caso de prueba compartido (mismos números en Java y en JS): una línea IVA de
+  $10.000 al 19 % y una línea INC de $10.000 al 8 %, con un descuento de $2.000
+  en pesos sobre la compra. El reparto del descuento y los números esperados
+  los fija el plan a partir del algoritmo actual.
 - Al convertir una cotización, `LineaCongelada` congela también la clase. Una
   cotización hecha antes de activar el INC se vende con lo que se cotizó.
 - El front de la caja (`web/src/paginas/caja/calculo.js` y `venta.js`) repite
@@ -161,8 +212,11 @@ Tabla que deben cumplir las pruebas:
 
 - **Recibo** (`ServicioRecibos`, DTO `Recibo`, `ReciboImprimible.jsx`,
   `ReciboPdf`): por línea, «· IVA $x» o «· INC $x» según la clase. En los
-  totales, la fila «IVA» sale como hoy (`responsable_iva` o `iva > 0`) y una
-  fila «Impuesto al consumo» sale cuando `inc > 0`.
+  totales, la fila «IVA» muestra `iva - inc` y sale con la regla de hoy
+  aplicada a ese valor (`responsable_iva` o `iva - inc > 0`); una fila
+  «Impuesto al consumo» muestra `inc` y sale cuando `inc > 0`. El DTO del
+  recibo lleva los dos valores ya separados (`iva` e `inc`), para que el front
+  y el PDF no resten.
 - **PDF de cotización** (`CotizacionPdf`): ya agrupa por tarifa; el rótulo pasa
   a ser por clase y tarifa («IVA 19 %», «INC 8 %»).
 - **Cotización en pantalla** (`DetalleCotizacion.jsx`, `NuevaCotizacion.jsx`):
@@ -170,8 +224,15 @@ Tabla que deben cumplir las pruebas:
 - **Caja** (`Cobro.jsx`, `Carrito.jsx`): fila «Impuesto al consumo» aparte del
   «IVA», solo cuando es mayor que cero.
 - **Informe de ventas** (`RepositorioInformeVentas`, DTO `InformeVentas`,
-  `ServicioInformeVentas` para el Excel, `InformeVentas.jsx`): columna e
-  indicador «Impuesto al consumo» aparte del IVA; el «vendido» incluye el INC.
+  `ServicioInformeVentas` para el Excel, `InformeVentas.jsx`): la rama de
+  ventas separa `valor_iva` por `clase_impuesto` en dos columnas (`iva` solo de
+  líneas IVA, `inc` de líneas INC); el «vendido» y el «neto» suman las dos.
+  Columna e indicador «Impuesto al consumo» aparte del IVA. Las devoluciones no
+  separan impuesto (tampoco hoy separan el IVA): restan su valor completo.
+- **Catálogo y vitrina**: los DTO por producto (`ProductoEnCatalogo`,
+  `ProductoParaCaja`, `ProductoParaVenta` y el de la vitrina) ganan
+  `claseImpuesto`; `PrecioAnotado.jsx` y la vitrina rotulan «INC 8 %» o
+  «IVA 19 %» según la clase.
 - **Rótulos genéricos.** Donde el total puede incluir INC, «IVA» pasa a
   «impuestos»: «Precio (sin impuestos)», «Total con impuestos», «Se descuenta
   antes de los impuestos», «Vendido (con impuestos)», «Impuestos incluidos»,
@@ -187,8 +248,15 @@ Tabla que deben cumplir las pruebas:
   persona, con un solo local y vende menos de 3.500 UVT al año, no estás
   obligado.» Al activarlo, un aviso corto: «Todos tus productos llevarán el
   8 %. Si alguno debe seguir con IVA, crea una regla para su categoría o para
-  el producto.» `GET/PUT /api/v1/empresa/tributacion` agregan
-  `responsableInc`.
+  el producto.» Si la empresa tiene una regla **general** de IVA, el aviso lo
+  dice: «Tu regla general de IVA dejará de aplicarse a los productos sin regla
+  propia; ellos llevarán el 8 %.» `GET/PUT /api/v1/empresa/tributacion`
+  agregan `responsableInc` (el UPSERT de `empresa_config` y el alta de empresa
+  lo incluyen, con falso por defecto).
+- En el formulario de reglas, si el administrador elige un tipo cuya clase no
+  está activa en su empresa (IVA sin ser responsable de IVA, o `INC_8` con el
+  interruptor apagado), un aviso: «Tu negocio no cobra este impuesto; la regla
+  se guardará pero no se aplicará hasta que lo actives.» No bloquea.
 - El catálogo de impuestos de la empresa (`GET .../impuestos`) incluye `INC_8`
   con su `clase`, y el formulario de reglas lo ofrece. `tributos.js` gana el
   rótulo de la clase INC («Impuesto al consumo»).
@@ -208,9 +276,6 @@ Tabla que deben cumplir las pruebas:
 
 - Nombres internos de métodos y clases de prueba, siempre que sigan los del
   repositorio.
-- Cómo se escribe la fila virtual del INC por defecto dentro de la vista
-  (`UNION` dentro del `LATERAL` o columnas de prioridad), siempre que cumpla la
-  tabla de 5.2 y siga dando una fila por producto.
 - El orden de las tareas, siempre que el esquema y la vista vayan primero y el
   front después del backend.
 
