@@ -188,10 +188,22 @@ Menú «Mi plan» (grupo Configuración). Aquí ves qué plan tiene tu negocio y
 
 - **Emprende**: hasta 2 usuarios y 1.000 productos. Incluye la venta, el catálogo y el inventario.
 - **Crece**: hasta 5 usuarios y 5.000 productos. Suma importar precios, informes en Excel, domicilios, encargos y órdenes de compra.
-- **Pro**: hasta 15 usuarios y productos sin límite. Incluye todo.
+- **Pro**: hasta 15 usuarios y productos sin límite. Incluye todo, también el catálogo QR.
 - Durante tu prueba gratuita tienes todo el plan Pro.
 - Lo que tu plan no incluye aparece en el menú con un candado y dice «Disponible en el plan…». Lo que ya registraste sigue ahí y lo puedes terminar.
 - Para cambiar de plan toca «Solicitar este plan». Verás «Solicitaste el plan…» y quedará activo cuando lo confirmemos. Aquí no se paga nada.
+
+## Catálogo QR
+
+Menú «Catálogo QR». Con él tus clientes escanean un código con el celular y ven tus productos y precios, sin iniciar sesión. Está incluido en el plan Pro.
+
+1. Toca «Publicar catálogo». Aparece un cartel con el nombre de tu negocio, el código y el enlace.
+2. Toca «Imprimir cartel» y ponlo en el mostrador, o «Copiar enlace» para mandarlo por mensaje.
+3. Tus clientes ven nombre, foto y precio de cada producto, y si está «Disponible» o «Agotado». Nunca ven costos, existencias ni proveedores.
+4. Si quieres que dejen de verlo, toca «Dejar de publicar». Puedes volver a publicarlo cuando quieras con el mismo enlace.
+5. Si el enlace cayó en manos equivocadas, toca «Cambiar enlace» y confirma. El enlace y el código de antes dejan de funcionar y tendrás que imprimir el cartel de nuevo.
+
+Para que un producto salga en el catálogo necesita su foto, y tu negocio necesita su logo (en «Mi empresa»). Mientras SGIP corra solo en tu computador, el enlace únicamente abre en ese mismo computador; no lo abrirá el celular de un cliente hasta que SGIP esté publicado en internet. Si tu plan baja de Pro o termina la prueba, el catálogo deja de verse («Este catálogo no está disponible»).
 
 ## Turnos de caja, encargos y domicilios
 
