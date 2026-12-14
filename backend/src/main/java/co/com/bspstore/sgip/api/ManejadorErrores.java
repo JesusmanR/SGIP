@@ -2,6 +2,7 @@ package co.com.bspstore.sgip.api;
 
 import co.com.bspstore.sgip.config.SinEmpresaException;
 import co.com.bspstore.sgip.logica.AutorizacionRequeridaException;
+import co.com.bspstore.sgip.logica.CatalogoNoDisponibleException;
 import co.com.bspstore.sgip.logica.PinBloqueadoException;
 import co.com.bspstore.sgip.logica.PlanSolicitadoInvalidoException;
 import co.com.bspstore.sgip.logica.PinInvalidoException;
@@ -732,6 +733,23 @@ public class ManejadorErrores {
         ProblemDetail p = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
         p.setTitle("Recurso no encontrado");
         p.setDetail(e.getMessage());
+        return p;
+    }
+
+    /**
+     * El único 404 del catálogo público: el mismo cuerpo, byte a byte, para una clave mal escrita, inexistente,
+     * apagada, de un negocio en modo consulta o sin el plan, y para un producto ajeno, sin imagen o un negocio
+     * sin logo. Título y texto fijos, sin la clave ni la ruta: quien sondea no debe poder distinguir la causa.
+     *
+     * Lleva {@code instance} escrito: si fuera nulo, Spring lo rellena con la ruta pedida y el cuerpo
+     * repetiría la clave.
+     */
+    @ExceptionHandler(CatalogoNoDisponibleException.class)
+    public ProblemDetail catalogoNoDisponible(CatalogoNoDisponibleException e) {
+        ProblemDetail p = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
+        p.setTitle("Catálogo no disponible");
+        p.setDetail("Este catálogo no está disponible.");
+        p.setInstance(URI.create("about:blank"));
         return p;
     }
 
