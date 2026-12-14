@@ -51,8 +51,8 @@ El front tiene dos piezas: una pantalla de administrador con el QR, dibujado con
 - Create: `api/CatalogoPublicoControlador.java`
 - Create: `api/dto/SolicitudCatalogoPublico.java`
 - Modify: `modelo/Funcion.java`, para agregar `CATALOGO_QR(Plan.PRO, "catálogo con código QR")` y actualizar el comentario de la clase.
-- Modify: las pruebas que fijan la lista de funciones: `PlanTest`, `ServicioMiPlanTest`, `EmpresaPlanControladorTest` y `PlanApiConBaseTest`.
-- Modify: `docs/api.md` (nueva sección y regla «Cuatro rutas públicas»), en la parte que afecte al lado del administrador.
+- Modify: las pruebas que fijan la lista de funciones: `ServicioMiPlanTest:98`, `EmpresaPlanControladorTest:108,119` y `PlanApiConBaseTest:221`. En `PlanTest` se agregan aserciones sueltas: Pro incluye `CATALOGO_QR`, Crece no, `planMinimo()==PRO` y el `texto()`.
+- Modify: `docs/api.md`, solo las 3 rutas del administrador. La regla de las rutas públicas es de la Tarea 2.
 - Modify: `docs/diccionario-de-datos.md` (V56).
 - Test: `datos/CatalogoPublicoConBaseTest.java` (`conBase`) y `api/CatalogoPublicoAutorizacionTest.java`.
 
@@ -63,7 +63,6 @@ El front tiene dos piezas: una pantalla de administrador con el QR, dibujado con
     - `EstadoCatalogo estadoDe(Integer empresaId)`;
     - `void guardarActivo(Integer empresaId, boolean activo)`;
     - `boolean guardarClave(Integer empresaId, String clave)`, que devuelve false ante `DuplicateKeyException`;
-    - `Optional<PuertaDeCatalogo> puertaDe(String clave)` (ver Tarea 2; aquí solo se declara si conviene, y se prueba allí).
   - `GeneradorDeClave.nueva(): String`. Usa `SecureRandom`, 24 bytes y `Base64.getUrlEncoder().withoutPadding()`, y produce 32 caracteres que cumplen `[A-Za-z0-9_-]{32}`.
   - `ServicioCatalogoPublico`: `EstadoCatalogo estado()`, `EstadoCatalogo cambiarActivo(boolean activo)` y `EstadoCatalogo cambiarClave()`. Toman la empresa de la sesión, que solo se usa en este lado. Encender y cambiar llaman a `ValidadorDePlan.exigir(empresa, Funcion.CATALOGO_QR)`. Al crear la clave, reintentan hasta 3 veces si `guardarClave` devuelve false.
   - Rutas `GET|PUT /api/v1/empresa/catalogo-publico` y `POST /api/v1/empresa/catalogo-publico/clave`, solo para `ADMINISTRADOR`, con respuesta 200 y `EstadoCatalogo`. El cuerpo del PUT es `SolicitudCatalogoPublico(@NotNull Boolean activo)`.
@@ -78,6 +77,7 @@ El front tiene dos piezas: una pantalla de administrador con el QR, dibujado con
     - `laClaveDistingueMayusculas`: guarda `A…` y `a…` en dos empresas y las dos quedan.
   - En `CatalogoPublicoAutorizacionTest`: sin sesión las rutas dan 401, con un vendedor dan 403, y un PUT sin `activo` da 400.
   - Una prueba unitaria de `GeneradorDeClave`: 1.000 claves distintas y todas cumplen el patrón.
+  - Una prueba unitaria del reintento, con el repositorio simulado: dos `false` y luego `true` deja la tercera clave; tres `false` falla.
   - Agregar `CATALOGO_QR` a las listas esperadas en las cuatro pruebas existentes.
 - [ ] **Step 2: Correrlas y ver que fallan.** Comando: `./mvnw -q test -DexcludedGroups=conBase` (fallan las que no son `conBase`). Las `conBase` se verán en CI.
 - [ ] **Step 3: Implementar.** La migración V56 lleva exactamente:
@@ -96,28 +96,34 @@ El front tiene dos piezas: una pantalla de administrador con el QR, dibujado con
 - Create: `logica/CatalogoNoDisponibleException.java`
 - Create: `api/VitrinaControlador.java`
 - Create: los DTO `api/dto/Vitrina.java`, `api/dto/ProductoDeVitrina.java` y `api/dto/PaginaDeVitrina.java`
-- Create: `datos/ConsultaVitrina.java`, o métodos nuevos en `RepositorioCatalogoPublico`
+- Create: `datos/ConsultaVitrina.java`, que guarda todas las consultas del lado público, incluida la puerta. `RepositorioCatalogoPublico` queda solo para el lado del administrador.
+- Create: `config/CabecerasPublicas.java`, un `OncePerRequestFilter` registrado antes de la cadena de seguridad y limitado a las 4 plantillas. Pone las 3 cabeceras también en el 401 del `POST` y en los 404. Si Spring Security pisa `Cache-Control`, se desactiva `headers().cacheControl` solo para esas rutas o se fija después.
+- Create: `backend/src/test/java/co/com/bspstore/sgip/api/ContadorDeSentencias.java`, extraído de la clase anidada de `PlanApiConBaseTest`, con métodos estáticos para leer y vaciar. `PlanApiConBaseTest` pasa a usarlo.
 - Modify: `api/ManejadorErrores.java`, con el manejador del 404 fijo.
 - Modify: `config/ConfiguracionSeguridad.java`, con 4 matchers exactos.
 - Modify: `config/FiltroCambioClave.java`, para dejar pasar exactamente esos 4 `GET`.
-- Modify: `logica/ServicioPlan.java`, solo para extraer, si hace falta, un cálculo puro del plan efectivo que comparten `situacionDe` y la puerta. La regla es Pro si `VigenciaDePrueba.permiteEscritura` y el estado es `PRUEBA`; si no, el guardado, y Emprende si el texto no se reconoce.
+- Modify: `logica/ServicioPlan.java`, para extraer `static Plan efectivo(EstadoEmpresa estado, LocalDate finPrueba, String planGuardado, Instant ahora)`, que usan `situacionDe` y la puerta. Devuelve Pro si el estado es `PRUEBA` y `VigenciaDePrueba.permiteEscritura`; si no, el plan guardado, y Emprende si el texto no se reconoce.
 - Modify: `docs/api.md` (sección pública y regla de rutas públicas).
-- Test: `datos/VitrinaConBaseTest.java` (`conBase`), `api/VitrinaSeguridadTest.java` y `api/RutasPublicasTest.java` (la prueba de arquitectura).
+- Test: `api/VitrinaConBaseTest.java` (`conBase`, en `api/`, junto a `ContadorDeSentencias`), `api/VitrinaSeguridadTest.java` y `api/RutasPublicasTest.java`. Esta última es local, sin base de datos: escanea el classpath con `ClassPathScanningCandidateComponentProvider`, busca los `@RestController` del paquete base y lee por reflexión sus `@RequestMapping` y `@GetMapping`.
 
 **Interfaces:**
 - Consumes: `RepositorioCatalogoPublico`, `EstadoCatalogo`, `Funcion.CATALOGO_QR` y `GeneradorDeClave` (Tarea 1).
+- Produces: `record PuertaDeCatalogo(Integer empresaId, String negocio, String logoRuta, boolean activo, EstadoEmpresa estado, LocalDate finPrueba, String plan)` en `modelo/`, devuelto por `ConsultaVitrina.puertaDe(String clave): Optional<PuertaDeCatalogo>`.
 - Produces, en `VitrinaControlador` bajo `/api/v1/publico/catalogos`:
   - `GET /{clave}` → `Vitrina(String negocio, boolean tieneLogo, List<CategoriaDeVitrina> categorias)`, donde `CategoriaDeVitrina(Integer categoriaId, String nombre)`;
   - `GET /{clave}/productos?busqueda&categoria&pagina` → `PaginaDeVitrina(List<ProductoDeVitrina> elementos, long total, int pagina, int tamano)`, donde `ProductoDeVitrina(Integer productoId, String nombre, String presentacion, String categoria, BigDecimal precio, boolean disponible, boolean tieneImagen)`;
   - `GET /{clave}/productos/{productoId}/imagen` → los bytes de la miniatura guardada;
   - `GET /{clave}/logo` → los bytes del logo.
 - `ServicioVitrina` recibe los parámetros como `String` y valida **después** de la puerta. La puerta es `PuertaDeCatalogo puerta(String clave)`, que lanza `CatalogoNoDisponibleException` en los cinco casos de §4.4 del spec.
-- El 404 es un `ProblemDetail` con título «Catálogo no disponible» y detalle «Este catálogo no está disponible.», sin `instance` ni eco de la entrada.
-- Todas las respuestas, incluidos los errores y las imágenes, llevan `Cache-Control: no-store`, `Referrer-Policy: no-referrer` y `X-Robots-Tag: noindex`. Se ponen en un filtro o en un interceptor limitado a esas 4 plantillas.
+- El 404 es un `ProblemDetail` con título «Catálogo no disponible» y detalle «Este catálogo no está disponible.». Lleva `setInstance(URI.create("about:blank"))`, porque si no Spring rellena `instance` con la ruta y repetiría la clave. No lleva eco de la entrada. `CatalogoNoDisponibleException` **no** extiende `RecursoNoEncontradoException`.
+- Todas las respuestas, incluidos los errores y las imágenes, llevan `Cache-Control: no-store`, `Referrer-Policy: no-referrer` y `X-Robots-Tag: noindex`, puestas por `CabecerasPublicas`. `FiltroSesion` y `FiltroEmpresaActiva` no cambian.
+- Fixtures: `EmpresaDePrueba.crear` deja la empresa en PRUEBA, con PRO y 20 días. «Prueba vencida» y «DESACTIVADA» se preparan con `UPDATE` directos (`suscripciones.fin_prueba` en el pasado; `empresas.estado='DESACTIVADA'`), o con un ayudante nuevo en `EmpresaDePrueba`.
 
 - [ ] **Step 1: Pruebas rojas** (`VitrinaConBaseTest`, una por línea de §8 del spec, apartado Backend)
   - `el404EsIdenticoEnTodasLasCausas`: compara los cuerpos byte a byte. Las causas son: forma inválida, clave inexistente, apagado, `DESACTIVADA`, prueba vencida con plan PRO guardado, plan Crece, producto ajeno, producto sin imagen y negocio sin logo.
   - `paginaNegativaConClaveInexistenteDa404`.
+  - `laClaveAnteriorDa404TrasCambiarla`.
+  - `el404NoRepiteLaClave`: el texto del cuerpo no contiene la clave pedida.
   - `noMuestraInactivosNiDeOtraEmpresa`.
   - `conSesionDeBMuestraLosProductosDeA`.
   - `buscarPorSkuOCodigoNoLoDevuelve`.
@@ -134,7 +140,7 @@ El front tiene dos piezas: una pantalla de administrador con el QR, dibujado con
   - La puerta es una sola consulta: `empresas JOIN suscripciones`, por `catalogo_clave = ?`.
   - La página de productos tiene SQL propio. Filtra por empresa y `activo`, y la búsqueda usa solo `nombre LIKE`. Puede leer `v_precios_producto` para `total_contado`, `tributacion_sin_configurar` y `existencia`.
   - La imagen sale de una consulta que exige producto activo de la empresa, imagen principal y `miniatura_ruta IS NOT NULL`.
-  - Los archivos se leen con el mismo almacenamiento que usa `ServicioImagenes`, sin pasar por sus métodos que leen la sesión.
+  - Los archivos se leen con `AlmacenArchivos.leer(String)` (`logica/AlmacenArchivos.java`), sin pasar por `ServicioImagenes`.
 - [ ] **Step 4: Verde**, rc=0.
 - [ ] **Step 5: Commit** (`feat: catálogo público por clave con puerta única y 404 fijo`) **y push**. CI debe quedar verde antes de la Tarea 3.
 
@@ -199,7 +205,7 @@ El front tiene dos piezas: una pantalla de administrador con el QR, dibujado con
 **Files:**
 - Create: `web/e2e/13-catalogo-qr.spec.js`.
 - Modify:
-  - `docs/manual-tecnico.md`: la sección del catálogo QR, la nota de despliegue (el limitador de peticiones antes de publicar en internet, y el enlace que solo abre en local), y la cuenta de especificaciones e2e de 11 a 12.
+  - `docs/manual-tecnico.md`: la sección del catálogo QR, la nota de despliegue (el limitador de peticiones antes de publicar en internet, y el enlace que solo abre en local), y la cuenta de especificaciones e2e de 11 a 12 (lista en torno a la línea 246, que hoy termina en «planes»).
   - `docs/manual-de-usuario/02-administrador.md`: la sección «Catálogo QR».
 
 **Interfaces:**
