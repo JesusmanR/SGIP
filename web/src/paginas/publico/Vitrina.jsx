@@ -124,7 +124,7 @@ function VitrinaDeClave({ clave }) {
     })
   }, [clave, busqueda, categoria])
 
-  // Cambiar un filtro vuelve a la página 1.
+  // Cambiar un filtro vuelve a la primera página (0).
   useEffect(() => {
     if (estado !== 'abierto') return
     // Con otro filtro la lista anterior ya no vale: se vacía antes de pedir.
@@ -181,9 +181,9 @@ function VitrinaDeClave({ clave }) {
             <p className="vitrina-vacio">{hayFiltro ? 'No encontramos productos con esa búsqueda.' : 'Este negocio aún no tiene productos publicados.'}</p>
           )}
         </div>
-        {!cargando && !errorLista && total > 0 && (
-          <p className="oculto-visualmente" role="status">{total === 1 ? '1 producto' : `${total} productos`}</p>
-        )}
+        <p className="oculto-visualmente" role="status">
+          {!cargando && !errorLista && total > 0 ? (total === 1 ? '1 producto' : `${total} productos`) : ''}
+        </p>
         {errorLista && <EstadoError error={errorLista} alReintentar={() => pedirPagina(ultimaIntencion.current.n, ultimaIntencion.current.reemplazar)} />}
 
         {lista.length > 0 && (

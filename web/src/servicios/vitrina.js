@@ -30,7 +30,12 @@ async function pedirPublico(ruta) {
   }
   if (respuesta.status === 404) throw new CatalogoNoDisponible()
   if (!respuesta.ok) throw new Error(MENSAJE_FALLO)
-  return respuesta.json()
+  try {
+    return await respuesta.json()
+  } catch {
+    // Un 200 con cuerpo que no es JSON (una página de error de un proxy) también se dice en español.
+    throw new Error(MENSAJE_FALLO)
+  }
 }
 
 /** Nombre del negocio, si tiene logo y las categorías con productos. */
