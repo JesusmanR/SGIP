@@ -177,7 +177,10 @@ function Formulario({ catalogo, categorias, configuracion }) {
           </Campo>
 
           <p className="nota">
-            Esta regla solo se cobra si la empresa es responsable de IVA. Una vez creada no se edita: si hay que
+            {claseElegida === CLASE_INC
+              ? 'Esta regla solo se cobra si tu negocio cobra impuesto al consumo.'
+              : 'Esta regla solo se cobra si la empresa es responsable de IVA.'}
+            {' '}Una vez creada no se edita: si hay que
             cambiarla, se cierra y se crea otra.
           </p>
 

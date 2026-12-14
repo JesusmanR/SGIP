@@ -14,7 +14,7 @@ import { TONO_DE_VIGENCIA, estadoDeVigencia, fechaDia, hoyISO, textoDeVigencia }
 import { CLASE_INC, descripcionDeImpuesto, textoDeAlcance } from './tributos.js'
 
 /** Lo que cada acción le dice a quien la va a hacer; todo en palabras de tienda. */
-function confirmacion(accion, regla, hoy) {
+function confirmacion(accion, regla, hoy, responsableInc) {
   const donde = textoDeAlcance(regla)
   if (accion === 'retirar') {
     return {
@@ -30,7 +30,9 @@ function confirmacion(accion, regla, hoy) {
     pregunta: '¿Cerrar esta regla?',
     detalle: `${empiezaHoy
       ? `La regla de ${donde} empezó hoy: se aplicará hasta el final de hoy y desde mañana ya no.`
-      : `La regla de ${donde} dejará de aplicarse desde hoy.`} No se borra: las ventas ya hechas se siguen explicando con ella. Los productos que alcanzaba quedarán sin regla de IVA hasta que crees otra.`,
+      : `La regla de ${donde} dejará de aplicarse desde hoy.`} No se borra: las ventas ya hechas se siguen explicando con ella. ${regla.clase === CLASE_INC
+        ? ` Los productos que alcanzaba quedarán sin esta regla${responsableInc ? '; los que no tengan otra regla propia llevarán el impuesto al consumo (8 %)' : ''}.`
+        : ' Los productos que alcanzaba quedarán sin regla de IVA hasta que crees otra.'}`,
     boton: 'Sí, cerrar',
     hasta: empiezaHoy ? hoy : undefined,
     exito: 'Regla cerrada. Se conserva en el historial.',
@@ -134,10 +136,11 @@ export default function ReglasIva({ reglas, responsable, responsableInc = false,
   if (!responsable && !responsableInc && datos.length === 0 && !exito) return null
 
   // Se filtran las reglas visibles: las cerradas solo si el usuario pide verlas.
-  const rigen = datos.filter((r) => r.vigente)
+  // Solo cuentan las reglas cuya clase está activa: una de INC no aplica con el INC apagado.
+  const rigen = datos.filter((r) => r.vigente && (r.clase === CLASE_INC ? responsableInc : responsable))
   const hayCerradas = datos.some((r) => estadoDeVigencia(r, hoy) === 'cerrada')
   const visibles = datos.filter((r) => verCerradas || estadoDeVigencia(r, hoy) !== 'cerrada')
-  const pedida = pidiendo ? confirmacion(pidiendo.accion, pidiendo.regla, hoy) : null
+  const pedida = pidiendo ? confirmacion(pidiendo.accion, pidiendo.regla, hoy, responsableInc) : null
 
   const columnas = [
     { clave: 'alcance', titulo: 'Se aplica a', principal: true, render: (r) => textoDeAlcance(r) },
