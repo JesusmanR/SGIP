@@ -12,6 +12,10 @@ import java.math.BigDecimal;
  * permiso para operar sino una marca para la pantalla: dice si alguien ya
  * pasó por esta configuración y la guardó.
  *
+ * {@code responsableInc} es el interruptor del impuesto nacional al consumo
+ * (INC 8 %, ADR-0038): apagado, nada cambia para la empresa; encendido, sus
+ * productos sin regla propia cobran INC en lugar de IVA.
+ *
  * {@code tarifaIca} es la única tarifa que decide la empresa y no la
  * plataforma, porque la fija el municipio (ADR-0016). Admite nulo: sin ICA.
  */
@@ -22,5 +26,6 @@ public record ConfiguracionTributaria(
         BigDecimal tarifaIca,
         boolean manejaEnvios,
         int cotizacionVigenciaDias,
-        boolean configuracionCompleta
+        boolean configuracionCompleta,
+        boolean responsableInc
 ) {}

@@ -43,7 +43,7 @@ public class ServicioConfiguracionTributaria {
 
     /** Lo que ve una empresa que nadie ha configurado: los valores por omisión de la V12. */
     private static final ConfiguracionTributaria SIN_CONFIGURAR =
-            new ConfiguracionTributaria(false, false, false, null, false, 5, false);
+            new ConfiguracionTributaria(false, false, false, null, false, 5, false, false);
 
     private final RepositorioConfiguracionTributaria repositorio;
     private final CategoriaRepositorio categorias;
@@ -76,6 +76,9 @@ public class ServicioConfiguracionTributaria {
      * esquema lo exige con {@code ck_empresa_config_ica_coherente}, y aquí se
      * repite para que el rechazo llegue como un 400 con su motivo y no como
      * un error de integridad.
+     *
+     * Sin {@code responsableInc} en la solicitud se conserva el valor guardado
+     * (lo resuelve el repositorio en la misma sentencia).
      */
     @Transactional
     public ConfiguracionTributaria guardar(SolicitudConfiguracionTributaria s) {
@@ -88,7 +91,7 @@ public class ServicioConfiguracionTributaria {
         }
         repositorio.guardarConfiguracion(empresa, s.responsableIva(),
                 s.aplicaExclusionUmbral(), s.practicaRetenciones(), s.tarifaIca(),
-                s.manejaEnvios(), s.cotizacionVigenciaDias());
+                s.manejaEnvios(), s.cotizacionVigenciaDias(), s.responsableInc());
         return repositorio.buscarConfiguracion(empresa).orElseThrow(() ->
                 new IllegalStateException(
                         "La configuración tributaria no se encontró justo después de guardarla."));

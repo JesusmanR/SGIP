@@ -13,6 +13,8 @@ import java.time.LocalDate;
  * se cobra de verdad lo decide {@code v_regla_iva}, que además mira si la
  * empresa es responsable de IVA.
  *
+ * {@code clase} es la del tipo del catálogo: exactamente "IVA" o "INC".
+ *
  * {@code especificidad} ordena como el motor elige (RN-22): 2 para un
  * producto, 1 para una categoría, 0 para la general.
  */
@@ -30,5 +32,6 @@ public record ReglaDeIva(
         LocalDate vigenteHasta,
         String fundamento,
         int especificidad,
-        boolean vigente
+        boolean vigente,
+        String clase
 ) {}

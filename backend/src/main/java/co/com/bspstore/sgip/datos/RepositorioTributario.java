@@ -74,7 +74,7 @@ public class RepositorioTributario {
 
     private static final String SELECCION_IMPUESTO = """
             SELECT tipo_impuesto_id, codigo, nombre, tratamiento, tarifa,
-                   umbral_uvt, fundamento, vigente_desde, vigente_hasta, activo
+                   umbral_uvt, fundamento, vigente_desde, vigente_hasta, activo, clase
               FROM tipos_impuesto
             """;
 

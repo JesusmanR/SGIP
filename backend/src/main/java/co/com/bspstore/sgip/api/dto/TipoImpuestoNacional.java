@@ -11,6 +11,9 @@ import java.time.LocalDate;
  * lo que cada comercio declara —si es responsable del impuesto, si
  * aplica la exclusión por umbral— vive en `empresa_config`.
  *
+ * `clase` dice de qué impuesto es: exactamente "IVA" o "INC" (impuesto
+ * nacional al consumo).
+ *
  * Trae `vigenteDesde` y `vigenteHasta` porque las columnas existen, y
  * conviene saber que hoy no guardan historia: la clave única es por
  * código, de modo que no caben dos vigencias del mismo tipo. Está
@@ -27,5 +30,6 @@ public record TipoImpuestoNacional(
         String fundamento,
         LocalDate vigenteDesde,
         LocalDate vigenteHasta,
-        boolean activo
+        boolean activo,
+        String clase
 ) {}
