@@ -276,10 +276,34 @@ class CajaProductosAutorizacionTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"", "   "})
-    void unTextoEnBlancoEsUn400(String q) throws Exception {
+    void unTextoEnBlancoListaLosPrimerosDoceVendiblesEnLugarDeUn400(String q) throws Exception {
+        when(catalogo.listarVendibles(EMPRESA, 12)).thenReturn(List.of(conCostoYMargen()));
+
         mvc.perform(porTexto(q).with(como("VENDEDOR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].nombre").value("Arroz Diana"))
+                .andExpect(jsonPath("$[0].vendible").value(true));
+
+        verify(catalogo).listarVendibles(EMPRESA, 12);
+        verify(catalogo, never()).listar(any(), any(), any(), any(), any(), anyInt());
+    }
+
+    @Test
+    void elTextoVacioCuentaComoPresenteYNoSeMezclaConElCodigo() throws Exception {
+        mvc.perform(get(RUTA).param("q", "").param("codigo", "7701234567890").with(como("VENDEDOR")))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("El texto a buscar no puede estar vacío."));
+                .andExpect(jsonPath("$.detail")
+                        .value("Indica el código del producto o el texto a buscar, solo uno de los dos."));
+
+        verifyNoInteractions(catalogo);
+    }
+
+    @Test
+    void elCodigoVacioSigueSiendoUn400DelCodigoYNoLaListaInicial() throws Exception {
+        mvc.perform(porCodigo("").with(como("VENDEDOR")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("El código del producto no puede estar vacío."));
 
         verifyNoInteractions(catalogo);
     }

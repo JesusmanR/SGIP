@@ -343,12 +343,12 @@ class ClientesAutorizacionTest {
      */
     @Test
     void losDatosDeDomicilioIncompletosSeTraducenA400() throws Exception {
-        doThrow(new DatosDeDomicilioIncompletosException("Para un domicilio faltan datos del cliente: teléfono."))
+        doThrow(new DatosDeDomicilioIncompletosException("Para un domicilio el cliente necesita nombre."))
                 .when(servicio).crear(any());
 
         mvc.perform(crear(CUERPO).with(como("VENDEDOR")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Datos de domicilio incompletos"))
-                .andExpect(jsonPath("$.detail").value("Para un domicilio faltan datos del cliente: teléfono."));
+                .andExpect(jsonPath("$.detail").value("Para un domicilio el cliente necesita nombre."));
     }
 }

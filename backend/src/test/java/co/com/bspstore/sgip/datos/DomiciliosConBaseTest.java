@@ -174,11 +174,8 @@ class DomiciliosConBaseTest {
     // ------------------------------------------------------- lo que exige un domicilio
 
     @Test
-    void domicilioExigeDatosCompletosYNoConsumidorFinal() {
+    void domicilioExigeUnClienteIdentificadoYNoConsumidorFinal() {
         Integer producto = caja.producto("A", 5, "10000");
-        Integer sinTelefono = clienteSinDatos("T", null, "Calle 9", "Cali");
-        Integer sinDireccion = clienteSinDatos("D", "3001112233", null, "Cali");
-        Integer sinCiudad = clienteSinDatos("C", "3001112233", "Calle 9", null);
 
         assertThrows(DatosDeDomicilioIncompletosException.class, () -> ventas.procesar(
                 domicilio(UUID.randomUUID(), caja.consumidorFinalId, producto, 1, ENTREGA, List.of(efectivo("10000")))),
@@ -186,33 +183,40 @@ class DomiciliosConBaseTest {
         assertThrows(DatosDeDomicilioIncompletosException.class, () -> ventas.procesar(
                 domicilio(UUID.randomUUID(), null, producto, 1, ENTREGA, List.of(efectivo("10000")))),
                 "ni la ausencia de cliente, que es el Consumidor final");
-        for (Integer incompleto : List.of(sinTelefono, sinDireccion, sinCiudad)) {
-            assertThrows(DatosDeDomicilioIncompletosException.class, () -> ventas.procesar(
-                    domicilio(UUID.randomUUID(), incompleto, producto, 1, ENTREGA, List.of(efectivo("10000")))),
-                    "al cliente le faltan datos");
-        }
 
         nadaGuardado(producto, 5);
     }
 
     @Test
-    void unClienteSembradoSinCorreoNoSirveParaUnDomicilio() {
-        // RF-66: los datos mínimos son nombre, identificación y correo; para un domicilio, además
-        // teléfono, dirección y ciudad. Un cliente anterior a la regla (sin correo) no sirve.
+    void contraEntregaSeRegistraConUnClienteSinTelefonoDireccionNiCiudadEnSuFicha() {
+        // El teléfono, la dirección y la ciudad son los del domicilio de la venta; la ficha solo identifica.
+        Integer producto = caja.producto("A", 5, "10000");
+        Integer fichaPobre = clienteSinDatos("P", null, null, null);
+
+        VentaRegistrada r = ventas.registrar(
+                domicilio(UUID.randomUUID(), fichaPobre, producto, 1, CONTRA_ENTREGA, List.of()));
+
+        assertEquals("PENDIENTE", ventaGuardada(r.id()).get("estado_pago"));
+        assertEquals("3001112233", domicilioGuardado(r.id()).get("telefono"));
+        assertEquals("Calle 1 # 2-3", domicilioGuardado(r.id()).get("direccion"));
+        assertEquals(4, caja.existencia(producto));
+    }
+
+    @Test
+    void unClienteSembradoSinCorreoNiDatosEnLaFichaSirveParaUnDomicilio() {
+        // Un cliente anterior a la regla del correo (sin correo ni teléfono) identifica a quien se entrega.
         Integer producto = caja.producto("A", 5, "10000");
         jdbc.sql("""
-                INSERT INTO clientes (empresa_id, razon_social, tipo_documento, nit, telefono, direccion, ciudad,
-                                      activo, consumidor_final)
-                VALUES (:e, 'Cliente viejo', 'CC', :nit, '3001112233', 'Calle 1', 'Cali', TRUE, FALSE)
+                INSERT INTO clientes (empresa_id, razon_social, tipo_documento, nit, ciudad, activo, consumidor_final)
+                VALUES (:e, 'Cliente viejo', 'CC', :nit, 'Cali', TRUE, FALSE)
                 """).param("e", caja.empresa.empresaId).param("nit", "7" + caja.empresa.marca).update();
         Integer sinCorreo = jdbc.sql("SELECT cliente_id FROM clientes WHERE empresa_id = :e AND razon_social = 'Cliente viejo'")
                 .param("e", caja.empresa.empresaId).query(Integer.class).single();
 
-        DatosDeDomicilioIncompletosException e = assertThrows(DatosDeDomicilioIncompletosException.class, () -> ventas.procesar(
-                domicilio(UUID.randomUUID(), sinCorreo, producto, 1, ENTREGA, List.of(efectivo("10000")))));
+        VentaRegistrada r = ventas.registrar(
+                domicilio(UUID.randomUUID(), sinCorreo, producto, 1, ENTREGA, List.of(efectivo("10000"))));
 
-        assertTrue(e.getMessage().contains("correo"), e.getMessage());
-        nadaGuardado(producto, 5);
+        assertEquals("DOMICILIO", ventaGuardada(r.id()).get("tipo_entrega"));
     }
 
     @Test

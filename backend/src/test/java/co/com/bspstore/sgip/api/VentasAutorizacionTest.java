@@ -362,7 +362,7 @@ class VentasAutorizacionTest {
     @Test
     void faltarLosDatosDelDomicilioLlegaAlServicioQueLosDiceYElErrorSeTraduceA400() throws Exception {
         doThrow(new co.com.bspstore.sgip.logica.DatosDeDomicilioIncompletosException(
-                "Para un domicilio faltan datos del cliente: teléfono.")).when(servicio).procesar(any());
+                "Para un domicilio el cliente necesita nombre.")).when(servicio).procesar(any());
 
         mvc.perform(registrar(conDomicilio(DOMICILIO.formatted("false"), "[{\"medioId\":1,\"monto\":20000}]"))
                         .with(como("VENDEDOR")))

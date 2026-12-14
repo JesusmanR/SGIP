@@ -153,6 +153,44 @@ public class ConsultaCatalogo {
             ORDER BY v.nombre, v.producto_id
             """.formatted(COLUMNAS, FILTROS_SOBRE_PRODUCTOS);
 
+    /**
+     * La lista inicial de la caja, a la vista de las pruebas: el {@code EXPLAIN} la examina tal cual.
+     *
+     * Es el patrón de {@link #SQL_PAGINA}: elige primero los candidatos en `productos`, por el índice
+     * (empresa_id, nombre, producto_id) de la V54, y solo después los une a la vista de precios, que es lo único
+     * que sabe si un producto es vendible. Ordenar y cortar sobre la vista calcularía el precio de todos los
+     * productos de la empresa cada vez que se abre la caja. {@code :candidatos} es un margen sobre lo que se
+     * pide (véase {@link #MARGEN_DE_CANDIDATOS}), porque algunos candidatos pueden no tener precio y no entrar.
+     * Los criterios de «vendible» son los de {@link #listarVendibles}.
+     */
+    static final String SQL_LISTA_INICIAL = """
+            SELECT %s FROM (
+                SELECT pg.producto_id AS id_de_la_pagina FROM productos pg
+                 WHERE pg.empresa_id = :empresa AND pg.activo = 1
+                 ORDER BY pg.nombre, pg.producto_id
+                 LIMIT :candidatos
+            ) AS pagina
+            JOIN v_precios_producto v ON v.producto_id = pagina.id_de_la_pagina
+             AND v.empresa_id = :empresa
+            WHERE v.precio_contado >= 0.5
+              AND v.precio_contado < 999999999999.5
+            ORDER BY v.nombre, v.producto_id
+             LIMIT :limite
+            """.formatted(COLUMNAS);
+
+    /** Cuántas veces lo pedido se toma como candidatos en {@link #SQL_LISTA_INICIAL}: 48 para los 12 de la caja. */
+    static final int MARGEN_DE_CANDIDATOS = 4;
+
+    /** La lista inicial recorriendo la vista entera: la salida de {@link #listarVendibles} cuando el margen no alcanza. */
+    private static final String SQL_VENDIBLES_COMPLETA = """
+            SELECT %s FROM v_precios_producto v
+             WHERE empresa_id = :empresa
+               AND precio_contado >= 0.5
+               AND precio_contado < 999999999999.5
+             ORDER BY nombre, producto_id
+             LIMIT :limite
+            """.formatted(COLUMNAS);
+
     private static final String SQL_CONTAR = """
             SELECT COUNT(*) FROM productos
             %s""".formatted(FILTROS_SOBRE_PRODUCTOS);
@@ -174,6 +212,37 @@ public class ConsultaCatalogo {
                 .param("categoria", categoriaId)
                 .param("proveedor", proveedorId)
                 .param("estado", estadoStock)
+                .param("limite", limite)
+                .query(ProductoEnCatalogo.class)
+                .list();
+    }
+
+    /**
+     * La lista inicial de la caja, sin texto que buscar: los primeros productos vendibles de la empresa, por nombre
+     * y, a igual nombre, identificador. «Vendible» es lo mismo que decide {@code ServicioCajaProductos}: el precio
+     * de contado, redondeado a pesos, es mayor que cero y cabe en una venta (hasta 12 cifras enteras). Redondear a
+     * pesos con medios hacia arriba equivale a pedir al menos 0,5 y menos de 999999999999,5; sin precio (nulo) la
+     * comparación falla y el producto no entra. La vista solo muestra productos activos.
+     *
+     * Se abre cada vez que se entra a la caja, así que lo normal cuesta una sola sentencia, {@link
+     * #SQL_LISTA_INICIAL}: toma por el índice de `productos` los primeros {@value #MARGEN_DE_CANDIDATOS} veces lo
+     * pedido por nombre y de ellos deja los vendibles. Si de ese margen salen menos de los pedidos (muchos
+     * productos sin precio al principio del orden alfabético, o un catálogo corto) se repite con la consulta
+     * completa sobre la vista, que sí recorre todo el catálogo pero solo en ese caso raro, y garantiza que salgan
+     * los pedidos si existen. Un catálogo corto paga esa segunda sentencia, que es barata por ser corto.
+     */
+    public List<ProductoEnCatalogo> listarVendibles(Integer empresaId, int limite) {
+        List<ProductoEnCatalogo> rapida = jdbc.sql(SQL_LISTA_INICIAL)
+                .param("empresa", empresaId)
+                .param("candidatos", limite * MARGEN_DE_CANDIDATOS)
+                .param("limite", limite)
+                .query(ProductoEnCatalogo.class)
+                .list();
+        if (rapida.size() >= limite) {
+            return rapida;
+        }
+        return jdbc.sql(SQL_VENDIBLES_COMPLETA)
+                .param("empresa", empresaId)
                 .param("limite", limite)
                 .query(ProductoEnCatalogo.class)
                 .list();
