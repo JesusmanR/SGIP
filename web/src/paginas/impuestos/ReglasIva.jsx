@@ -9,7 +9,6 @@ import InsigniaEstado from '../../componentes/comun/InsigniaEstado.jsx'
 import TablaOTarjetas from '../../componentes/comun/TablaOTarjetas.jsx'
 import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import '../../estilos/impuestos.css'
-import { useDatos } from '../../hooks/useDatos.js'
 import { apiImpuestos } from '../../servicios/api/impuestos.js'
 import { TONO_DE_VIGENCIA, estadoDeVigencia, fechaDia, hoyISO, textoDeVigencia } from '../../servicios/fechas.js'
 import { descripcionDeImpuesto, textoDeAlcance } from './tributos.js'
@@ -77,12 +76,15 @@ function Acciones({ regla, hoy, alElegir }) {
  * regía el día que se hizo. Una que todavía no empieza se retira (se borra,
  * porque nunca explicó una venta); una que ya rige solo se cierra.
  *
+ * `reglas` es el resultado de `useDatos` de la lista (lo carga la pantalla, que
+ * también lo usa para el aviso de la configuración).
+ *
  * `responsable` es lo guardado, no lo que se está marcando en el formulario.
  * Una empresa que no cobra IVA y no tiene reglas no ve esta sección: no le
  * hace falta.
  */
-export default function ReglasIva({ responsable, avisoInicial }) {
-  const { datos, error, sinPermiso, recargar } = useDatos(() => apiImpuestos.reglas(), [])
+export default function ReglasIva({ reglas, responsable, avisoInicial }) {
+  const { datos, error, sinPermiso, recargar } = reglas
   const [verCerradas, setVerCerradas] = useState(false)
   const [pidiendo, setPidiendo] = useState(null)
   const [enviando, setEnviando] = useState(false)
@@ -141,7 +143,7 @@ export default function ReglasIva({ responsable, avisoInicial }) {
       render: (r) => (
         <span className="impuesto-regla">
           <span>{r.impuesto}</span>
-          <small>{descripcionDeImpuesto(r.tratamiento, r.tarifa)}</small>
+          <small>{descripcionDeImpuesto(r.tratamiento, r.tarifa, r.clase)}</small>
         </span>
       ),
     },

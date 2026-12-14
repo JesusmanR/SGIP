@@ -12,7 +12,7 @@ import { useDatos } from '../../hooks/useDatos.js'
 import { apiImpuestos } from '../../servicios/api/impuestos.js'
 import BuscadorProducto from './BuscadorProducto.jsx'
 import { hoyISO } from '../../servicios/fechas.js'
-import { descripcionDeImpuesto } from './tributos.js'
+import { CLASE_INC, descripcionDeImpuesto } from './tributos.js'
 
 // Alta de una regla de IVA. Las reglas no se editan: se crean y se cierran, para que cada venta se explique con la regla que regía ese día.
 const FUNDAMENTO_MAXIMO = 160
@@ -37,7 +37,7 @@ function motivos(d) {
   }
 }
 
-function Formulario({ catalogo, categorias }) {
+function Formulario({ catalogo, categorias, configuracion }) {
   const navegar = useNavigate()
   const [datos, setDatos] = useState(() => ({
     alcance: 'todos', categoria: '', producto: null, impuesto: '',
@@ -53,6 +53,8 @@ function Formulario({ catalogo, categorias }) {
   const fallos = motivos(datos)
   const ver = (campo) => (intentos > 0 ? fallos[campo] : null)
   const elegido = catalogo.find((i) => i.codigo === datos.impuesto)
+  const claseElegida = elegido?.clase ?? 'IVA'
+  const sinActivar = elegido && (claseElegida === CLASE_INC ? !configuracion.responsableInc : !configuracion.responsableIva)
 
   useEffect(() => {
     if (intentos > 0) formulario.current?.querySelector('[aria-invalid="true"]')?.focus()
@@ -142,13 +144,18 @@ function Formulario({ catalogo, categorias }) {
 
           <Campo rol="alert"
             etiqueta="Impuesto" motivo={ver('impuesto')}
-            ayuda={elegido ? descripcionDeImpuesto(elegido.tratamiento, elegido.tarifa) : 'Los publica la plataforma.'}
+            ayuda={elegido ? descripcionDeImpuesto(elegido.tratamiento, elegido.tarifa, elegido.clase) : 'Los publica la plataforma.'}
           >
             <select value={datos.impuesto} onChange={texto('impuesto')}>
               <option value="">Elige un impuesto</option>
               {catalogo.map((i) => <option key={i.codigo} value={i.codigo}>{i.nombre}</option>)}
             </select>
           </Campo>
+          {sinActivar && (
+            <Aviso tipo="aviso">
+              Tu negocio no cobra este impuesto; la regla se guardará pero no se aplicará hasta que lo actives.
+            </Aviso>
+          )}
 
           <div className="rejilla">
             <Campo rol="alert" etiqueta="Empieza el" motivo={ver('desde')}>
@@ -189,10 +196,10 @@ function Formulario({ catalogo, categorias }) {
 /** Trae el catálogo y las categorías para elegir: carga, error con reintento y sin permiso. */
 export default function FormularioReglaIva() {
   const { datos, error, sinPermiso, recargar } = useDatos(
-    () => Promise.all([apiImpuestos.catalogo(), apiImpuestos.categorias()]),
+    () => Promise.all([apiImpuestos.catalogo(), apiImpuestos.categorias(), apiImpuestos.configuracion()]),
     [],
   )
-  if (datos) return <Formulario catalogo={datos[0]} categorias={datos[1]} />
+  if (datos) return <Formulario catalogo={datos[0]} categorias={datos[1]} configuracion={datos[2]} />
 
   let cuerpo
   if (sinPermiso) cuerpo = <EstadoSinPermiso />

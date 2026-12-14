@@ -11,6 +11,7 @@ import { apiPlataformaTributario } from '../../servicios/api/plataforma-tributar
 import '../../estilos/plataforma-tributario.css'
 import { NUMERO, fraccionComoPorcentaje } from '../../servicios/formato.js'
 import { erroresPorCampo, numeroEscrito, sinCampo } from './campos.js'
+import { etiquetaDeClase } from '../impuestos/tributos.js'
 import Campo from '../../componentes/comun/Campo.jsx'
 import Confirmacion from '../../componentes/comun/Confirmacion.jsx'
 
@@ -21,6 +22,7 @@ const TRATAMIENTOS = {
   EXCLUIDO_HASTA_UMBRAL: 'Excluido hasta el tope',
   EXCLUIDO: 'Excluido',
 }
+const TONO_CLASE = { IVA: 'info', INC: 'aviso' }
 const TONO_TRATAMIENTO = { GRAVADO: 'info', EXCLUIDO_HASTA_UMBRAL: 'aviso', EXCLUIDO: 'neutro' }
 // Campos cuyos errores el servidor puede devolver en el texto («campo: mensaje»), para marcarlos en su sitio.
 const CAMPOS_DEL_SERVIDOR = ['tarifa', 'umbralUvt', 'fundamento', 'motivo']
@@ -196,6 +198,12 @@ export default function SeccionImpuestos({ impuestos }) {
 
   const columnas = [
     { clave: 'nombre', titulo: 'Impuesto', principal: true },
+    {
+      clave: 'clase', titulo: 'Clase',
+      render: (i) => (
+        <InsigniaEstado tono={TONO_CLASE[i.clase ?? 'IVA'] ?? 'neutro'}>{etiquetaDeClase(i.clase)}</InsigniaEstado>
+      ),
+    },
     { clave: 'tratamiento', titulo: 'Tratamiento', render: (i) => (
         <InsigniaEstado tono={TONO_TRATAMIENTO[i.tratamiento] ?? 'neutro'}>
           {TRATAMIENTOS[i.tratamiento] ?? i.tratamiento}

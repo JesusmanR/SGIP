@@ -16,12 +16,17 @@ const TRATAMIENTOS = {
 }
 export const etiquetaDeTratamiento = (valor) => TRATAMIENTOS[valor] ?? 'Sin definir'
 
+/** Rótulo de la clase de un tipo: el INC se llama por su nombre; la ausencia de clase es IVA. */
+export const CLASE_INC = 'INC'
+export const etiquetaDeClase = (clase) => (clase === CLASE_INC ? 'Impuesto al consumo' : 'IVA')
+
 /**
  * Qué cobra de verdad un tipo de impuesto, dicho con palabras. La exclusión
  * por tope lleva la tarifa 19 % en el catálogo, pero no se cobra hasta el
  * tope: mostrar solo «19 %» diría lo contrario de lo que pasa.
  */
-export function descripcionDeImpuesto(tratamiento, tarifa) {
+export function descripcionDeImpuesto(tratamiento, tarifa, clase) {
+  if (clase === CLASE_INC) return `${etiquetaDeClase(clase)}, ${fraccionComoPorcentaje(tarifa)}`
   if (tratamiento === 'EXCLUIDO_HASTA_UMBRAL') {
     return `Sin IVA hasta el tope; sobre el tope, ${fraccionComoPorcentaje(tarifa)}`
   }
