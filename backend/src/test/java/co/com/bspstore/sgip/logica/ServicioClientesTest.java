@@ -285,45 +285,27 @@ class ServicioClientesTest {
     // ------------------------------------------------------------ domicilio
 
     @Test
-    void domicilioExigeTelefonoDireccionYCiudad() {
+    void domicilioSoloPideQueElClienteIdentifiqueAAlguien() {
         servicio.exigirDatosDeDomicilio(MARIA);
 
-        Cliente sinTelefono = new Cliente(7, "María", TipoDocumento.CC, "1", "m@c.co", null, "Calle 5",
-                "Girón", false);
-        DatosDeDomicilioIncompletosException e = assertThrows(DatosDeDomicilioIncompletosException.class,
-                () -> servicio.exigirDatosDeDomicilio(sinTelefono));
-        assertTrue(e.getMessage().contains("teléfono"));
-        assertFalse(e.getMessage().contains("dirección"), "solo nombra lo que falta: " + e.getMessage());
+        // El teléfono, la dirección y la ciudad son los del domicilio de la venta, no los de la ficha.
+        Cliente fichaPobre = new Cliente(7, "María", TipoDocumento.CC, "1", "m@c.co", null, null, null, false);
+        servicio.exigirDatosDeDomicilio(fichaPobre);
+        Cliente enBlanco = new Cliente(7, "María", TipoDocumento.CC, "1", "m@c.co", "  ", "", " ", false);
+        servicio.exigirDatosDeDomicilio(enBlanco);
     }
 
     @Test
-    void domicilioNombraTodoLoQueFalta() {
-        Cliente vacio = new Cliente(7, "María", TipoDocumento.CC, "1", "m@c.co", "  ", "", null, false);
-
-        DatosDeDomicilioIncompletosException e = assertThrows(DatosDeDomicilioIncompletosException.class,
-                () -> servicio.exigirDatosDeDomicilio(vacio));
-
-        assertTrue(e.getMessage().contains("teléfono"));
-        assertTrue(e.getMessage().contains("dirección"));
-        assertTrue(e.getMessage().contains("ciudad"));
-    }
-
-    @Test
-    void domicilioExigeTambienElCorreoDelCliente() {
+    void domicilioYaNoExigeElCorreoDelCliente() {
         for (String correo : new String[]{null, "", "   "}) {
-            Cliente sinCorreo = new Cliente(7, "María", TipoDocumento.CC, "1", correo, "3001234567", "Calle 5",
-                    "Girón", false);
+            Cliente sinCorreo = new Cliente(7, "María", TipoDocumento.CC, "1", correo, null, null, null, false);
 
-            DatosDeDomicilioIncompletosException e = assertThrows(DatosDeDomicilioIncompletosException.class,
-                    () -> servicio.exigirDatosDeDomicilio(sinCorreo));
-
-            assertTrue(e.getMessage().contains("correo"), e.getMessage());
-            assertFalse(e.getMessage().contains("teléfono"), "solo nombra lo que falta: " + e.getMessage());
+            servicio.exigirDatosDeDomicilio(sinCorreo);
         }
     }
 
     @Test
-    void domicilioExigeTambienElNombreYLaIdentificacion() {
+    void domicilioExigeElNombreYLaIdentificacionDelCliente() {
         Cliente anonimo = new Cliente(7, " ", TipoDocumento.CC, "", "m@c.co", "3001234567", "Calle 5", "Girón", false);
 
         DatosDeDomicilioIncompletosException e = assertThrows(DatosDeDomicilioIncompletosException.class,
@@ -332,6 +314,17 @@ class ServicioClientesTest {
         assertTrue(e.getMessage().contains("nombre"), e.getMessage());
         assertTrue(e.getMessage().contains("identificación"), e.getMessage());
         assertFalse(e.getMessage().contains("correo"), e.getMessage());
+        assertFalse(e.getMessage().contains("teléfono"), e.getMessage());
+    }
+
+    @Test
+    void domicilioConUnClienteIncompletoNoCulpaALaFichaDeLoQueEsDelDomicilio() {
+        Cliente sinNombre = new Cliente(7, null, TipoDocumento.CC, "1", null, null, null, null, false);
+
+        DatosDeDomicilioIncompletosException e = assertThrows(DatosDeDomicilioIncompletosException.class,
+                () -> servicio.exigirDatosDeDomicilio(sinNombre));
+
+        assertEquals("Para un domicilio el cliente necesita nombre.", e.getMessage());
     }
 
     @Test

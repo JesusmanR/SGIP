@@ -19,7 +19,9 @@ import java.util.List;
  * <ul>
  *   <li>{@code ?codigo=} devuelve el producto cuyo código de barras o código interno es ese,
  *       o 404;</li>
- *   <li>{@code ?q=} devuelve hasta 20 coincidencias por texto (la lista puede venir vacía).</li>
+ *   <li>{@code ?q=} devuelve hasta 20 coincidencias por texto (la lista puede venir vacía); con
+ *       {@code q} vacío o en blanco devuelve los primeros 12 productos vendibles por nombre, para
+ *       empezar a vender sin escribir.</li>
  * </ul>
  *
  * Se manda una u otra, no las dos ni ninguna: 400. Los usan el administrador y el vendedor; el
@@ -61,7 +63,7 @@ public class CajaProductosControlador {
                     .orElseThrow(() -> new RecursoNoEncontradoException("No hay ningún producto con ese código."));
             return ResponseEntity.ok(producto);
         }
-        // 3. Con q: búsqueda por texto, con el límite acotado por la lógica.
+        // 3. Con q: búsqueda por texto (o la lista inicial si viene vacío), con el límite acotado por la lógica.
         List<ProductoParaCaja> encontrados = servicio.buscar(q, limite == null ? 0 : limite);
         return ResponseEntity.ok(encontrados);
     }

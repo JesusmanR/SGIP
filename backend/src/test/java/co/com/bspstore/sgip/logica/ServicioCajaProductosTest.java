@@ -310,14 +310,35 @@ class ServicioCajaProductosTest {
         verify(catalogo).listar(3, "arroz diana", null, null, null, 20);
     }
 
+    // ------------------------------------------------------- la lista inicial (sin texto)
+
     @ParameterizedTest
     @NullSource
     @ValueSource(strings = {"", "   ", "\n"})
-    void unTextoEnBlancoEsUnFiltroInvalidoYNoConsulta(String texto) {
-        FiltroInvalidoException e = assertThrows(FiltroInvalidoException.class, () -> servicio.buscar(texto, 20));
+    void sinTextoSeListanLosPrimerosDoceVendiblesDeLaEmpresaYNoSeBuscaPorTexto(String texto) {
+        when(catalogo.listarVendibles(eq(3), anyInt()))
+                .thenReturn(List.of(producto(new BigDecimal("3100")), producto(new BigDecimal("500"))));
 
-        assertEquals("El texto a buscar no puede estar vacío.", e.getMessage());
-        verifyNoInteractions(catalogo);
+        List<ProductoParaCaja> inicial = servicio.buscar(texto, 0);
+
+        verify(catalogo).listarVendibles(3, 12);
+        verify(catalogo, never()).listar(any(), any(), any(), any(), any(), anyInt());
+        assertEquals(2, inicial.size());
+        assertTrue(inicial.get(0).vendible());
+        assertTrue(inicial.get(1).vendible());
+    }
+
+    @Test
+    void sinTextoElLimitePedidoSeRespetaHastaVeinte() {
+        when(catalogo.listarVendibles(eq(3), anyInt())).thenReturn(List.of());
+
+        servicio.buscar("  ", 5);
+        servicio.buscar("", 5000);
+        servicio.buscar("", -4);
+
+        verify(catalogo).listarVendibles(3, 5);
+        verify(catalogo).listarVendibles(3, 20);
+        verify(catalogo).listarVendibles(3, 12);
     }
 
     @Test

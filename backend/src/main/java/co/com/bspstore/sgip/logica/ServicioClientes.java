@@ -143,10 +143,11 @@ public class ServicioClientes {
     }
 
     /**
-     * Un domicilio se entrega a alguien: pide los datos mínimos del cliente (nombre, identificación y
-     * correo) y, además, teléfono, dirección y ciudad (RF-66), y nunca sirve el consumidor final, que
-     * no identifica a nadie. El correo ya lo exige el alta de todo cliente que se guarda, pero un
-     * cliente anterior a esa regla puede no tenerlo. El mensaje nombra lo que falta y no el valor de nada.
+     * Un domicilio se entrega a alguien: el cliente solo tiene que identificarlo, es decir, no ser el
+     * consumidor final (que no identifica a nadie) y tener nombre e identificación. El teléfono, la dirección
+     * y la ciudad son los del domicilio de la venta, que {@code NormalizadorDeVenta} ya valida, y no los de
+     * la ficha; el correo tampoco se exige (nada del domicilio, del recibo ni de la entrega lo usa). El
+     * mensaje nombra lo que falta y no el valor de nada.
      */
     public void exigirDatosDeDomicilio(Cliente cliente) {
         // 1. El Consumidor final no identifica a nadie.
@@ -162,21 +163,9 @@ public class ServicioClientes {
         if (texto(cliente.identificacion()) == null) {
             faltan.add("identificación");
         }
-        if (texto(cliente.correo()) == null) {
-            faltan.add("correo");
-        }
-        if (texto(cliente.telefono()) == null) {
-            faltan.add("teléfono");
-        }
-        if (texto(cliente.direccion()) == null) {
-            faltan.add("dirección");
-        }
-        if (texto(cliente.ciudad()) == null) {
-            faltan.add("ciudad");
-        }
         if (!faltan.isEmpty()) {
             throw new DatosDeDomicilioIncompletosException(
-                    "Para un domicilio faltan datos del cliente: " + String.join(", ", faltan) + ".");
+                    "Para un domicilio el cliente necesita " + String.join(" e ", faltan) + ".");
         }
     }
 

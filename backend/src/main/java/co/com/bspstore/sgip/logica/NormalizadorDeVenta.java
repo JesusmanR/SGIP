@@ -191,8 +191,9 @@ final class NormalizadorDeVenta {
      * El domicilio con sus textos limpios: dirección, teléfono y quien recibe obligatorios (400 con el
      * nombre de lo que falta, sin el valor), ciudad opcional (vacía es nula y la venta toma la de la
      * empresa) y cada texto del tamaño de su columna. Exige un cliente identificado: sin él la venta
-     * sería al Consumidor final, que no sirve para un domicilio; que el cliente tenga además sus datos
-     * lo comprueba la venta contra la base.
+     * sería al Consumidor final, que no sirve para un domicilio; que ese cliente tenga nombre e
+     * identificación lo comprueba la venta contra la base. Su teléfono, dirección y ciudad no cuentan: son los de
+     * este domicilio.
      */
     static Domicilio domicilio(Domicilio d, Integer clienteId) {
         if (d == null) {

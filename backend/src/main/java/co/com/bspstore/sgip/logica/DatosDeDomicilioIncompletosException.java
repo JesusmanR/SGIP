@@ -1,8 +1,9 @@
 package co.com.bspstore.sgip.logica;
 
 /**
- * El cliente no sirve para un domicilio: le falta el teléfono, la dirección o la
- * ciudad, o es el «Consumidor final», que no tiene ninguno. Es un 400: la venta que
+ * El domicilio o su cliente no sirven: faltan la dirección, el teléfono o quien recibe, o el
+ * cliente no identifica a nadie (es el «Consumidor final», o no tiene nombre o identificación).
+ * Es un 400: la venta que
  * lo pide está mal armada, sea cual sea el estado de la empresa.
  *
  * La lanzan {@code NormalizadorDeVenta}, {@code RegistradorDeVenta} y {@code ServicioClientes}.

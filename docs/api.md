@@ -366,7 +366,7 @@ Buscar productos desde la caja (RF-31, RF-32): una sola ruta con dos formas.
 
 | Método | Ruta | Rol | Qué hace | Entrada | Respuesta |
 |---|---|---|---|---|---|
-| `GET` | `/api/v1/caja/productos` | ADMINISTRADOR, VENDEDOR | Busca productos para la caja: `?codigo=` (código de barras o interno; 404 si no existe) o `?q=` (hasta 20 coincidencias). Una sola de las dos (400). Nunca devuelve costo ni margen. | query `codigo`?, `q`?, `limite`? | `ProductoParaCaja` o lista de ellos |
+| `GET` | `/api/v1/caja/productos` | ADMINISTRADOR, VENDEDOR | Busca productos para la caja: `?codigo=` (código de barras o interno; 404 si no existe) o `?q=` (hasta 20 coincidencias; con `q` vacío o en blanco, los primeros 12 productos vendibles por nombre, para empezar a vender sin escribir; `limite` los acorta o los alarga hasta 20). Una sola de las dos (400); `?q=` vacío cuenta como presente. Nunca devuelve costo ni margen. | query `codigo`?, `q`?, `limite`? | `ProductoParaCaja` o lista de ellos |
 
 ### `/api/v1/caja/clientes` (ClientesControlador)
 
@@ -385,7 +385,7 @@ Las ventas del mostrador.
 
 | Método | Ruta | Rol | Qué hace | Entrada | Respuesta |
 |---|---|---|---|---|---|
-| `POST` | `/api/v1/caja/ventas` | ADMINISTRADOR, VENDEDOR | Registra una venta (RF-41). El servidor calcula los precios; el cliente nunca los envía. 201 con la venta nueva, o 200 con la misma si la `claveIdempotencia` ya la había registrado. Los pagos, el descuento de toda la compra, las ventas sin existencia, el encargo, el domicilio y la cotización cargada van en el cuerpo; lo que requiere autorización lleva `autorizacion` (PIN de un administrador). | cuerpo `SolicitudVenta` | `VentaRegistrada` |
+| `POST` | `/api/v1/caja/ventas` | ADMINISTRADOR, VENDEDOR | Registra una venta (RF-41). El servidor calcula los precios; el cliente nunca los envía. 201 con la venta nueva, o 200 con la misma si la `claveIdempotencia` ya la había registrado. Los pagos, el descuento de toda la compra, las ventas sin existencia, el encargo, el domicilio y la cotización cargada van en el cuerpo (un domicilio exige un cliente identificado: ni el Consumidor final ni uno sin nombre o identificación; el teléfono, la dirección y la ciudad son los del domicilio de la venta, no los de la ficha del cliente); lo que requiere autorización lleva `autorizacion` (PIN de un administrador). | cuerpo `SolicitudVenta` | `VentaRegistrada` |
 | `GET` | `/api/v1/caja/ventas` | ADMINISTRADOR, VENDEDOR | La venta por `consecutivo` (`V-00000001`) con sus líneas, lo devuelto y sus pagos, para devolverla (RF-68). Sin costo ni utilidad. | query `consecutivo` | `VentaConsultada` |
 | `GET` | `/api/v1/caja/ventas/{id}/recibo` | ADMINISTRADOR, VENDEDOR | El recibo de una venta en JSON, para reimprimirlo (RF-70). | ruta `{id}` | `Recibo` |
 | `GET` | `/api/v1/caja/ventas/{id}/recibo.pdf` | ADMINISTRADOR, VENDEDOR | El recibo en PDF de tirilla de 80 mm (RF-70, ADR-0035). Lleva el logo actual de la empresa si lo tiene (RF-64). | ruta `{id}` | archivo binario |

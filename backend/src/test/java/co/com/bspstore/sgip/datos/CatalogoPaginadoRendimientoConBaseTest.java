@@ -161,6 +161,31 @@ class CatalogoPaginadoRendimientoConBaseTest {
                 "El índice debe usarse desde empresa_id: " + acceso + ". Plan: " + plan);
     }
 
+    /**
+     * La lista inicial de la caja se abre cada vez que se entra a vender: igual que la página, debe elegir sus
+     * candidatos en `productos` por el índice de la V54 y no calcular el precio de todo el catálogo.
+     */
+    @Test
+    void laListaInicialDeLaCajaOrdenaSobreProductosPorElIndiceDeLaEmpresa() {
+        String plan = jdbc.sql("EXPLAIN FORMAT=JSON " + ConsultaCatalogo.SQL_LISTA_INICIAL)
+                .param("empresa", empresa.id())
+                .param("candidatos", 48)
+                .param("limite", 12)
+                .query(String.class)
+                .single();
+
+        JsonNode acceso = elAccesoMayorAProductos(JsonMapper.builder().build().readTree(plan), null);
+
+        assertTrue(acceso != null, "El plan no menciona la tabla productos: " + plan);
+        String indice = acceso.hasNonNull("index_name") ? acceso.path("index_name").asString()
+                : acceso.path("key").asString("");
+        JsonNode columnas = acceso.has("key_columns") ? acceso.path("key_columns") : acceso.path("used_key_parts");
+        assertEquals("ix_productos_empresa_nombre", indice,
+                "La lista inicial debe leer productos por el índice de la V54. Plan: " + plan);
+        assertTrue(columnas.size() > 0 && "empresa_id".equals(columnas.get(0).asString()),
+                "El índice debe usarse desde empresa_id: " + acceso + ". Plan: " + plan);
+    }
+
     /** Entre las lecturas de `productos` (alias {@code pg} o el nombre real), la que más filas estima. */
     private static JsonNode elAccesoMayorAProductos(JsonNode nodo, JsonNode mayorHastaAhora) {
         JsonNode mayor = mayorHastaAhora;
