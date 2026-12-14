@@ -74,7 +74,7 @@ Toda respuesta de error es un `ProblemDetail` (RFC 9457) con `Content-Type: appl
 
 - [Acceso y cuenta](#acceso-y-cuenta): `/api/v1/auth`, `/api/v1`, `/api/v1/empresa/prueba`
 - [Plataforma (super administrador)](#plataforma-super-administrador): `/api/v1/plataforma/empresas`, `/api/v1/plataforma/tributario`
-- [Mi empresa y usuarios](#mi-empresa-y-usuarios): `/api/v1/empresa`, `/api/v1/empresa/tributacion`, `/api/v1/usuarios`, `/api/v1`
+- [Mi empresa y usuarios](#mi-empresa-y-usuarios): `/api/v1/empresa`, `/api/v1/empresa/catalogo-publico`, `/api/v1/empresa/tributacion`, `/api/v1/usuarios`, `/api/v1`
 - [Catálogo](#catálogo): `/api/v1/productos`, `/api/v1/categorias`, `/api/v1`, `/api/v1/proveedores`
 - [Precios](#precios): `/api/v1/precios/reglas`
 - [Importación de listas de precios](#importación-de-listas-de-precios): `/api/v1/importaciones`
@@ -151,6 +151,16 @@ Los datos de contacto de la empresa, editados por su administrador.
 | Método | Ruta | Rol | Qué hace | Entrada | Respuesta |
 |---|---|---|---|---|---|
 | `PUT` | `/api/v1/empresa` | ADMINISTRADOR | El administrador edita los cinco datos de contacto de su empresa (`nombreComercial`, `direccion`, `ciudad`, `telefono`, `correoContacto`); es una sustitución completa (lo que no llega queda vacío). Cualquier otro campo (NIT, razón social…) da 400 `urn:sgip:campo-no-permitido`. | cuerpo `SolicitudDatosEmpresa` | `EmpresaResumen` |
+
+### `/api/v1/empresa/catalogo-publico` (CatalogoPublicoControlador)
+
+El catálogo con código QR de la empresa de la sesión (plan Pro), visto por su administrador. Las tres rutas responden 200 con el mismo cuerpo, `EstadoCatalogo` `{ activo, clave }`; `clave` es `null` si nunca se encendió, y apagar la conserva. Las rutas que sirven el catálogo a quien no tiene sesión no están en esta sección.
+
+| Método | Ruta | Rol | Qué hace | Entrada | Respuesta |
+|---|---|---|---|---|---|
+| `GET` | `/api/v1/empresa/catalogo-publico` | ADMINISTRADOR | El estado: si está publicado y la clave del enlace. | — | `EstadoCatalogo` |
+| `PUT` | `/api/v1/empresa/catalogo-publico` | ADMINISTRADOR | Enciende o apaga. Encender exige el plan (403 `PLAN_NO_INCLUYE` sin Pro) y crea la clave si falta; volver a encender la conserva. Apagar no exige el plan. Sin `activo` da 400. | cuerpo `SolicitudCatalogoPublico` `{ activo: boolean }` | `EstadoCatalogo` |
+| `POST` | `/api/v1/empresa/catalogo-publico/clave` | ADMINISTRADOR | Cambia la clave: el enlace anterior deja de funcionar. Exige el plan (403 `PLAN_NO_INCLUYE`). No cambia si está publicado o no. 409 si tres claves seguidas chocan (casi imposible; repetir lo resuelve). | — | `EstadoCatalogo` |
 
 ### `/api/v1/empresa/tributacion` (ConfiguracionTributariaControlador)
 

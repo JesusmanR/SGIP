@@ -209,11 +209,14 @@ El inquilino de la plataforma: cada comercio es una fila (ADR-0011). Estado PRUE
 | `nombre_comercial` | `varchar(150)` | sí | — |  |  |
 | `direccion` | `varchar(200)` | sí | — |  |  |
 | `tipo_documento` | `enum('NIT','CC')` | no | `NIT` |  | NIT o CC (una persona natural puede identificarse con su cédula). |
+| `catalogo_clave` | `char(32)` (`ascii_bin`) | sí | — | UQ | Clave del enlace del catálogo público con código QR (V56): 32 caracteres base64url al azar, creados la primera vez que se enciende. Es un enlace de capacidad, no una contraseña, y se guarda en claro para volver a mostrar el QR. La colación binaria distingue mayúsculas. Nula hasta que se enciende. No está en la entidad `Empresa`: la lee y escribe `RepositorioCatalogoPublico`. |
+| `catalogo_activo` | `tinyint(1)` | no | `0` |  | Si el catálogo público está publicado (V56). Nace apagado; la migración no publica ninguno. Apagar conserva la clave. |
 
 **Clave primaria:** `(empresa_id)`
 
 **Índices únicos:**
 - `uq_empresas_nit` `(nit)`
+- `uq_empresas_catalogo_clave` `(catalogo_clave)`
 
 **Tablas que dependen de ella:** `auditoria_accesos`, `auditoria_plataforma`, `categorias`, `cierres_caja`, `clientes`, `cola_sincronizacion`, `consecutivos`, `cotizaciones`, `empresa_config`, `medios_pago`, `movimientos_inventario`, `ordenes_compra`, `parametros`, `productos`, `proveedores`, `reglas_envio`, `reglas_iva`, `reglas_margen`, `suscripciones`, `usuarios`, `ventas`.
 
