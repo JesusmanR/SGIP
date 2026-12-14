@@ -94,8 +94,8 @@
   gap: var(--espacio-1); padding: var(--espacio-3); text-align: left; font: inherit; color: var(--tinta);
   background: var(--tarjeta); border: 1px solid var(--borde-control); border-radius: var(--radio-tarjeta); cursor: pointer;
 }
-.caja-tarjeta-producto:hover:not(:disabled) { background: var(--acento-sutil); border-color: var(--acento); }
-.caja-tarjeta-producto:disabled { cursor: not-allowed; color: var(--tinta-2); }
+.caja-tarjeta-producto:hover:not([aria-disabled="true"]) { background: var(--acento-sutil); border-color: var(--acento); }
+.caja-tarjeta-producto[aria-disabled="true"] { cursor: not-allowed; color: var(--tinta-2); }
 .caja-tarjeta-nombre { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .caja-tarjeta-codigo, .caja-tarjeta-motivo { font-size: .8125rem; color: var(--tinta-2); overflow-wrap: anywhere; }
 .caja-tarjeta-precio { margin-top: auto; font-weight: 700; }

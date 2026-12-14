@@ -448,7 +448,7 @@ function Venta({ turno }) {
                   alQuitar={quitarCotizacion} quitando={quitandoCotizacion}
                 />
                 <BuscadorProducto
-                  entradaRef={buscador} alAgregar={agregarDelCatalogo} alCambiarPendientes={(n) => setEscaneando(n > 0)}
+                  conCuadricula entradaRef={buscador} alAgregar={agregarDelCatalogo} alCambiarPendientes={(n) => setEscaneando(n > 0)}
                   // Con una cotización vigente, un producto cotizado se vende al precio congelado aunque hoy no tenga precio.
                   sePuedeVender={(p) => p.vendible || Boolean(cotizacion?.productos?.[p.id]?.congelado)}
                 />

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import { BusquedaAgotada, productoPorCodigo, productosPorTexto } from '../../servicios/api/caja.js'
 import { PESOS } from '../../servicios/formato.js'
@@ -106,8 +106,9 @@ function DialogoCamara({ alLeer, alCerrar }) {
  * ofrece buscar por nombre. La caja no crea productos: los crea el administrador en el catálogo.
  */
 export default function BuscadorProducto({
-  alAgregar, entradaRef, alCambiarPendientes, sePuedeVender = (producto) => producto.vendible,
+  alAgregar, entradaRef, alCambiarPendientes, sePuedeVender = (producto) => producto.vendible, conCuadricula = false,
 }) {
+  const idBase = useId()
   const propia = useRef(null)
   const campo = entradaRef ?? propia
   const [texto, setTexto] = useState('')
@@ -180,7 +181,7 @@ export default function BuscadorProducto({
   // (vale unos segundos). Esta petición lleva su propio número: escribir una letra no la descarta.
   const vacio = buscado === ''
   useEffect(() => {
-    if (!vacio) return
+    if (!conCuadricula || !vacio) return
     if (cuadriculaPedida.current !== null && Date.now() - cuadriculaPedida.current <= VIGENCIA_DE_LA_CUADRICULA) return
     cuadriculaPedida.current = Date.now()
     const numero = ++enCuadricula.current
@@ -188,8 +189,8 @@ export default function BuscadorProducto({
       .then((lista) => {
         if (numero === enCuadricula.current) setInicial((Array.isArray(lista) ? lista : []).slice(0, MAXIMO_EN_CUADRICULA))
       })
-      .catch(() => { cuadriculaPedida.current = null }) // se vuelve a pedir la próxima vez que el campo quede vacío
-  }, [vacio])
+      .catch(() => {}) // la marca de tiempo se conserva: un servidor caído no recibe una petición por escaneo
+  }, [vacio, conCuadricula])
 
   /** Desde una coincidencia o una tarjeta: agrega, vacía el campo y deja el foco listo para el siguiente. */
   function agregarDeLaLista(producto) {
@@ -404,7 +405,8 @@ export default function BuscadorProducto({
           : `${coincidencias.productos.length} ${coincidencias.productos.length === 1 ? 'coincidencia' : 'coincidencias'}.`)}
       </p>
 
-      {coincidencias && coincidencias.productos.length > 0 && (
+      {/* Con resultados de Enter o de «Buscar por nombre» a la vista no se repiten los mismos botones «Agregar». */}
+      {grupos.length === 0 && coincidencias && coincidencias.productos.length > 0 && (
         <ul className="caja-resultados" aria-label="Coincidencias con lo escrito">
           {coincidencias.productos.map((p) => (
             <li key={p.id}>
@@ -424,22 +426,29 @@ export default function BuscadorProducto({
         </ul>
       )}
 
-      {texto.trim() === '' && grupos.length === 0 && inicial.length > 0 && (
+      {conCuadricula && texto.trim() === '' && grupos.length === 0 && inicial.length > 0 && (
         <ul className="caja-cuadricula" aria-label="Productos para empezar a vender">
-          {inicial.map((p) => (
-            <li key={p.id}>
-              <button
-                type="button" className="caja-tarjeta-producto" disabled={!sePuedeVender(p)}
-                aria-label={`Agregar ${p.nombre}`} onClick={() => agregarDeLaLista(p)}
-              >
-                <strong className="caja-tarjeta-nombre">{p.nombre}</strong>
-                <span className="caja-tarjeta-codigo">{p.codigo}</span>
-                {sePuedeVender(p) && typeof p.precio === 'number'
-                  ? <span className="caja-tarjeta-precio cifra">{PESOS.format(p.precio)}</span>
-                  : <span className="caja-tarjeta-motivo">{p.motivoNoVendible || 'No se puede vender'}</span>}
-              </button>
-            </li>
-          ))}
+          {inicial.map((p) => {
+            const vendible = sePuedeVender(p)
+            const idCodigo = `${idBase}-c${p.id}`
+            const idDetalle = `${idBase}-d${p.id}`
+            return (
+              <li key={p.id}>
+                {/* aria-disabled y no disabled: la tarjeta sigue en el orden del teclado y su motivo se anuncia. */}
+                <button
+                  type="button" className="caja-tarjeta-producto" aria-disabled={!vendible || undefined}
+                  aria-label={`Agregar ${p.nombre}`} aria-describedby={`${idCodigo} ${idDetalle}`}
+                  onClick={() => { if (vendible) agregarDeLaLista(p) }}
+                >
+                  <strong className="caja-tarjeta-nombre">{p.nombre}</strong>
+                  <span className="caja-tarjeta-codigo" id={idCodigo}>{p.codigo}</span>
+                  {vendible && typeof p.precio === 'number'
+                    ? <span className="caja-tarjeta-precio cifra" id={idDetalle}>{PESOS.format(p.precio)}</span>
+                    : <span className="caja-tarjeta-motivo" id={idDetalle}>{p.motivoNoVendible || 'No se puede vender'}</span>}
+                </button>
+              </li>
+            )
+          })}
         </ul>
       )}
 
