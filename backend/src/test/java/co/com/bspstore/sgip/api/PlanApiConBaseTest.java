@@ -218,7 +218,7 @@ class PlanApiConBaseTest {
                 .andExpect(jsonPath("$.miPlan.efectivo").value("PRO"))
                 .andExpect(jsonPath("$.miPlan.enPrueba").value(true))
                 .andExpect(jsonPath("$.miPlan.funciones", contains("IMPORTAR_PRECIOS", "INFORMES", "DOMICILIOS",
-                        "ENCARGOS", "ORDENES_COMPRA")))
+                        "ENCARGOS", "ORDENES_COMPRA", "CATALOGO_QR")))
                 .andExpect(jsonPath("$.miPlan.limites.usuarios").value(15))
                 .andExpect(jsonPath("$.miPlan.limites", hasKey("productos")))
                 .andExpect(jsonPath("$.miPlan.limites.productos").value((Object) null))

@@ -44,11 +44,14 @@ class PlanTest {
         assertTrue(Plan.CRECE.incluye(Funcion.DOMICILIOS));
         assertTrue(Plan.CRECE.incluye(Funcion.ENCARGOS));
         assertFalse(Plan.CRECE.incluye(Funcion.ORDENES_COMPRA));
+        assertFalse(Plan.CRECE.incluye(Funcion.CATALOGO_QR));
+        assertTrue(Plan.PRO.incluye(Funcion.CATALOGO_QR));
     }
 
     @Test
     void elPlanMinimoDeCadaFuncion() {
         assertEquals(Plan.PRO, Funcion.ORDENES_COMPRA.planMinimo());
+        assertEquals(Plan.PRO, Funcion.CATALOGO_QR.planMinimo());
         assertEquals(Plan.CRECE, Funcion.IMPORTAR_PRECIOS.planMinimo());
         assertEquals(Plan.CRECE, Funcion.INFORMES.planMinimo());
         assertEquals(Plan.CRECE, Funcion.DOMICILIOS.planMinimo());
@@ -69,6 +72,7 @@ class PlanTest {
         assertEquals("domicilios", Funcion.DOMICILIOS.texto());
         assertEquals("encargos", Funcion.ENCARGOS.texto());
         assertEquals("órdenes de compra", Funcion.ORDENES_COMPRA.texto());
+        assertEquals("catálogo con código QR", Funcion.CATALOGO_QR.texto());
     }
 
     @Test
