@@ -13,11 +13,15 @@ import java.util.List;
  * (la caja no lo trata como un cliente identificado). {@code ventaId} y {@code ventaNumero} (el consecutivo que se imprime en el recibo, no el
  * identificador interno) solo los tiene una convertida y {@code motivoAnulacion}, una anulada.
  * Nunca lleva costo ni utilidad.
+ *
+ * {@code iva} es el IVA <b>sin</b> el impuesto al consumo: la cotización guarda en {@code cotizaciones.iva} todo el
+ * impuesto y en {@code cotizaciones.inc} la parte de consumo, y aquí se entregan separados. {@code inc} es nulo
+ * cuando la cotización no tiene impuesto al consumo. El total no cambia: lleva los dos.
  */
 public record CotizacionDetalle(Long id, String numero, String estado, LocalDate fechaEmision,
                                 LocalDate fechaVencimiento, int vigenciaDias, Integer clienteId,
                                 String clienteNombre, String clienteIdentificacion, Integer usuarioId,
                                 String creadaPor, List<LineaDeCotizacion> lineas, BigDecimal subtotal,
-                                BigDecimal iva, BigDecimal total, String observaciones, Long ventaId,
+                                BigDecimal iva, BigDecimal inc, BigDecimal total, String observaciones, Long ventaId,
                                 String motivoAnulacion, boolean consumidorFinal, String ventaNumero) {
 }

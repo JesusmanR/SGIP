@@ -41,7 +41,8 @@ public record ProductoParaVenta(
         Integer cercaUmbralCredito,
         Integer cruzaUmbralEnCredito,
         Integer imagenPrincipalId,
-        Integer tieneImagen
+        Integer tieneImagen,
+        String claseImpuesto
 ) implements VistaDeProducto {
 
     /** Recorta un producto del catálogo a la forma de venta: copia solo los campos que un vendedor puede ver. */
@@ -72,6 +73,7 @@ public record ProductoParaVenta(
                 p.cercaUmbralCredito(),
                 p.cruzaUmbralEnCredito(),
                 p.imagenPrincipalId(),
-                p.tieneImagen());
+                p.tieneImagen(),
+                p.claseImpuesto());
     }
 }

@@ -415,7 +415,8 @@ public class ServicioCotizaciones {
         }
         return new CotizacionDetalle(c.id(), c.numero(), c.estado(), c.fechaEmision(), c.fechaVencimiento(),
                 c.vigenciaDias(), c.clienteId(), c.clienteNombre(), c.clienteIdentificacion(), c.usuarioId(),
-                c.creadaPor(), lineas, c.subtotal(), c.iva(), c.total(), c.observaciones(), c.ventaId(),
+                c.creadaPor(), lineas, c.subtotal(), c.iva().subtract(c.inc()),
+                c.inc().signum() > 0 ? c.inc() : null, c.total(), c.observaciones(), c.ventaId(),
                 c.motivoAnulacion(), c.consumidorFinal(), c.ventaNumero());
     }
 }

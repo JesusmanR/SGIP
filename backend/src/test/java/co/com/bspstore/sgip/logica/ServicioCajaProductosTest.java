@@ -187,7 +187,7 @@ class ServicioCajaProductosTest {
                 .map(RecordComponent::getName).toList();
 
         assertEquals(List.of("id", "codigo", "nombre", "presentacion", "codigoBarras", "existencia",
-                "precio", "tarifaIva", "tratamientoIva", "vendible", "motivoNoVendible"), nombres);
+                "precio", "tarifaIva", "tratamientoIva", "vendible", "motivoNoVendible", "claseImpuesto"), nombres);
         for (String nombre : nombres) {
             String minuscula = nombre.toLowerCase();
             assertFalse(minuscula.contains("costo") || minuscula.contains("margen")

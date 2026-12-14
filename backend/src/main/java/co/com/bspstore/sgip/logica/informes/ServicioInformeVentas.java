@@ -91,15 +91,16 @@ public class ServicioInformeVentas {
             libro.total("Subtotal", t.subtotal(), Formato.PESOS);
             libro.total("Descuentos", t.descuentos(), Formato.PESOS);
             libro.total("IVA", t.iva(), Formato.PESOS);
-            libro.total("Vendido (con IVA)", t.vendido(), Formato.PESOS);
+            libro.total("Impuesto al consumo", t.inc(), Formato.PESOS);
+            libro.total("Vendido (con impuestos)", t.vendido(), Formato.PESOS);
             libro.total("Devoluciones", t.devoluciones(), Formato.PESOS);
             libro.total("Ingreso neto", t.neto(), Formato.PESOS);
-            libro.encabezados(dimension, "Vendidas", "Devueltas", "Subtotal", "Descuentos", "IVA", "Vendido",
-                    "Devoluciones", "Neto");
+            libro.encabezados(dimension, "Vendidas", "Devueltas", "Subtotal", "Descuentos", "IVA",
+                    "Impuesto al consumo", "Vendido", "Devoluciones", "Neto");
             repositorio.recorrer(empresa, periodo, agrupar, f -> libro.fila(
                     f.nombre(), f.vendidas(), f.devueltas(),
                     celda(f.subtotal(), Formato.PESOS), celda(f.descuentos(), Formato.PESOS),
-                    celda(f.iva(), Formato.PESOS), celda(f.vendido(), Formato.PESOS),
+                    celda(f.iva(), Formato.PESOS), celda(f.inc(), Formato.PESOS), celda(f.vendido(), Formato.PESOS),
                     celda(f.devoluciones(), Formato.PESOS), celda(f.neto(), Formato.PESOS)));
         });
     }

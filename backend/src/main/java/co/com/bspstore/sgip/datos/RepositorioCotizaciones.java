@@ -53,11 +53,14 @@ public class RepositorioCotizaciones {
     public record NuevaLinea(Integer productoId, int cantidad, BigDecimal precioUnitario, BigDecimal tarifaIva,
                              String tratamientoIva, String claseImpuesto, BigDecimal subtotal, BigDecimal valorIva) {}
 
-    /** La cabecera leída, con el estado ya calculado para el día dado. */
+    /**
+     * La cabecera leída, con el estado ya calculado para el día dado. {@code iva} es todo el impuesto de las líneas
+     * e {@code inc} la parte que es impuesto al consumo; quien arma el detalle los separa.
+     */
     public record Cabecera(Long id, String numero, String estado, LocalDate fechaEmision, LocalDate fechaVencimiento,
                            int vigenciaDias, Integer clienteId, String clienteNombre, String clienteIdentificacion,
                            Integer usuarioId, String creadaPor, BigDecimal subtotal, BigDecimal iva,
-                           BigDecimal total, String observaciones, Long ventaId, String ventaNumero,
+                           BigDecimal inc, BigDecimal total, String observaciones, Long ventaId, String ventaNumero,
                            String motivoAnulacion, boolean consumidorFinal) {}
 
     /**
@@ -344,7 +347,7 @@ public class RepositorioCotizaciones {
                                c.vigencia_dias AS vigenciaDias, c.cliente_id AS clienteId,
                                cl.razon_social AS clienteNombre, cl.nit AS clienteIdentificacion,
                                c.usuario_id AS usuarioId, u.nombre AS creadaPor,
-                               c.subtotal, c.iva, c.total, c.observaciones,
+                               c.subtotal, c.iva, c.inc, c.total, c.observaciones,
                                v.venta_id AS ventaId, v.consecutivo AS ventaNumero,
                                c.motivo_anulacion AS motivoAnulacion,
                                cl.consumidor_final = 1 AS consumidorFinal

@@ -136,6 +136,7 @@ public class ServicioCajaProductos {
                 p.tarifaContado(),
                 p.tratamientoIva(),
                 vendible,
-                vendible ? null : SIN_PRECIO);
+                vendible ? null : SIN_PRECIO,
+                p.claseImpuesto());
     }
 }

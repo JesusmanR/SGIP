@@ -32,8 +32,11 @@ import java.util.function.Consumer;
  * El vendedor de una venta es {@code ventas.usuario_id}; el de una devolución, el de la venta original (no
  * quien la registró), de modo que el neto de cada vendedor es lo suyo.
  *
- * Todo va con IVA incluido: vendido = subtotal − descuentos + IVA; neto = vendido − devoluciones, que puede
- * ser negativo. Las devoluciones se guardan con IVA y redondeadas a pesos, así que no se separarían exactas.
+ * Todo va con los impuestos incluidos: vendido = subtotal − descuentos + IVA + impuesto al consumo; neto =
+ * vendido − devoluciones, que puede ser negativo. La rama de ventas separa el impuesto de cada línea por su
+ * {@code clase_impuesto}: {@code iva} suma las líneas de IVA e {@code inc} las de INC (la cabecera guarda las dos
+ * juntas en {@code ventas.iva}, por eso no se lee de ahí). Las devoluciones se guardan con su impuesto y
+ * redondeadas a pesos, así que no se separarían exactas: restan su valor completo.
  *
  * Toda sentencia filtra {@code empresa_id} en cada tabla que toca, también dentro de cada rama de la unión y
  * en los cruces (RN-16): los consecutivos y los números de línea se repiten entre empresas.
@@ -46,19 +49,21 @@ public class RepositorioInformeVentas {
     }
 
     /**
-     * La rama de las ventas y la de las devoluciones, con las mismas siete columnas: {@code id} (producto o
-     * vendedor), unidades vendidas y devueltas, subtotal, descuentos, IVA y devoluciones. {@code %1$s} y
+     * La rama de las ventas y la de las devoluciones, con las mismas ocho columnas: {@code id} (producto o
+     * vendedor), unidades vendidas y devueltas, subtotal, descuentos, IVA, INC y devoluciones. {@code %1$s} y
      * {@code %2$s} son el id de cada rama (un fragmento fijo según la agrupación, nunca texto recibido).
      */
     private static final String RAMAS = """
             SELECT %1$s AS id, i.cantidad AS vendidas, 0 AS devueltas, i.subtotal AS subtotal,
-                   i.descuento AS descuentos, i.valor_iva AS iva, 0 AS devoluciones
+                   i.descuento AS descuentos,
+                   CASE WHEN i.clase_impuesto = 'INC' THEN 0 ELSE i.valor_iva END AS iva,
+                   CASE WHEN i.clase_impuesto = 'INC' THEN i.valor_iva ELSE 0 END AS inc, 0 AS devoluciones
               FROM venta_items i
               JOIN ventas v ON v.empresa_id = i.empresa_id AND v.venta_id = i.venta_id
              WHERE i.empresa_id = :empresa AND v.empresa_id = :empresa
                AND v.fecha >= :inicio AND v.fecha < :fin
             UNION ALL
-            SELECT %2$s AS id, 0, di.cantidad, 0, 0, 0, di.valor
+            SELECT %2$s AS id, 0, di.cantidad, 0, 0, 0, 0, di.valor
               FROM devolucion_items di
               JOIN devoluciones d ON d.empresa_id = di.empresa_id AND d.devolucion_id = di.devolucion_id
               JOIN ventas v ON v.empresa_id = d.empresa_id AND v.venta_id = d.venta_id
@@ -72,9 +77,10 @@ public class RepositorioInformeVentas {
             COALESCE(SUM(t.subtotal), 0) AS subtotal,
             COALESCE(SUM(t.descuentos), 0) AS descuentos,
             COALESCE(SUM(t.iva), 0) AS iva,
-            COALESCE(SUM(t.subtotal) - SUM(t.descuentos) + SUM(t.iva), 0) AS vendido,
+            COALESCE(SUM(t.inc), 0) AS inc,
+            COALESCE(SUM(t.subtotal) - SUM(t.descuentos) + SUM(t.iva) + SUM(t.inc), 0) AS vendido,
             COALESCE(SUM(t.devoluciones), 0) AS devoluciones,
-            COALESCE(SUM(t.subtotal) - SUM(t.descuentos) + SUM(t.iva) - SUM(t.devoluciones), 0) AS neto
+            COALESCE(SUM(t.subtotal) - SUM(t.descuentos) + SUM(t.iva) + SUM(t.inc) - SUM(t.devoluciones), 0) AS neto
             """;
 
     /** De mayor a menor neto; a igual neto, el de menor id. */
@@ -151,7 +157,7 @@ public class RepositorioInformeVentas {
                 .param("fin", periodo.fin())
                 .query((rs, n) -> new Resumen(new Totales(rs.getLong("vendidas"), rs.getLong("devueltas"),
                         rs.getBigDecimal("subtotal"), rs.getBigDecimal("descuentos"), rs.getBigDecimal("iva"),
-                        rs.getBigDecimal("vendido"), rs.getBigDecimal("devoluciones"), rs.getBigDecimal("neto")),
+                        rs.getBigDecimal("inc"), rs.getBigDecimal("vendido"), rs.getBigDecimal("devoluciones"), rs.getBigDecimal("neto")),
                         rs.getLong("filas")))
                 .single();
     }
@@ -178,6 +184,6 @@ public class RepositorioInformeVentas {
     private static Fila fila(ResultSet rs) throws SQLException {
         return new Fila(rs.getInt("id"), rs.getString("nombre"), rs.getLong("vendidas"), rs.getLong("devueltas"),
                 rs.getBigDecimal("subtotal"), rs.getBigDecimal("descuentos"), rs.getBigDecimal("iva"),
-                rs.getBigDecimal("vendido"), rs.getBigDecimal("devoluciones"), rs.getBigDecimal("neto"));
+                rs.getBigDecimal("inc"), rs.getBigDecimal("vendido"), rs.getBigDecimal("devoluciones"), rs.getBigDecimal("neto"));
     }
 }

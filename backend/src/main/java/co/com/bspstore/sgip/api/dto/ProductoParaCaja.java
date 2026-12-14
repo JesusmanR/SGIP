@@ -16,6 +16,9 @@ import java.math.BigDecimal;
  * con la vista de precios: el cliente nunca envía un precio. El IVA se suma encima con
  * {@code tarifaIva} (una fracción: 0,19 es el 19 %) al armar la venta.
  *
+ * {@code claseImpuesto} es {@code "IVA"} o {@code "INC"}: con ella la caja calcula cada línea (el impuesto al consumo
+ * va aparte del IVA) y rotula el producto.
+ *
  * {@code vendible} dice si la caja puede poner el producto en una venta. Un producto sin
  * precio (o con uno que no cabe en la venta) se muestra igual, para que la persona vea que
  * existe, pero con {@code vendible = false} y el porqué en {@code motivoNoVendible}.
@@ -31,5 +34,6 @@ public record ProductoParaCaja(
         BigDecimal tarifaIva,
         String tratamientoIva,
         boolean vendible,
-        String motivoNoVendible
+        String motivoNoVendible,
+        String claseImpuesto
 ) {}

@@ -8,7 +8,8 @@ import java.util.List;
 /**
  * Las ventas netas (RF-59): lo vendido, lo devuelto y lo que queda, agrupado por producto o por vendedor.
  *
- * Todo va con IVA incluido, para que la cifra cuadre peso a peso con la plata cobrada y devuelta. Los
+ * Todo va con los impuestos incluidos (IVA e impuesto al consumo), para que la cifra cuadre peso a peso con la
+ * plata cobrada y devuelta. El impuesto al consumo va en su propia columna, aparte del IVA. Los
  * totales y la tabla salen de la misma lectura (una sola transacción) y cubren todo el período, no solo la
  * página.
  *
@@ -27,13 +28,15 @@ public record InformeVentas(Periodo periodo, String agrupar, Totales totales, Li
      * @param devueltas   unidades devueltas
      * @param subtotal    Σ subtotal de las líneas, antes de descuentos e IVA
      * @param descuentos  Σ descuento de las líneas, con el de toda la compra ya repartido
-     * @param iva         Σ IVA de las líneas
-     * @param vendido     subtotal − descuentos + IVA
+     * @param iva         Σ IVA de las líneas de clase IVA (sin el impuesto al consumo)
+     * @param inc         Σ impuesto al consumo de las líneas de clase INC
+     * @param vendido     subtotal − descuentos + IVA + impuesto al consumo
      * @param devoluciones Σ de lo devuelto al cliente (con IVA y neto de descuento)
      * @param neto        vendido − devoluciones; puede ser negativo si se devolvió lo vendido en otro período
      */
     public record Totales(long vendidas, long devueltas, BigDecimal subtotal, BigDecimal descuentos,
-                          BigDecimal iva, BigDecimal vendido, BigDecimal devoluciones, BigDecimal neto) {
+                          BigDecimal iva, BigDecimal inc, BigDecimal vendido, BigDecimal devoluciones,
+                          BigDecimal neto) {
     }
 
     /**
@@ -41,7 +44,7 @@ public record InformeVentas(Periodo periodo, String agrupar, Totales totales, Li
      * {@code usuario_id}, según {@code agrupar}.
      */
     public record Fila(Integer id, String nombre, long vendidas, long devueltas, BigDecimal subtotal,
-                       BigDecimal descuentos, BigDecimal iva, BigDecimal vendido, BigDecimal devoluciones,
-                       BigDecimal neto) {
+                       BigDecimal descuentos, BigDecimal iva, BigDecimal inc, BigDecimal vendido,
+                       BigDecimal devoluciones, BigDecimal neto) {
     }
 }

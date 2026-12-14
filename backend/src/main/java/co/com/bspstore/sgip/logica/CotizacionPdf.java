@@ -20,6 +20,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -36,7 +37,8 @@ import static co.com.bspstore.sgip.logica.TextoDePdf.renglones;
 /**
  * La cotización en PDF, tamaño carta (RF-39, ADR-0035). El recibo es una tirilla de 80 mm; esto es un documento
  * para entregar al cliente: la empresa arriba a la izquierda, el número y el estado a la derecha, los datos del
- * cliente y de la vigencia, la tabla de líneas, los totales con el IVA discriminado por tarifa y las observaciones.
+ * cliente y de la vigencia, la tabla de líneas, los totales con el impuesto discriminado por clase y tarifa («IVA 19 %»,
+ * «INC 8 %») y las observaciones.
  *
  * Comparte con {@link ReciboPdf} la fuente y la limpieza del texto ({@link TextoDePdf}): todo lo que viene del
  * usuario (nombres, observaciones, el motivo de una anulación) pasa por {@code limpiar}, y lo que la fuente no tiene
@@ -122,6 +124,41 @@ public class CotizacionPdf {
         } catch (IOException e) {
             throw new UncheckedIOException("No se pudo generar el PDF de la cotización.", e);
         }
+    }
+
+    // ------------------------------------------------------------ el impuesto de las líneas
+
+    /**
+     * Si una línea es de impuesto al consumo para rotularla: su clase es INC y de verdad cobra algo (tarifa o valor
+     * mayores que cero). La vista puede dar clase INC con tarifa 0 cuando el interruptor de la empresa está apagado;
+     * esa línea no es de INC. Solo afecta a los rótulos, nunca a las sumas.
+     */
+    private static boolean esInc(LineaDeCotizacion linea) {
+        return "INC".equals(linea.claseImpuesto())
+                && ((linea.tarifaIva() != null && linea.tarifaIva().signum() > 0)
+                    || (linea.valorIva() != null && linea.valorIva().signum() > 0));
+    }
+
+    /** Una clase de impuesto con su tarifa: lo que agrupa un renglón de los totales. */
+    private record Impuesto(boolean inc, BigDecimal tarifa) {
+
+        static Impuesto de(LineaDeCotizacion linea) {
+            return new Impuesto(esInc(linea), linea.tarifaIva() == null ? BigDecimal.ZERO : linea.tarifaIva());
+        }
+
+        /** «IVA 19 %» o «INC 8 %». */
+        String rotulo() {
+            return (inc ? "INC " : "IVA ") + porcentaje(tarifa) + " %";
+        }
+    }
+
+    /** Primero las de IVA, luego las de INC; en cada clase, de menor a mayor tarifa (por valor, no por escala). */
+    private static final Comparator<Impuesto> ORDEN_DE_IMPUESTOS =
+            Comparator.comparing(Impuesto::inc).thenComparing(Impuesto::tarifa);
+
+    /** 0,19 es «19»; 0,025 es «2,5». */
+    private static String porcentaje(BigDecimal tarifa) {
+        return tarifa.movePointRight(2).stripTrailingZeros().toPlainString().replace('.', ',');
     }
 
     // ------------------------------------------------------------ lo que se dibuja
@@ -293,21 +330,22 @@ public class CotizacionPdf {
             texto("Producto", true, TAMANO_PEQUENO, X_PRODUCTO + SANGRIA, y);
             alineadoALaDerecha("Cant.", true, TAMANO_PEQUENO, X_CANTIDAD - SANGRIA, y);
             alineadoALaDerecha("Precio unit.", true, TAMANO_PEQUENO, X_PRECIO - SANGRIA, y);
-            alineadoALaDerecha("IVA", true, TAMANO_PEQUENO, X_IVA - SANGRIA, y);
+            alineadoALaDerecha(c.lineas().stream().anyMatch(CotizacionPdf::esInc) ? "Impuesto" : "IVA", true,
+                    TAMANO_PEQUENO, X_IVA - SANGRIA, y);
             alineadoALaDerecha("Valor", true, TAMANO_PEQUENO, X_VALOR - SANGRIA, y);
             arriba += ALTO_DEL_ENCABEZADO_DE_TABLA;
         }
 
         // ------------------------------------------------------------ los totales
 
-        /** Subtotal, el IVA de cada tarifa y el total, juntos en una misma página. */
+        /** Subtotal, el impuesto de cada clase y tarifa y el total, juntos en una misma página. */
         private void totales() {
-            // 1. Se suma el IVA de cada línea agrupado por tarifa (un renglón de IVA por cada tarifa distinta).
-            Map<BigDecimal, BigDecimal> ivaPorTarifa = new TreeMap<>();
+            // 1. Se suma el impuesto de cada línea agrupado por clase y tarifa (un renglón por cada una distinta):
+            //    primero las de IVA y luego las de INC, cada grupo de menor a mayor tarifa.
+            Map<Impuesto, BigDecimal> ivaPorTarifa = new TreeMap<>(ORDEN_DE_IMPUESTOS);
             for (LineaDeCotizacion linea : c.lineas()) {
                 if (linea.valorIva() != null && linea.valorIva().signum() > 0) {
-                    BigDecimal tarifa = linea.tarifaIva() == null ? BigDecimal.ZERO : linea.tarifaIva();
-                    ivaPorTarifa.merge(tarifa, linea.valorIva(), BigDecimal::add);
+                    ivaPorTarifa.merge(Impuesto.de(linea), linea.valorIva(), BigDecimal::add);
                 }
             }
             // 2. Los totales van juntos: si no caben en la página, se pasan todos a la siguiente.
@@ -317,8 +355,8 @@ public class CotizacionPdf {
             raya(X_TOTALES, X_DERECHA, 0.5f);
             arriba += 6f;
             filaDeTotal("Subtotal", pesos(c.subtotal()), false, TAMANO, fila);
-            for (Map.Entry<BigDecimal, BigDecimal> e : ivaPorTarifa.entrySet()) {
-                filaDeTotal("IVA " + porcentaje(e.getKey()) + " %", pesos(e.getValue()), false, TAMANO, fila);
+            for (Map.Entry<Impuesto, BigDecimal> e : ivaPorTarifa.entrySet()) {
+                filaDeTotal(e.getKey().rotulo(), pesos(e.getValue()), false, TAMANO, fila);
             }
             raya(X_TOTALES, X_DERECHA, 0.5f);
             arriba += 5f;
@@ -377,21 +415,20 @@ public class CotizacionPdf {
             return FECHA_LARGA.format(fecha);
         }
 
-        /** Lo que se muestra en la columna de IVA de una línea: la tarifa si está gravada o el nombre de su tratamiento. */
+        /**
+         * Lo que se muestra en la columna de impuesto de una línea: la tarifa si está gravada (con «INC» delante si es
+         * de consumo) o el nombre de su tratamiento.
+         */
         private static String textoDelIva(LineaDeCotizacion linea) {
             if ("GRAVADO".equals(linea.tratamientoIva())) {
-                return porcentaje(linea.tarifaIva() == null ? BigDecimal.ZERO : linea.tarifaIva()) + " %";
+                String tarifa = porcentaje(linea.tarifaIva() == null ? BigDecimal.ZERO : linea.tarifaIva()) + " %";
+                return esInc(linea) ? "INC " + tarifa : tarifa;
             }
             if (linea.tratamientoIva() == null) {
                 return "";
             }
             String texto = linea.tratamientoIva().replace('_', ' ').toLowerCase(Locale.ROOT);
             return texto.substring(0, 1).toUpperCase(Locale.ROOT) + texto.substring(1);
-        }
-
-        /** 0,19 es «19»; 0,025 es «2,5». */
-        private static String porcentaje(BigDecimal tarifa) {
-            return tarifa.movePointRight(2).stripTrailingZeros().toPlainString().replace('.', ',');
         }
 
         /** Si hay un texto con algo más que espacios. */
