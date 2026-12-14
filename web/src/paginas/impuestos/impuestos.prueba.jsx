@@ -220,7 +220,7 @@ describe('guardar la configuración', () => {
     await userEvent.click(screen.getByRole('button', { name: /guardar configuración/i }))
     expect(apiImpuestos.guardar).toHaveBeenCalledWith({
       responsableIva: true, aplicaExclusionUmbral: false, practicaRetenciones: true,
-      tarifaIca: 0.00414, manejaEnvios: true, cotizacionVigenciaDias: 15,
+      tarifaIca: 0.00414, manejaEnvios: true, cotizacionVigenciaDias: 15, responsableInc: false,
     })
     expect(await screen.findByText(/configuración guardada/i)).toBeInTheDocument()
   })
@@ -352,6 +352,113 @@ describe('guardar la configuración', () => {
     await userEvent.click(radio(/^sí/i))
     await userEvent.click(screen.getByRole('button', { name: /guardar configuración/i }))
     expect(await screen.findByText(/falta configurar/i)).toBeInTheDocument()
+  })
+})
+
+const INC_8 = {
+  tipoImpuestoId: 4, codigo: 'INC_8', nombre: 'Impuesto al consumo 8 %', tratamiento: 'GRAVADO',
+  tarifa: 0.08, umbralUvt: null, fundamento: 'Arts. 512-1 num. 3 y 512-9 E.T.', activo: true, clase: 'INC',
+}
+
+describe('impuesto al consumo (INC 8 %)', () => {
+  const pregunta = () => screen.getByRole('group', { name: /¿tu negocio cobra impuesto al consumo \(8 %\)\?/i })
+  const interruptor = () => within(pregunta()).getByRole('checkbox')
+
+  it('la pregunta aparece debajo de la de IVA con su explicación y parte apagada', async () => {
+    montar()
+    await screen.findByText(/responsable de iva/i)
+    expect(pregunta()).toHaveTextContent(
+      'Lo cobran restaurantes, cafeterías, panaderías y pastelerías por la comida y bebida que venden. '
+      + 'Si tu negocio es de una persona, con un solo local y vende menos de 3.500 UVT al año, no estás obligado.',
+    )
+    expect(interruptor()).not.toBeChecked()
+    expect(screen.queryByText(/todos tus productos llevarán el 8 %/i)).not.toBeInTheDocument()
+  })
+
+  it('refleja lo guardado', async () => {
+    apiImpuestos.configuracion.mockResolvedValue({ ...CONFIG, responsableInc: true })
+    montar()
+    await screen.findByText(/responsable de iva/i)
+    expect(interruptor()).toBeChecked()
+  })
+
+  it('al activarla avisa que todos los productos llevarán el 8 % y viaja como responsableInc', async () => {
+    apiImpuestos.guardar.mockResolvedValue({ ...CONFIG, responsableInc: true })
+    montar()
+    await screen.findByText(/responsable de iva/i)
+    await userEvent.click(interruptor())
+    const texto = 'Todos tus productos llevarán el 8 %. Si alguno debe seguir con IVA, crea una regla para su categoría o para el producto.'
+    expect(screen.getByText(texto).closest('[role="status"]')).not.toBeNull()
+    expect(screen.queryByText(/tu regla general de iva dejará de aplicarse/i)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /guardar configuración/i }))
+    expect(apiImpuestos.guardar.mock.calls[0][0]).toMatchObject({ responsableInc: true })
+  })
+
+  it('con una regla general de IVA vigente el aviso lo dice', async () => {
+    apiImpuestos.configuracion.mockResolvedValue(RESPONSABLE)
+    apiImpuestos.reglas.mockResolvedValue([{ ...REGLA, clase: 'IVA' }])
+    montar()
+    await screen.findByText(/responsable de iva/i)
+    await userEvent.click(interruptor())
+    expect(await screen.findByText(
+      'Tu regla general de IVA dejará de aplicarse a los productos sin regla propia; ellos llevarán el 8 %.',
+    )).toBeInTheDocument()
+  })
+
+  it('una regla de categoría o cerrada no cuenta como regla general', async () => {
+    apiImpuestos.reglas.mockResolvedValue([DE_CATEGORIA, CERRADA])
+    montar()
+    await screen.findByText(/responsable de iva/i)
+    await userEvent.click(interruptor())
+    expect(screen.queryByText(/tu regla general de iva dejará de aplicarse/i)).not.toBeInTheDocument()
+  })
+
+  it('en el formulario de reglas, INC_8 con el interruptor apagado avisa y no bloquea el envío', async () => {
+    apiImpuestos.configuracion.mockResolvedValue(RESPONSABLE)
+    apiImpuestos.catalogo.mockResolvedValue([...CATALOGO, INC_8])
+    apiImpuestos.crearRegla.mockResolvedValue({})
+    montar('/impuestos/reglas/nueva')
+    await screen.findByRole('heading', { level: 1, name: /nueva regla de iva/i })
+    const aviso = 'Tu negocio no cobra este impuesto; la regla se guardará pero no se aplicará hasta que lo actives.'
+    await userEvent.selectOptions(screen.getByLabelText('Impuesto'), 'IVA_19')
+    expect(screen.queryByText(aviso)).not.toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText('Impuesto'), 'INC_8')
+    expect(screen.getByText(aviso)).toBeInTheDocument()
+    expect(screen.getByLabelText('Impuesto')).toHaveAccessibleDescription(/impuesto al consumo, 8,00\s%/i)
+    await userEvent.click(screen.getByRole('button', { name: /guardar regla/i }))
+    await waitFor(() => expect(apiImpuestos.crearRegla).toHaveBeenCalled())
+    expect(apiImpuestos.crearRegla.mock.calls[0][0]).toMatchObject({ codigoImpuesto: 'INC_8' })
+  })
+
+  it('con el interruptor encendido, INC_8 no lleva aviso', async () => {
+    apiImpuestos.configuracion.mockResolvedValue({ ...RESPONSABLE, responsableInc: true })
+    apiImpuestos.catalogo.mockResolvedValue([...CATALOGO, INC_8])
+    montar('/impuestos/reglas/nueva')
+    await screen.findByRole('heading', { level: 1, name: /nueva regla de iva/i })
+    await userEvent.selectOptions(screen.getByLabelText('Impuesto'), 'INC_8')
+    expect(screen.queryByText(/tu negocio no cobra este impuesto/i)).not.toBeInTheDocument()
+  })
+
+  it('un tipo de IVA sin ser responsable de IVA también avisa', async () => {
+    apiImpuestos.configuracion.mockResolvedValue(CONFIG)
+    montar('/impuestos/reglas/nueva')
+    await screen.findByRole('heading', { level: 1, name: /nueva regla de iva/i })
+    await userEvent.selectOptions(screen.getByLabelText('Impuesto'), 'IVA_19')
+    expect(screen.getByText(/tu negocio no cobra este impuesto/i)).toBeInTheDocument()
+  })
+
+  it('el catálogo y las reglas rotulan la clase INC', async () => {
+    apiImpuestos.catalogo.mockResolvedValue([...CATALOGO, INC_8])
+    apiImpuestos.reglas.mockResolvedValue([{
+      ...REGLA, reglaId: 9, codigoImpuesto: 'INC_8', impuesto: 'Impuesto al consumo 8 %', tarifa: 0.08, clase: 'INC',
+    }])
+    montar()
+    const catalogo = await screen.findByRole('table', { name: /impuestos disponibles/i })
+    const fila = within(catalogo).getAllByRole('row')[4]
+    expect(within(fila).getByText('Impuesto al consumo')).toBeInTheDocument()
+    expect(within(fila).getByText(/8,00\s%/)).toBeInTheDocument()
+    const reglas = await screen.findByRole('table', { name: /reglas de iva/i })
+    expect(within(reglas).getByText('Impuesto al consumo, 8,00 %')).toBeInTheDocument()
   })
 })
 

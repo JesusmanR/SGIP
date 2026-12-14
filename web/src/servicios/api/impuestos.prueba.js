@@ -7,7 +7,7 @@ vi.mock('../api.js', () => ({ pedir: vi.fn() }))
 
 const CONFIG = {
   responsableIva: true, aplicaExclusionUmbral: false, practicaRetenciones: true,
-  tarifaIca: 0.00414, manejaEnvios: false, cotizacionVigenciaDias: 15,
+  tarifaIca: 0.00414, manejaEnvios: false, cotizacionVigenciaDias: 15, responsableInc: true,
 }
 
 describe('apiImpuestos', () => {
@@ -25,7 +25,7 @@ describe('apiImpuestos', () => {
     expect(pedir).toHaveBeenLastCalledWith('/empresa/tributacion/reglas')
   })
 
-  it('guarda con PUT los seis campos y nada más', async () => {
+  it('guarda con PUT los siete campos (con responsableInc) y nada más', async () => {
     await apiImpuestos.guardar({ ...CONFIG, configuracionCompleta: true })
     expect(pedir).toHaveBeenLastCalledWith('/empresa/tributacion', { method: 'PUT', body: CONFIG })
   })

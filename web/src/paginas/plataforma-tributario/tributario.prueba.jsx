@@ -544,6 +544,22 @@ describe('diseño nuevo: cabecera, tarjetas de sección, cifras e insignias', ()
     expect(within(uvt).getByRole('form', { name: /fijar la uvt de un año/i })).toBeInTheDocument()
   })
 
+  it('la lista muestra INC_8 con su clase y su tarifa', async () => {
+    const INC = {
+      ...IVA, tipoImpuestoId: 9, codigo: 'INC_8', nombre: 'Impuesto al consumo 8 %', tarifa: 0.08,
+      clase: 'INC', fundamento: 'Arts. 512-1 num. 3 y 512-9 E.T.',
+    }
+    datosNormales()
+    apiPlataformaTributario.listarImpuestos.mockResolvedValue([{ ...IVA, clase: 'IVA' }, INC])
+    montar()
+    const tabla = await screen.findByRole('table', { name: /impuestos nacionales/i })
+    expect(within(tabla).getByRole('columnheader', { name: 'Clase' })).toBeInTheDocument()
+    const filas = within(tabla).getAllByRole('row')
+    expect(within(filas[1]).getByText('IVA')).toHaveClass('insignia')
+    expect(within(filas[2]).getByText('Impuesto al consumo')).toHaveClass('insignia')
+    expect(within(filas[2]).getByText(/8,00\s%/)).toBeInTheDocument()
+  })
+
   it('el tratamiento de cada impuesto es una insignia con texto', async () => {
     datosNormales()
     montar()
