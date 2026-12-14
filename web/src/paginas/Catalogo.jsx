@@ -21,7 +21,7 @@ import AvisosProducto from './catalogo/AvisosProducto.jsx'
 import PrecioAnotado from './catalogo/PrecioAnotado.jsx'
 import TarjetaProducto from './catalogo/TarjetaProducto.jsx'
 import {
-  ESTADOS, TONO_DE_STOCK, esCostoProvisional, guardarVista, leerVista,
+  ESTADOS, TONO_DE_STOCK, esCostoProvisional, guardarVista, impuestoDelProducto, leerVista,
 } from './catalogo/ayudas.js'
 import '../estilos/catalogo.css'
 
@@ -281,6 +281,7 @@ export default function Catalogo() {
             total={p.totalContado}
             cerca={p.cercaUmbral}
             base={p.baseContado}
+            impuesto={impuestoDelProducto(p)}
           />
         </div>
       ),
@@ -296,6 +297,7 @@ export default function Catalogo() {
             total={p.totalCredito}
             cerca={p.cercaUmbralCredito}
             base={p.baseCredito}
+            impuesto={impuestoDelProducto(p)}
             cruza={p.cruzaUmbralEnCredito === 1}
           />
         </div>

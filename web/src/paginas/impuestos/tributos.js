@@ -21,6 +21,16 @@ export const CLASE_INC = 'INC'
 export const etiquetaDeClase = (clase) => (clase === CLASE_INC ? 'Impuesto al consumo' : 'IVA')
 
 /**
+ * Si un producto o una línea se rotula como INC: la clase lo dice y hay impuesto (tarifa o valor mayor
+ * que cero). Con el interruptor apagado la vista puede dar INC con tarifa 0: eso no es «INC $0», es sin
+ * impuesto.
+ */
+export const esImpuestoAlConsumo = (clase, tarifaOValor) => clase === CLASE_INC && Number(tarifaOValor) > 0
+
+/** Una tarifa (0,08) como se lee junto a un precio: «8 %», sin decimales de sobra. */
+export const tarifaComoTexto = (tarifa) => `${Number((Number(tarifa) * 100).toFixed(2))} %`
+
+/**
  * Qué cobra de verdad un tipo de impuesto, dicho con palabras. La exclusión
  * por tope lleva la tarifa 19 % en el catálogo, pero no se cobra hasta el
  * tope: mostrar solo «19 %» diría lo contrario de lo que pasa.

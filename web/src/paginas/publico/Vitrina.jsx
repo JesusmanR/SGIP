@@ -22,7 +22,7 @@ function useMeta(nombre, contenido) {
   }, [nombre, contenido])
 }
 
-/** Precio de contado con IVA, o la invitación a preguntar cuando el servidor no lo da. */
+/** Precio de contado con impuestos incluidos, o la invitación a preguntar cuando el servidor no lo da. */
 function Precio({ valor }) {
   if (valor === null || valor === undefined) return <p className="vitrina-precio vitrina-precio--consulta">Pregunta el precio</p>
   return <p className="vitrina-precio cifra">{PESOS.format(Number(valor)).replaceAll(String.fromCharCode(160), ' ')}</p>

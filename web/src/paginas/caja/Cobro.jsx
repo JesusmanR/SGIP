@@ -22,6 +22,9 @@ const sumar = (pagos, filtro = () => true) => pagos.filter(filtro).reduce((a, p)
  * Se reutiliza para cobrar un domicilio contra entrega: `titulo` y `rotulo` cambian el
  * encabezado, `desglose={false}` oculta subtotal/IVA/descuento (el saldo por cobrar no los
  * tiene) y `medioSaldoId` es el medio de sistema con el que se paga con saldo a favor.
+ *
+ * `vista.iva` es todo el impuesto, como en el servidor; la fila «IVA» muestra `iva - inc` y el
+ * impuesto al consumo va en su propia fila, solo cuando hay.
  */
 export default function Cobro({
   vista, medios, saldo, medioSaldoId = null, pagos, alCambiarPagos, bloqueo, contraEntrega, sinConexion, enviando,
@@ -36,6 +39,7 @@ export default function Cobro({
   if (saldoDisponible > 0) opciones.push({ id: medioSaldoId ?? medioDeSaldo?.id ?? null, nombre: 'Saldo a favor', tipo: 'SALDO_A_FAVOR' })
 
   const total = vista.total
+  const inc = vista.inc ?? 0
   const pagado = sumar(pagos)
   const pendiente = Math.max(0, total - pagado)
   const cambio = pagos.reduce((a, p) => a + (p.tipo === 'EFECTIVO' && p.recibido ? Math.max(0, p.recibido - p.monto) : 0), 0)
@@ -131,7 +135,8 @@ export default function Cobro({
       {desglose && (
         <dl className="caja-desglose">
           <div><dt>Subtotal</dt><dd className="cifra">{PESOS.format(vista.subtotal)}</dd></div>
-          <div><dt>IVA</dt><dd className="cifra">{PESOS.format(vista.iva)}</dd></div>
+          <div><dt>IVA</dt><dd className="cifra">{PESOS.format(vista.iva - inc)}</dd></div>
+          {inc > 0 && <div><dt>Impuesto al consumo</dt><dd className="cifra">{PESOS.format(inc)}</dd></div>}
           <div><dt>Descuento</dt><dd className="cifra">{PESOS.format(vista.descuento)}</dd></div>
         </dl>
       )}

@@ -17,12 +17,17 @@ function columnasDe(agrupar) {
     { clave: 'subtotal', titulo: 'Subtotal', numerica: true, render: (f) => pesos(f.subtotal) },
     { clave: 'descuentos', titulo: 'Desc.', numerica: true, render: (f) => pesos(f.descuentos) },
     { clave: 'iva', titulo: 'IVA', numerica: true, render: (f) => pesos(f.iva) },
+    { clave: 'inc', titulo: 'Impuesto al consumo', numerica: true, render: (f) => pesos(f.inc ?? 0) },
     { clave: 'devoluciones', titulo: 'Devol.', numerica: true, render: (f) => pesos(f.devoluciones) },
     { clave: 'neto', titulo: 'Neto', numerica: true, render: (f) => pesos(f.neto) },
   ]
 }
 
-/** Ventas netas (RF-59): lo vendido menos lo devuelto, con IVA, por producto o por vendedor. */
+/**
+ * Ventas netas (RF-59): lo vendido menos lo devuelto, con impuestos, por producto o por vendedor. El servidor
+ * separa el impuesto: `iva` es solo el de las líneas IVA e `inc` el impuesto al consumo; lo vendido suma los dos.
+ * La columna de INC va siempre, como en el Excel.
+ */
 export default function InformeVentas({ filtros, pagina, alCambiar, alCambiarPagina }) {
   const consulta = useInforme(NOMBRE, filtros, pagina)
   const agrupar = filtros.agrupar === 'vendedor' ? 'vendedor' : 'producto'
@@ -47,11 +52,12 @@ export default function InformeVentas({ filtros, pagina, alCambiar, alCambiarPag
             <>
               <PeriodoUsado periodo={datos.periodo} />
               <Cifras etiqueta="Cifras de ventas netas" items={[
-                { rotulo: 'Vendido (con IVA)', icono: 'cart', tonoIcono: 'morado', valor: pesos(t.vendido) },
+                { rotulo: 'Vendido (con impuestos)', icono: 'cart', tonoIcono: 'morado', valor: pesos(t.vendido) },
                 { rotulo: 'Devoluciones', icono: 'return', tonoIcono: 'naranja', valor: pesos(t.devoluciones) },
                 { rotulo: 'Ingreso neto', icono: 'cash', tonoIcono: 'verde', valor: pesos(t.neto) },
                 { rotulo: 'Descuentos', icono: 'percent', tonoIcono: 'azul', valor: pesos(t.descuentos) },
                 { rotulo: 'IVA incluido', icono: 'tag', tonoIcono: 'morado', valor: pesos(t.iva) },
+                { rotulo: 'Impuesto al consumo', icono: 'tag', tonoIcono: 'morado', valor: pesos(t.inc ?? 0) },
               ]} />
               {datos.totalFilas === 0 ? (
                 <EstadoVacio titulo={`No hubo ventas entre ${entreFechas(datos.periodo)}.`}
@@ -61,7 +67,7 @@ export default function InformeVentas({ filtros, pagina, alCambiar, alCambiarPag
                   <TablaPaginada etiqueta="Ventas netas" columnas={columnasDe(datos.agrupar)} datos={datos}
                                  pagina={consulta.paginaMostrada} alCambiarPagina={alCambiarPagina} />
                   <Nota>
-                    Todo va con IVA incluido. Un neto negativo aparece cuando se devuelve algo que se vendió en otro período.
+                    Todo va con impuestos incluidos. Un neto negativo aparece cuando se devuelve algo que se vendió en otro período.
                   </Nota>
                 </>
               )}

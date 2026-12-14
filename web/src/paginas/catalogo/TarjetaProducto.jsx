@@ -3,7 +3,7 @@ import SubirImagen from '../../componentes/SubirImagen.jsx'
 import { costoEnPesos, porcentaje } from '../../servicios/formato.js'
 import AvisosProducto from './AvisosProducto.jsx'
 import PrecioAnotado from './PrecioAnotado.jsx'
-import { ESTADOS, TONO_DE_STOCK } from './ayudas.js'
+import { ESTADOS, TONO_DE_STOCK, impuestoDelProducto } from './ayudas.js'
 import '../../estilos/catalogo.css'
 
 /**
@@ -64,6 +64,7 @@ export default function TarjetaProducto({
               total={p.totalContado}
               cerca={p.cercaUmbral}
               base={p.baseContado}
+              impuesto={impuestoDelProducto(p)}
             />
           </dd>
         </div>
@@ -75,6 +76,7 @@ export default function TarjetaProducto({
               total={p.totalCredito}
               cerca={p.cercaUmbralCredito}
               base={p.baseCredito}
+              impuesto={impuestoDelProducto(p)}
               cruza={p.cruzaUmbralEnCredito === 1}
             />
           </dd>

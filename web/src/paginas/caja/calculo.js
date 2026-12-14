@@ -9,7 +9,10 @@
  * - un porcentaje se redondea a pesos con HALF_UP;
  * - el descuento de toda la compra se reparte por la base de cada línea y el
  *   residuo va a la de mayor base (a igual base, la primera);
- * - el IVA de cada línea es base × tarifa, a pesos con HALF_UP;
+ * - el impuesto de cada línea es base × tarifa, a pesos con HALF_UP;
+ * - `iva` es todo el impuesto (IVA más INC), como la cabecera del servidor, e `inc` la parte de las
+ *   líneas de impuesto al consumo; el IVA que se muestra es `iva - inc`. La clase no cambia ninguna
+ *   cifra, solo cómo se reparte el impuesto entre las dos filas. Sin clase, la línea es IVA;
  * - el servidor fusiona y ordena las líneas por productoId. El reparto del residuo desempata por
  *   menor productoId, así que aquí se ordena igual: el orden de escaneo no cuenta.
  *
@@ -76,20 +79,24 @@ function repartir(bases, suma, total) {
 
 // Resultado de una venta vacía.
 const CERO = {
-  lineas: [], subtotal: 0, descuento: 0, iva: 0, total: 0, tieneDescuento: false, motivo: null,
+  lineas: [], subtotal: 0, descuento: 0, iva: 0, inc: 0, total: 0, tieneDescuento: false, motivo: null,
 }
 
+/** La clase de impuesto de una línea: `INC` solo si lo dice; cualquier otra cosa (o nada) es IVA. */
+const claseDe = (l) => (l.claseImpuesto === 'INC' ? 'INC' : 'IVA')
+
 /**
- * `lineas`: `[{ clave, precio, tarifaIva, cantidad, descuento: { tipo, valor } | null }]`, con
- * `tipo` `PORCENTAJE` o `PESOS`. Devuelve los importes en pesos (números enteros) y `motivo`, que
- * es null salvo que un descuento no valga: entonces los importes no se deben mostrar.
+ * `lineas`: `[{ clave, productoId, precio, tarifaIva, claseImpuesto, cantidad, descuento: { tipo, valor } | null }]`,
+ * con `tipo` `PORCENTAJE` o `PESOS`. Devuelve los importes en pesos (números enteros), `iva` (todo el
+ * impuesto), `inc` (la parte INC) y `motivo`, que es null salvo que un descuento no valga: entonces los
+ * importes no se deben mostrar.
  */
 /** Por productoId ascendente; estable. */
 function comoLasOrdenaElServidor(lineas) {
   return [...lineas].sort((a, b) => a.productoId - b.productoId)
 }
 
-// Pasos: 1. subtotal y descuento propio de cada línea, 2. descuento total repartido proporcionalmente, 3. IVA por línea sobre su base,
+// Pasos: 1. subtotal y descuento propio de cada línea, 2. descuento total repartido proporcionalmente, 3. impuesto por línea sobre su base,
 // 4. totales. Si algún descuento es inválido, se devuelve todo en cero con el `motivo`.
 export function calcularVistaPrevia(lineasEscaneadas, descuentoTotal = null) {
   if (lineasEscaneadas.length === 0) return { ...CERO }
@@ -120,27 +127,34 @@ export function calcularVistaPrevia(lineasEscaneadas, descuentoTotal = null) {
   let subtotal = 0n
   let descuento = 0n
   let iva = 0n
+  let inc = 0n
   lineas.forEach((l, i) => {
     const descuentoDeLinea = propios[i] + repartido[i]
     const base = subtotales[i] - descuentoDeLinea
     const ivaDeLinea = mitadArriba(base * escalado(l.tarifaIva), ESCALA)
+    const clase = claseDe(l)
+    const incDeLinea = clase === 'INC' ? ivaDeLinea : 0n
     salida.push({
       clave: l.clave,
+      claseImpuesto: clase,
       subtotal: Number(subtotales[i]),
       descuento: Number(descuentoDeLinea),
       base: Number(base),
       iva: Number(ivaDeLinea),
+      inc: Number(incDeLinea),
       total: Number(base + ivaDeLinea),
     })
     subtotal += subtotales[i]
     descuento += descuentoDeLinea
     iva += ivaDeLinea
+    inc += incDeLinea
   })
   return {
     lineas: salida,
     subtotal: Number(subtotal),
     descuento: Number(descuento),
     iva: Number(iva),
+    inc: Number(inc),
     total: Number(subtotal - descuento + iva),
     tieneDescuento,
     motivo: null,

@@ -1,5 +1,6 @@
 import { fechaDia } from '../../servicios/fechas.js'
 import { PESOS } from '../../servicios/formato.js'
+import { esImpuestoAlConsumo } from '../impuestos/tributos.js'
 import '../../estilos/caja.css'
 
 /** Una fila «rótulo ... importe» del recibo. */
@@ -7,12 +8,21 @@ const fila = (rotulo, valor, clase = '') => (
   <p className={`recibo-fila ${clase}`.trim()}>{rotulo}<span className="cifra">{PESOS.format(valor)}</span></p>
 )
 
+/** El impuesto de una línea con su nombre: «IVA» o «INC». Sin impuesto no se dice nada. */
+const impuestoDeLinea = (l) => {
+  if (!(l.iva > 0)) return ''
+  return ` · ${esImpuestoAlConsumo(l.claseImpuesto, l.iva) ? 'INC' : 'IVA'} ${PESOS.format(l.iva)}`
+}
+
 /**
  * El recibo de la venta, sobrio y fácil de cambiar: el diseño definitivo lo hará el
  * usuario más adelante. Todos los importes son los que devolvió el servidor al
  * registrar la venta; la pantalla no recalcula nada aquí. Sale por la impresora de
  * tirilla de 80 mm (ver `@media print` en caja.css) y no sustituye a la factura
  * electrónica.
+ *
+ * `iva` e `inc` llegan ya separados (IVA solo de las líneas IVA): aquí no se resta nada. La fila
+ * «Impuesto al consumo» sale solo cuando hay.
  *
  * `logo` es la URL (de blob) del logo de la empresa, o `null`. El `alt` va vacío: el nombre
  * de la empresa está escrito justo debajo y un lector de pantalla lo leería dos veces.
@@ -47,7 +57,7 @@ export default function ReciboImprimible({ recibo, logo = null }) {
             <p className="recibo-linea-detalle">
               {l.cantidad} × {PESOS.format(l.precioUnitario)}
               {l.descuento > 0 ? ` · descuento ${PESOS.format(l.descuento)}` : ''}
-              {l.iva > 0 ? ` · IVA ${PESOS.format(l.iva)}` : ''}
+              {impuestoDeLinea(l)}
             </p>
             {l.encargo && (
               <p className="recibo-marca">Encargo — entrega estimada: {fechaDia(l.entregaEstimada)}</p>
@@ -60,6 +70,7 @@ export default function ReciboImprimible({ recibo, logo = null }) {
         {fila('Subtotal', recibo.subtotal)}
         {recibo.descuento > 0 && fila('Descuento', recibo.descuento, 'recibo-descuento')}
         {fila('IVA', recibo.iva)}
+        {recibo.inc > 0 && fila('Impuesto al consumo', recibo.inc)}
         {fila('Total', recibo.total, 'recibo-total')}
       </div>
 

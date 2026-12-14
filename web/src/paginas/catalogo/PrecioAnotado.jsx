@@ -14,9 +14,10 @@ import '../../estilos/catalogo.css'
  * Quien ofrezca el crédito mirando solo el precio se queda corto por el
  * importe del impuesto.
  */
-// Precio con sus anotaciones en texto (con IVA, cerca del umbral, escrito a mano...). `anotaciones` en ayudas.js decide cuáles aplican.
-export default function PrecioAnotado({ precio, total, cerca, base, cruza = false }) {
-  const notas = anotaciones(precio, total, cerca, base)
+// Precio con sus anotaciones en texto (con IVA o INC, cerca del umbral, escrito a mano...). `anotaciones` en ayudas.js decide cuáles aplican.
+// `impuesto` nombra el impuesto del total («IVA» o «INC 8 %»); lo da `impuestoDelProducto`.
+export default function PrecioAnotado({ precio, total, cerca, base, cruza = false, impuesto = 'IVA' }) {
+  const notas = anotaciones(precio, total, cerca, base, impuesto)
   return (
     <>
       <span className="precio-cifra">{precio == null ? '—' : PESOS.format(precio)}</span>
