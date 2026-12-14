@@ -1,0 +1,55 @@
+/* Vitrina pública (/c/:clave): primero el celular de 390 px. El color sale solo de tokens.css. */
+
+.vitrina { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--lienzo); color: var(--tinta); font-family: var(--familia); }
+.vitrina--aparte { align-items: center; justify-content: center; padding: var(--espacio-5) var(--espacio-4); text-align: center; }
+.vitrina-aviso { font-family: var(--familia-titulo); font-size: var(--t-titulo-pantalla); font-weight: 700; margin: 0; }
+
+.vitrina-cabecera { display: flex; align-items: center; gap: var(--espacio-3); padding: var(--espacio-3) var(--espacio-4); background: var(--tarjeta); border-bottom: 1px solid var(--borde); }
+.vitrina-logo { width: 40px; height: 40px; object-fit: contain; border-radius: var(--radio-control); flex: none; }
+.vitrina-negocio { margin: 0; font-family: var(--familia-titulo); font-size: var(--t-titulo-pantalla); font-weight: 700; overflow-wrap: anywhere; }
+
+.vitrina-principal { flex: 1; width: 100%; max-width: 72rem; margin: 0 auto; padding: var(--espacio-4); box-sizing: border-box; }
+.vitrina-filtros { display: grid; gap: var(--espacio-3); margin-bottom: var(--espacio-4); }
+
+.vitrina-buscar { display: grid; gap: var(--espacio-1); }
+.vitrina-buscar-etiqueta { font-size: var(--t-etiqueta); font-weight: 600; color: var(--tinta-2); }
+.vitrina-buscar-caja { display: flex; align-items: center; gap: var(--espacio-2); min-height: var(--toque-minimo); padding: 0 var(--espacio-3); background: var(--tarjeta); border: 1px solid var(--borde-control); border-radius: var(--radio-control); color: var(--tinta-3); }
+.vitrina-buscar-caja input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--tinta); font: inherit; font-size: 16px; outline: none; }
+.vitrina-buscar-caja:focus-within { outline: 2px solid var(--acento); outline-offset: 1px; box-shadow: 0 0 0 4px var(--acento-sutil); }
+
+.vitrina-pildoras { display: flex; gap: var(--espacio-2); overflow-x: auto; padding-bottom: var(--espacio-1); scrollbar-width: none; }
+.vitrina-pildora { flex: none; min-height: var(--toque-minimo); padding: 0 var(--espacio-4); border: 1px solid var(--borde-control); border-radius: var(--radio-insignia); background: var(--tarjeta); color: var(--tinta); font: inherit; font-size: var(--t-cuerpo); font-weight: 600; cursor: pointer; }
+.vitrina-pildora[aria-pressed="true"] { background: var(--acento-oscuro); border-color: var(--acento-oscuro); color: var(--sobre-acento); }
+
+.vitrina-rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espacio-3); }
+.vitrina-tarjeta { display: flex; flex-direction: column; min-width: 0; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio-panel); overflow: hidden; box-shadow: var(--sombra-panel); }
+.vitrina-tarjeta--agotado .vitrina-foto { opacity: .6; }
+
+.vitrina-foto { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; }
+.vitrina-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vitrina-foto--morado  { background: var(--tono-morado-fondo);  color: var(--tono-morado-trazo); }
+.vitrina-foto--verde   { background: var(--tono-verde-fondo);   color: var(--tono-verde-trazo); }
+.vitrina-foto--naranja { background: var(--tono-naranja-fondo); color: var(--tono-naranja-trazo); }
+.vitrina-foto--azul    { background: var(--tono-azul-fondo);    color: var(--tono-azul-trazo); }
+
+.vitrina-cuerpo { display: flex; flex-direction: column; gap: var(--espacio-1); padding: var(--espacio-3); flex: 1; }
+.vitrina-categoria { margin: 0; font-size: var(--t-etiqueta); font-weight: 600; color: var(--tinta-3); text-transform: uppercase; letter-spacing: .04em; overflow-wrap: anywhere; }
+.vitrina-nombre { margin: 0; font-size: var(--t-titulo-tarjeta); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.vitrina-presentacion { margin: 0; font-size: var(--t-cuerpo); color: var(--tinta-2); overflow-wrap: anywhere; }
+.vitrina-precio { margin: auto 0 0; padding-top: var(--espacio-2); font-family: var(--familia-titulo); font-size: var(--t-titulo-pantalla); font-weight: 700; }
+.vitrina-precio--consulta { font-family: var(--familia); font-size: var(--t-titulo-tarjeta); font-weight: 600; color: var(--tinta-2); }
+.vitrina-estado { align-self: flex-start; margin: var(--espacio-1) 0 0; padding: 0 var(--espacio-2); min-height: var(--alto-insignia); display: inline-flex; align-items: center; border-radius: var(--radio-insignia); font-size: var(--t-insignia); font-weight: 600; }
+.vitrina-estado--si { background: var(--exito-fondo); color: var(--exito); }
+.vitrina-estado--no { background: var(--neutro-fondo); color: var(--neutro); }
+
+.vitrina-vacio { margin: var(--espacio-5) 0; text-align: center; color: var(--tinta-2); font-size: var(--t-titulo-tarjeta); }
+.vitrina-mas { display: block; width: 100%; max-width: 20rem; min-height: var(--toque-minimo); margin: var(--espacio-5) auto 0; }
+.vitrina-pie { padding: var(--espacio-4); text-align: center; font-size: var(--t-cuerpo); color: var(--tinta-3); }
+
+@media (min-width: 640px) {
+  .vitrina-rejilla { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espacio-4); }
+  .vitrina-filtros { grid-template-columns: minmax(0, 22rem) 1fr; align-items: end; }
+}
+@media (min-width: 960px) {
+  .vitrina-rejilla { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
