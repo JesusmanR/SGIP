@@ -115,6 +115,54 @@ class FiltroCambioClaveTest {
         verificarRechazo(peticion("POST", "/api/v1/auth/otra"));
     }
 
+    // ------------------------------------- el catálogo público: cuatro GET exactos, sin clave inicial pendiente
+
+    private static final String CLAVE_PUBLICA = "aB3_-".repeat(6) + "xy";
+    private static final String BASE_PUBLICA = "/api/v1/publico/catalogos/" + CLAVE_PUBLICA;
+
+    @Test
+    void lasCuatroLecturasPublicasDelCatalogoSiguenConElCambioPendiente() throws Exception {
+        for (String ruta : List.of(BASE_PUBLICA, BASE_PUBLICA + "/productos", BASE_PUBLICA + "/productos/11/imagen",
+                BASE_PUBLICA + "/logo")) {
+            comoUsuario(true);
+            var r = new MockHttpServletResponse();
+            var c = mock(FilterChain.class);
+
+            filtro.doFilter(peticion("GET", ruta), r, c);
+
+            verify(c).doFilter(any(), any());
+            assertEquals(200, r.getStatus(), ruta);
+        }
+    }
+
+    @Test
+    void soloElGetDeEsasCuatroRutasEstaExento() throws Exception {
+        for (String metodo : List.of("POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS")) {
+            comoUsuario(true);
+            verificarRechazo(peticion(metodo, BASE_PUBLICA));
+        }
+        for (String ruta : List.of(BASE_PUBLICA + "/", BASE_PUBLICA + "/otra", BASE_PUBLICA + "/productos/11",
+                BASE_PUBLICA + "/productos/11/imagen/mas", BASE_PUBLICA + "/logo/mas", "/api/v1/publico/catalogos",
+                "/api/v1/publico/catalogos/", "/api/v1/publico/otra/" + CLAVE_PUBLICA, "/x" + BASE_PUBLICA,
+                BASE_PUBLICA + "//logo", BASE_PUBLICA + "/productos//imagen")) {
+            comoUsuario(true);
+            verificarRechazo(peticion("GET", ruta));
+        }
+    }
+
+    @Test
+    void laRutaPublicaSeComparaSinElContextoDeLaAplicacion() throws Exception {
+        comoUsuario(true);
+        var p = peticion("GET", "/sgip" + BASE_PUBLICA + "/logo");
+        p.setContextPath("/sgip");
+        var r = new MockHttpServletResponse();
+        var c = mock(FilterChain.class);
+
+        filtro.doFilter(p, r, c);
+
+        verify(c).doFilter(any(), any());
+    }
+
     // --------------------------------------------------- lo que queda abierto
 
     @Test

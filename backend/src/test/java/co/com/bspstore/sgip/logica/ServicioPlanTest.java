@@ -179,4 +179,45 @@ class ServicioPlanTest {
         suscripcion(EstadoEmpresa.ACTIVA, "OPERADOR", null);
         assertEquals(Plan.EMPRENDE, servicioEl(FIN_PRUEBA, 10, 0).situacionDe(EMPRESA).actual());
     }
+
+    // ---------------------------------------------- la regla pura, sin base: la usan la situación y la puerta del catálogo
+
+    private static java.time.Instant el(LocalDate dia, int hora, int minuto) {
+        return ZonedDateTime.of(dia.atTime(hora, minuto), BOGOTA).toInstant();
+    }
+
+    @Test
+    void efectivoConLaPruebaVigenteEsProYElUltimoDiaTambien() {
+        assertEquals(Plan.PRO, ServicioPlan.efectivo(EstadoEmpresa.PRUEBA, FIN_PRUEBA, "EMPRENDE",
+                el(FIN_PRUEBA.minusDays(5), 10, 0)));
+        assertEquals(Plan.PRO, ServicioPlan.efectivo(EstadoEmpresa.PRUEBA, FIN_PRUEBA, "EMPRENDE",
+                el(FIN_PRUEBA, 23, 59)));
+    }
+
+    @Test
+    void efectivoConLaPruebaVencidaOSinFinEsElPlanGuardado() {
+        assertEquals(Plan.CRECE, ServicioPlan.efectivo(EstadoEmpresa.PRUEBA, FIN_PRUEBA, "CRECE",
+                el(FIN_PRUEBA.plusDays(1), 0, 0)));
+        assertEquals(Plan.PRO, ServicioPlan.efectivo(EstadoEmpresa.PRUEBA, FIN_PRUEBA, "PRO",
+                el(FIN_PRUEBA.plusDays(1), 0, 0)));
+        // Una PRUEBA sin fin es un dato roto: no regala Pro.
+        assertEquals(Plan.EMPRENDE, ServicioPlan.efectivo(EstadoEmpresa.PRUEBA, null, "EMPRENDE",
+                el(FIN_PRUEBA, 10, 0)));
+    }
+
+    @Test
+    void efectivoDeUnaEmpresaActivaODesactivadaEsElPlanGuardado() {
+        assertEquals(Plan.CRECE, ServicioPlan.efectivo(EstadoEmpresa.ACTIVA, FIN_PRUEBA, "CRECE",
+                el(FIN_PRUEBA.minusDays(5), 10, 0)));
+        assertEquals(Plan.PRO, ServicioPlan.efectivo(EstadoEmpresa.DESACTIVADA, FIN_PRUEBA, "PRO",
+                el(FIN_PRUEBA.minusDays(5), 10, 0)));
+    }
+
+    @Test
+    void efectivoConUnTextoDeLaBaseQueNoSeReconoceEsEmprende() {
+        assertEquals(Plan.EMPRENDE, ServicioPlan.efectivo(EstadoEmpresa.ACTIVA, null, "OPERADOR",
+                el(FIN_PRUEBA, 10, 0)));
+        assertEquals(Plan.EMPRENDE, ServicioPlan.efectivo(EstadoEmpresa.ACTIVA, null, null,
+                el(FIN_PRUEBA, 10, 0)));
+    }
 }

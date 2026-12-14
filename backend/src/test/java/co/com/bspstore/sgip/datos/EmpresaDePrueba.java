@@ -18,7 +18,7 @@ import java.util.UUID;
  * de las hojas hacia la raíz, de modo que no depende de la demostración ni del
  * orden de las pruebas.
  */
-final class EmpresaDePrueba {
+public final class EmpresaDePrueba {
 
     // De las hojas a la raíz: lo de la caja (devoluciones, saldos, pagos, líneas, ventas, consecutivos) cuelga de los
     // turnos, los clientes, los medios, los productos y los usuarios, así que va antes que ellos.
@@ -26,16 +26,16 @@ final class EmpresaDePrueba {
             "devoluciones", "saldos_cliente", "pagos_venta", "venta_items", "domicilios_venta", "ventas",
             "cotizacion_items", "cotizaciones", "consecutivos", "recepciones", "orden_compra_items",
             "ordenes_compra", "historico_costos", "detalle_carga_precios", "cargas_precios",
-            "movimientos_inventario", "reglas_iva", "reglas_margen", "productos", "proveedores",
+            "movimientos_inventario", "reglas_iva", "reglas_margen", "producto_imagenes", "productos", "proveedores",
             "categorias", "cierres_caja", "clientes", "medios_pago", "usuarios", "suscripciones",
             "empresa_config",
             "empresas");
 
-    final Integer empresaId;
-    final Integer usuarioId;
-    final Integer categoriaId;
-    final Integer proveedorId;
-    final String marca;
+    public final Integer empresaId;
+    public final Integer usuarioId;
+    public final Integer categoriaId;
+    public final Integer proveedorId;
+    public final String marca;
 
     private EmpresaDePrueba(Integer empresaId, Integer usuarioId, Integer categoriaId,
                             Integer proveedorId, String marca) {
@@ -46,7 +46,7 @@ final class EmpresaDePrueba {
         this.marca = marca;
     }
 
-    static EmpresaDePrueba crear(String nombre, RepositorioPlataforma plataforma, JdbcClient jdbc,
+    public static EmpresaDePrueba crear(String nombre, RepositorioPlataforma plataforma, JdbcClient jdbc,
                                  CategoriaRepositorio categorias, ProveedorRepositorio proveedores) {
         String marca = UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase();
         Integer empresa = plataforma.insertarEmpresa("E" + marca, nombre + " " + marca,
@@ -76,7 +76,7 @@ final class EmpresaDePrueba {
     }
 
     /** Deja a este hilo autenticado como el administrador de la empresa. */
-    void entrar() {
+    public void entrar() {
         var u = new UsuarioAutenticado(usuarioId, "prueba@ejemplo.co", "ADMINISTRADOR", empresaId);
         SecurityContext c = SecurityContextHolder.createEmptyContext();
         c.setAuthentication(new UsernamePasswordAuthenticationToken(u, null, List.of()));
@@ -87,14 +87,36 @@ final class EmpresaDePrueba {
      * Deja a la empresa con ese plan y ya activa, sin prueba: el plan efectivo es el guardado. Para las pruebas
      * que comprueban lo que un plan no incluye.
      */
-    void conPlan(JdbcClient jdbc, String plan) {
+    public void conPlan(JdbcClient jdbc, String plan) {
         jdbc.sql("UPDATE suscripciones SET plan = :p, estado = 'AL_DIA' WHERE empresa_id = :e")
                 .param("p", plan).param("e", empresaId).update();
         jdbc.sql("UPDATE empresas SET estado = 'ACTIVA' WHERE empresa_id = :e")
                 .param("e", empresaId).update();
     }
 
-    void borrar(JdbcClient jdbc) {
+    /**
+     * Deja a la empresa en modo consulta por prueba vencida, con el plan guardado que se diga: sigue en PRUEBA y
+     * su último día de prueba ya pasó. Las dos fechas van al pasado juntas porque la tabla exige que el fin no
+     * sea anterior al inicio.
+     */
+    public void conPruebaVencida(JdbcClient jdbc, String plan) {
+        jdbc.sql("""
+                UPDATE suscripciones
+                   SET plan = :p, estado = 'PRUEBA',
+                       inicio_prueba = CURDATE() - INTERVAL 40 DAY, fin_prueba = CURDATE() - INTERVAL 5 DAY
+                 WHERE empresa_id = :e
+                """).param("p", plan).param("e", empresaId).update();
+        jdbc.sql("UPDATE empresas SET estado = 'PRUEBA' WHERE empresa_id = :e")
+                .param("e", empresaId).update();
+    }
+
+    /** Deja a la empresa DESACTIVADA (modo consulta por decisión de la plataforma), sin tocar su plan. */
+    public void desactivar(JdbcClient jdbc) {
+        jdbc.sql("UPDATE empresas SET estado = 'DESACTIVADA' WHERE empresa_id = :e")
+                .param("e", empresaId).update();
+    }
+
+    public void borrar(JdbcClient jdbc) {
         SecurityContextHolder.clearContext();
         for (String tabla : TABLAS) {
             jdbc.sql("DELETE FROM " + tabla + " WHERE empresa_id = :empresa")
