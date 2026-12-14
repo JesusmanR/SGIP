@@ -88,7 +88,7 @@ class CotizacionesControladorTest {
             7, "Ana Pérez",
             List.of(new LineaDeCotizacion(7, "A-1", "Disco de corte", 2, new BigDecimal("12000.00"),
                     new BigDecimal("0.1900"), "GRAVADO", new BigDecimal("24000.00"), new BigDecimal("4560.00"),
-                    null, true, 5, new BigDecimal("12000"), new BigDecimal("0.1900"), "GRAVADO")),
+                    null, true, 5, new BigDecimal("12000"), new BigDecimal("0.1900"), "GRAVADO", "IVA", "INC")),
             new BigDecimal("24000.00"), new BigDecimal("4560.00"), new BigDecimal("28560.00"),
             "Para el taller", null, null, false, null);
 
@@ -139,7 +139,9 @@ class CotizacionesControladorTest {
                 .andExpect(jsonPath("$.lineas[0].existenciaHoy").value(5))
                 .andExpect(jsonPath("$.lineas[0].precioContadoHoy").value(12000))
                 .andExpect(jsonPath("$.lineas[0].tarifaIvaHoy").value(0.19))
-                .andExpect(jsonPath("$.lineas[0].tratamientoIvaHoy").value("GRAVADO"));
+                .andExpect(jsonPath("$.lineas[0].tratamientoIvaHoy").value("GRAVADO"))
+                .andExpect(jsonPath("$.lineas[0].claseImpuesto").value("IVA"))
+                .andExpect(jsonPath("$.lineas[0].claseImpuestoHoy").value("INC"));
     }
 
     @Test
