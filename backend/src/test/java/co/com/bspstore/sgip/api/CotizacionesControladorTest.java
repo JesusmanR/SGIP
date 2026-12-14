@@ -89,7 +89,7 @@ class CotizacionesControladorTest {
             List.of(new LineaDeCotizacion(7, "A-1", "Disco de corte", 2, new BigDecimal("12000.00"),
                     new BigDecimal("0.1900"), "GRAVADO", new BigDecimal("24000.00"), new BigDecimal("4560.00"),
                     null, true, 5, new BigDecimal("12000"), new BigDecimal("0.1900"), "GRAVADO", "IVA", "INC")),
-            new BigDecimal("24000.00"), new BigDecimal("4560.00"), new BigDecimal("28560.00"),
+            new BigDecimal("24000.00"), new BigDecimal("4560.00"), null, new BigDecimal("28560.00"),
             "Para el taller", null, null, false, null);
 
     @Autowired MockMvc mvc;
@@ -365,7 +365,7 @@ class CotizacionesControladorTest {
     private static final CotizacionDetalle ANULADA = new CotizacionDetalle(12L, "COT-00000012", "ANULADA",
             LocalDate.of(2026, 4, 1), LocalDate.of(2026, 4, 10), 5, 3, "Ferretería Ruiz", "900123456",
             7, "Ana Pérez", List.of(), new BigDecimal("24000.00"), new BigDecimal("4560.00"),
-            new BigDecimal("28560.00"), null, null, "Ya compró en otra parte", false, null);
+            null, new BigDecimal("28560.00"), null, null, "Ya compró en otra parte", false, null);
 
     @Test
     void elAdministradorAnulaCualquieraYElServicioLoSabe() throws Exception {

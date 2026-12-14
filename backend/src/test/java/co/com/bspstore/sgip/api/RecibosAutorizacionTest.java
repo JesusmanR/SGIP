@@ -72,8 +72,8 @@ class RecibosAutorizacionTest {
             OffsetDateTime.of(2026, 11, 21, 15, 30, 5, 0, ZoneOffset.ofHours(-5)), "Ana Gómez", "Carlos Ruiz",
             "CC 79123456",
             List.of(new LineaDeRecibo("Celular económico", 2, new BigDecimal("10000.00"), BigDecimal.ZERO,
-                    new BigDecimal("3800.00"), new BigDecimal("23800.00"))),
-            new BigDecimal("20000.00"), BigDecimal.ZERO, new BigDecimal("3800.00"), new BigDecimal("23800.00"),
+                    new BigDecimal("3800.00"), new BigDecimal("23800.00"), "IVA")),
+            new BigDecimal("20000.00"), BigDecimal.ZERO, new BigDecimal("3800.00"), null, new BigDecimal("23800.00"),
             List.of(new PagoDeRecibo("Efectivo", TipoMedio.EFECTIVO, new BigDecimal("23800.00"),
                     new BigDecimal("25000.00"), null)),
             new BigDecimal("1200.00"), List.of("Domicilio"), "NIT", null, null);
@@ -114,6 +114,9 @@ class RecibosAutorizacionTest {
                 .andExpect(jsonPath("$.consecutivo").value("V-00000012"))
                 .andExpect(jsonPath("$.cajero").value("Ana Gómez"))
                 .andExpect(jsonPath("$.lineas[0].nombre").value("Celular económico"))
+                .andExpect(jsonPath("$.lineas[0].claseImpuesto").value("IVA"))
+                .andExpect(jsonPath("$.iva").value(3800))
+                .andExpect(jsonPath("$.inc").doesNotExist())
                 .andExpect(jsonPath("$.total").value(23800))
                 .andExpect(jsonPath("$.pagos[0].tipo").value("EFECTIVO"))
                 .andExpect(jsonPath("$.cambio").value(1200))

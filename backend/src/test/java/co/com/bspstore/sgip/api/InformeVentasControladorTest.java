@@ -92,9 +92,9 @@ class InformeVentasControladorTest {
     @Test
     void sinParametrosPideElPeriodoPorOmisionPorProductoYLaPrimeraPaginaDe50() throws Exception {
         var totales = new InformeVentas.Totales(11, 3, pesos("77000"), pesos("2000"), pesos("14250"),
-                pesos("89250"), pesos("29750"), pesos("59500"));
+                pesos("1200"), pesos("89250"), pesos("29750"), pesos("59500"));
         var fila = new InformeVentas.Fila(9, "Disco", 4, 1, pesos("28000"), pesos("438"), pesos("5237"),
-                pesos("32799"), pesos("7809"), pesos("24990"));
+                pesos("300"), pesos("32799"), pesos("7809"), pesos("24990"));
         when(servicio.periodo(null, null)).thenReturn(PERIODO);
         when(servicio.pagina(PERIODO, Agrupacion.PRODUCTO, 0, 0))
                 .thenReturn(new InformeVentas(PERIODO, "producto", totales, List.of(fila), 1));
@@ -105,11 +105,15 @@ class InformeVentasControladorTest {
                 .andExpect(jsonPath("$.periodo.hasta").value("2026-11-26"))
                 .andExpect(jsonPath("$.agrupar").value("producto"))
                 .andExpect(jsonPath("$.totales.vendidas").value(11))
+                .andExpect(jsonPath("$.totales.iva").value(14250))
+                .andExpect(jsonPath("$.totales.inc").value(1200))
                 .andExpect(jsonPath("$.totales.neto").value(59500))
                 .andExpect(jsonPath("$.totales.devoluciones").value(29750))
                 .andExpect(jsonPath("$.totalFilas").value(1))
                 .andExpect(jsonPath("$.filas[0].id").value(9))
                 .andExpect(jsonPath("$.filas[0].nombre").value("Disco"))
+                .andExpect(jsonPath("$.filas[0].iva").value(5237))
+                .andExpect(jsonPath("$.filas[0].inc").value(300))
                 .andExpect(jsonPath("$.filas[0].neto").value(24990));
     }
 

@@ -211,5 +211,9 @@ class VentaConImpuestoConsumoConBaseTest {
 
         assertEquals(List.of("IVA", "INC"), c.lineas().stream().map(l -> l.claseImpuesto()).toList());
         assertEquals(List.of("IVA", "INC"), c.lineas().stream().map(l -> l.claseImpuestoHoy()).toList());
+        // El detalle entrega el IVA ya sin el INC y el INC aparte: 2 700 - 800 y 800.
+        igual("1900", c.iva(), "iva del detalle, sin el INC");
+        igual("800", c.inc(), "inc del detalle");
+        igual("22700", c.total(), "total del detalle");
     }
 }

@@ -7,6 +7,8 @@ import co.com.bspstore.sgip.api.dto.Recibo;
 import co.com.bspstore.sgip.api.dto.SolicitudVenta;
 import co.com.bspstore.sgip.api.dto.VentaRegistrada;
 import co.com.bspstore.sgip.logica.ReciboPdf;
+import co.com.bspstore.sgip.logica.venta.Descuento;
+import co.com.bspstore.sgip.logica.venta.TipoDescuento;
 import co.com.bspstore.sgip.logica.RecursoNoEncontradoException;
 import co.com.bspstore.sgip.logica.ServicioRecibos;
 import co.com.bspstore.sgip.logica.ServicioVentas;
@@ -128,6 +130,8 @@ class RecibosConBaseTest {
         igual("25000", r.subtotal());
         igual("0", r.descuento());
         igual("4750", r.iva());
+        assertNull(r.inc(), "sin INC en la venta, el recibo no lleva la fila");
+        assertEquals("IVA", r.lineas().get(0).claseImpuesto());
         igual("29750", r.total());
         assertEquals(1, r.pagos().size());
         assertEquals(TipoMedio.EFECTIVO, r.pagos().get(0).tipo());
@@ -135,6 +139,55 @@ class RecibosConBaseTest {
         igual("30000", r.pagos().get(0).recibido());
         igual("250", r.cambio());
         assertTrue(r.marcas().isEmpty());
+    }
+
+    /**
+     * El caso compartido con la caja: A (IVA 19 %, regla propia) y B (INC 8 %, sin regla propia) de 10 000, con
+     * 2 000 pesos de descuento sobre la compra: IVA 1 710, INC 720, total 20 430.
+     */
+    private VentaRegistrada venderElCasoMezclado() {
+        caja.responsableDeIva19();
+        jdbc.sql("UPDATE empresa_config SET responsable_inc = TRUE WHERE empresa_id = :e")
+                .param("e", caja.empresa.empresaId).update();
+        Integer a = caja.producto("A", 10, "10000");
+        Integer b = caja.producto("B", 10, "10000");
+        jdbc.sql("""
+                INSERT INTO reglas_iva (empresa_id, producto_id, tipo_impuesto_id, vigente_desde)
+                SELECT :e, :p, tipo_impuesto_id, '2026-01-01' FROM tipos_impuesto WHERE codigo = 'IVA_19'
+                """).param("e", caja.empresa.empresaId).param("p", a).update();
+        return ventas.registrar(new SolicitudVenta(UUID.randomUUID(), caja.clienteId,
+                List.of(linea(a, 1), linea(b, 1)), new Descuento(TipoDescuento.PESOS, new BigDecimal("2000")),
+                List.of(efectivo("20430", null)), null, null, null));
+    }
+
+    @Test
+    void laVentaMezcladaMuestraElIvaSinElIncYElIncAparte() {
+        VentaRegistrada v = venderElCasoMezclado();
+
+        Recibo r = recibos.recibo(v.id());
+
+        igual("20000", r.subtotal());
+        igual("2000", r.descuento());
+        igual("1710", r.iva());
+        igual("720", r.inc());
+        igual("20430", r.total());
+        assertEquals(List.of("IVA", "INC"), r.lineas().stream().map(Recibo.LineaDeRecibo::claseImpuesto).toList());
+        igual("1710", r.lineas().get(0).iva());
+        igual("720", r.lineas().get(1).iva());
+    }
+
+    @Test
+    void elPdfDeLaVentaMezcladaTraeLaLineaIncYLasFilasDeIvaEIncAparte() throws IOException {
+        VentaRegistrada v = venderElCasoMezclado();
+
+        byte[] bytes = new ReciboPdf().generar(recibos.recibo(v.id()), Optional.empty());
+
+        try (PDDocument documento = Loader.loadPDF(bytes)) {
+            String t = new PDFTextStripper().getText(documento);
+            assertTrue(t.contains("· INC $720"), t);
+            assertTrue(t.contains("· IVA $1.710"), t);
+            assertTrue(t.contains("Impuesto al consumo"), t);
+        }
     }
 
     @Test

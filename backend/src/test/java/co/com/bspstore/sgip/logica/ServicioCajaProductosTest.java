@@ -69,6 +69,10 @@ class ServicioCajaProductosTest {
 
     /** Un producto del catálogo, con costo, margen y proveedor: lo que la caja no debe copiar. */
     private static ProductoEnCatalogo producto(BigDecimal precioContado) {
+        return producto(precioContado, "IVA");
+    }
+
+    private static ProductoEnCatalogo producto(BigDecimal precioContado, String claseImpuesto) {
         return new ProductoEnCatalogo(11, "ARZ-500", "ARZ-500-S", "Arroz Diana", "500 g", "Arroz blanco",
                 "7701234567890", 4, "Granos", 9, "Distribuidora La Esperanza",
                 new BigDecimal("2500.00"), 120, 20, "ACTIVO",
@@ -77,7 +81,7 @@ class ServicioCajaProductosTest {
                 new BigDecimal("4046"), "SOBRE_COSTO", "SOBRE_COSTO",
                 0, 0, 0, 0, null, 0,
                 new BigDecimal("24.00"), new BigDecimal("36.00"),
-                null, null, new BigDecimal("24.00"), new BigDecimal("36.00"), 5, true);
+                null, null, new BigDecimal("24.00"), new BigDecimal("36.00"), 5, true, claseImpuesto);
     }
 
     // ------------------------------------------------------- el precio y si se puede vender
@@ -145,6 +149,15 @@ class ServicioCajaProductosTest {
     }
 
     @Test
+    void laFichaDeLaCajaTraeLaClaseDelImpuestoDelProducto() {
+        when(catalogo.porCodigoBarras(3, "7701234567890")).thenReturn(Optional.of(producto(new BigDecimal("3100"), "INC")));
+        when(catalogo.porCodigoBarras(3, "7701234567891")).thenReturn(Optional.of(producto(new BigDecimal("3100"))));
+
+        assertEquals("INC", servicio.porCodigo("7701234567890").orElseThrow().claseImpuesto());
+        assertEquals("IVA", servicio.porCodigo("7701234567891").orElseThrow().claseImpuesto());
+    }
+
+    @Test
     void laExistenciaNegativaSePasaTalCualYNoImpideLaFicha() {
         // Vender sin existencia lo decide la venta (con autorización); la ficha solo informa.
         ProductoEnCatalogo sinExistencia = producto(new BigDecimal("3100"));
@@ -157,7 +170,7 @@ class ServicioCajaProductosTest {
                 sinExistencia.tarifaContado(), sinExistencia.totalContado(), sinExistencia.totalCredito(),
                 sinExistencia.baseContado(), sinExistencia.baseCredito(), 0, 0, 0, 0, null, 0,
                 sinExistencia.margenContado(), sinExistencia.margenCredito(), null, null,
-                sinExistencia.porcentajeContado(), sinExistencia.porcentajeCredito(), 5, true);
+                sinExistencia.porcentajeContado(), sinExistencia.porcentajeCredito(), 5, true, "IVA");
         when(catalogo.porCodigoBarras(3, "1")).thenReturn(Optional.of(agotado));
 
         ProductoParaCaja p = servicio.porCodigo("1").orElseThrow();
