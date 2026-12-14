@@ -80,15 +80,41 @@ public class ConsultaVitrina {
      * anula a sí mismo cuando llega nulo, de modo que hay una sola sentencia y no una por combinación.
      */
     private static final String FILTROS = """
-            WHERE %1$s.empresa_id = :empresa
-              AND %1$s.activo = 1
-              AND (:patron IS NULL OR %1$s.nombre LIKE :patron)
-              AND (:categoria IS NULL OR %1$s.categoria_id = :categoria)
+            WHERE p.empresa_id = :empresa
+              AND p.activo = 1
+              AND (:patron IS NULL OR p.nombre LIKE :patron)
+              AND (:categoria IS NULL OR p.categoria_id = :categoria)
             """;
+
+    private static final String SQL_CONTAR = """
+            SELECT COUNT(*) FROM productos p
+            %s""".formatted(FILTROS);
+
+    /**
+     * La página, a la vista de las pruebas y del analizador de SQL del CI (que solo reconstruye constantes):
+     * ordena y corta primero sobre `productos`, por el índice de la V54, y solo después se une a la vista de
+     * precios para esas filas, como la página del catálogo del administrador. {@code tieneImagen} pide lo mismo
+     * que la ruta de la imagen: la principal con la miniatura guardada.
+     */
+    static final String SQL_PAGINA = """
+            SELECT v.producto_id, v.nombre, v.presentacion, v.categoria, v.total_contado,
+                   v.tributacion_sin_configurar, v.existencia,
+                   EXISTS (SELECT 1 FROM producto_imagenes i
+                            WHERE i.empresa_id = v.empresa_id
+                              AND i.producto_id = v.producto_id
+                              AND i.principal = TRUE
+                              AND i.miniatura_ruta IS NOT NULL) AS tiene_imagen
+              FROM (SELECT p.producto_id AS id_de_la_pagina FROM productos p
+                    %s ORDER BY p.nombre, p.producto_id
+                     LIMIT :tamano OFFSET :desde) AS pagina
+              JOIN v_precios_producto v ON v.producto_id = pagina.id_de_la_pagina
+               AND v.empresa_id = :empresa
+             ORDER BY v.nombre, v.producto_id
+            """.formatted(FILTROS);
 
     /** Cuántos productos activos de la empresa cumplen los filtros, sin importar la página. */
     public long contarProductos(Integer empresaId, String busqueda, Integer categoriaId) {
-        return jdbc.sql("SELECT COUNT(*) FROM productos p " + FILTROS.formatted("p"))
+        return jdbc.sql(SQL_CONTAR)
                 .param("empresa", empresaId)
                 .param("patron", patronDe(busqueda))
                 .param("categoria", categoriaId)
@@ -96,31 +122,10 @@ public class ConsultaVitrina {
                 .single();
     }
 
-    /**
-     * Una página: {@code desde} filas saltadas y a lo sumo {@code tamano} devueltas, por nombre y, a igual
-     * nombre, por identificador. Ordena y corta primero sobre `productos`, por el índice de la V54, y solo
-     * después se une a la vista de precios para esas filas, como la página del catálogo del administrador.
-     *
-     * {@code tieneImagen} pide lo mismo que la ruta de la imagen: la principal con la miniatura guardada.
-     */
+    /** Una página: {@code desde} filas saltadas y a lo sumo {@code tamano} devueltas, por nombre y luego por identificador. */
     public List<ProductoDeVitrina> productos(Integer empresaId, String busqueda, Integer categoriaId,
                                              long desde, int tamano) {
-        return jdbc.sql("""
-                        SELECT v.producto_id, v.nombre, v.presentacion, v.categoria, v.total_contado,
-                               v.tributacion_sin_configurar, v.existencia,
-                               EXISTS (SELECT 1 FROM producto_imagenes i
-                                        WHERE i.empresa_id = v.empresa_id
-                                          AND i.producto_id = v.producto_id
-                                          AND i.principal = TRUE
-                                          AND i.miniatura_ruta IS NOT NULL) AS tiene_imagen
-                          FROM (SELECT p.producto_id AS id_de_la_pagina FROM productos p
-                        """ + FILTROS.formatted("p") + """
-                                 ORDER BY p.nombre, p.producto_id
-                                 LIMIT :tamano OFFSET :desde) AS pagina
-                          JOIN v_precios_producto v ON v.producto_id = pagina.id_de_la_pagina
-                           AND v.empresa_id = :empresa
-                         ORDER BY v.nombre, v.producto_id
-                        """)
+        return jdbc.sql(SQL_PAGINA)
                 .param("empresa", empresaId)
                 .param("patron", patronDe(busqueda))
                 .param("categoria", categoriaId)
