@@ -26,6 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import java.net.URI;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -213,6 +214,19 @@ class VitrinaSeguridadTest {
         String cuerpo = r.andReturn().getResponse().getContentAsString();
         assertFalse(cuerpo.contains(CLAVE), "el 400 repite la clave: " + cuerpo);
         assertFalse(cuerpo.contains("/api/"), "el 400 repite la ruta: " + cuerpo);
+    }
+
+    @Test
+    void unTramoCodificadoLlevaLasTresCabecerasYElFiltroInvalidoNoRepiteLaRuta() throws Exception {
+        // «%69» es una «i»: Spring decodifica el tramo y el controlador responde, así que las cabeceras y el
+        // `instance` neutro tienen que decidirse sobre la ruta decodificada y no sobre la cruda.
+        when(servicio.productos(any(), any(), any(), any()))
+                .thenThrow(new FiltroInvalidoException("La página debe ser un número entero, cero o mayor."));
+
+        ResultActions r = mvc.perform(get(URI.create("/api/v1/publ%69co/catalogos/" + CLAVE + "/productos?pagina=-1")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.instance").value("about:blank"));
+        lasTresCabeceras(r);
     }
 
     @Test
