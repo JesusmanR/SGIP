@@ -17,10 +17,11 @@ import java.math.BigDecimal;
  * @param base           subtotal menos descuento
  * @param tarifaIva      tarifa aplicada
  * @param tratamientoIva cómo se trata el IVA del producto
- * @param iva            IVA de la línea
- * @param total          base más IVA
+ * @param claseImpuesto  de qué impuesto es {@code iva}: {@code "IVA"} o {@code "INC"}
+ * @param iva            impuesto de la línea, sea IVA o INC según {@code claseImpuesto}
+ * @param total          base más impuesto
  */
 public record LineaCalculada(Integer productoId, int cantidad, BigDecimal precioUnitario,
         BigDecimal subtotal, BigDecimal descuento, BigDecimal base, BigDecimal tarifaIva,
-        String tratamientoIva, BigDecimal iva, BigDecimal total) {
+        String tratamientoIva, String claseImpuesto, BigDecimal iva, BigDecimal total) {
 }

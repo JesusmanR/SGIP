@@ -160,11 +160,11 @@ public class ServicioCotizaciones {
 
         // 8 y 9. La cabecera y las líneas.
         Long id = cotizaciones.insertarCabecera(new NuevaCotizacion(empresaId, numero, clienteId, usuarioId, hoy, vence,
-                vigenciaDias, calculada.subtotal(), calculada.iva(), texto(s.observaciones())));
+                vigenciaDias, calculada.subtotal(), calculada.iva(), calculada.inc(), texto(s.observaciones())));
         List<NuevaLinea> lineas = new ArrayList<>(calculada.lineas().size());
         for (LineaCalculada l : calculada.lineas()) {
             lineas.add(new NuevaLinea(l.productoId(), l.cantidad(), l.precioUnitario(), l.tarifaIva(),
-                    l.tratamientoIva(), l.subtotal(), l.iva()));
+                    l.tratamientoIva(), l.claseImpuesto(), l.subtotal(), l.iva()));
         }
         cotizaciones.insertarLineas(empresaId, id, lineas);
 
@@ -404,13 +404,14 @@ public class ServicioCotizaciones {
             // Sin fila en la vista (producto inactivo) no hay nada de hoy.
             Optional<LineaPedida> vendibleHoy = l.existenciaHoy() == null ? Optional.empty()
                     : LineaVendible.de(l.productoId(), l.cantidad(), null,
-                            new PrecioVigente(l.productoId(), l.precioHoy(), l.tarifaHoy(), l.tratamientoHoy()));
+                            new PrecioVigente(l.productoId(), l.precioHoy(), l.tarifaHoy(), l.tratamientoHoy(),
+                                    l.claseHoy()));
             lineas.add(new LineaDeCotizacion(l.productoId(), l.codigo(), l.nombre(), l.cantidad(), l.precioUnitario(),
                     l.tarifaIva(), l.tratamientoIva(), l.subtotal(), l.valorIva(),
                     vencida ? vendibleHoy.map(LineaPedida::precioUnitario).orElse(null) : null,
                     vencida ? vendibleHoy.isPresent() : l.activo(),
                     l.existenciaHoy(), vendibleHoy.map(LineaPedida::precioUnitario).orElse(null), l.tarifaHoy(),
-                    l.tratamientoHoy()));
+                    l.tratamientoHoy(), l.claseImpuesto(), l.claseHoy()));
         }
         return new CotizacionDetalle(c.id(), c.numero(), c.estado(), c.fechaEmision(), c.fechaVencimiento(),
                 c.vigenciaDias(), c.clienteId(), c.clienteNombre(), c.clienteIdentificacion(), c.usuarioId(),

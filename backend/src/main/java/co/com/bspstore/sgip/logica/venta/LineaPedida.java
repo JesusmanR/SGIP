@@ -13,8 +13,9 @@ import java.math.BigDecimal;
  * @param precioUnitario precio sin IVA que fijó el servidor
  * @param tarifaIva      tarifa del IVA del producto
  * @param tratamientoIva cómo se trata el IVA del producto
+ * @param claseImpuesto  de qué impuesto es la tarifa: {@code "IVA"} o {@code "INC"} (el cálculo rechaza otra)
  * @param descuento      descuento de la línea; nulo si no tiene
  */
 public record LineaPedida(Integer productoId, int cantidad, BigDecimal precioUnitario,
-        BigDecimal tarifaIva, String tratamientoIva, Descuento descuento) {
+        BigDecimal tarifaIva, String tratamientoIva, String claseImpuesto, Descuento descuento) {
 }

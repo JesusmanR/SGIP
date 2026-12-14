@@ -285,7 +285,8 @@ public class RegistradorDeVenta {
         // con una clave única y aquí se traduce a una excepción propia en lugar de un 500.
         try {
             ventaId = ventas.insertarVenta(new NuevaVenta(empresa, consecutivo, cliente.id(), cajero, ahora, turno,
-                    calculada.subtotal(), calculada.descuento(), calculada.iva(), hayEncargo, autorizadaPor,
+                    calculada.subtotal(), calculada.descuento(), calculada.iva(), calculada.inc(), hayEncargo,
+                    autorizadaPor,
                     hayEncargo ? s.motivoEncargo() : null,
                     autorizadaPor != null && autorizadaPor.equals(cajero), clave, huella,
                     s.descuentoTotal() == null ? null : s.descuentoTotal().tipo(),
@@ -445,7 +446,8 @@ public class RegistradorDeVenta {
 
     /**
      * Las líneas con el precio del servidor. Con {@code congelada} (la cotización vigente que se cobra con sus
-     * precios), cada línea de un producto cotizado usa el triple congelado (precio, tarifa, tratamiento) aunque hoy
+     * precios), cada línea de un producto cotizado usa lo congelado (precio, tarifa, tratamiento y clase del
+     * impuesto: una cotización hecha antes de activar el INC se cobra con la clase IVA) aunque hoy
      * el producto no tenga regla de precio; los demás productos usan el de hoy. Un producto sin fila en la vista no
      * está activo y no se vende (RF-17), tenga o no precio congelado. Los montos los calcula {@code CalculoDeVenta},
      * con el redondeo por línea de siempre: no se copian los de la cotización.
@@ -462,7 +464,8 @@ public class RegistradorDeVenta {
             LineaCongelada congeladaDelProducto = congelada == null ? null : congelada.lineas().get(l.productoId());
             if (vigente != null && congeladaDelProducto != null) {
                 vigente = new PrecioVigente(l.productoId(), congeladaDelProducto.precioUnitario(),
-                        congeladaDelProducto.tarifaIva(), congeladaDelProducto.tratamientoIva());
+                        congeladaDelProducto.tarifaIva(), congeladaDelProducto.tratamientoIva(),
+                        congeladaDelProducto.claseImpuesto());
             }
             LineaPedida p = vigente == null ? null
                     : LineaVendible.de(l.productoId(), l.cantidad(), l.descuento(), vigente).orElse(null);
@@ -549,7 +552,8 @@ public class RegistradorDeVenta {
                 throw new VentaInvalidaException(IMPORTE_DESMEDIDO);
             }
             lineas.add(new NuevaLinea(c.productoId(), c.cantidad(), c.precioUnitario(), costo, c.tarifaIva(),
-                    c.tratamientoIva(), c.subtotal(), c.descuento(), c.iva(), utilidad.setScale(2, RoundingMode.HALF_UP),
+                    c.tratamientoIva(), c.claseImpuesto(), c.subtotal(), c.descuento(), c.iva(),
+                    utilidad.setScale(2, RoundingMode.HALF_UP),
                     e.encargo(), e.encargo() > 0 ? s.lineas().get(i).entregaEstimada() : null));
         }
         return lineas;

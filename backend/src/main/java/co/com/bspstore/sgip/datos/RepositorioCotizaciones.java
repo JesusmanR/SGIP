@@ -41,14 +41,17 @@ public class RepositorioCotizaciones {
         this.plantilla = plantilla;
     }
 
-    /** La cabecera por guardar. Se guarda siempre {@code VIGENTE}, sin descuento ni envío. */
+    /**
+     * La cabecera por guardar. Se guarda siempre {@code VIGENTE}, sin descuento ni envío. {@code iva} es todo el
+     * impuesto de las líneas e {@code inc} la parte que es impuesto al consumo.
+     */
     public record NuevaCotizacion(Integer empresaId, String consecutivo, Integer clienteId, Integer usuarioId,
                                   LocalDate fechaEmision, LocalDate fechaVencimiento, int vigenciaDias,
-                                  BigDecimal subtotal, BigDecimal iva, String observaciones) {}
+                                  BigDecimal subtotal, BigDecimal iva, BigDecimal inc, String observaciones) {}
 
-    /** Una línea por guardar, con el triple congelado y los importes que dio el cálculo de la venta. */
+    /** Una línea por guardar, con lo congelado (precio, tarifa, tratamiento, clase) y los importes del cálculo. */
     public record NuevaLinea(Integer productoId, int cantidad, BigDecimal precioUnitario, BigDecimal tarifaIva,
-                             String tratamientoIva, BigDecimal subtotal, BigDecimal valorIva) {}
+                             String tratamientoIva, String claseImpuesto, BigDecimal subtotal, BigDecimal valorIva) {}
 
     /** La cabecera leída, con el estado ya calculado para el día dado. */
     public record Cabecera(Long id, String numero, String estado, LocalDate fechaEmision, LocalDate fechaVencimiento,
@@ -57,11 +60,14 @@ public class RepositorioCotizaciones {
                            BigDecimal total, String observaciones, Long ventaId, String ventaNumero,
                            String motivoAnulacion, boolean consumidorFinal) {}
 
-    /** Una línea leída, con el nombre y el código del producto y si el producto sigue activo. */
+    /**
+     * Una línea leída, con el nombre y el código del producto y si el producto sigue activo. {@code claseHoy} sale
+     * de la vista como {@code tarifaHoy}: nula si el producto ya no está activo.
+     */
     public record Linea(Integer productoId, String codigo, String nombre, boolean activo, int cantidad,
                         BigDecimal precioUnitario, BigDecimal tarifaIva, String tratamientoIva, BigDecimal subtotal,
                         BigDecimal valorIva, Integer existenciaHoy, BigDecimal precioHoy, BigDecimal tarifaHoy,
-                        String tratamientoHoy) {}
+                        String tratamientoHoy, String claseImpuesto, String claseHoy) {}
 
     /**
      * Lo que pide la lista: el estado (uno de {@code VIGENTE}, {@code VENCIDA}, {@code CONVERTIDA},
@@ -176,9 +182,12 @@ public class RepositorioCotizaciones {
                 .optional();
     }
 
-    /** Una línea congelada de la cotización: lo que se ofreció, para cobrarlo igual mientras siga vigente. */
+    /**
+     * Una línea congelada de la cotización: lo que se ofreció, para cobrarlo igual mientras siga vigente, con la
+     * clase del impuesto que tenía al cotizar.
+     */
     public record LineaCongelada(int cantidad, BigDecimal precioUnitario, BigDecimal tarifaIva,
-                                 String tratamientoIva) {}
+                                 String tratamientoIva, String claseImpuesto) {}
 
     /**
      * La cotización tomada para convertirla en venta: su estado GUARDADO (una vencida sigue {@code VIGENTE}; quien
@@ -191,7 +200,7 @@ public class RepositorioCotizaciones {
                                      Integer clienteId) {}
 
     private record LineaDeProducto(Integer productoId, int cantidad, BigDecimal precioUnitario, BigDecimal tarifaIva,
-                                   String tratamientoIva) {}
+                                   String tratamientoIva, String claseImpuesto) {}
 
     /**
      * Toma la fila de la cotización de la empresa con {@code FOR UPDATE}, por {@code PRIMARY} (véase
@@ -214,7 +223,8 @@ public class RepositorioCotizaciones {
             Map<Integer, LineaCongelada> lineas = new LinkedHashMap<>();
             for (LineaDeProducto l : jdbc.sql("""
                             SELECT producto_id AS productoId, cantidad, precio_unitario AS precioUnitario,
-                                   tarifa_iva AS tarifaIva, tratamiento_iva AS tratamientoIva
+                                   tarifa_iva AS tarifaIva, tratamiento_iva AS tratamientoIva,
+                                   clase_impuesto AS claseImpuesto
                               FROM cotizacion_items
                              WHERE empresa_id = :empresa AND cotizacion_id = :id
                              ORDER BY producto_id
@@ -224,7 +234,7 @@ public class RepositorioCotizaciones {
                     .query(LineaDeProducto.class)
                     .list()) {
                 lineas.put(l.productoId(), new LineaCongelada(l.cantidad(), l.precioUnitario(), l.tarifaIva(),
-                        l.tratamientoIva()));
+                        l.tratamientoIva(), l.claseImpuesto()));
             }
             return new CotizacionBloqueada(c.id(), c.numero(), c.estado(), c.fechaVencimiento(), c.clienteId(),
                     Map.copyOf(lineas));
@@ -287,9 +297,9 @@ public class RepositorioCotizaciones {
         jdbc.sql("""
                         INSERT INTO cotizaciones (empresa_id, consecutivo, cliente_id, usuario_id, estado,
                                                   fecha_emision, vigencia_dias, fecha_vencimiento, subtotal,
-                                                  descuento, iva, envio, observaciones)
+                                                  descuento, iva, inc, envio, observaciones)
                         VALUES (:empresa, :consecutivo, :cliente, :usuario, 'VIGENTE',
-                                :emision, :vigencia, :vencimiento, :subtotal, 0, :iva, 0, :observaciones)
+                                :emision, :vigencia, :vencimiento, :subtotal, 0, :iva, :inc, 0, :observaciones)
                         """)
                 .param("empresa", c.empresaId())
                 .param("consecutivo", c.consecutivo())
@@ -300,6 +310,7 @@ public class RepositorioCotizaciones {
                 .param("vencimiento", c.fechaVencimiento())
                 .param("subtotal", c.subtotal())
                 .param("iva", c.iva())
+                .param("inc", c.inc())
                 .param("observaciones", c.observaciones())
                 .update(llaves);
         return llaves.getKeyAs(Number.class).longValue();
@@ -307,8 +318,8 @@ public class RepositorioCotizaciones {
 
     private static final String INSERTAR_LINEA = """
             INSERT INTO cotizacion_items (cotizacion_id, empresa_id, producto_id, cantidad, precio_unitario,
-                                          tarifa_iva, tratamiento_iva, subtotal, valor_iva)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                          tarifa_iva, tratamiento_iva, clase_impuesto, subtotal, valor_iva)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """;
 
     /** Las líneas de la cotización, en un solo lote. */
@@ -316,7 +327,7 @@ public class RepositorioCotizaciones {
         List<Object[]> valores = new ArrayList<>(lineas.size());
         for (NuevaLinea l : lineas) {
             valores.add(new Object[]{cotizacionId, empresaId, l.productoId(), l.cantidad(), l.precioUnitario(),
-                    l.tarifaIva(), l.tratamientoIva(), l.subtotal(), l.valorIva()});
+                    l.tarifaIva(), l.tratamientoIva(), l.claseImpuesto(), l.subtotal(), l.valorIva()});
         }
         plantilla.batchUpdate(INSERTAR_LINEA, valores);
     }
@@ -352,7 +363,7 @@ public class RepositorioCotizaciones {
 
     /**
      * Las líneas de la cotización, por producto, con lo de hoy de cada producto (la vista de precios, que solo trae
-     * productos activos: sin fila, los cuatro valores de hoy van nulos). Es la misma consulta de las líneas: no cuesta
+     * productos activos: sin fila, los valores de hoy van nulos). Es la misma consulta de las líneas: no cuesta
      * una más ni depende de cuántas líneas haya.
      */
     public List<Linea> lineas(Integer empresaId, Long cotizacionId) {
@@ -361,7 +372,8 @@ public class RepositorioCotizaciones {
                                i.precio_unitario AS precioUnitario, i.tarifa_iva AS tarifaIva,
                                i.tratamiento_iva AS tratamientoIva, i.subtotal, i.valor_iva AS valorIva,
                                h.existencia AS existenciaHoy, h.precio_contado AS precioHoy,
-                               h.tarifa_contado AS tarifaHoy, h.tratamiento_iva AS tratamientoHoy
+                               h.tarifa_contado AS tarifaHoy, h.tratamiento_iva AS tratamientoHoy,
+                               i.clase_impuesto AS claseImpuesto, h.clase_impuesto AS claseHoy
                           FROM cotizacion_items i
                           JOIN productos p ON p.empresa_id = i.empresa_id AND p.producto_id = i.producto_id
                           LEFT JOIN v_precios_producto h ON h.empresa_id = i.empresa_id AND h.producto_id = i.producto_id

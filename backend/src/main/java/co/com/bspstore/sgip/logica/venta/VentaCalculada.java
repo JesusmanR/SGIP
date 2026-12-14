@@ -12,10 +12,11 @@ import java.util.List;
  * @param lineas        las líneas con todo lo que se cobra
  * @param subtotal      suma de los subtotales
  * @param descuento     suma de los descuentos
- * @param iva           suma del IVA
+ * @param iva           suma del impuesto de todas las líneas, IVA e INC
+ * @param inc           la parte de {@code iva} que es INC: el impuesto de las líneas de clase {@code "INC"}
  * @param total         lo que paga el cliente
  * @param tieneDescuento si se pidió algún descuento, lo que exige la autorización con PIN
  */
 public record VentaCalculada(List<LineaCalculada> lineas, BigDecimal subtotal, BigDecimal descuento,
-        BigDecimal iva, BigDecimal total, boolean tieneDescuento) {
+        BigDecimal iva, BigDecimal inc, BigDecimal total, boolean tieneDescuento) {
 }

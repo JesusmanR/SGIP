@@ -18,10 +18,14 @@ import java.math.BigDecimal;
  * {@code existenciaHoy}, {@code precioContadoHoy} (sin IVA; nulo si hoy no tiene un precio que se pueda cobrar),
  * {@code tarifaIvaHoy} y {@code tratamientoIvaHoy} son lo de hoy del producto, en cualquier estado, para que la caja
  * que va a cobrar la cotización no pregunte producto por producto: nulos si el producto ya no está activo.
+ *
+ * {@code claseImpuesto} es la clase del impuesto congelada al cotizar ({@code "IVA"} o {@code "INC"}): con ella se
+ * vende la cotización vigente. {@code claseImpuestoHoy} es la de hoy, sacada de la vista como {@code tarifaIvaHoy}
+ * y nula si el producto ya no está activo.
  */
 public record LineaDeCotizacion(Integer productoId, String codigo, String nombre, int cantidad,
                                 BigDecimal precioUnitario, BigDecimal tarifaIva, String tratamientoIva,
                                 BigDecimal subtotal, BigDecimal valorIva, BigDecimal precioHoy, boolean disponible,
                                 Integer existenciaHoy, BigDecimal precioContadoHoy, BigDecimal tarifaIvaHoy,
-                                String tratamientoIvaHoy) {
+                                String tratamientoIvaHoy, String claseImpuesto, String claseImpuestoHoy) {
 }

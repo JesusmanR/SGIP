@@ -11,8 +11,8 @@ import java.util.Optional;
 /**
  * Cuándo un producto se puede vender y a qué precio: la regla que comparten la caja
  * ({@code RegistradorDeVenta}) y la cotización ({@code ServicioCotizaciones}). Así una cotización congela
- * exactamente el triple (precio, tarifa, tratamiento) que hoy cobraría la caja, y no hay dos reglas que se
- * puedan separar.
+ * exactamente el precio, la tarifa, el tratamiento y la clase del impuesto que hoy cobraría la caja, y no hay dos
+ * reglas que se puedan separar.
  *
  * Es lógica pura, sin base de datos: recibe el precio que la vista de precios dio para el producto.
  */
@@ -31,8 +31,8 @@ public final class LineaVendible {
 
     /**
      * La línea con el precio del servidor, o vacío si el producto no se puede vender: sin precio, con
-     * precio cero o desmedido, o con una tarifa o un tratamiento que el cálculo no admite. Lo último
-     * se averigua ensayando el propio cálculo con una unidad, de modo que la regla es una sola.
+     * precio cero o desmedido, o con una tarifa, un tratamiento o una clase de impuesto que el cálculo no admite.
+     * Lo último se averigua ensayando el propio cálculo con una unidad, de modo que la regla es una sola.
      *
      * El precio se redondea a pesos con HALF_UP, y una tarifa nula vale cero.
      */
@@ -48,11 +48,13 @@ public final class LineaVendible {
         BigDecimal tarifa = v.tarifa() == null ? BigDecimal.ZERO : v.tarifa();
         // 2. Se prueba la línea con el propio cálculo de la venta (una unidad): si lo rechaza, no se vende.
         try {
-            CalculoDeVenta.calcular(List.of(new LineaPedida(productoId, 1, precio, tarifa, v.tratamiento(), null)), null);
+            CalculoDeVenta.calcular(List.of(
+                    new LineaPedida(productoId, 1, precio, tarifa, v.tratamiento(), v.clase(), null)), null);
         } catch (IllegalArgumentException e) {
             return Optional.empty();
         }
-        return Optional.of(new LineaPedida(productoId, cantidad, precio, tarifa, v.tratamiento(), descuento));
+        return Optional.of(new LineaPedida(productoId, cantidad, precio, tarifa, v.tratamiento(), v.clase(),
+                descuento));
     }
 
     /** Que la suma de los subtotales quepa, con su IVA, en DECIMAL(14,2) antes de calcular. */
