@@ -116,7 +116,7 @@ public class FiltroCambioClave extends OncePerRequestFilter {
      * llegó, sin decodificar, y solo el {@code GET}: es la misma lista de {@link RutasPublicasDelCatalogo}.
      */
     static boolean esLecturaDelCatalogoPublico(HttpServletRequest peticion) {
-        return "GET".equals(peticion.getMethod()) && RutasPublicasDelCatalogo.coincide(peticion);
+        return "GET".equals(peticion.getMethod()) && RutasPublicasDelCatalogo.coincideCruda(peticion);
     }
 
     /**

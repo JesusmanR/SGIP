@@ -2,6 +2,8 @@ package co.com.bspstore.sgip.config;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import org.springframework.web.util.UrlPathHelper;
+
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -13,8 +15,9 @@ import java.util.regex.Pattern;
  * lista repartida entre los tres se desincroniza: una ruta abierta sin sus cabeceras, o con ellas pero cerrada
  * para quien tiene la clave inicial pendiente.
  *
- * Son plantillas exactas, sin prefijos ni comodines. La comparación de los filtros es sobre la ruta tal como
- * llegó, sin decodificar, y cada {@code {variable}} cubre un solo tramo: una barra, un tramo de más o una barra
+ * Son plantillas exactas, sin prefijos ni comodines. {@link #coincideCruda} compara la ruta tal como
+ * llegó, sin decodificar (la usa {@link FiltroCambioClave}, que ante la duda rechaza), y {@link #coincide} suma la
+ * decodificada (la usan las cabeceras y el 400, que ante la duda protegen). Cada {@code {variable}} cubre un solo tramo: una barra, un tramo de más o una barra
  * final dejan de coincidir y caen del lado que rechaza.
  */
 public final class RutasPublicasDelCatalogo {
@@ -36,7 +39,7 @@ public final class RutasPublicasDelCatalogo {
     }
 
     /** Si la ruta de la petición, sin el contexto de la aplicación y sin decodificar, es una de las cuatro. */
-    public static boolean coincide(HttpServletRequest peticion) {
+    public static boolean coincideCruda(HttpServletRequest peticion) {
         String uri = peticion.getRequestURI();
         if (uri == null) {
             return false;
@@ -45,6 +48,22 @@ public final class RutasPublicasDelCatalogo {
         String ruta = (contexto != null && !contexto.isEmpty() && uri.startsWith(contexto))
                 ? uri.substring(contexto.length())
                 : uri;
+        return coincideTexto(ruta);
+    }
+
+    /**
+     * Si la petición es una de las cuatro, por la ruta tal como llegó o por la ya decodificada, que es la que
+     * ven Spring Security y MVC ({@code /publ%69co/} llega al controlador). Para quien solo añade protecciones
+     * (las cabeceras, el {@code instance} neutro del 400), abrir más es el lado seguro.
+     */
+    public static boolean coincide(HttpServletRequest peticion) {
+        if (coincideCruda(peticion)) {
+            return true;
+        }
+        return coincideTexto(UrlPathHelper.defaultInstance.getPathWithinApplication(peticion));
+    }
+
+    private static boolean coincideTexto(String ruta) {
         for (Pattern patron : PATRONES) {
             if (patron.matcher(ruta).matches()) {
                 return true;
