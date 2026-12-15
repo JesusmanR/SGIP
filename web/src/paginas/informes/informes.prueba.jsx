@@ -238,6 +238,22 @@ describe('cifras y textos', () => {
     expect(screen.getByText(/todo va con impuestos incluidos/i)).toBeInTheDocument()
   })
 
+  it('ventas netas sin impuesto al consumo en el período: ni columna ni indicador de INC', async () => {
+    api.informe.mockResolvedValue({
+      ...VENTAS,
+      totales: { ...VENTAS.totales, inc: 0, iva: 4230000 },
+    })
+    montar('/informes?informe=ventas-netas')
+    const tabla = await screen.findByRole('table')
+    expect(within(tabla).queryByRole('columnheader', { name: 'Impuesto al consumo' })).not.toBeInTheDocument()
+    const cifras = screen.getByRole('region', { name: /cifras/i })
+    expect(within(cifras).queryByText('Impuesto al consumo')).not.toBeInTheDocument()
+    expect(within(cifras).getByText('IVA incluido')).toBeInTheDocument()
+    expect(within(tabla).getAllByRole('columnheader').map((c) => c.textContent)).toEqual(
+      ['Producto', 'Vendidas', 'Devueltas', 'Subtotal', 'Desc.', 'IVA', 'Devol.', 'Neto'],
+    )
+  })
+
   it('ventas netas: informa el período que usó el servidor', async () => {
     montar('/informes?informe=ventas-netas')
     expect(await screen.findByText(/1 nov 2026/)).toBeInTheDocument()

@@ -571,7 +571,7 @@ class InformeVentasConBaseTest {
         assertEquals(77000, numero(hoja.porEtiqueta(), "Subtotal"), 0.001);
         assertEquals(2000, numero(hoja.porEtiqueta(), "Descuentos"), 0.001);
         assertEquals(14250, numero(hoja.porEtiqueta(), "IVA"), 0.001);
-        assertEquals(0, numero(hoja.porEtiqueta(), "Impuesto al consumo"), 0.001);
+        assertFalse(hoja.porEtiqueta().containsKey("Impuesto al consumo"), "sin INC no hay total de INC");
         assertEquals(89250, numero(hoja.porEtiqueta(), "Vendido (con impuestos)"), 0.001);
         assertEquals(29750, numero(hoja.porEtiqueta(), "Devoluciones"), 0.001);
         assertEquals(59500, numero(hoja.porEtiqueta(), "Ingreso neto"), 0.001);
@@ -579,8 +579,9 @@ class InformeVentasConBaseTest {
                 .getDataFormatString(), "el neto va en pesos");
         assertEquals("#,##0", hoja.porEtiqueta().get("Unidades vendidas").getCell(1).getCellStyle()
                 .getDataFormatString(), "las unidades");
+        // Sin impuesto al consumo en el período, las columnas de siempre.
         assertEquals(List.of("Producto", "Vendidas", "Devueltas", "Subtotal", "Descuentos", "IVA",
-                "Impuesto al consumo", "Vendido", "Devoluciones", "Neto"), hoja.encabezados());
+                "Vendido", "Devoluciones", "Neto"), hoja.encabezados());
         assertEquals(pantalla.totalFilas(), hoja.filas().size(), "la tabla completa, sin paginar");
 
         Row primera = hoja.filas().get(0);
@@ -589,9 +590,9 @@ class InformeVentasConBaseTest {
         assertTrue(primera.getCell(0).getCellStyle().getQuotePrefixed(), "el texto no es fórmula");
         assertEquals(4, primera.getCell(1).getNumericCellValue(), 0.001);
         assertEquals(1, primera.getCell(2).getNumericCellValue(), 0.001);
-        assertEquals(24990, primera.getCell(9).getNumericCellValue(), 0.001);
+        assertEquals(24990, primera.getCell(8).getNumericCellValue(), 0.001);
         assertEquals("#,##0", primera.getCell(1).getCellStyle().getDataFormatString(), "unidades");
-        for (int columna = 3; columna <= 9; columna++) {
+        for (int columna = 3; columna <= 8; columna++) {
             assertEquals("\"$\"#,##0", primera.getCell(columna).getCellStyle().getDataFormatString(),
                     "columna " + columna + " en pesos");
         }
