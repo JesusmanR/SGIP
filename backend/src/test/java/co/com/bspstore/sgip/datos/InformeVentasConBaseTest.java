@@ -610,7 +610,7 @@ class InformeVentasConBaseTest {
         assertEquals(59500, numero(hoja.porEtiqueta(), "Ingreso neto"), 0.001);
         assertEquals(2, hoja.filas().size());
         assertEquals("Vendedor", texto(hoja.filas().get(0).getCell(0)));
-        assertEquals(40460, hoja.filas().get(0).getCell(9).getNumericCellValue(), 0.001);
+        assertEquals(40460, hoja.filas().get(0).getCell(8).getNumericCellValue(), 0.001); // sin INC, Neto en la 8
         assertEquals("Prueba", texto(hoja.filas().get(1).getCell(0)));
     }
 
