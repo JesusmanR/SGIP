@@ -574,11 +574,11 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 
 ### Impuesto al consumo en los DTO (ADR-0038)
 
-`clase` / `claseImpuesto` valen `"IVA"` o `"INC"`. En todo DTO de salida de una venta o una cotización, `iva` es **solo el IVA** (el servidor ya le resta el INC) e `inc` es el impuesto al consumo aparte. Dónde aparece cada uno:
+`clase` / `claseImpuesto` valen `"IVA"` o `"INC"`. En las cabeceras de salida de una venta o una cotización (`Recibo`, `CotizacionDetalle` y los `Totales` y `Fila` de `InformeVentas`), `iva` es **solo el IVA** (el servidor ya le resta el INC) e `inc` es el impuesto al consumo aparte. En las líneas (`LineaCalculada`, `LineaDeRecibo`, `LineaDeCotizacion`), `iva` / `valorIva` es el impuesto de la línea, sea de la clase que sea, y `claseImpuesto` dice cuál. Dónde aparece cada uno:
 
 - `Recibo` y `CotizacionDetalle`: `inc` va después de `iva` y es `null` cuando vale 0. En `LineaDeRecibo`, `iva` es el impuesto de la línea de cualquier clase y `claseImpuesto` dice cuál.
 - `LineaDeCotizacion`: `claseImpuesto` (la cotizada) y `claseImpuestoHoy` (la que rige hoy, para avisar de cambios).
 - `InformeVentas` (`Totales` y `Fila`): `inc` va después de `iva`, nunca es nulo; `iva` suma solo las líneas de clase IVA, `inc` las de clase INC, y `vendido = subtotal - descuentos + iva + inc`. Las devoluciones no separan impuesto. El Excel (`/informes/ventas-netas/excel`) agrega la columna y el total «Impuesto al consumo» solo si el período tiene INC.
 - `VentaRegistrada.lineas` (`LineaCalculada`): `claseImpuesto` por línea.
-- `ProductoEnCatalogo`, `ProductoParaVenta` (vendedor) y `ProductoParaCaja`: `claseImpuesto` al final, tal como sale de `v_precios_producto`. Puede ser `"INC"` con tarifa 0 si la empresa apagó el interruptor: un rótulo «INC 8 %» exige clase INC y tarifa mayor que 0.
+- `ProductoEnCatalogo`, `ProductoParaVenta` (vendedor) y `ProductoParaCaja`: `claseImpuesto` al final, tal como sale de `v_precios_producto`. Con el interruptor apagado una regla de INC no cuenta y el producto lleva la regla que sigue, así que no sale `"INC"` con tarifa 0; aun así, un rótulo «INC 8 %» exige clase INC y tarifa mayor que 0.
 - La vitrina pública no lleva impuesto por producto.

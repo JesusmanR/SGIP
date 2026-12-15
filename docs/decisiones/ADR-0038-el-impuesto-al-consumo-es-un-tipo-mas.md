@@ -57,9 +57,14 @@ Después, cada impuesto se activa según **su** interruptor:
 
 - Clase IVA: como en el ADR-0024 (si `responsable_iva` es falso →
   `NO_GRAVADO`, tarifa 0; el umbral solo cuenta con la exclusión activa).
-- Clase INC: si `responsable_inc` es falso → `NO_GRAVADO`, tarifa 0. La regla
-  se conserva pero no se aplica, igual que una regla de IVA con la empresa no
-  responsable.
+- Clase INC: una regla de INC solo cuenta con `responsable_inc` verdadero.
+  Apagado, la regla se conserva pero el `LATERAL` la ignora al elegir la
+  ganadora, y el producto cae en la regla que sigue (la de categoría, después
+  la general), como si la de INC no existiera. No se trata como una regla de
+  IVA con la empresa no responsable (que deja el producto `NO_GRAVADO`): así,
+  una regla de INC creada con el interruptor apagado no le quita el IVA a
+  ningún producto. Encendido, cobra su tarifa aunque la empresa no sea
+  responsable de IVA.
 
 La vista expone además `clase_impuesto` (la del tipo ganador; `IVA` si no hay
 ninguno) y `responsable_inc`. Si `INC_8` está inactivo en el catálogo, el
@@ -76,7 +81,11 @@ impuesto»: si le aplica el INC por defecto, vale 0.
 | verdadero | verdadero | categoría `IVA_19` | IVA, 19 % |
 | falso | verdadero | categoría `IVA_19` | `NO_GRAVADO`, 0 % |
 | verdadero | verdadero | producto `EXCLUIDO` | `EXCLUIDO`, 0 % |
-| cualquiera | falso | producto `INC_8` | `NO_GRAVADO`, 0 % |
+| verdadero | falso | general `IVA_19` y producto `INC_8` | IVA, 19 % (la regla de INC no cuenta: rige la general) |
+| verdadero | falso | solo producto `INC_8` | vacío, 0 %, `tributacion_sin_configurar = 1` (como sin regla) |
+| falso | falso | solo producto `INC_8` | `NO_GRAVADO`, 0 % |
+| verdadero | falso | general `IVA_19` y categoría `INC_8` | IVA, 19 % |
+| verdadero | verdadero | general `IVA_19` y categoría `INC_8` | INC, 8 % (la regla de categoría) |
 | verdadero | verdadero | producto `INC_8` | INC, 8 % |
 | falso | verdadero | ninguna, con `INC_8` inactivo | `NO_GRAVADO`, 0 % (como apagado) |
 | verdadero | verdadero | ninguna | INC, 8 %, sin aviso |
@@ -159,6 +168,10 @@ generadas ni reescribir el historial; el diccionario de datos lo deja escrito.
 `EXCLUIDO_HASTA_UMBRAL` (panel, importación, precios) solo tratan el umbral
 del IVA; el INC no tiene umbral y los avisos de cercanía al umbral no se
 disparan con él.
+
+**La base de la retención de IVA debe restar el INC.** `tipos_retencion.RETEIVA`
+(inactiva hoy) no debe tomar `ventas.iva` como base sin restarle `inc`, porque
+`iva` incluye el impuesto al consumo.
 
 **El costo de la vista no sube.** El `LATERAL` es uno solo y el INC es un
 `JOIN` de una fila; los presupuestos de consultas que ya existían no se

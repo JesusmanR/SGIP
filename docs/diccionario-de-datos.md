@@ -268,7 +268,7 @@ Una fila por empresa (la clave primaria es `empresa_id`): interruptores tributar
 | `cotizacion_vigencia_dias` | `int` | no | `5` |  | Días hábiles de vigencia de una cotización (5 por omisión). |
 | `configuracion_completa` | `BOOL` | no | `0` |  | Cierto cuando alguien ya eligió la configuración tributaria (ADR-0024: vender sin configurarla también es válido). |
 | `actualizado_en` | `datetime` | no | `CURRENT_TIMESTAMP` |  | Instante de la última modificación. |
-| `responsable_inc` | `BOOL` | no | `0` |  | La empresa cobra el impuesto nacional al consumo (INC 8 %). Con él activo, todo producto sin regla propia de producto o de categoría lleva INC (fila virtual de `v_regla_iva`, ADR-0038). Apagado, ninguna regla de INC se aplica. V57. |
+| `responsable_inc` | `BOOL` | no | `0` |  | La empresa cobra el impuesto nacional al consumo (INC 8 %). Con él activo, todo producto sin regla propia de producto o de categoría lleva INC (fila virtual de `v_regla_iva`, ADR-0038). Apagado, ninguna regla de INC se aplica: se ignoran y rige la regla que sigue. V57. |
 
 **Clave primaria:** `(empresa_id)`
 
@@ -1724,7 +1724,7 @@ Columnas: `producto_id`, `empresa_id`, `codigo`, `sku`, `nombre`, `presentacion`
 
 ### v_regla_iva
 
-Resuelve el impuesto aplicable a cada producto, una fila por producto. Orden: la regla del producto, la de categoría, el INC por defecto y la regla general. El INC por defecto es una fila virtual que apunta a `INC_8`, sin `regla_iva_id`, y solo existe si `empresa_config.responsable_inc` es verdadero y `INC_8` está activo (ADR-0038). Cada impuesto se activa con su interruptor: si la empresa no es responsable de IVA, un impuesto de clase IVA sale NO_GRAVADO con tarifa 0; si no es responsable del INC, uno de clase INC sale igual. El umbral de exclusión solo cuenta si la empresa activó la exclusión (`empresa_config`).
+Resuelve el impuesto aplicable a cada producto, una fila por producto. Orden: la regla del producto, la de categoría, el INC por defecto y la regla general. El INC por defecto es una fila virtual que apunta a `INC_8`, sin `regla_iva_id`, y solo existe si `empresa_config.responsable_inc` es verdadero y `INC_8` está activo (ADR-0038). Cada impuesto se activa con su interruptor: si la empresa no es responsable de IVA, un impuesto de clase IVA sale NO_GRAVADO con tarifa 0; si no es responsable del INC, sus reglas de clase INC no cuentan: se ignoran al elegir la ganadora y el producto lleva la regla que sigue (la de categoría o la general), como si la de INC no existiera. El umbral de exclusión solo cuenta si la empresa activó la exclusión (`empresa_config`).
 
 Columnas: `producto_id`, `empresa_id`, `tipo_impuesto_id`, `codigo_impuesto`, `tratamiento`, `umbral_uvt`, `tarifa`, `regla_iva_id`, `responsable_iva`, `clase_impuesto`, `responsable_inc`.
 

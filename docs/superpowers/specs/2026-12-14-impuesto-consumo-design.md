@@ -119,16 +119,24 @@ La vista sigue dando **una fila por producto**. La regla ganadora se elige así:
 Después, cada impuesto se activa según **su** clase:
 - Clase IVA: como hoy (si `responsable_iva` es falso → `NO_GRAVADO`, tarifa 0;
   umbral según `aplica_exclusion_umbral`).
-- Clase INC: si `responsable_inc` es falso → `NO_GRAVADO`, tarifa 0 (la regla
-  se conserva pero no se aplica, igual que el IVA del ADR-0024).
+- Clase INC: una regla de INC solo cuenta si `responsable_inc` es verdadero.
+  Si es falso, la regla se conserva pero se ignora al elegir la ganadora: el
+  producto cae en la regla que sigue (la de categoría, después la general),
+  exactamente como si la de INC no existiera. Así, una regla de INC creada con
+  el interruptor apagado no le quita el IVA a ningún producto. Con el
+  interruptor encendido, la regla de INC cobra su tarifa aunque la empresa no
+  sea responsable de IVA.
 
 La vista expone además `clase_impuesto` (la clase del tipo ganador; `'IVA'`
 cuando no hay ninguno) y `responsable_inc`.
 
 **Forma de la vista (fijada, no se deja al constructor).** El `LATERAL` actual
-(V38:139-153) se conserva y sigue eligiendo la regla real ganadora, ahora
-devolviendo también `ri.producto_id IS NOT NULL OR ri.categoria_id IS NOT NULL`
-como `especifica`. Fuera del `LATERAL`, un `LEFT JOIN tipos_impuesto inc ON
+(V38:139-153) sigue siendo uno solo por producto y sigue eligiendo la regla
+real ganadora, ahora devolviendo también `ri.producto_id IS NOT NULL OR
+ri.categoria_id IS NOT NULL` como `especifica` y con un filtro más:
+`ti.clase <> 'INC' OR COALESCE(ec.responsable_inc, FALSE) = TRUE` (las reglas
+de INC no cuentan con el interruptor apagado; las de IVA se eligen igual que
+en la V38). Fuera del `LATERAL`, un `LEFT JOIN tipos_impuesto inc ON
 inc.codigo = 'INC_8' AND inc.activo = TRUE AND ec.responsable_inc = TRUE`
 (una sola fila, sin costo por producto). El tipo efectivo es:
 
@@ -175,7 +183,11 @@ Tabla que deben cumplir las pruebas:
 | verdadero | verdadero | categoría `IVA_19` | IVA, 19 % |
 | falso | verdadero | categoría `IVA_19` | `NO_GRAVADO`, 0 % |
 | verdadero | verdadero | producto `EXCLUIDO` | `EXCLUIDO`, 0 % |
-| cualquiera | falso | producto `INC_8` | `NO_GRAVADO`, 0 % |
+| verdadero | falso | general `IVA_19` y producto `INC_8` | IVA, 19 % (la regla de INC no cuenta: rige la general) |
+| verdadero | falso | solo producto `INC_8` | vacío, 0 %, `tributacion_sin_configurar = 1` (como sin regla) |
+| falso | falso | solo producto `INC_8` | `NO_GRAVADO`, 0 % |
+| verdadero | falso | general `IVA_19` y categoría `INC_8` | IVA, 19 % |
+| verdadero | verdadero | general `IVA_19` y categoría `INC_8` | INC, 8 % (la regla de categoría) |
 | verdadero | verdadero | producto `INC_8` | INC, 8 % |
 | falso | verdadero | ninguna, pero `INC_8` inactivo en el catálogo | `NO_GRAVADO`, 0 % (como apagado) |
 | verdadero | verdadero | ninguna | INC, 8 %, `tributacion_sin_configurar = 0` |

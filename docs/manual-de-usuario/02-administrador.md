@@ -113,11 +113,11 @@ Caso de uso [CU-28](../casos-de-uso/CU-28-configurar-impuestos.md). Menú «Impu
 
 Es un impuesto distinto del IVA. Lo cobran los restaurantes, las cafeterías, las panaderías y las pastelerías por la comida y la bebida que venden. Si tu negocio es de una persona, tiene un solo local y vende menos de 3.500 UVT al año, no estás obligado. Si no sabes si te toca, pregúntale a tu contador: el sistema no lo decide por ti.
 
-- **Para activarlo:** en «Impuestos», responde «¿Tu negocio cobra impuesto al consumo (8 %)?» marcando «Sí, cobro impuesto al consumo» y guarda.
+- **Para activarlo:** en «Impuestos», responde «¿Tu negocio cobra impuesto al consumo (8 %)?» marcando «Sí, cobro impuesto al consumo» y guarda. Si en ese momento hay una venta abierta en la Caja, recarga la Caja antes de cobrar.
 - **Qué pasa al activarlo:** todos tus productos llevan el 8 %. La pantalla te lo avisa. Si tenías una regla general de IVA, deja de aplicarse a los productos que no tienen regla propia.
 - **Si algún producto debe seguir con IVA** (por ejemplo, una bebida empacada), crea una regla para su categoría o para ese producto con «Nueva regla de impuesto» y elige el IVA que le toca.
 - **Si no lo activas**, no cambia nada: tus precios, recibos e informes quedan como siempre.
-- **Para apagarlo:** quita la marca y guarda. Lo que ya vendiste queda como se vendió. Las reglas que creaste con este impuesto se guardan, pero no se aplican mientras esté apagado.
+- **Para apagarlo:** quita la marca y guarda. Lo que ya vendiste queda como se vendió. Las reglas que creaste con este impuesto se guardan, pero no se aplican mientras esté apagado: esos productos siguen con la otra regla que les toque (por ejemplo, tu regla general de IVA).
 
 Cuando un producto lleva este impuesto, en el catálogo ves «con INC 8 %» junto a su precio. En el recibo, la cotización y la caja el impuesto sale en su propia fila, «Impuesto al consumo», separado del IVA. Esa fila solo aparece cuando hay algo que mostrar.
 
