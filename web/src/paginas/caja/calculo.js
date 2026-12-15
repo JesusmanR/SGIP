@@ -82,8 +82,11 @@ const CERO = {
   lineas: [], subtotal: 0, descuento: 0, iva: 0, inc: 0, total: 0, tieneDescuento: false, motivo: null,
 }
 
-/** La clase de impuesto de una línea: `INC` solo si lo dice; cualquier otra cosa (o nada) es IVA. */
-const claseDe = (l) => (l.claseImpuesto === 'INC' ? 'INC' : 'IVA')
+/**
+ * La clase de impuesto de una línea o de un producto: `INC` solo si lo dice; cualquier otra cosa (o nada,
+ * como un carrito guardado antes del INC) es IVA. Es la única regla: `venta.js` la usa también.
+ */
+export const claseDeImpuesto = (l) => (l?.claseImpuesto === 'INC' ? 'INC' : 'IVA')
 
 /**
  * `lineas`: `[{ clave, productoId, precio, tarifaIva, claseImpuesto, cantidad, descuento: { tipo, valor } | null }]`,
@@ -132,7 +135,7 @@ export function calcularVistaPrevia(lineasEscaneadas, descuentoTotal = null) {
     const descuentoDeLinea = propios[i] + repartido[i]
     const base = subtotales[i] - descuentoDeLinea
     const ivaDeLinea = mitadArriba(base * escalado(l.tarifaIva), ESCALA)
-    const clase = claseDe(l)
+    const clase = claseDeImpuesto(l)
     const incDeLinea = clase === 'INC' ? ivaDeLinea : 0n
     salida.push({
       clave: l.clave,

@@ -7,6 +7,7 @@
  * productos del catálogo, nunca crea uno.
  */
 import { MESES, ahoraISO, hoyISO } from '../../servicios/fechas.js'
+import { claseDeImpuesto } from './calculo.js'
 
 export const CANTIDAD_MAXIMA = 99999
 
@@ -28,8 +29,8 @@ export const lineaDeProducto = (producto) => base({ producto })
 export const nombreDe = (l) => l.producto.nombre
 export const precioDe = (l) => Number(l.producto.precio)
 export const tarifaDe = (l) => Number(l.producto.tarifaIva ?? 0)
-/** La clase de impuesto del producto (`IVA` o `INC`); un carrito guardado antes del INC no la trae y es IVA. */
-export const claseDe = (l) => l.producto.claseImpuesto ?? 'IVA'
+/** La clase de impuesto del producto (`IVA` o `INC`), con la regla única de `calculo.js`. */
+export const claseDe = (l) => claseDeImpuesto(l.producto)
 
 /** La cantidad como número entero de 1 a 99 999, o NaN si lo escrito no vale. */
 export function cantidadDe(l) {
@@ -145,11 +146,11 @@ export function cargaDeCotizacion(detalle) {
     const fijo = congelada
       ? {
         precio: Number(l.precioUnitario), tarifaIva: Number(l.tarifaIva ?? 0), tratamientoIva: l.tratamientoIva,
-        claseImpuesto: l.claseImpuesto ?? 'IVA',
+        claseImpuesto: claseDeImpuesto(l),
       }
       : {
         precio: Number(l.precioHoy), tarifaIva: Number(l.tarifaIvaHoy ?? 0), tratamientoIva: l.tratamientoIvaHoy,
-        claseImpuesto: l.claseImpuestoHoy ?? 'IVA',
+        claseImpuesto: claseDeImpuesto({ claseImpuesto: l.claseImpuestoHoy }),
       }
     productos[l.productoId] = { tope: l.cantidad, congelado: congelada ? fijo : null }
     return base({
@@ -190,7 +191,7 @@ export function lineasConPreciosDeHoy(lineas, detalle) {
         producto: {
           ...l.producto, existencia: d.existenciaHoy, precio: Number(d.precioContadoHoy),
           tarifaIva: Number(d.tarifaIvaHoy ?? 0), tratamientoIva: d.tratamientoIvaHoy,
-          claseImpuesto: d.claseImpuestoHoy ?? 'IVA',
+          claseImpuesto: claseDeImpuesto({ claseImpuesto: d.claseImpuestoHoy }),
         },
       })
     } else perdidas.push(l.producto.nombre)
@@ -349,7 +350,7 @@ export function armarRecibo({ empresa, venta, lineas, pagos, cliente, cajero, do
   // línea se busca por su productoId.
   const porId = new Map(delServidor.map((s) => [s.productoId, s]))
   const suma = (campo, filtro = () => true) => delServidor.filter(filtro).reduce((a, l) => a + Number(l[campo]), 0)
-  const esInc = (s) => s.claseImpuesto === 'INC'
+  const esInc = (s) => claseDeImpuesto(s) === 'INC'
   return {
     empresa: venta.empresa ?? copiaDeLaEmpresa(empresa),
     consecutivo: venta.consecutivo,
@@ -365,7 +366,7 @@ export function armarRecibo({ empresa, venta, lineas, pagos, cliente, cajero, do
         subtotal: Number(s.subtotal ?? 0),
         descuento: Number(s.descuento ?? 0),
         iva: Number(s.iva ?? 0),
-        claseImpuesto: s.claseImpuesto ?? 'IVA',
+        claseImpuesto: claseDeImpuesto(s),
         total: Number(s.total ?? 0),
         encargo: esEncargo(l),
         entregaEstimada: esEncargo(l) ? l.entregaEstimada : null,

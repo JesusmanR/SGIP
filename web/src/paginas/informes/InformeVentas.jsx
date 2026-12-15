@@ -8,8 +8,11 @@ import '../../estilos/informes.css'
 // Informe de ventas netas por periodo, agrupadas por producto o por vendedor.
 export const NOMBRE = 'ventas-netas'
 
-/** Las columnas cambian según se agrupe por producto o por vendedor. */
-function columnasDe(agrupar) {
+/**
+ * Las columnas cambian según se agrupe por producto o por vendedor. La de «Impuesto al consumo» va solo si
+ * el período tiene INC (`conInc`, de los totales del período: no cambia de una página a otra).
+ */
+function columnasDe(agrupar, conInc) {
   return [
     { clave: 'nombre', titulo: agrupar === 'vendedor' ? 'Vendedor' : 'Producto', principal: true },
     { clave: 'vendidas', titulo: 'Vendidas', numerica: true, render: (f) => unidades(f.vendidas) },
@@ -17,7 +20,7 @@ function columnasDe(agrupar) {
     { clave: 'subtotal', titulo: 'Subtotal', numerica: true, render: (f) => pesos(f.subtotal) },
     { clave: 'descuentos', titulo: 'Desc.', numerica: true, render: (f) => pesos(f.descuentos) },
     { clave: 'iva', titulo: 'IVA', numerica: true, render: (f) => pesos(f.iva) },
-    { clave: 'inc', titulo: 'Impuesto al consumo', numerica: true, render: (f) => pesos(f.inc ?? 0) },
+    ...(conInc ? [{ clave: 'inc', titulo: 'Impuesto al consumo', numerica: true, render: (f) => pesos(f.inc ?? 0) }] : []),
     { clave: 'devoluciones', titulo: 'Devol.', numerica: true, render: (f) => pesos(f.devoluciones) },
     { clave: 'neto', titulo: 'Neto', numerica: true, render: (f) => pesos(f.neto) },
   ]
@@ -26,7 +29,7 @@ function columnasDe(agrupar) {
 /**
  * Ventas netas (RF-59): lo vendido menos lo devuelto, con impuestos, por producto o por vendedor. El servidor
  * separa el impuesto: `iva` es solo el de las líneas IVA e `inc` el impuesto al consumo; lo vendido suma los dos.
- * La columna de INC va siempre, como en el Excel.
+ * La columna y la cifra de INC salen solo si el período tiene INC, como en el Excel: sin INC, todo queda como antes.
  */
 export default function InformeVentas({ filtros, pagina, alCambiar, alCambiarPagina }) {
   const consulta = useInforme(NOMBRE, filtros, pagina)
@@ -48,6 +51,7 @@ export default function InformeVentas({ filtros, pagina, alCambiar, alCambiarPag
       <Resultado consulta={consulta}>
         {(datos) => {
           const t = datos.totales
+          const conInc = Number(t.inc) > 0
           return (
             <>
               <PeriodoUsado periodo={datos.periodo} />
@@ -57,14 +61,14 @@ export default function InformeVentas({ filtros, pagina, alCambiar, alCambiarPag
                 { rotulo: 'Ingreso neto', icono: 'cash', tonoIcono: 'verde', valor: pesos(t.neto) },
                 { rotulo: 'Descuentos', icono: 'percent', tonoIcono: 'azul', valor: pesos(t.descuentos) },
                 { rotulo: 'IVA incluido', icono: 'tag', tonoIcono: 'morado', valor: pesos(t.iva) },
-                { rotulo: 'Impuesto al consumo', icono: 'tag', tonoIcono: 'morado', valor: pesos(t.inc ?? 0) },
+                ...(conInc ? [{ rotulo: 'Impuesto al consumo', icono: 'invoice', tonoIcono: 'morado', valor: pesos(t.inc) }] : []),
               ]} />
               {datos.totalFilas === 0 ? (
                 <EstadoVacio titulo={`No hubo ventas entre ${entreFechas(datos.periodo)}.`}
                              detalle="Prueba con otro período." />
               ) : (
                 <>
-                  <TablaPaginada etiqueta="Ventas netas" columnas={columnasDe(datos.agrupar)} datos={datos}
+                  <TablaPaginada etiqueta="Ventas netas" columnas={columnasDe(datos.agrupar, conInc)} datos={datos}
                                  pagina={consulta.paginaMostrada} alCambiarPagina={alCambiarPagina} />
                   <Nota>
                     Todo va con impuestos incluidos. Un neto negativo aparece cuando se devuelve algo que se vendió en otro período.

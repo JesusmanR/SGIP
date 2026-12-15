@@ -1,6 +1,7 @@
 package co.com.bspstore.sgip.logica.informes;
 
 import co.com.bspstore.sgip.api.dto.InformeVentas;
+import co.com.bspstore.sgip.api.dto.InformeVentas.Fila;
 import co.com.bspstore.sgip.api.dto.InformeVentas.Totales;
 import co.com.bspstore.sgip.config.ContextoEmpresa;
 import co.com.bspstore.sgip.datos.RepositorioInformeVentas;
@@ -14,6 +15,9 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 import static co.com.bspstore.sgip.logica.informes.LibroDeInforme.celda;
 
@@ -73,6 +77,10 @@ public class ServicioInformeVentas {
      * Escribe el libro completo, sin paginar, en {@code salida}: los filtros usados, los totales y la tabla.
      * Las filas llegan con un cursor y se escriben a medida que llegan. Si algo falla antes de terminar no se
      * escribe ni un byte (ver {@link LibroDeInforme#escribir}).
+     *
+     * El total y la columna «Impuesto al consumo» salen solo si el período tiene INC: un negocio que no lo
+     * cobra recibe las columnas de siempre (el neto en la columna 8). Se decide con los totales del período,
+     * así todas las filas tienen las mismas columnas.
      */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public void escribirExcel(Periodo periodo, Agrupacion agrupar, OutputStream salida) throws IOException {
@@ -80,6 +88,7 @@ public class ServicioInformeVentas {
         // 1. Los totales se leen antes de abrir el cursor de filas: con el cursor abierto la conexión no admite otra consulta.
         Totales t = repositorio.resumen(empresa, periodo, agrupar).totales();
         String dimension = agrupar == Agrupacion.VENDEDOR ? "Vendedor" : "Producto";
+        boolean conInc = t.inc() != null && t.inc().signum() > 0;
 
         // 2. Se arma el libro: filtros usados, totales y, al final, la tabla con una fila por vendedor o producto leída con cursor.
         LibroDeInforme.escribir(salida, TITULO, libro -> {
@@ -91,18 +100,33 @@ public class ServicioInformeVentas {
             libro.total("Subtotal", t.subtotal(), Formato.PESOS);
             libro.total("Descuentos", t.descuentos(), Formato.PESOS);
             libro.total("IVA", t.iva(), Formato.PESOS);
-            libro.total("Impuesto al consumo", t.inc(), Formato.PESOS);
+            if (conInc) {
+                libro.total("Impuesto al consumo", t.inc(), Formato.PESOS);
+            }
             libro.total("Vendido (con impuestos)", t.vendido(), Formato.PESOS);
             libro.total("Devoluciones", t.devoluciones(), Formato.PESOS);
             libro.total("Ingreso neto", t.neto(), Formato.PESOS);
-            libro.encabezados(dimension, "Vendidas", "Devueltas", "Subtotal", "Descuentos", "IVA",
-                    "Impuesto al consumo", "Vendido", "Devoluciones", "Neto");
-            repositorio.recorrer(empresa, periodo, agrupar, f -> libro.fila(
-                    f.nombre(), f.vendidas(), f.devueltas(),
-                    celda(f.subtotal(), Formato.PESOS), celda(f.descuentos(), Formato.PESOS),
-                    celda(f.iva(), Formato.PESOS), celda(f.inc(), Formato.PESOS), celda(f.vendido(), Formato.PESOS),
-                    celda(f.devoluciones(), Formato.PESOS), celda(f.neto(), Formato.PESOS)));
+            if (conInc) {
+                libro.encabezados(dimension, "Vendidas", "Devueltas", "Subtotal", "Descuentos", "IVA",
+                        "Impuesto al consumo", "Vendido", "Devoluciones", "Neto");
+            } else {
+                libro.encabezados(dimension, "Vendidas", "Devueltas", "Subtotal", "Descuentos", "IVA",
+                        "Vendido", "Devoluciones", "Neto");
+            }
+            repositorio.recorrer(empresa, periodo, agrupar, f -> libro.fila(celdasDe(f, conInc)));
         });
+    }
+
+    /** Las celdas de una fila de la tabla, con la de «Impuesto al consumo» solo si el período la lleva. */
+    private static Object[] celdasDe(Fila f, boolean conInc) {
+        List<Object> celdas = new ArrayList<>(Arrays.asList(f.nombre(), f.vendidas(), f.devueltas(),
+                celda(f.subtotal(), Formato.PESOS), celda(f.descuentos(), Formato.PESOS), celda(f.iva(), Formato.PESOS)));
+        if (conInc) {
+            celdas.add(celda(f.inc(), Formato.PESOS));
+        }
+        celdas.addAll(Arrays.asList(celda(f.vendido(), Formato.PESOS), celda(f.devoluciones(), Formato.PESOS),
+                celda(f.neto(), Formato.PESOS)));
+        return celdas.toArray();
     }
 
     /** {@code informe-ventas-netas-<desde>-<hasta>.xlsx}. */

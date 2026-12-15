@@ -22,7 +22,8 @@ const impuestoDeLinea = (l) => {
  * electrónica.
  *
  * `iva` e `inc` llegan ya separados (IVA solo de las líneas IVA): aquí no se resta nada. La fila
- * «Impuesto al consumo» sale solo cuando hay.
+ * «Impuesto al consumo» sale solo cuando hay; la de «IVA» sale siempre, salvo cuando todo el impuesto
+ * de la venta es INC (IVA en 0 con INC): entonces «IVA $0» solo confundiría.
  *
  * `logo` es la URL (de blob) del logo de la empresa, o `null`. El `alt` va vacío: el nombre
  * de la empresa está escrito justo debajo y un lector de pantalla lo leería dos veces.
@@ -69,7 +70,7 @@ export default function ReciboImprimible({ recibo, logo = null }) {
       <div className="recibo-totales">
         {fila('Subtotal', recibo.subtotal)}
         {recibo.descuento > 0 && fila('Descuento', recibo.descuento, 'recibo-descuento')}
-        {fila('IVA', recibo.iva)}
+        {!(recibo.iva === 0 && recibo.inc > 0) && fila('IVA', recibo.iva)}
         {recibo.inc > 0 && fila('Impuesto al consumo', recibo.inc)}
         {fila('Total', recibo.total, 'recibo-total')}
       </div>
