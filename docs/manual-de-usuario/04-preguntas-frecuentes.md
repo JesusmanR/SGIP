@@ -12,7 +12,13 @@ Sin turno abierto no se vende. Entra a Caja, escribe la base de efectivo (0 si n
 La caja no crea productos. Busca por nombre; si de verdad no está, pídele al administrador que lo cree en el Catálogo.
 
 **¿Por qué el total bajó más que mi descuento?**
-Porque el descuento se resta antes de calcular el IVA, y el IVA se calcula sobre lo que queda.
+Porque el descuento se resta antes de calcular el impuesto (IVA o impuesto al consumo), y el impuesto se calcula sobre lo que queda.
+
+**¿Qué es el «Impuesto al consumo» que veo en la caja o en el recibo?**
+Es un impuesto del 8 % que cobran los negocios de comida y bebida, en lugar del IVA. Si tu negocio lo cobra, el administrador lo activó en «Impuestos». El total que ves ya lo incluye.
+
+**Un producto sale con «INC 8 %» y debería llevar IVA.**
+Avísale al administrador. Él puede crear una regla en «Impuestos» para ese producto o para su categoría, y así vuelve al IVA.
 
 **¿Para qué sirve el PIN?**
 Para que un administrador autorice, desde la caja del vendedor, un descuento, vender algo agotado (encargo) o una devolución. Se usa una sola vez. El administrador lo guarda en «Mi empresa», sección «Mi PIN de autorización».

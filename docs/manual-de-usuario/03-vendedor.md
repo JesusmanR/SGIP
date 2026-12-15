@@ -54,9 +54,9 @@ Caso de uso [CU-24](../casos-de-uso/CU-24-gestionar-clientes.md). Por defecto la
 
 ![Carrito con cliente](img/caja-carrito.png)
 
-### Descuento antes del IVA
+### Descuento antes de los impuestos
 
-Debajo del carrito está **«Descuento de toda la compra»**, con la nota «Se descuenta antes del IVA.» Eliges si el descuento es en `%` o en `$` y escribes el valor. El descuento se resta antes de calcular el IVA, por eso el total baja un poco más que la cifra del descuento. También hay un descuento por cada producto.
+Debajo del carrito está **«Descuento de toda la compra»**, con la nota «Se descuenta antes de los impuestos.» Eliges si el descuento es en `%` o en `$` y escribes el valor. El descuento se resta antes de calcular el impuesto (el IVA o el impuesto al consumo), por eso el total baja un poco más que la cifra del descuento. También hay un descuento por cada producto.
 
 Como vendedor, un descuento necesita el PIN de un administrador (ver más abajo). Un administrador no lo necesita.
 
@@ -64,7 +64,7 @@ Como vendedor, un descuento necesita el PIN de un administrador (ver más abajo)
 
 ### Cobrar
 
-En «Resumen de la venta» están el Subtotal, el IVA, el Descuento y el **Total a cobrar**.
+En «Resumen de la venta» están el Subtotal, el IVA, el Descuento y el **Total a cobrar**. Si en tu negocio hay productos con impuesto al consumo, aparece también una fila «Impuesto al consumo», aparte del IVA. El **Total a cobrar** ya los trae sumados: no tienes que calcular nada.
 
 1. Elige el **Medio de pago**: Efectivo, Transferencia o Tarjeta.
 2. Escribe el **Monto**.
@@ -83,7 +83,7 @@ Caso de uso [CU-36](../casos-de-uso/CU-36-autorizar-con-pin.md). Si algo necesit
 
 ### El recibo
 
-Al cobrar aparece «Venta registrada» con el recibo, con el consecutivo (V-00000001), los datos de la empresa, el detalle y los pagos.
+Al cobrar aparece «Venta registrada» con el recibo, con el consecutivo (V-00000001), los datos de la empresa, el detalle y los pagos. Junto a cada producto el recibo dice «IVA» o «INC» según el impuesto que lleva. Si la venta tuvo impuesto al consumo, al final hay una fila «Impuesto al consumo»; si solo tuvo ese impuesto, no sale la fila «IVA».
 
 - **Imprimir:** abre el cuadro de impresión del navegador; elige «Guardar como PDF» para no gastar papel.
 - **Descargar PDF:** baja el recibo.

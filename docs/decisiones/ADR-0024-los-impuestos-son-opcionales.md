@@ -1,6 +1,7 @@
 # ADR-0024 · Los impuestos son opcionales: una empresa vende sin configurarlos
 
 Estado: aceptada · 2026 · enmienda el ADR-0016
+Enmendado por el ADR-0038
 
 ## Contexto
 

@@ -117,6 +117,15 @@ Diagramas de clases por módulo:
 - **Precios calculados, no guardados** ([ADR-0003](decisiones/ADR-0003-precios-en-vista.md),
   [ADR-0025](decisiones/ADR-0025-precio-y-margen-por-producto.md)): la vista `v_precios_producto` los calcula con el
   costo y la regla vigente.
+- **Impuesto al consumo (INC 8 %)** ([ADR-0038](decisiones/ADR-0038-el-impuesto-al-consumo-es-un-tipo-mas.md), migración
+  `V57__impuesto_al_consumo.sql`): es un tipo más de `tipos_impuesto` (`clase` = `INC`, código `INC_8`). El interruptor
+  `empresa_config.responsable_inc` (apagado por omisión) hace que `v_regla_iva` ponga el INC a todo producto sin regla
+  propia de producto o de categoría, con una fila virtual que no se guarda en `reglas_iva`. Cada línea guarda su
+  `clase_impuesto`; en las tablas, `iva`, `valor_iva` y `tarifa_iva` significan «el impuesto, sea de la clase que
+  sea» e `inc` (en `ventas` y `cotizaciones`) es la parte de `iva` que es INC, así que `total` no cambia de fórmula. Los DTO
+  de salida entregan `iva` ya sin el INC e `inc` aparte. El cálculo vive en `logica/venta/CalculoDeVenta` y la caja lo
+  repite en `web/src/paginas/caja/calculo.js` con los mismos casos de prueba. La matriz de la vista y la migración solo
+  se prueban contra la base real (pruebas `conBase`, en CI).
 - **«Hoy» lo pone la aplicación** en hora de Bogotá ([ADR-0030](decisiones/ADR-0030-hoy-lo-pone-la-aplicacion-en-hora-de-bogota.md)):
   la clase `util/Hoy` y el `Clock` inyectado, nunca el reloj de la base.
 - **Idempotencia:** la venta lleva `claveIdempotencia` y la devolución `clave`; con la clave y una huella de la
@@ -358,6 +367,7 @@ Cada decisión de arquitectura tiene su archivo en [`decisiones/`](decisiones/RE
 | [0035](decisiones/ADR-0035-el-pdf-del-recibo-con-pdfbox.md) | El PDF del recibo se genera con Apache PDFBox. | Construido. |
 | [0036](decisiones/ADR-0036-correo-saliente-y-recuperacion.md) | El correo saliente tiene dos modos y se envía fuera de la petición. | Construido. |
 | [0037](decisiones/ADR-0037-la-sesion-va-en-una-cookie-httponly.md) | La sesión del navegador va en una cookie httpOnly. | Construido. |
+| [0038](decisiones/ADR-0038-el-impuesto-al-consumo-es-un-tipo-mas.md) | El impuesto al consumo (INC 8 %) es un tipo más del catálogo; `iva` es todo el impuesto e `inc` su parte. | Construido. |
 
 ## 12. Planes y límites
 

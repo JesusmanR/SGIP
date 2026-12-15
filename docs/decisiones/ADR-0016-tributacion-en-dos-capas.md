@@ -1,6 +1,7 @@
 # ADR-0016 · La tributación se reparte en dos capas
 
 Estado: aceptada · 2026
+Enmendado por el ADR-0038
 
 ## Contexto
 

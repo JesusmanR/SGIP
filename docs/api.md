@@ -160,7 +160,7 @@ El catálogo con código QR visto por quien tiene el enlace (plan Pro). Son las 
 | Método | Ruta | Rol | Qué hace | Entrada | Respuesta |
 |---|---|---|---|---|---|
 | `GET` | `/api/v1/publico/catalogos/{clave}` | ninguno | El nombre del negocio (comercial o, si falta, la razón social), si tiene logo y las categorías con al menos un producto activo. | ruta `clave` | `Vitrina` |
-| `GET` | `/api/v1/publico/catalogos/{clave}/productos` | ninguno | Una página de 24 productos activos del negocio, por nombre y luego por `productoId`. `busqueda` (hasta 60 caracteres, si pasa es 400) compara **solo con el nombre**: no busca por código, SKU ni código de barras. `categoria` y `pagina` (desde 0) son enteros no negativos; si no, 400. Una página pasada la última devuelve `elementos: []`. El tamaño es fijo y no es parámetro. `precio` es el total de contado con IVA, y es `null` sin regla de margen o con la tributación sin configurar; `disponible` es existencia mayor que cero. | ruta `clave`; query `busqueda`?, `categoria`?, `pagina`? | `PaginaDeVitrina` |
+| `GET` | `/api/v1/publico/catalogos/{clave}/productos` | ninguno | Una página de 24 productos activos del negocio, por nombre y luego por `productoId`. `busqueda` (hasta 60 caracteres, si pasa es 400) compara **solo con el nombre**: no busca por código, SKU ni código de barras. `categoria` y `pagina` (desde 0) son enteros no negativos; si no, 400. Una página pasada la última devuelve `elementos: []`. El tamaño es fijo y no es parámetro. `precio` es el total de contado con impuestos incluidos (IVA o INC), y es `null` sin regla de margen o con la tributación sin configurar; `disponible` es existencia mayor que cero. | ruta `clave`; query `busqueda`?, `categoria`?, `pagina`? | `PaginaDeVitrina` |
 | `GET` | `/api/v1/publico/catalogos/{clave}/productos/{productoId}/imagen` | ninguno | La miniatura guardada de la imagen principal del producto (nunca se genera al vuelo). | ruta `clave`, `productoId` | bytes de la imagen |
 | `GET` | `/api/v1/publico/catalogos/{clave}/logo` | ninguno | El logo del negocio. | ruta `clave` | bytes de la imagen |
 
@@ -189,13 +189,13 @@ El catálogo con código QR de la empresa de la sesión (plan Pro), visto por su
 
 ### `/api/v1/empresa/tributacion` (ConfiguracionTributariaControlador)
 
-Lo que la empresa decide sobre sus impuestos (ADR-0016, ADR-0024).
+Lo que la empresa decide sobre sus impuestos (ADR-0016, ADR-0024, ADR-0038). `clase` vale `IVA` o `INC`; las reglas de la empresa sirven para los dos.
 
 | Método | Ruta | Rol | Qué hace | Entrada | Respuesta |
 |---|---|---|---|---|---|
-| `GET` | `/api/v1/empresa/tributacion` | ADMINISTRADOR | La configuración tributaria de la empresa (responsable de IVA, exclusión por umbral, retenciones, ICA, envíos, vigencia de cotización). | — | `ConfiguracionTributaria` |
-| `PUT` | `/api/v1/empresa/tributacion` | ADMINISTRADOR | Fija la configuración entera y la deja completa. | cuerpo `SolicitudConfiguracionTributaria` | `ConfiguracionTributaria` |
-| `GET` | `/api/v1/empresa/tributacion/impuestos` | ADMINISTRADOR | El catálogo nacional de impuestos, solo lectura. | — | `List<TipoImpuestoNacional>` |
+| `GET` | `/api/v1/empresa/tributacion` | ADMINISTRADOR | La configuración tributaria de la empresa (responsable de IVA, responsable del impuesto al consumo, exclusión por umbral, retenciones, ICA, envíos, vigencia de cotización). | — | `ConfiguracionTributaria` |
+| `PUT` | `/api/v1/empresa/tributacion` | ADMINISTRADOR | Fija la configuración entera y la deja completa. `responsableInc` es opcional: si no viene, se conserva el valor guardado (ADR-0038). | cuerpo `SolicitudConfiguracionTributaria` | `ConfiguracionTributaria` |
+| `GET` | `/api/v1/empresa/tributacion/impuestos` | ADMINISTRADOR | El catálogo nacional de impuestos, solo lectura; incluye `INC_8` con `clase` = `INC`. | — | `List<TipoImpuestoNacional>` |
 | `GET` | `/api/v1/empresa/tributacion/reglas` | ADMINISTRADOR | Las reglas de IVA de la empresa (por producto o categoría). | — | `List<ReglaDeIva>` |
 | `POST` | `/api/v1/empresa/tributacion/reglas` | ADMINISTRADOR | Crea una regla de IVA. 409 si ya hay una del mismo alcance con vigencia solapada. | cuerpo `SolicitudReglaIva` | `ReglaDeIva` |
 | `POST` | `/api/v1/empresa/tributacion/reglas/{reglaId}/cerrar` | ADMINISTRADOR | Cierra la vigencia de una regla (no la borra). Parámetro `hasta`. | ruta `{reglaId}`; query `hasta`? | `ReglaDeIva` |
@@ -457,10 +457,10 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **Cliente** — `id`: Integer, `nombre`: String, `tipoDocumento`: TipoDocumento, `identificacion`: String, `correo`: String, `telefono`: String, `direccion`: String, `ciudad`: String, `consumidorFinal`: boolean
 - **ClienteEnLista** — `id`: Integer, `tipoDocumento`: TipoDocumento, `identificacion`: String, `nombre`: String, `telefono`: String, `correo`: String, `direccion`: String, `ciudad`: String, `autorizoDatos`: boolean, `saldoAFavor`: BigDecimal, `editable`: boolean
 - **CobroRegistrado** — `ventaId`: Long, `consecutivo`: String, `cobrado`: BigDecimal, `cambio`: BigDecimal
-- **ConfiguracionTributaria** — `responsableIva`: boolean, `aplicaExclusionUmbral`: boolean, `practicaRetenciones`: boolean, `tarifaIca`: BigDecimal, `manejaEnvios`: boolean, `cotizacionVigenciaDias`: int, `configuracionCompleta`: boolean
+- **ConfiguracionTributaria** — `responsableIva`: boolean, `aplicaExclusionUmbral`: boolean, `practicaRetenciones`: boolean, `tarifaIca`: BigDecimal, `manejaEnvios`: boolean, `cotizacionVigenciaDias`: int, `configuracionCompleta`: boolean, `responsableInc`: boolean
 - **ConfirmacionRecuperacion** — `correo`: String, `codigo`: String, `nueva`: String
 - **CopiaDeEmpresa** — `nombre`: String, `tipoDocumento`: String, `nit`: String, `direccion`: String, `telefono`: String
-- **CotizacionDetalle** — `id`: Long, `numero`: String, `estado`: String, `fechaEmision`: LocalDate, `fechaVencimiento`: LocalDate, `vigenciaDias`: int, `clienteId`: Integer, `clienteNombre`: String, `clienteIdentificacion`: String, `usuarioId`: Integer, `creadaPor`: String, `lineas`: List<LineaDeCotizacion>, `subtotal`: BigDecimal, `iva`: BigDecimal, `total`: BigDecimal, `observaciones`: String, `ventaId`: Long, `motivoAnulacion`: String, `consumidorFinal`: boolean, `ventaNumero`: String
+- **CotizacionDetalle** — `id`: Long, `numero`: String, `estado`: String, `fechaEmision`: LocalDate, `fechaVencimiento`: LocalDate, `vigenciaDias`: int, `clienteId`: Integer, `clienteNombre`: String, `clienteIdentificacion`: String, `usuarioId`: Integer, `creadaPor`: String, `lineas`: List<LineaDeCotizacion>, `subtotal`: BigDecimal, `iva`: BigDecimal, `inc`: BigDecimal, `total`: BigDecimal, `observaciones`: String, `ventaId`: Long, `motivoAnulacion`: String, `consumidorFinal`: boolean, `ventaNumero`: String
 - **CotizacionEnLista** — `id`: Long, `numero`: String, `fechaEmision`: LocalDate, `clienteNombre`: String, `total`: BigDecimal, `fechaVencimiento`: LocalDate, `estado`: String
 - **CotizacionEnVenta** — `id`: Long, `preciosCongelados`: Boolean
 - **CruceDeUmbral** — `productoId`: Integer, `codigo`: String, `nombre`: String, `costo`: BigDecimal, `precioAntes`: Integer, `precioDespues`: Integer, `umbral`: BigDecimal, `tratamientoAntes`: String, `tratamientoDespues`: String
@@ -485,11 +485,11 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **InformeSinMovimiento** — `periodo`: Periodo, `referencias`: long, `capital`: BigDecimal, `filas`: List<Fila>, `totalFilas`: long
 - **InformeVentas** — `periodo`: Periodo, `agrupar`: String, `totales`: Totales, `filas`: List<Fila>, `totalFilas`: long
 - **Linea** — `productoId`: Integer, `nombre`: String, `cantidad`: int, `cantidadDevuelta`: int, `total`: BigDecimal, `valorDevuelto`: BigDecimal
-- **LineaCalculada** — `productoId`: Integer, `cantidad`: int, `precioUnitario`: BigDecimal, `subtotal`: BigDecimal, `descuento`: BigDecimal, `base`: BigDecimal, `tarifaIva`: BigDecimal, `tratamientoIva`: String, `iva`: BigDecimal, `total`: BigDecimal
+- **LineaCalculada** — `productoId`: Integer, `cantidad`: int, `precioUnitario`: BigDecimal, `subtotal`: BigDecimal, `descuento`: BigDecimal, `base`: BigDecimal, `tarifaIva`: BigDecimal, `tratamientoIva`: String, `claseImpuesto`: String, `iva`: BigDecimal, `total`: BigDecimal
 - **LineaCotizada** — `productoId`: Integer, `cantidad`: Integer
-- **LineaDeCotizacion** — `productoId`: Integer, `codigo`: String, `nombre`: String, `cantidad`: int, `precioUnitario`: BigDecimal, `tarifaIva`: BigDecimal, `tratamientoIva`: String, `subtotal`: BigDecimal, `valorIva`: BigDecimal, `precioHoy`: BigDecimal, `disponible`: boolean, `existenciaHoy`: Integer, `precioContadoHoy`: BigDecimal, `tarifaIvaHoy`: BigDecimal, `tratamientoIvaHoy`: String
+- **LineaDeCotizacion** — `productoId`: Integer, `codigo`: String, `nombre`: String, `cantidad`: int, `precioUnitario`: BigDecimal, `tarifaIva`: BigDecimal, `tratamientoIva`: String, `subtotal`: BigDecimal, `valorIva`: BigDecimal, `precioHoy`: BigDecimal, `disponible`: boolean, `existenciaHoy`: Integer, `precioContadoHoy`: BigDecimal, `tarifaIvaHoy`: BigDecimal, `tratamientoIvaHoy`: String, `claseImpuesto`: String, `claseImpuestoHoy`: String
 - **LineaDeOrden** — `itemId`: Long, `productoId`: Integer, `codigo`: String, `producto`: String, `cantidad`: Integer, `cantidadRecibida`: Integer, `pendiente`: Integer, `costoUnitario`: BigDecimal, `subtotal`: BigDecimal
-- **LineaDeRecibo** — `nombre`: String, `cantidad`: int, `precioUnitario`: BigDecimal, `descuento`: BigDecimal, `iva`: BigDecimal, `total`: BigDecimal
+- **LineaDeRecibo** — `nombre`: String, `cantidad`: int, `precioUnitario`: BigDecimal, `descuento`: BigDecimal, `iva`: BigDecimal, `total`: BigDecimal, `claseImpuesto`: String
 - **LineaOrden** — `productoId`: Integer, `cantidad`: Integer, `costoUnitario`: BigDecimal
 - **LineaRecepcion** — `productoId`: Integer, `cantidadRecibida`: Integer
 - **LineaSolicitada** — `productoId`: Integer, `productoNuevo`: Object, `cantidad`: int, `descuento`: Descuento, `entregaEstimada`: LocalDate
@@ -507,11 +507,11 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **Panel** — `cifras`: Cifras, `criticas`: List<ExistenciaCritica>, `ultimaCarga`: CargaEnPanel, `cruces`: List<CruceDeUmbral>, `movimientos`: List<DiaDeMovimiento>
 - **Periodo** — `desde`: LocalDate, `hasta`: LocalDate
 - **ProductoDeVitrina** — `productoId`: Integer, `nombre`: String, `presentacion`: String, `categoria`: String, `precio`: BigDecimal, `disponible`: boolean, `tieneImagen`: boolean
-- **ProductoEnCatalogo** — `productoId`: Integer, `codigo`: String, `sku`: String, `nombre`: String, `presentacion`: String, `descripcion`: String, `codigoBarras`: String, `categoriaId`: Integer, `categoria`: String, `proveedorId`: Integer, `proveedor`: String, `costo`: BigDecimal, `existencia`: Integer, `existenciaMinima`: Integer, `estadoStock`: String, `precioContado`: BigDecimal, `precioCredito`: BigDecimal, `tratamientoIva`: String, `tarifaContado`: BigDecimal, `totalContado`: BigDecimal, `totalCredito`: BigDecimal, `baseContado`: String, `baseCredito`: String, `tributacionSinConfigurar`: Integer, `cercaUmbral`: Integer, `cercaUmbralCredito`: Integer, `cruzaUmbralEnCredito`: Integer, `imagenPrincipalId`: Integer, `tieneImagen`: Integer, `margenContado`: BigDecimal, `margenCredito`: BigDecimal, `precioFijoContado`: BigDecimal, `precioFijoCredito`: BigDecimal, `porcentajeContado`: BigDecimal, `porcentajeCredito`: BigDecimal, `version`: Integer, `costoProvisional`: boolean
+- **ProductoEnCatalogo** — `productoId`: Integer, `codigo`: String, `sku`: String, `nombre`: String, `presentacion`: String, `descripcion`: String, `codigoBarras`: String, `categoriaId`: Integer, `categoria`: String, `proveedorId`: Integer, `proveedor`: String, `costo`: BigDecimal, `existencia`: Integer, `existenciaMinima`: Integer, `estadoStock`: String, `precioContado`: BigDecimal, `precioCredito`: BigDecimal, `tratamientoIva`: String, `tarifaContado`: BigDecimal, `totalContado`: BigDecimal, `totalCredito`: BigDecimal, `baseContado`: String, `baseCredito`: String, `tributacionSinConfigurar`: Integer, `cercaUmbral`: Integer, `cercaUmbralCredito`: Integer, `cruzaUmbralEnCredito`: Integer, `imagenPrincipalId`: Integer, `tieneImagen`: Integer, `margenContado`: BigDecimal, `margenCredito`: BigDecimal, `precioFijoContado`: BigDecimal, `precioFijoCredito`: BigDecimal, `porcentajeContado`: BigDecimal, `porcentajeCredito`: BigDecimal, `version`: Integer, `costoProvisional`: boolean, `claseImpuesto`: String
 - **ProveedorResumen** — `id`: Integer, `razonSocial`: String, `nit`: String, `contacto`: String, `correo`: String, `telefono`: String, `plazoDias`: int
-- **Recibo** — `empresa`: String, `nitEmpresa`: String, `consecutivo`: String, `fecha`: OffsetDateTime, `cajero`: String, `cliente`: String, `identificacionCliente`: String, `lineas`: List<LineaDeRecibo>, `subtotal`: BigDecimal, `descuento`: BigDecimal, `iva`: BigDecimal, `total`: BigDecimal, `pagos`: List<PagoDeRecibo>, `cambio`: BigDecimal, `marcas`: List<String>, `tipoDocumentoEmpresa`: String, `direccionEmpresa`: String, `telefonoEmpresa`: String
+- **Recibo** — `empresa`: String, `nitEmpresa`: String, `consecutivo`: String, `fecha`: OffsetDateTime, `cajero`: String, `cliente`: String, `identificacionCliente`: String, `lineas`: List<LineaDeRecibo>, `subtotal`: BigDecimal, `descuento`: BigDecimal, `iva`: BigDecimal, `inc`: BigDecimal, `total`: BigDecimal, `pagos`: List<PagoDeRecibo>, `cambio`: BigDecimal, `marcas`: List<String>, `tipoDocumentoEmpresa`: String, `direccionEmpresa`: String, `telefonoEmpresa`: String
 - **Reembolso** — `medioId`: Integer, `monto`: BigDecimal, `referencia`: String
-- **ReglaDeIva** — `reglaId`: Integer, `categoriaId`: Integer, `categoria`: String, `productoId`: Integer, `producto`: String, `codigoImpuesto`: String, `impuesto`: String, `tratamiento`: String, `tarifa`: BigDecimal, `vigenteDesde`: LocalDate, `vigenteHasta`: LocalDate, `fundamento`: String, `especificidad`: int, `vigente`: boolean
+- **ReglaDeIva** — `reglaId`: Integer, `categoriaId`: Integer, `categoria`: String, `productoId`: Integer, `producto`: String, `codigoImpuesto`: String, `impuesto`: String, `tratamiento`: String, `tarifa`: BigDecimal, `vigenteDesde`: LocalDate, `vigenteHasta`: LocalDate, `fundamento`: String, `especificidad`: int, `vigente`: boolean, `clase`: String
 - **ReglaDeMargen** — `reglaId`: Integer, `categoriaId`: Integer, `categoria`: String, `proveedorId`: Integer, `proveedor`: String, `formaPago`: String, `formaCalculo`: String, `factor`: BigDecimal, `vigenteDesde`: LocalDate, `vigenteHasta`: LocalDate, `especificidad`: int, `vigente`: boolean
 - **RespuestaLogin** — `token`: String, `usuarioId`: Integer, `nombre`: String, `correo`: String, `rol`: String, `debeCambiarClave`: boolean
 - **ResumenCarga** — `cargaId`: Long, `proveedorId`: Integer, `proveedor`: String, `nombreArchivo`: String, `estado`: String, `fecha`: LocalDateTime, `fechaAplicacion`: LocalDateTime, `leidos`: int, `aceptados`: int, `rechazados`: int, `muestra`: List<FilaDeCarga>, `cruces`: List<CruceDeUmbral>
@@ -530,7 +530,7 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **SolicitudCategoria** — `nombre`: String, `descripcion`: String
 - **SolicitudCierre** — `efectivoContado`: BigDecimal, `observacion`: String
 - **SolicitudCliente** — `nombre`: String, `tipoDocumento`: TipoDocumento, `identificacion`: String, `correo`: String, `telefono`: String, `direccion`: String, `ciudad`: String, `autorizacionDatos`: boolean
-- **SolicitudConfiguracionTributaria** — `responsableIva`: Boolean, `aplicaExclusionUmbral`: Boolean, `practicaRetenciones`: Boolean, `tarifaIca`: BigDecimal, `manejaEnvios`: Boolean, `cotizacionVigenciaDias`: Integer
+- **SolicitudConfiguracionTributaria** — `responsableIva`: Boolean, `aplicaExclusionUmbral`: Boolean, `practicaRetenciones`: Boolean, `tarifaIca`: BigDecimal, `manejaEnvios`: Boolean, `cotizacionVigenciaDias`: Integer, `responsableInc`: Boolean (opcional; sin él se conserva el guardado)
 - **SolicitudCotizacion** — `clienteId`: Integer, `lineas`: List<LineaCotizada>, `observaciones`: String
 - **SolicitudDatosEmpresa** — `nombreComercial`: String, `direccion`: String, `ciudad`: String, `telefono`: String, `correoContacto`: String, `camposDesconocidos`: Map<String, Object>
 - **SolicitudDevolucion** — `clave`: UUID, `ventaId`: Long, `unidades`: List<UnidadDevuelta>, `motivo`: String, `reembolsos`: List<Reembolso>, `autorizacion`: SolicitudAutorizacion
@@ -554,7 +554,7 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **SolicitudUsuario** — `nombre`: String, `correo`: String, `clave`: String, `rol`: String
 - **SolicitudValorUvt** — `valor`: BigDecimal, `resolucion`: String, `motivo`: String
 - **SolicitudVenta** — `claveIdempotencia`: UUID, `clienteId`: Integer, `lineas`: List<LineaSolicitada>, `descuentoTotal`: Descuento, `pagos`: List<PagoSolicitado>, `motivoEncargo`: String, `autorizacion`: SolicitudAutorizacion, `domicilio`: Domicilio, `cotizacion`: CotizacionEnVenta
-- **TipoImpuestoNacional** — `tipoImpuestoId`: Integer, `codigo`: String, `nombre`: String, `tratamiento`: String, `tarifa`: BigDecimal, `umbralUvt`: BigDecimal, `fundamento`: String, `vigenteDesde`: LocalDate, `vigenteHasta`: LocalDate, `activo`: boolean
+- **TipoImpuestoNacional** — `tipoImpuestoId`: Integer, `codigo`: String, `nombre`: String, `tratamiento`: String, `tarifa`: BigDecimal, `umbralUvt`: BigDecimal, `fundamento`: String, `vigenteDesde`: LocalDate, `vigenteHasta`: LocalDate, `activo`: boolean, `clase`: String
 - **Totales** — `referencias`: long, `unidades`: long, `valorAlCosto`: BigDecimal, `valorAPrecio`: BigDecimal, `sinPrecio`: long, `referenciasNegativas`: long, `unidadesBajoCero`: long, `valorPendienteAlCosto`: BigDecimal
 - **Turno** — `id`: Long, `cajeroId`: Integer, `cajero`: String, `apertura`: OffsetDateTime, `baseEfectivo`: BigDecimal, `cierre`: OffsetDateTime
 - **UnidadDevuelta** — `productoId`: Integer, `cantidad`: int
@@ -572,3 +572,13 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **Compras por proveedor** (RF-60): no hay informe; sí hay órdenes de compra y recepciones.
 - **Retenciones**, **sincronización sin conexión** (`cola_sincronizacion`) y **listas de precios por servicio web**: previstas en el esquema, sin rutas.
 
+### Impuesto al consumo en los DTO (ADR-0038)
+
+`clase` / `claseImpuesto` valen `"IVA"` o `"INC"`. En todo DTO de salida de una venta o una cotización, `iva` es **solo el IVA** (el servidor ya le resta el INC) e `inc` es el impuesto al consumo aparte. Dónde aparece cada uno:
+
+- `Recibo` y `CotizacionDetalle`: `inc` va después de `iva` y es `null` cuando vale 0. En `LineaDeRecibo`, `iva` es el impuesto de la línea de cualquier clase y `claseImpuesto` dice cuál.
+- `LineaDeCotizacion`: `claseImpuesto` (la cotizada) y `claseImpuestoHoy` (la que rige hoy, para avisar de cambios).
+- `InformeVentas` (`Totales` y `Fila`): `inc` va después de `iva`, nunca es nulo; `iva` suma solo las líneas de clase IVA, `inc` las de clase INC, y `vendido = subtotal - descuentos + iva + inc`. Las devoluciones no separan impuesto. El Excel (`/informes/ventas-netas/excel`) agrega la columna y el total «Impuesto al consumo» solo si el período tiene INC.
+- `VentaRegistrada.lineas` (`LineaCalculada`): `claseImpuesto` por línea.
+- `ProductoEnCatalogo`, `ProductoParaVenta` (vendedor) y `ProductoParaCaja`: `claseImpuesto` al final, tal como sale de `v_precios_producto`. Puede ser `"INC"` con tarifa 0 si la empresa apagó el interruptor: un rótulo «INC 8 %» exige clase INC y tarifa mayor que 0.
+- La vitrina pública no lleva impuesto por producto.
