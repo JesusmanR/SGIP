@@ -130,8 +130,9 @@ public class CotizacionPdf {
 
     /**
      * Si una línea es de impuesto al consumo para rotularla: su clase es INC y de verdad cobra algo (tarifa o valor
-     * mayores que cero). La vista puede dar clase INC con tarifa 0 cuando el interruptor de la empresa está apagado;
-     * esa línea no es de INC. Solo afecta a los rótulos, nunca a las sumas.
+     * mayores que cero). Una línea de clase INC con tarifa 0 no es de INC; la vista ya no la da (con el interruptor
+     * apagado ignora la regla de INC), pero el rótulo no depende de eso. Solo afecta a los rótulos, nunca a las
+     * sumas.
      */
     private static boolean esInc(LineaDeCotizacion linea) {
         return "INC".equals(linea.claseImpuesto())

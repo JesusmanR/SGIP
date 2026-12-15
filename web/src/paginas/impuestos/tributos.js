@@ -22,8 +22,8 @@ export const etiquetaDeClase = (clase) => (clase === CLASE_INC ? 'Impuesto al co
 
 /**
  * Si un producto o una línea se rotula como INC: la clase lo dice y hay impuesto (tarifa o valor mayor
- * que cero). Con el interruptor apagado la vista puede dar INC con tarifa 0: eso no es «INC $0», es sin
- * impuesto.
+ * que cero). Un INC con tarifa 0 no es «INC $0», es sin impuesto: la vista ya no lo da (con el interruptor
+ * apagado ignora la regla de INC), pero el rótulo no depende de eso.
  */
 export const esImpuestoAlConsumo = (clase, tarifaOValor) => clase === CLASE_INC && Number(tarifaOValor) > 0
 

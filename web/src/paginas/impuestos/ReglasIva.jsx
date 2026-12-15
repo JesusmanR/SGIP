@@ -48,7 +48,7 @@ function EstadoRegla({ regla, hoy, responsable, responsableInc }) {
     <span className="estado-con-nota">
       <InsigniaEstado tono={TONO_DE_VIGENCIA[estado]}>{texto}</InsigniaEstado>
       {estado === 'rige' && regla.clase === CLASE_INC && !responsableInc && (
-        <small>No se cobra mientras no actives el impuesto al consumo.</small>
+        <small>No se aplica mientras no actives el impuesto al consumo.</small>
       )}
       {estado === 'rige' && regla.clase !== CLASE_INC && !responsable && (
         <small>No se cobra mientras la empresa no sea responsable de IVA.</small>

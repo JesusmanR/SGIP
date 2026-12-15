@@ -51,7 +51,7 @@ export function anotaciones(precio, total, cerca, base, impuesto = 'IVA') {
  * Cómo se llama el impuesto del total de un producto del catálogo. El INC lleva su tarifa («INC 8 %»)
  * porque es una sola para contado y crédito; el IVA se queda en «IVA», porque a crédito puede cambiar
  * de tarifa (el umbral del Art. 424) y la tarifa de contado no sirve para las dos. Un INC con tarifa 0
- * (interruptor apagado) no es INC: su total es el precio y no lleva nota.
+ * no es INC: su total es el precio y no lleva nota (la vista ya no lo da, pero el rótulo no depende de eso).
  */
 export function impuestoDelProducto(p) {
   return esImpuestoAlConsumo(p.claseImpuesto, p.tarifaContado) ? `INC ${tarifaComoTexto(p.tarifaContado)}` : 'IVA'

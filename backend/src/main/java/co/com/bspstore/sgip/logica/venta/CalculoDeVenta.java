@@ -288,8 +288,8 @@ public final class CalculoDeVenta {
 
     /**
      * La clase del impuesto tiene que ser {@code "IVA"} o {@code "INC"}. No se ata al tratamiento ni a la tarifa:
-     * la vista da clase INC con {@code NO_GRAVADO} y tarifa 0 cuando la empresa apagó el INC y el producto tiene
-     * la regla INC_8, y esa línea se vende sin impuesto.
+     * una línea INC con {@code NO_GRAVADO} y tarifa 0 se vende sin impuesto. La vista ya no la da (con el INC
+     * apagado ignora la regla INC_8 y rige la que sigue), pero el cálculo no depende de eso.
      */
     private static void validarClase(String clase) {
         if (!"IVA".equals(clase) && !"INC".equals(clase)) {

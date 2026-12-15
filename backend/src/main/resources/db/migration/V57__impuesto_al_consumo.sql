@@ -43,9 +43,14 @@
 --      antes y no hay reglas que limpiar;
 --   4. la regla general vigente.
 --
--- La LATERAL de la V38 se conserva tal cual y sigue eligiendo la regla real
--- ganadora; ahora devuelve también la clase del tipo y si la regla es
--- específica (de producto o de categoría). El INC por defecto es un LEFT JOIN
+-- La LATERAL de la V38 sigue siendo una sola por producto y sigue eligiendo
+-- la regla real ganadora; ahora devuelve también la clase del tipo y si la
+-- regla es específica (de producto o de categoría), y no cuenta las reglas de
+-- clase INC mientras la empresa tenga el INC apagado: esas se ignoran y gana
+-- la regla que sigue (la de categoría, después la general), exactamente como
+-- si la de INC no existiera. Así una regla de INC creada con el interruptor
+-- apagado no le quita el IVA a ningún producto. Las reglas de IVA se eligen
+-- igual que en la V38. El INC por defecto es un LEFT JOIN
 -- de una sola fila con `tipos_impuesto` por su código, fuera de la LATERAL:
 -- no cuesta nada por producto. Si la plataforma desactiva `INC_8`, el
 -- interruptor no tiene efecto, como si estuviera apagado. El tipo efectivo:
@@ -63,8 +68,9 @@
 --
 --   · clase IVA, o sin tipo: como hasta hoy (no responsable de IVA →
 --     NO_GRAVADO y tarifa 0; el umbral según `aplica_exclusion_umbral`);
---   · clase INC: no responsable del INC → NO_GRAVADO y tarifa 0. La regla se
---     conserva pero no se aplica, igual que el IVA del ADR-0024.
+--   · clase INC: solo llega aquí con el INC encendido (apagado, la LATERAL
+--     la ignora), y cobra su tarifa aunque la empresa no sea responsable de
+--     IVA. La regla apagada se conserva pero no se aplica.
 --
 -- La tarifa ya no depende de `regla_iva_id IS NULL` (V38) sino de que haya
 -- tipo efectivo: la fila virtual del INC no tiene regla pero sí tarifa. La
@@ -99,7 +105,14 @@
 --   verdadero  verdadero  categoría IVA_19          IVA, 19 %
 --   falso      verdadero  categoría IVA_19          NO_GRAVADO, 0 %
 --   verdadero  verdadero  producto EXCLUIDO         EXCLUIDO, 0 %
---   cualquiera falso      producto INC_8            NO_GRAVADO, 0 %
+--   verdadero  falso      general IVA_19 y          IVA, 19 % (la de INC
+--                         producto INC_8            no cuenta)
+--   verdadero  falso      solo producto INC_8       vacío, 0 %, con aviso
+--   falso      falso      solo producto INC_8       NO_GRAVADO, 0 %
+--   verdadero  falso      general IVA_19 y          IVA, 19 %
+--                         categoría INC_8
+--   verdadero  verdadero  general IVA_19 y          INC, 8 % (la de
+--                         categoría INC_8           categoría)
 --   verdadero  verdadero  producto INC_8            INC, 8 %
 --   falso      verdadero  ninguna, INC_8 inactivo   NO_GRAVADO, 0 %
 --   verdadero  verdadero  ninguna                   INC, 8 %, sin aviso
@@ -182,8 +195,8 @@ SELECT
   CASE
     WHEN COALESCE(c.especifica, FALSE) = FALSE AND inc.tipo_impuesto_id IS NOT NULL
       THEN inc.tratamiento
-    -- Una regla real de INC: la activa el interruptor del INC.
-    WHEN c.clase = 'INC' AND COALESCE(ec.responsable_inc, FALSE) = FALSE THEN 'NO_GRAVADO'
+    -- Una regla real de INC: la LATERAL solo la elige con el INC encendido, y
+    -- cobra aunque la empresa no sea responsable de IVA.
     WHEN c.clase = 'INC' THEN c.tratamiento
     -- IVA, o ningún tipo: como en la V38.
     WHEN COALESCE(ec.responsable_iva, FALSE) = FALSE THEN 'NO_GRAVADO'
@@ -203,7 +216,6 @@ SELECT
     WHEN COALESCE(c.especifica, FALSE) = FALSE AND inc.tipo_impuesto_id IS NOT NULL
       THEN inc.tarifa
     WHEN c.tipo_impuesto_id IS NULL THEN 0.0000
-    WHEN c.clase = 'INC' AND COALESCE(ec.responsable_inc, FALSE) = FALSE THEN 0.0000
     WHEN c.clase = 'IVA' AND COALESCE(ec.responsable_iva, FALSE) = FALSE THEN 0.0000
     ELSE c.tarifa
   END                                    AS tarifa,
@@ -229,7 +241,10 @@ LEFT JOIN tipos_impuesto inc
       AND inc.activo = TRUE
       AND ec.responsable_inc = TRUE
 -- LEFT y ON TRUE: el producto sin regla aplicable sigue saliendo, como desde
--- la V34. La LATERAL es la de la V38, con la clase y `especifica` de más.
+-- la V34. La LATERAL es la de la V38, con la clase y `especifica` de más y un
+-- filtro: una regla de INC solo cuenta con el interruptor encendido. Apagado,
+-- se ignora y gana la regla que sigue (categoría, después general), como si la
+-- de INC no existiera. Las reglas de IVA se eligen igual que en la V38.
 LEFT JOIN LATERAL (
   SELECT ti.tipo_impuesto_id, ti.codigo, ti.clase, ti.tratamiento, ti.umbral_uvt, ti.tarifa,
          ri.regla_iva_id,
@@ -239,6 +254,7 @@ LEFT JOIN LATERAL (
     ON ti.tipo_impuesto_id = ri.tipo_impuesto_id
    AND ti.activo = TRUE
   WHERE ri.empresa_id = p.empresa_id
+    AND (ti.clase <> 'INC' OR COALESCE(ec.responsable_inc, FALSE) = TRUE)
     AND (ri.producto_id = p.producto_id
          OR (ri.producto_id IS NULL
              AND (ri.categoria_id IS NULL OR ri.categoria_id = p.categoria_id)))
