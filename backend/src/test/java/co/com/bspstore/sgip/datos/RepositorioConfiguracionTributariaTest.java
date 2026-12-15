@@ -46,6 +46,7 @@ class RepositorioConfiguracionTributariaTest {
     private static final LocalDate LEJANA = LocalDate.of(2099, 1, 1);
 
     @Autowired RepositorioConfiguracionTributaria repositorio;
+    @Autowired RepositorioTributario tributario;
     @Autowired RepositorioPlataforma plataforma;
     @Autowired CategoriaRepositorio categorias;
     @Autowired JdbcClient jdbc;
@@ -108,16 +109,16 @@ class RepositorioConfiguracionTributariaTest {
     @Test
     void guardarCreaLaFilaYGuardarOtraVezLaActualizaSinDuplicarla() {
         repositorio.guardarConfiguracion(empresa, true, true, true,
-                new BigDecimal("0.009660"), true, 10);
+                new BigDecimal("0.009660"), true, 10, false);
 
         assertEquals(new ConfiguracionTributaria(true, true, true,
-                        new BigDecimal("0.009660"), true, 10, true),
+                        new BigDecimal("0.009660"), true, 10, true, false),
                 repositorio.buscarConfiguracion(empresa).orElseThrow());
 
         // Segunda vez: otros valores, el ICA vuelve a nulo.
-        repositorio.guardarConfiguracion(empresa, false, false, false, null, false, 30);
+        repositorio.guardarConfiguracion(empresa, false, false, false, null, false, 30, false);
 
-        assertEquals(new ConfiguracionTributaria(false, false, false, null, false, 30, true),
+        assertEquals(new ConfiguracionTributaria(false, false, false, null, false, 30, true, false),
                 repositorio.buscarConfiguracion(empresa).orElseThrow());
         assertEquals(1, jdbc.sql("SELECT COUNT(*) FROM empresa_config WHERE empresa_id = :e")
                 .param("e", empresa).query(Integer.class).single());
@@ -125,13 +126,85 @@ class RepositorioConfiguracionTributariaTest {
 
     @Test
     void guardarLaConfiguracionDeUnaEmpresaNoTocaLaDeOtra() {
-        repositorio.guardarConfiguracion(otra, true, false, false, null, false, 7);
+        repositorio.guardarConfiguracion(otra, true, false, false, null, false, 7, true);
 
-        repositorio.guardarConfiguracion(empresa, false, true, false, null, true, 15);
+        repositorio.guardarConfiguracion(empresa, false, true, false, null, true, 15, false);
 
         assertEquals(7, repositorio.buscarConfiguracion(otra).orElseThrow()
                 .cotizacionVigenciaDias());
         assertTrue(repositorio.buscarConfiguracion(otra).orElseThrow().responsableIva());
+        assertTrue(repositorio.buscarConfiguracion(otra).orElseThrow().responsableInc());
+    }
+
+    @Test
+    void elInterruptorDelImpuestoAlConsumoSeGuardaYSeRelee() {
+        repositorio.guardarConfiguracion(empresa, false, false, false, null, false, 5, true);
+
+        assertTrue(repositorio.buscarConfiguracion(empresa).orElseThrow().responsableInc());
+
+        repositorio.guardarConfiguracion(empresa, false, false, false, null, false, 5, false);
+
+        assertFalse(repositorio.buscarConfiguracion(empresa).orElseThrow().responsableInc());
+    }
+
+    @Test
+    void guardarSinElInterruptorConservaElQueEstabaGuardado() {
+        repositorio.guardarConfiguracion(empresa, true, false, false, null, false, 5, true);
+
+        // null = conservar: el front de hoy no envía el campo.
+        repositorio.guardarConfiguracion(empresa, false, false, false, null, true, 9, null);
+
+        var c = repositorio.buscarConfiguracion(empresa).orElseThrow();
+        assertTrue(c.responsableInc());
+        assertFalse(c.responsableIva());
+        assertEquals(9, c.cotizacionVigenciaDias());
+    }
+
+    @Test
+    void guardarSinElInterruptorEnUnaEmpresaNuevaLoDejaApagado() {
+        repositorio.guardarConfiguracion(empresa, true, false, false, null, false, 5, null);
+
+        assertFalse(repositorio.buscarConfiguracion(empresa).orElseThrow().responsableInc());
+    }
+
+    // ---------------------------------------------------------- el catálogo
+
+    @Test
+    void elCatalogoDeLaEmpresaIncluyeElImpuestoAlConsumoConSuClase() {
+        var catalogo = repositorio.listarImpuestosActivos();
+
+        assertEquals("INC", catalogo.stream().filter(t -> t.codigo().equals("INC_8"))
+                .findFirst().orElseThrow().clase());
+        assertEquals("IVA", catalogo.stream().filter(t -> t.codigo().equals("IVA_19"))
+                .findFirst().orElseThrow().clase());
+        assertEquals("INC", repositorio.buscarImpuestoActivo("INC_8").orElseThrow().clase());
+    }
+
+    @Test
+    void elCatalogoDeLaPlataformaIncluyeElImpuestoAlConsumoConSuClase() {
+        var catalogo = tributario.listarImpuestos();
+
+        assertEquals("INC", catalogo.stream().filter(t -> t.codigo().equals("INC_8"))
+                .findFirst().orElseThrow().clase());
+        assertEquals("IVA", catalogo.stream().filter(t -> t.codigo().equals("IVA_19"))
+                .findFirst().orElseThrow().clase());
+        assertEquals("INC", tributario.buscarImpuesto("INC_8").orElseThrow().clase());
+    }
+
+    @Test
+    void unaReglaDeCategoriaConIncSeGuardaYElListadoLaDevuelveConClaseInc() {
+        Integer tipoInc = jdbc.sql("SELECT tipo_impuesto_id FROM tipos_impuesto WHERE codigo = 'INC_8'")
+                .query(Integer.class).single();
+
+        Integer id = repositorio.insertarRegla(empresa, categoria, null, tipoInc, ENERO, null, null);
+
+        var r = repositorio.buscarRegla(empresa, id, HOY).orElseThrow();
+        assertEquals(id, r.reglaId());
+        assertEquals("INC_8", r.codigoImpuesto());
+        assertEquals("INC", r.clase());
+
+        Integer general = regla(empresa, null, null, ENERO, null);
+        assertEquals("IVA", repositorio.buscarRegla(empresa, general, HOY).orElseThrow().clase());
     }
 
     // ---------------------------------------------------------- el solape

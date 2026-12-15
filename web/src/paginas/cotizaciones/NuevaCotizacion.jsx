@@ -99,9 +99,9 @@ export default function NuevaCotizacion() {
         />
       ),
     },
-    { clave: 'precio', titulo: 'Precio (sin IVA)', numerica: true, clase: 'caja-linea-precio', render: (l) => PESOS.format(precioDe(l)) },
+    { clave: 'precio', titulo: 'Precio (sin impuestos)', numerica: true, clase: 'caja-linea-precio', render: (l) => PESOS.format(precioDe(l)) },
     {
-      clave: 'total', titulo: 'Total con IVA', numerica: true, clase: 'caja-linea-total',
+      clave: 'total', titulo: 'Total con impuestos', numerica: true, clase: 'caja-linea-total',
       render: (l) => (detalleDeLinea(l) ? PESOS.format(detalleDeLinea(l).total) : '—'),
     },
     {
@@ -150,7 +150,9 @@ export default function NuevaCotizacion() {
             <h2 id="cotizacion-resumen" className="caja-resumen-titulo">Resumen</h2>
             <dl className="caja-desglose">
               <div><dt>Subtotal</dt><dd className="cifra">{PESOS.format(vista.subtotal)}</dd></div>
-              <div><dt>IVA</dt><dd className="cifra">{PESOS.format(vista.iva)}</dd></div>
+              {/* `vista.iva` es todo el impuesto; el INC va en su propia fila, solo cuando hay. */}
+              <div><dt>IVA</dt><dd className="cifra">{PESOS.format(vista.iva - vista.inc)}</dd></div>
+              {vista.inc > 0 && <div><dt>Impuesto al consumo</dt><dd className="cifra">{PESOS.format(vista.inc)}</dd></div>}
             </dl>
             <div className="caja-total">
               <p className="caja-total-rotulo">Total</p>

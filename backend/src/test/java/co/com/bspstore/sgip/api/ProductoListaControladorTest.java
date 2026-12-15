@@ -55,7 +55,7 @@ class ProductoListaControladorTest {
     private static final ProductoEnCatalogo ARROZ = new ProductoEnCatalogo(55, "ARZ-500", "ARZ-500",
             "Arroz Diana", "500 g", null, null, 4, "Granos", 9, "Distribuidora La Esperanza",
             new BigDecimal("3100.00"), 120, 20, "ACTIVO", null, null, null, null, null, null, null, null,
-            0, 0, 0, 0, null, 0, null, null, null, null, null, null, 1, false);
+            0, 0, 0, 0, null, 0, null, null, null, null, null, null, 1, false, "IVA");
 
     private static final PaginaDelCatalogo PAGINA = new PaginaDelCatalogo(List.of(ARROZ), 0, 25, 1);
 

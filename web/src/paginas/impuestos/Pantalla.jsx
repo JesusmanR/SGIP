@@ -11,6 +11,24 @@ import CatalogoImpuestos from './CatalogoImpuestos.jsx'
 import Configuracion from './Configuracion.jsx'
 import ReglasIva from './ReglasIva.jsx'
 
+/** La regla que alcanza a todos los productos con IVA y rige hoy: la que el INC deja de aplicar. */
+const esReglaGeneralDeIva = (r) => r.vigente && r.especificidad === 0 && (r.clase ?? 'IVA') === 'IVA'
+
+/** Lo de debajo de la configuración guardada; las reglas se cargan aquí para compartirlas entre dos tarjetas. */
+function Contenido({ datos, aviso, recargar }) {
+  const reglas = useDatos(() => apiImpuestos.reglas(), [])
+  return (
+    <div className="pila">
+      <Configuracion
+        guardada={datos} alGuardar={recargar}
+        hayReglaGeneral={datos.responsableIva && Boolean(reglas.datos?.some(esReglaGeneralDeIva))}
+      />
+      <ReglasIva reglas={reglas} responsable={datos.responsableIva} responsableInc={datos.responsableInc === true} avisoInicial={aviso} />
+      <CatalogoImpuestos />
+    </div>
+  )
+}
+
 /**
  * Pantalla P-46 · impuestos de la empresa. Lo primero es la configuración;
  * lo demás (reglas y catálogo) cuelga de ella y carga cada cosa por su lado,
@@ -32,13 +50,7 @@ export default function Pantalla() {
   else if (error) cuerpo = <EstadoError error={error} alReintentar={recargar} />
   else if (!datos) cuerpo = <EstadoCarga mensaje="Cargando impuestos…" />
   else {
-    cuerpo = (
-      <div className="pila">
-        <Configuracion guardada={datos} alGuardar={recargar} />
-        <ReglasIva responsable={datos.responsableIva} avisoInicial={aviso} />
-        <CatalogoImpuestos />
-      </div>
-    )
+    cuerpo = <Contenido datos={datos} aviso={aviso} recargar={recargar} />
   }
 
   return (

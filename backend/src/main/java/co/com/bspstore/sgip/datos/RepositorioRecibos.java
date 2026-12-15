@@ -34,17 +34,24 @@ public class RepositorioRecibos {
      * ausente si y solo si {@code ventas.empresa_nit} es nulo (una venta anterior a la V48): entonces salen todos
      * los datos actuales de {@code empresas}, y nunca una mezcla de los dos. {@code direccion}, {@code ciudad} y
      * {@code telefono} siguen siendo los del domicilio de entrega del cliente.
+     *
+     * {@code iva} es todo el impuesto de la venta (la columna {@code ventas.iva}) e {@code inc} la parte que es
+     * impuesto al consumo: el IVA propiamente dicho es {@code iva - inc}.
      */
     public record CabeceraDeRecibo(String empresa, String nit, boolean responsableIva, String consecutivo,
                                    LocalDateTime fecha, String cajero, String cliente, String tipoDocumento,
                                    String identificacion, BigDecimal subtotal, BigDecimal descuento, BigDecimal iva,
-                                   BigDecimal total, String estadoPago, boolean contraEntrega, boolean domicilio,
+                                   BigDecimal inc, BigDecimal total, String estadoPago, boolean contraEntrega, boolean domicilio,
                                    String direccion, String ciudad, String telefono, String recibe,
                                    String tipoDocumentoEmpresa, String direccionEmpresa, String telefonoEmpresa) {}
 
-    /** Una línea con el nombre del producto; {@code total} ya lleva el descuento y el IVA. */
+    /**
+     * Una línea con el nombre del producto; {@code total} ya lleva el descuento y el impuesto. {@code iva} es el
+     * impuesto de la línea sea de la clase que sea ({@code valor_iva}) y {@code claseImpuesto} dice cuál.
+     */
     public record LineaDeVenta(String nombre, int cantidad, BigDecimal precioUnitario, BigDecimal descuento,
-                               BigDecimal iva, BigDecimal total, int cantidadEncargo, LocalDate entregaEstimada) {}
+                               BigDecimal iva, BigDecimal total, int cantidadEncargo, LocalDate entregaEstimada,
+                               String claseImpuesto) {}
 
     /** Un pago con el nombre y la clase de su medio. */
     public record PagoDeVenta(String medio, TipoMedio tipo, BigDecimal monto, BigDecimal recibido,
@@ -62,7 +69,7 @@ public class RepositorioRecibos {
                                COALESCE(ec.responsable_iva, FALSE) AS responsable_iva,
                                v.consecutivo, v.fecha, u.nombre AS cajero, c.razon_social AS cliente,
                                c.tipo_documento, c.nit AS identificacion,
-                               v.subtotal, v.descuento, v.iva, v.total, v.estado_pago,
+                               v.subtotal, v.descuento, v.iva, v.inc, v.total, v.estado_pago,
                                v.pago_contra_entrega AS contra_entrega, v.tipo_entrega = 'DOMICILIO' AS domicilio,
                                d.direccion, d.ciudad, d.telefono, d.recibe,
                                CASE WHEN v.empresa_nit IS NULL THEN e.tipo_documento
@@ -90,7 +97,7 @@ public class RepositorioRecibos {
         return jdbc.sql("""
                         SELECT p.nombre, i.cantidad, i.precio_unitario, i.descuento, i.valor_iva AS iva,
                                i.subtotal - i.descuento + i.valor_iva AS total, i.cantidad_encargo,
-                               i.entrega_estimada
+                               i.entrega_estimada, i.clase_impuesto
                           FROM venta_items i
                           JOIN productos p ON p.empresa_id = i.empresa_id AND p.producto_id = i.producto_id
                          WHERE i.empresa_id = :empresa AND i.venta_id = :venta

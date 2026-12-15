@@ -9,6 +9,8 @@ import co.com.bspstore.sgip.logica.ServicioVentas;
 import co.com.bspstore.sgip.logica.informes.Agrupacion;
 import co.com.bspstore.sgip.logica.informes.Periodo;
 import co.com.bspstore.sgip.logica.informes.ServicioInformeVentas;
+import co.com.bspstore.sgip.logica.venta.Descuento;
+import co.com.bspstore.sgip.logica.venta.TipoDescuento;
 import co.com.bspstore.sgip.util.Hoy;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
@@ -129,6 +131,7 @@ class InformeVentasConBaseTest {
         igual(subtotal, f.subtotal(), nombre + ": subtotal");
         igual(descuentos, f.descuentos(), nombre + ": descuentos");
         igual(iva, f.iva(), nombre + ": IVA");
+        igual("0", f.inc(), nombre + ": INC (el escenario no lo usa)");
         igual(vendido, f.vendido(), nombre + ": vendido");
         igual(devoluciones, f.devoluciones(), nombre + ": devoluciones");
         igual(neto, f.neto(), nombre + ": neto");
@@ -179,6 +182,7 @@ class InformeVentasConBaseTest {
         igual("77000", t.subtotal(), "subtotal");
         igual("2000", t.descuentos(), "descuentos");
         igual("14250", t.iva(), "IVA");
+        igual("0", t.inc(), "INC (el escenario no lo usa)");
         igual("89250", t.vendido(), "vendido = 77 000 - 2 000 + 14 250");
         igual("29750", t.devoluciones(), "devoluciones = 17 850 + 11 900");
         igual("59500", t.neto(), "neto = 89 250 - 29 750");
@@ -214,6 +218,65 @@ class InformeVentasConBaseTest {
                 "el envío debe ser 0: el informe no lo suma");
         igual("59500", sumaDeNetos(porProducto), "Σ netos por producto");
         igual("59500", sumaDeNetos(porVendedor), "Σ netos por vendedor");
+    }
+
+    /**
+     * El caso compartido con la caja: C (IVA 19 %, regla propia) y D (INC 8 %, sin regla propia) de 10 000, con
+     * 2 000 de descuento sobre la compra: IVA 1 710, INC 720, vendido 20 430.
+     */
+    private EscenarioDeVentas ventaMezclada() {
+        EscenarioDeVentas e = vacio();
+        jdbc.sql("UPDATE empresa_config SET responsable_inc = TRUE WHERE empresa_id = :e")
+                .param("e", e.caja.empresa.empresaId).update();
+        Integer c = e.caja.producto("C", 100, "10000");
+        Integer d = e.caja.producto("D", 100, "10000");
+        jdbc.sql("""
+                INSERT INTO reglas_iva (empresa_id, producto_id, tipo_impuesto_id, vigente_desde)
+                SELECT :e, :p, tipo_impuesto_id, '2026-01-01' FROM tipos_impuesto WHERE codigo = 'IVA_19'
+                """).param("e", e.caja.empresa.empresaId).param("p", c).update();
+        e.vender(e.caja.clienteId, List.of(new LineaSolicitada(c, null, 1, null, null),
+                new LineaSolicitada(d, null, 1, null, null)),
+                new Descuento(TipoDescuento.PESOS, new BigDecimal("2000")), "20430", null);
+        return e;
+    }
+
+    @Test
+    void laVentaMezcladaSeparaElIvaDelIncYElVendidoLosSuma() {
+        ventaMezclada();
+
+        InformeVentas porProducto = por(Agrupacion.PRODUCTO);
+
+        InformeVentas.Totales t = porProducto.totales();
+        igual("20000", t.subtotal(), "subtotal");
+        igual("2000", t.descuentos(), "descuentos");
+        igual("1710", t.iva(), "IVA solo de las líneas IVA, no 2 430");
+        igual("720", t.inc(), "INC");
+        igual("20430", t.vendido(), "vendido = 20 000 - 2 000 + 1 710 + 720");
+        igual("20430", t.neto(), "neto");
+        assertEquals(2, porProducto.filas().size());
+        Fila deIva = porNombre(porProducto).get("Producto C");
+        igual("1710", deIva.iva(), "C: IVA");
+        igual("0", deIva.inc(), "C: INC");
+        igual("10710", deIva.vendido(), "C: vendido");
+        Fila deInc = porNombre(porProducto).get("Producto D");
+        igual("0", deInc.iva(), "D: IVA");
+        igual("720", deInc.inc(), "D: INC");
+        igual("9720", deInc.vendido(), "D: vendido");
+        assertEquals(t, por(Agrupacion.VENDEDOR).totales(), "por vendedor, los mismos totales");
+    }
+
+    @Test
+    void elExcelDeLaVentaMezcladaTraeLaColumnaDeImpuestoAlConsumo() throws IOException {
+        ventaMezclada();
+        ByteArrayOutputStream salida = new ByteArrayOutputStream();
+
+        informe.escribirExcel(deHoy, Agrupacion.PRODUCTO, salida);
+
+        Hoja hoja = leer(salida.toByteArray(), "Producto");
+        assertEquals(1710, numero(hoja.porEtiqueta(), "IVA"), 0.001);
+        assertEquals(720, numero(hoja.porEtiqueta(), "Impuesto al consumo"), 0.001);
+        assertEquals(20430, numero(hoja.porEtiqueta(), "Vendido (con impuestos)"), 0.001);
+        assertTrue(hoja.encabezados().contains("Impuesto al consumo"), hoja.encabezados().toString());
     }
 
     @Test
@@ -508,15 +571,17 @@ class InformeVentasConBaseTest {
         assertEquals(77000, numero(hoja.porEtiqueta(), "Subtotal"), 0.001);
         assertEquals(2000, numero(hoja.porEtiqueta(), "Descuentos"), 0.001);
         assertEquals(14250, numero(hoja.porEtiqueta(), "IVA"), 0.001);
-        assertEquals(89250, numero(hoja.porEtiqueta(), "Vendido (con IVA)"), 0.001);
+        assertFalse(hoja.porEtiqueta().containsKey("Impuesto al consumo"), "sin INC no hay total de INC");
+        assertEquals(89250, numero(hoja.porEtiqueta(), "Vendido (con impuestos)"), 0.001);
         assertEquals(29750, numero(hoja.porEtiqueta(), "Devoluciones"), 0.001);
         assertEquals(59500, numero(hoja.porEtiqueta(), "Ingreso neto"), 0.001);
         assertEquals("\"$\"#,##0", hoja.porEtiqueta().get("Ingreso neto").getCell(1).getCellStyle()
                 .getDataFormatString(), "el neto va en pesos");
         assertEquals("#,##0", hoja.porEtiqueta().get("Unidades vendidas").getCell(1).getCellStyle()
                 .getDataFormatString(), "las unidades");
-        assertEquals(List.of("Producto", "Vendidas", "Devueltas", "Subtotal", "Descuentos", "IVA", "Vendido",
-                "Devoluciones", "Neto"), hoja.encabezados());
+        // Sin impuesto al consumo en el período, las columnas de siempre.
+        assertEquals(List.of("Producto", "Vendidas", "Devueltas", "Subtotal", "Descuentos", "IVA",
+                "Vendido", "Devoluciones", "Neto"), hoja.encabezados());
         assertEquals(pantalla.totalFilas(), hoja.filas().size(), "la tabla completa, sin paginar");
 
         Row primera = hoja.filas().get(0);
@@ -545,7 +610,7 @@ class InformeVentasConBaseTest {
         assertEquals(59500, numero(hoja.porEtiqueta(), "Ingreso neto"), 0.001);
         assertEquals(2, hoja.filas().size());
         assertEquals("Vendedor", texto(hoja.filas().get(0).getCell(0)));
-        assertEquals(40460, hoja.filas().get(0).getCell(8).getNumericCellValue(), 0.001);
+        assertEquals(40460, hoja.filas().get(0).getCell(8).getNumericCellValue(), 0.001); // sin INC, Neto en la 8
         assertEquals("Prueba", texto(hoja.filas().get(1).getCell(0)));
     }
 

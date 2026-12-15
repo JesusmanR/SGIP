@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { PINTURA, TORNILLO } from './ayuda.js'
+import { GASEOSA, PINTURA, TORNILLO } from './ayuda.js'
 import {
-  armarRecibo, armarSolicitud, lineaDeProducto, lineasParaVista, puedeCobrar,
+  agregarProducto, armarRecibo, armarSolicitud, cargaDeCotizacion, lineaDeProducto, lineasConPreciosDeHoy,
+  lineasParaVista, puedeCobrar,
 } from './venta.js'
 
 const delServidor = (productoId, cantidad, precioUnitario, iva) => ({
@@ -16,6 +17,44 @@ describe('lo que se manda a la vista previa', () => {
   it('cada línea lleva su productoId', () => {
     const lineas = [lineaDeProducto(PINTURA), lineaDeProducto(TORNILLO)]
     expect(lineasParaVista(lineas).map((l) => l.productoId)).toEqual([31, 30])
+  })
+
+  it('cada línea lleva la clase de impuesto del producto; sin clase (un carrito restaurado viejo) es IVA', () => {
+    const sinClase = { ...PINTURA, claseImpuesto: undefined }
+    const lineas = [lineaDeProducto(GASEOSA), lineaDeProducto(TORNILLO), lineaDeProducto(sinClase)]
+    expect(lineasParaVista(lineas).map((l) => l.claseImpuesto)).toEqual(['INC', 'IVA', 'IVA'])
+  })
+})
+
+describe('la clase de impuesto de una cotización cargada', () => {
+  const linea = {
+    productoId: 33, codigo: 'GAS-1', nombre: 'Gaseosa 400 ml', cantidad: 2, precioUnitario: 9000, tarifaIva: 0.19,
+    tratamientoIva: 'GRAVADO', claseImpuesto: 'IVA', subtotal: 18000, valorIva: 3420, precioHoy: 10000,
+    disponible: true, existenciaHoy: 40, precioContadoHoy: 10000, tarifaIvaHoy: 0.08, tratamientoIvaHoy: 'GRAVADO',
+    claseImpuestoHoy: 'INC',
+  }
+  const detalle = (estado) => ({
+    id: 5, numero: 'C-0005', estado, fechaVencimiento: '2026-12-20', consumidorFinal: true, clienteId: null, lineas: [linea],
+  })
+
+  it('vigente: se cobra con la clase congelada (IVA), aunque hoy el producto lleve INC', () => {
+    const carga = cargaDeCotizacion(detalle('VIGENTE'))
+    expect(carga.lineas[0].producto).toMatchObject({ tarifaIva: 0.19, claseImpuesto: 'IVA' })
+    expect(carga.cotizacion.productos[33].congelado).toMatchObject({ claseImpuesto: 'IVA' })
+    // Si el producto cotizado vuelve a entrar por el buscador, conserva la clase congelada.
+    const otra = agregarProducto([], GASEOSA, carga.cotizacion.productos)
+    expect(otra[0].producto).toMatchObject({ tarifaIva: 0.19, claseImpuesto: 'IVA' })
+  })
+
+  it('vencida: se cobra con la clase de hoy', () => {
+    const carga = cargaDeCotizacion(detalle('VENCIDA'))
+    expect(carga.lineas[0].producto).toMatchObject({ tarifaIva: 0.08, claseImpuesto: 'INC' })
+  })
+
+  it('al quitar la cotización, la línea toma la clase de hoy', () => {
+    const { lineas } = cargaDeCotizacion(detalle('VIGENTE'))
+    const hoy = lineasConPreciosDeHoy(lineas, detalle('VIGENTE'))
+    expect(hoy.lineas[0].producto).toMatchObject({ precio: 10000, tarifaIva: 0.08, claseImpuesto: 'INC' })
   })
 })
 
@@ -53,6 +92,37 @@ describe('recibo', () => {
     const por = Object.fromEntries(recibo.lineas.map((l) => [l.nombre, l]))
     expect(por['Pintura blanca'].total).toBe(0)
     expect(por['Tornillo M6'].total).toBe(11900)
+  })
+
+  it('separa el IVA del impuesto al consumo: iva solo de las líneas IVA, inc de las INC, y cada línea lleva su clase', () => {
+    const conClase = (l, claseImpuesto) => ({ ...l, claseImpuesto })
+    const recibo = armarRecibo({
+      empresa: EMPRESA,
+      venta: {
+        consecutivo: 'V-3', total: 20430, cambio: 0,
+        lineas: [
+          conClase({ ...delServidor(30, 1, 10000, 1710), descuento: 1000, subtotal: 10000, total: 10710 }, 'IVA'),
+          conClase({ ...delServidor(33, 1, 10000, 720), descuento: 1000, subtotal: 10000, total: 9720 }, 'INC'),
+        ],
+      },
+      lineas: [lineaDeProducto(TORNILLO), lineaDeProducto(GASEOSA)],
+      pagos: [], cliente: null, cajero: 'Marta', domicilio: null,
+    })
+    expect(recibo).toMatchObject({ subtotal: 20000, descuento: 2000, iva: 1710, inc: 720, total: 20430 })
+    expect(recibo.lineas.map((l) => [l.nombre, l.claseImpuesto, l.iva])).toEqual([
+      ['Tornillo M6', 'IVA', 1710], ['Gaseosa 400 ml', 'INC', 720],
+    ])
+  })
+
+  it('sin líneas INC el inc del recibo es 0 y las líneas sin clase son IVA', () => {
+    const recibo = armarRecibo({
+      empresa: EMPRESA,
+      venta: { consecutivo: 'V-4', total: 11900, cambio: 0, lineas: [delServidor(30, 1, 10000, 1900)] },
+      lineas: [lineaDeProducto(TORNILLO)],
+      pagos: [], cliente: null, cajero: 'Marta', domicilio: null,
+    })
+    expect(recibo).toMatchObject({ iva: 1900, inc: 0 })
+    expect(recibo.lineas[0].claseImpuesto).toBe('IVA')
   })
 })
 

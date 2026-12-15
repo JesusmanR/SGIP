@@ -40,7 +40,7 @@ public class RepositorioConfiguracionTributaria {
         return jdbc.sql("""
                         SELECT responsable_iva, aplica_exclusion_umbral, practica_retenciones,
                                tarifa_ica, maneja_envios, cotizacion_vigencia_dias,
-                               configuracion_completa
+                               configuracion_completa, responsable_inc
                           FROM empresa_config
                          WHERE empresa_id = :empresa
                         """)
@@ -55,18 +55,23 @@ public class RepositorioConfiguracionTributaria {
      * Crea la fila si no existía: el alta de la empresa la crea, pero una
      * empresa anterior a la V12 o una fila borrada a mano no tienen por qué
      * dejar al administrador sin poder configurar.
+     *
+     * {@code responsableInc} nulo quiere decir «conservar»: en una fila que
+     * existe se queda lo guardado, y en una nueva arranca apagado. No usa el
+     * alias de la fila nueva porque ahí ya no se distingue el nulo del falso.
      */
     public void guardarConfiguracion(Integer empresaId, boolean responsableIva,
                                      boolean aplicaExclusionUmbral, boolean practicaRetenciones,
                                      BigDecimal tarifaIca, boolean manejaEnvios,
-                                     int cotizacionVigenciaDias) {
+                                     int cotizacionVigenciaDias, Boolean responsableInc) {
         jdbc.sql("""
                         INSERT INTO empresa_config
                                (empresa_id, responsable_iva, aplica_exclusion_umbral,
                                 practica_retenciones, tarifa_ica, maneja_envios,
-                                cotizacion_vigencia_dias, configuracion_completa)
+                                cotizacion_vigencia_dias, configuracion_completa,
+                                responsable_inc)
                         VALUES (:empresa, :responsable, :exclusion, :retenciones, :ica,
-                                :envios, :dias, TRUE) AS nueva
+                                :envios, :dias, TRUE, COALESCE(:inc, FALSE)) AS nueva
                         ON DUPLICATE KEY UPDATE
                                responsable_iva          = nueva.responsable_iva,
                                aplica_exclusion_umbral  = nueva.aplica_exclusion_umbral,
@@ -74,7 +79,8 @@ public class RepositorioConfiguracionTributaria {
                                tarifa_ica               = nueva.tarifa_ica,
                                maneja_envios            = nueva.maneja_envios,
                                cotizacion_vigencia_dias = nueva.cotizacion_vigencia_dias,
-                               configuracion_completa   = TRUE
+                               configuracion_completa   = TRUE,
+                               responsable_inc          = COALESCE(:inc, empresa_config.responsable_inc)
                         """)
                 .param("empresa", empresaId)
                 .param("responsable", responsableIva)
@@ -83,6 +89,7 @@ public class RepositorioConfiguracionTributaria {
                 .param("ica", tarifaIca)
                 .param("envios", manejaEnvios)
                 .param("dias", cotizacionVigenciaDias)
+                .param("inc", responsableInc)
                 .update();
     }
 
@@ -90,7 +97,7 @@ public class RepositorioConfiguracionTributaria {
 
     private static final String SELECCION_IMPUESTO = """
             SELECT tipo_impuesto_id, codigo, nombre, tratamiento, tarifa,
-                   umbral_uvt, fundamento, vigente_desde, vigente_hasta, activo
+                   umbral_uvt, fundamento, vigente_desde, vigente_hasta, activo, clase
               FROM tipos_impuesto
              WHERE activo = TRUE
             """;
@@ -128,7 +135,8 @@ public class RepositorioConfiguracionTributaria {
                         WHEN r.categoria_id IS NOT NULL THEN 1
                         ELSE 0 END AS especificidad,
                    (:hoy >= r.vigente_desde
-                    AND (r.vigente_hasta IS NULL OR :hoy <= r.vigente_hasta)) AS vigente
+                    AND (r.vigente_hasta IS NULL OR :hoy <= r.vigente_hasta)) AS vigente,
+                   t.clase
               FROM reglas_iva r
               JOIN tipos_impuesto t ON t.tipo_impuesto_id = r.tipo_impuesto_id
               LEFT JOIN categorias c ON c.categoria_id = r.categoria_id

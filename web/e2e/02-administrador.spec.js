@@ -66,7 +66,7 @@ test('impuestos: una regla de IVA para la categoría cambia la tarifa de sus pro
   const { categoria, productos } = await api.surtido(prefijo, 1)
   expect(productos[0].tarifaContado).toBe(0.19)
   await comoAdministrador(page, entrar, request, '/impuestos')
-  await page.getByRole('region', { name: 'Reglas de IVA' }).getByRole('link', { name: 'Nueva regla' }).click()
+  await page.getByRole('region', { name: 'Reglas de impuestos' }).getByRole('link', { name: 'Nueva regla' }).click()
   await page.getByRole('radio', { name: /^Una categoría/ }).check()
   await page.getByLabel('Categoría', { exact: true }).selectOption({ label: categoria.nombre })
   const impuesto = page.getByLabel('Impuesto', { exact: true })
@@ -76,7 +76,7 @@ test('impuestos: una regla de IVA para la categoría cambia la tarifa de sus pro
   await impuesto.selectOption({ label: cinco })
   await page.getByRole('button', { name: 'Guardar regla' }).click()
   await expect(page).toHaveURL(/\/impuestos$/)
-  await expect(page.getByRole('table', { name: 'Reglas de IVA' }).getByRole('row').filter({ hasText: categoria.nombre })).toBeVisible()
+  await expect(page.getByRole('table', { name: 'Reglas de impuestos' }).getByRole('row').filter({ hasText: categoria.nombre })).toBeVisible()
   expect((await api.get(`/productos/${productos[0].productoId}`)).tarifaContado).toBe(0.05)
 })
 

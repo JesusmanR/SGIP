@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ErrorApi, api } from '../../servicios/api.js'
 import { guardarSesion } from '../../servicios/sesion.js'
-import { ANA, PINTURA, TORNILLO, errorApi, pesos, prepararApi } from '../caja/ayuda.js'
+import { ANA, GASEOSA, PINTURA, TORNILLO, errorApi, pesos, prepararApi } from '../caja/ayuda.js'
 import Rutas from './Rutas.jsx'
 
 vi.mock('../../servicios/api/caja.js')
@@ -181,6 +181,20 @@ describe('nueva cotización', () => {
     expect(screen.getByTestId('total-cotizacion')).toHaveTextContent(pesos(119000))
   })
 
+  it('con impuesto al consumo: el resumen separa «IVA» e «Impuesto al consumo»; las columnas hablan de impuestos', async () => {
+    montar('/cotizaciones/nueva')
+    await agregar(TORNILLO)
+    const resumen = screen.getByRole('region', { name: /^resumen$/i })
+    expect(within(resumen).queryByText(/impuesto al consumo/i)).not.toBeInTheDocument()
+    await agregar(GASEOSA)
+    // 10 000 con IVA 19 % (1 900) y 10 000 con INC 8 % (800).
+    expect(within(resumen).getByText(/^IVA$/).closest('div')).toHaveTextContent(pesos(1900))
+    expect(within(resumen).getByText(/^Impuesto al consumo$/).closest('div')).toHaveTextContent(pesos(800))
+    expect(screen.getByTestId('total-cotizacion')).toHaveTextContent(pesos(22700))
+    expect(screen.getByRole('columnheader', { name: 'Precio (sin impuestos)' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Total con impuestos' })).toBeInTheDocument()
+  })
+
   it('el buscador busca mientras se escribe, pero no ofrece la cuadrícula de productos de la caja', async () => {
     const { productosPorTexto } = await import('../../servicios/api/caja.js')
     montar('/cotizaciones/nueva')
@@ -290,6 +304,50 @@ describe('detalle de cotización', () => {
     expect(screen.getByTestId('total-cotizacion')).toHaveTextContent(pesos(119000))
     expect(screen.getByTestId('iva-cotizacion')).toHaveTextContent(pesos(19000))
     expect(screen.queryByText(/precio de hoy/i)).not.toBeInTheDocument()
+  })
+
+  it('detalle sin impuesto al consumo: columna «IVA», sin fila de INC y precio sin impuestos', async () => {
+    montar('/cotizaciones/12')
+    await screen.findByText('Tornillo M6')
+    expect(screen.getByRole('columnheader', { name: 'IVA' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Precio (sin impuestos)' })).toBeInTheDocument()
+    expect(screen.queryByText(/impuesto al consumo/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/INC/)).not.toBeInTheDocument()
+  })
+
+  it('detalle con impuesto al consumo: la línea INC dice «INC 8 %» y el total separa IVA e «Impuesto al consumo»', async () => {
+    api.cotizacion.mockResolvedValue({
+      ...DETALLE,
+      lineas: [
+        linea({ claseImpuesto: 'IVA', subtotal: 10000, valorIva: 1900, cantidad: 1 }),
+        linea({
+          productoId: 33, codigo: 'GAS-1', nombre: 'Gaseosa 400 ml', cantidad: 1, tarifaIva: 0.08,
+          subtotal: 10000, valorIva: 800, claseImpuesto: 'INC',
+        }),
+      ],
+      subtotal: 20000, iva: 1900, inc: 800, total: 22700,
+    })
+    montar('/cotizaciones/12')
+    const fila = (await screen.findByText('Gaseosa 400 ml')).closest('tr')
+    expect(within(fila).getByText('INC 8 %')).toBeInTheDocument()
+    expect(within(screen.getByText('Tornillo M6').closest('tr')).getByText('19 %')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Impuesto' })).toBeInTheDocument()
+    expect(screen.getByTestId('iva-cotizacion')).toHaveTextContent(pesos(1900))
+    expect(screen.getByTestId('inc-cotizacion')).toHaveTextContent(pesos(800))
+    expect(screen.getByText('Impuesto al consumo', { selector: 'dt' })).toBeInTheDocument()
+    expect(screen.getByTestId('total-cotizacion')).toHaveTextContent(pesos(22700))
+  })
+
+  it('una línea INC sin impuesto (interruptor apagado) no se rotula como INC', async () => {
+    api.cotizacion.mockResolvedValue({
+      ...DETALLE,
+      lineas: [linea({ claseImpuesto: 'INC', tarifaIva: 0, valorIva: 0 })],
+      iva: 0, inc: null, total: 100000,
+    })
+    montar('/cotizaciones/12')
+    await screen.findByText('Tornillo M6')
+    expect(screen.queryByText(/INC/)).not.toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'IVA' })).toBeInTheDocument()
   })
 
   it('detalleVencidoMuestraElPrecioDeHoyYLoNoDisponible', async () => {

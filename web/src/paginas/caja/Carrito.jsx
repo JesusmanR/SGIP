@@ -100,7 +100,7 @@ export default function Carrito({
         />
       ),
     },
-    { clave: 'precio', titulo: 'Precio (sin IVA)', numerica: true, clase: 'caja-linea-precio', render: (l) => PESOS.format(precioDe(l)) },
+    { clave: 'precio', titulo: 'Precio (sin impuestos)', numerica: true, clase: 'caja-linea-precio', render: (l) => PESOS.format(precioDe(l)) },
     {
       clave: 'descuento', titulo: 'Descuento', clase: 'caja-linea-descuento',
       render: (l) => (
@@ -111,7 +111,7 @@ export default function Carrito({
         />
       ),
     },
-    { clave: 'total', titulo: 'Total con IVA', numerica: true, clase: 'caja-linea-total', render: (l) => (l.calculo ? PESOS.format(l.calculo.total) : '—') },
+    { clave: 'total', titulo: 'Total con impuestos', numerica: true, clase: 'caja-linea-total', render: (l) => (l.calculo ? PESOS.format(l.calculo.total) : '—') },
     {
       clave: 'quitar', titulo: 'Quitar', clase: 'caja-linea-quitar',
       render: (l) => (
@@ -135,10 +135,10 @@ export default function Carrito({
           </Campo>
         )}
         <div className="caja-descuento-total">
-          {/* Se resta de la base antes del IVA (decisión del usuario, 2026-12-05): el total baja más que el descuento. */}
+          {/* Se resta de la base antes de los impuestos (decisión del usuario, 2026-12-05): el total baja más que el descuento. */}
           <div className="caja-descuento-total-rotulo">
             <label htmlFor="caja-descuento-total">Descuento de toda la compra</label>
-            <p id="caja-descuento-total-nota" className="caja-descuento-total-nota">Se descuenta antes del IVA.</p>
+            <p id="caja-descuento-total-nota" className="caja-descuento-total-nota">Se descuenta antes de los impuestos.</p>
           </div>
           <SelectorDeDescuento
             id="caja-descuento-total" descritoPor="caja-descuento-total-nota"

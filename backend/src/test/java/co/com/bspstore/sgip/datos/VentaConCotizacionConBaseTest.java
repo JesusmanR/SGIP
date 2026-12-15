@@ -216,6 +216,36 @@ class VentaConCotizacionConBaseTest {
         assertEquals(9, caja.existencia(a), "se descontó una unidad");
     }
 
+    /**
+     * Una cotización hecha antes de que la empresa activara el INC se vende con lo que se cotizó: la clase IVA y la
+     * tarifa del 19 %, aunque hoy la vista le dé al producto el INC del 8 %.
+     */
+    @Test
+    void cotizacionHechaAntesDelIncSeVendeConLaClaseCongelada() {
+        caja.responsableDeIva19();
+        Integer a = caja.producto("A", 10, "10000");
+        CotizacionDetalle c = cotizar(caja.clienteId, cotizada(a, 1));
+        assertEquals("IVA", jdbc.sql("""
+                SELECT clase_impuesto FROM cotizacion_items WHERE empresa_id = :e AND cotizacion_id = :c
+                """).param("e", caja.empresa.empresaId).param("c", c.id()).query(String.class).single());
+        jdbc.sql("UPDATE empresa_config SET responsable_inc = TRUE WHERE empresa_id = :e")
+                .param("e", caja.empresa.empresaId).update();
+        RepositorioVentas.PrecioVigente hoy = repositorioVentas.preciosVigentes(caja.empresa.empresaId, List.of(a)).get(0);
+        assertEquals("INC", hoy.clase(), "hoy el producto lleva el INC");
+        igual("0.0800", hoy.tarifa(), "tarifa de hoy");
+
+        ResultadoDeVenta r = cobrar(c, true, "11900", linea(a, 1));
+
+        Map<String, Object> linea = lineaGuardada(r.venta().id(), a);
+        assertEquals("IVA", linea.get("clase_impuesto"), "clase congelada");
+        igual("0.1900", linea.get("tarifa_iva"), "tarifa congelada");
+        igual("1900", linea.get("valor_iva"), "IVA de la línea");
+        Map<String, Object> venta = ventaGuardada(r.venta().id());
+        igual("1900", venta.get("iva"), "iva de la venta");
+        igual("0", venta.get("inc"), "sin INC");
+        igual("11900", venta.get("total"), "total");
+    }
+
     @Test
     void vigenteSinReglaDePrecioHoySeCobra() {
         Integer a = caja.producto("A", 10, "10000");

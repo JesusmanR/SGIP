@@ -2,6 +2,7 @@ package co.com.bspstore.sgip.api;
 
 import co.com.bspstore.sgip.api.dto.ConfiguracionTributaria;
 import co.com.bspstore.sgip.api.dto.ReglaDeIva;
+import co.com.bspstore.sgip.api.dto.SolicitudConfiguracionTributaria;
 import co.com.bspstore.sgip.config.ConfiguracionSeguridad;
 import co.com.bspstore.sgip.config.FiltroCambioClave;
 import co.com.bspstore.sgip.config.FiltroEmpresaActiva;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -34,7 +36,10 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -128,7 +133,7 @@ class ConfiguracionTributariaAutorizacionTest {
 
     private static ReglaDeIva regla() {
         return new ReglaDeIva(5, 4, "Granos", null, null, "IVA_19", "IVA tarifa general (19 %)",
-                "GRAVADO", new BigDecimal("0.1900"), LocalDate.of(2026, 1, 1), null, null, 1, true);
+                "GRAVADO", new BigDecimal("0.1900"), LocalDate.of(2026, 1, 1), null, null, 1, true, "IVA");
     }
 
     // ---- lo que se les niega ----------------------------------------------
@@ -158,13 +163,14 @@ class ConfiguracionTributariaAutorizacionTest {
 
     @Test
     void elAdministradorLeeYGuardaLaConfiguracion() throws Exception {
-        var guardada = new ConfiguracionTributaria(true, false, false, null, true, 5, true);
+        var guardada = new ConfiguracionTributaria(true, false, false, null, true, 5, true, true);
         when(servicio.configuracion()).thenReturn(guardada);
         when(servicio.guardar(any())).thenReturn(guardada);
 
         mvc.perform(request(HttpMethod.GET, BASE).with(como("ADMINISTRADOR")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.responsableIva").value(true))
+                .andExpect(jsonPath("$.responsableInc").value(true))
                 .andExpect(jsonPath("$.configuracionCompleta").value(true));
         mvc.perform(LAS_SEIS_RUTAS.get(1).peticion().with(como("ADMINISTRADOR")))
                 .andExpect(status().isOk())
@@ -172,6 +178,28 @@ class ConfiguracionTributariaAutorizacionTest {
 
         verify(servicio).configuracion();
         verify(servicio).guardar(any());
+    }
+
+    @Test
+    void ponerElImpuestoAlConsumoLlegaAlServicioYSinElCampoLlegaNulo() throws Exception {
+        var guardada = new ConfiguracionTributaria(true, false, false, null, true, 5, true, true);
+        when(servicio.guardar(any())).thenReturn(guardada);
+
+        // El front de hoy no envía `responsableInc`: debe responder 200 (null = conservar).
+        mvc.perform(LAS_SEIS_RUTAS.get(1).peticion().with(como("ADMINISTRADOR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.responsableInc").value(true));
+        var cuerpoConInc = CONFIGURACION.replace("\"cotizacionVigenciaDias\":5",
+                "\"cotizacionVigenciaDias\":5,\"responsableInc\":true");
+        mvc.perform(request(HttpMethod.PUT, BASE).contentType(MediaType.APPLICATION_JSON)
+                        .content(cuerpoConInc).with(como("ADMINISTRADOR")))
+                .andExpect(status().isOk());
+
+        var captor = ArgumentCaptor.forClass(SolicitudConfiguracionTributaria.class);
+        verify(servicio, times(2)).guardar(captor.capture());
+        assertNull(captor.getAllValues().get(0).responsableInc());
+        assertEquals(Boolean.TRUE,
+                captor.getAllValues().get(1).responsableInc());
     }
 
     @Test
@@ -183,7 +211,8 @@ class ConfiguracionTributariaAutorizacionTest {
                 .andExpect(status().isOk());
         mvc.perform(request(HttpMethod.GET, BASE + "/reglas").with(como("ADMINISTRADOR")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].codigoImpuesto").value("IVA_19"));
+                .andExpect(jsonPath("$[0].codigoImpuesto").value("IVA_19"))
+                .andExpect(jsonPath("$[0].clase").value("IVA"));
 
         verify(servicio).impuestos();
         verify(servicio).reglas();

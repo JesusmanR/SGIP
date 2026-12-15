@@ -30,11 +30,13 @@ describe('carrito', () => {
     expect(screen.getByText(/escanea o busca un producto/i)).toBeInTheDocument()
   })
 
-  it('muestra el producto, el precio sin IVA y el total de la línea con IVA', () => {
+  it('muestra el producto, el precio sin impuestos y el total de la línea con impuestos', () => {
     montar([{ ...lineaDeProducto(TORNILLO), cantidad: '2' }])
     const fila = screen.getByRole('row', { name: /tornillo m6/i })
     expect(within(fila).getByText(pesos(10000))).toBeInTheDocument()
     expect(within(fila).getByText(pesos(23800))).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Precio (sin impuestos)' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Total con impuestos' })).toBeInTheDocument()
   })
 
   // En la vista compacta (tarjeta angosta) la fila se reacomoda solo con CSS por estas clases: el DOM, y
@@ -88,13 +90,13 @@ describe('carrito', () => {
     expect(alCambiarDescuentoTotal).toHaveBeenCalledWith({ tipo: 'PORCENTAJE', valor: '1' })
   })
 
-  // Decisión del usuario (2026-12-05): el descuento de toda la compra se resta de la base, antes del IVA.
-  it('el descuento de toda la compra dice, junto al campo, que se resta antes del IVA', () => {
+  // Decisión del usuario (2026-12-05): el descuento de toda la compra se resta de la base, antes de los impuestos.
+  it('el descuento de toda la compra dice, junto al campo, que se resta antes de los impuestos', () => {
     montar([lineaDeProducto(TORNILLO)])
-    const nota = screen.getByText('Se descuenta antes del IVA.')
+    const nota = screen.getByText('Se descuenta antes de los impuestos.')
     expect(nota.closest('.caja-descuento-total')).not.toBeNull()
-    expect(screen.getByLabelText('Descuento de toda la compra')).toHaveAccessibleDescription('Se descuenta antes del IVA.')
-    expect(screen.getByLabelText('Tipo de descuento de toda la compra')).toHaveAccessibleDescription('Se descuenta antes del IVA.')
+    expect(screen.getByLabelText('Descuento de toda la compra')).toHaveAccessibleDescription('Se descuenta antes de los impuestos.')
+    expect(screen.getByLabelText('Tipo de descuento de toda la compra')).toHaveAccessibleDescription('Se descuenta antes de los impuestos.')
     // Las líneas no llevan la nota.
     expect(screen.getByLabelText('Descuento de Tornillo M6')).not.toHaveAccessibleDescription()
   })

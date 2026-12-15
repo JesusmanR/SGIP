@@ -112,7 +112,7 @@ class AutorizacionPorRolTest {
                 BigDecimal.ZERO, new BigDecimal("3720.00"), new BigDecimal("3875.00"),
                 "SOBRE_COSTO", "SOBRE_PRECIO", 0, 0, 0, 0, null, 0,
                 new BigDecimal("20.00"), new BigDecimal("25.00"), new BigDecimal("3720"), null,
-                null, new BigDecimal("25.00"), 3, true);
+                null, new BigDecimal("25.00"), 3, true, "IVA");
     }
 
     /** El 403 de la API: ProblemDetail con texto fijo, no el cuerpo vacío del contenedor. */

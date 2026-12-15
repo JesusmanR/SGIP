@@ -33,7 +33,12 @@ class CalculoDeVentaTest {
 
     private static LineaPedida linea(int productoId, int cantidad, long precio, BigDecimal tarifa,
             String tratamiento, Descuento descuento) {
-        return new LineaPedida(productoId, cantidad, BigDecimal.valueOf(precio), tarifa, tratamiento, descuento);
+        return new LineaPedida(productoId, cantidad, BigDecimal.valueOf(precio), tarifa, tratamiento, "IVA", descuento);
+    }
+
+    private static LineaPedida deClase(int productoId, long precio, BigDecimal tarifa, String tratamiento,
+            String clase) {
+        return new LineaPedida(productoId, 1, BigDecimal.valueOf(precio), tarifa, tratamiento, clase, null);
     }
 
     private static LineaPedida simple(int productoId, int cantidad, long precio) {
@@ -427,6 +432,128 @@ class CalculoDeVentaTest {
                 () -> CalculoDeVenta.calcular(List.of(linea(1, 1, 1_000, SIN_IVA, "INVENTADO", null)), null));
     }
 
+    // ---- Impuesto al consumo (INC 8 %) ---------------------------------------------------------
+
+    private static final BigDecimal INC_8 = new BigDecimal("0.08");
+
+    /**
+     * Caso numérico compartido con la caja ({@code web/src/paginas/caja/calculo.prueba.js}): una línea IVA 19 % y
+     * una INC 8 % de 10 000 cada una, con 2 000 pesos de descuento sobre la compra. El descuento se reparte 1 000 y
+     * 1 000; las bases quedan en 9 000; el impuesto es 1 710 (IVA) y 720 (INC). La cabecera: subtotal 20 000,
+     * descuento 2 000, {@code iva} 2 430 (todo el impuesto), {@code inc} 720 y total 20 430.
+     */
+    @Test
+    void ventaMezcladaSeparaElImpuestoAlConsumo() {
+        VentaCalculada v = CalculoDeVenta.calcular(List.of(
+                deClase(1, 10_000, IVA_19, "GRAVADO", "IVA"),
+                deClase(2, 10_000, INC_8, "GRAVADO", "INC")), pesos(2_000));
+
+        LineaCalculada a = v.lineas().get(0);
+        LineaCalculada b = v.lineas().get(1);
+        assertAll(
+                () -> igual(1_000, a.descuento(), "descuento A"),
+                () -> igual(1_000, b.descuento(), "descuento B"),
+                () -> igual(9_000, a.base(), "base A"),
+                () -> igual(9_000, b.base(), "base B"),
+                () -> igual(1_710, a.iva(), "impuesto A"),
+                () -> assertEquals("IVA", a.claseImpuesto(), "clase A"),
+                () -> igual(720, b.iva(), "impuesto B"),
+                () -> assertEquals("INC", b.claseImpuesto(), "clase B"),
+                () -> igual(10_710, a.total(), "total A"),
+                () -> igual(9_720, b.total(), "total B"),
+                () -> igual(20_000, v.subtotal(), "subtotal"),
+                () -> igual(2_000, v.descuento(), "descuento"),
+                () -> igual(2_430, v.iva(), "iva (todo el impuesto)"),
+                () -> igual(720, v.inc(), "inc"),
+                () -> igual(20_430, v.total(), "total"));
+    }
+
+    // Caso numérico compartido 2 (con residuo), calculado a mano con CalculoDeVenta.repartir; la caja
+    // (calculo.prueba.js, Task 6) copia estas mismas cifras.
+    //   Líneas (cantidad 1): producto 11 IVA 19 % 3 333; producto 12 INC 8 % 3 333; producto 13 IVA 19 % 3 334.
+    //   Descuento de la compra: 1 000 pesos. Suma de bases: 10 000.
+    //   Partes HALF_UP: 1000·3333/10000 = 333,3 → 333; 333,3 → 333; 1000·3334/10000 = 333,4 → 333. Repartido 999.
+    //   Residuo 1 → la línea de mayor base (producto 13, 3 334): 334.
+    //   Descuentos 333 / 333 / 334; bases 3 000 / 3 000 / 3 000.
+    //   Impuesto: 3000·0,19 = 570 (IVA); 3000·0,08 = 240 (INC); 570 (IVA). Totales de línea 3 570 / 3 240 / 3 570.
+    //   Cabecera: subtotal 10 000, descuento 1 000, iva 1 380 (todo), inc 240, total 10 380 (IVA mostrado 1 140).
+    private static final long[] RESIDUO_DESCUENTOS = {333, 333, 334};
+    private static final long[] RESIDUO_BASES = {3_000, 3_000, 3_000};
+    private static final long[] RESIDUO_IMPUESTOS = {570, 240, 570};
+    private static final long[] RESIDUO_TOTALES_DE_LINEA = {3_570, 3_240, 3_570};
+    private static final long RESIDUO_SUBTOTAL = 10_000;
+    private static final long RESIDUO_DESCUENTO = 1_000;
+    private static final long RESIDUO_IVA = 1_380;
+    private static final long RESIDUO_INC = 240;
+    private static final long RESIDUO_TOTAL = 10_380;
+
+    @Test
+    void ventaMezcladaConResiduo() {
+        VentaCalculada v = CalculoDeVenta.calcular(List.of(
+                deClase(11, 3_333, IVA_19, "GRAVADO", "IVA"),
+                deClase(12, 3_333, INC_8, "GRAVADO", "INC"),
+                deClase(13, 3_334, IVA_19, "GRAVADO", "IVA")), pesos(1_000));
+
+        for (int i = 0; i < 3; i++) {
+            LineaCalculada l = v.lineas().get(i);
+            igual(RESIDUO_DESCUENTOS[i], l.descuento(), "descuento de la línea " + (i + 1));
+            igual(RESIDUO_BASES[i], l.base(), "base de la línea " + (i + 1));
+            igual(RESIDUO_IMPUESTOS[i], l.iva(), "impuesto de la línea " + (i + 1));
+            igual(RESIDUO_TOTALES_DE_LINEA[i], l.total(), "total de la línea " + (i + 1));
+        }
+        assertEquals(List.of("IVA", "INC", "IVA"), v.lineas().stream().map(LineaCalculada::claseImpuesto).toList());
+        igual(RESIDUO_SUBTOTAL, v.subtotal(), "subtotal");
+        igual(RESIDUO_DESCUENTO, v.descuento(), "descuento");
+        igual(RESIDUO_IVA, v.iva(), "iva (todo el impuesto)");
+        igual(RESIDUO_INC, v.inc(), "inc");
+        igual(RESIDUO_TOTAL, v.total(), "total");
+    }
+
+    @Test
+    void claseDesconocidaSeRechaza() {
+        for (String clase : new String[] {"ICA", "iva", null}) {
+            IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> CalculoDeVenta.calcular(
+                    List.of(deClase(1, 1_000, IVA_19, "GRAVADO", clase)), null), String.valueOf(clase));
+            assertEquals("Clase de impuesto desconocida", e.getMessage());
+        }
+    }
+
+    @Test
+    void lineaIncSeGuardaGravada() {
+        VentaCalculada v = CalculoDeVenta.calcular(List.of(deClase(1, 10_000, INC_8, "GRAVADO", "INC")), null);
+
+        assertEquals("GRAVADO", v.lineas().get(0).tratamientoIva());
+        assertEquals("INC", v.lineas().get(0).claseImpuesto());
+        assertEquals(0, new BigDecimal("0.0800").compareTo(v.lineas().get(0).tarifaIva()));
+        igual(800, v.iva(), "iva (todo el impuesto)");
+        igual(800, v.inc(), "inc");
+        igual(10_800, v.total(), "total");
+    }
+
+    /**
+     * Guarda defensiva: una línea de clase INC con NO_GRAVADO y tarifa 0 (la vista ya no la da: con el INC
+     * apagado ignora la regla INC_8) se vende sin impuesto y se guarda la clase tal como vino.
+     */
+    @Test
+    void incApagadoConReglaIncSeVendeSinImpuesto() {
+        VentaCalculada v = CalculoDeVenta.calcular(List.of(deClase(1, 10_000, SIN_IVA, "NO_GRAVADO", "INC")), null);
+
+        assertEquals("INC", v.lineas().get(0).claseImpuesto());
+        assertEquals("NO_GRAVADO", v.lineas().get(0).tratamientoIva());
+        igual(0, v.iva(), "iva");
+        igual(0, v.inc(), "inc");
+        igual(10_000, v.total(), "total");
+    }
+
+    @Test
+    void sinLineasIncElIncEsCero() {
+        VentaCalculada v = CalculoDeVenta.calcular(List.of(deClase(1, 10_000, IVA_19, "GRAVADO", "IVA")), null);
+
+        igual(1_900, v.iva(), "iva");
+        igual(0, v.inc(), "inc");
+        assertEquals(2, v.inc().scale(), "inc con la escala de DECIMAL(14,2)");
+    }
+
     // ---- Entradas inválidas ------------------------------------------------------------------
 
     @Test
@@ -447,7 +574,7 @@ class CalculoDeVentaTest {
     @Test
     void elPrecioDebeSerUnMontoEnPesosEnterosNoNegativo() {
         for (BigDecimal malo : new BigDecimal[] {null, new BigDecimal("-1"), new BigDecimal("10.5")}) {
-            List<LineaPedida> lineas = List.of(new LineaPedida(1, 1, malo, SIN_IVA, "EXCLUIDO", null));
+            List<LineaPedida> lineas = List.of(new LineaPedida(1, 1, malo, SIN_IVA, "EXCLUIDO", "IVA", null));
             assertThrows(IllegalArgumentException.class, () -> CalculoDeVenta.calcular(lineas, null), String.valueOf(malo));
         }
     }
@@ -455,7 +582,7 @@ class CalculoDeVentaTest {
     @Test
     void laTarifaDebeEstarEntreCeroYUnoConCuatroDecimales() {
         for (BigDecimal mala : new BigDecimal[] {null, new BigDecimal("-0.01"), new BigDecimal("1.01"), new BigDecimal("0.19001")}) {
-            List<LineaPedida> lineas = List.of(new LineaPedida(1, 1, BigDecimal.TEN, mala, "GRAVADO", null));
+            List<LineaPedida> lineas = List.of(new LineaPedida(1, 1, BigDecimal.TEN, mala, "GRAVADO", "IVA", null));
             assertThrows(IllegalArgumentException.class, () -> CalculoDeVenta.calcular(lineas, null), String.valueOf(mala));
         }
         // Los extremos son válidos.
@@ -464,7 +591,7 @@ class CalculoDeVentaTest {
 
     @Test
     void laLineaSinProductoEsInvalida() {
-        List<LineaPedida> lineas = List.of(new LineaPedida(null, 1, BigDecimal.TEN, SIN_IVA, "EXCLUIDO", null));
+        List<LineaPedida> lineas = List.of(new LineaPedida(null, 1, BigDecimal.TEN, SIN_IVA, "EXCLUIDO", "IVA", null));
         assertThrows(IllegalArgumentException.class, () -> CalculoDeVenta.calcular(lineas, null));
     }
 
@@ -532,9 +659,9 @@ class CalculoDeVentaTest {
             BigDecimal valor = new BigDecimal(extremo);
             assertTimeoutPreemptively(PLAZO, () -> {
                 assertThrows(IllegalArgumentException.class, () -> CalculoDeVenta.calcular(
-                        List.of(new LineaPedida(1, 1, valor, SIN_IVA, "EXCLUIDO", null)), null), "precio " + extremo);
+                        List.of(new LineaPedida(1, 1, valor, SIN_IVA, "EXCLUIDO", "IVA", null)), null), "precio " + extremo);
                 assertThrows(IllegalArgumentException.class, () -> CalculoDeVenta.calcular(
-                        List.of(new LineaPedida(1, 1, BigDecimal.TEN, valor, "GRAVADO", null)), null), "tarifa " + extremo);
+                        List.of(new LineaPedida(1, 1, BigDecimal.TEN, valor, "GRAVADO", "IVA", null)), null), "tarifa " + extremo);
                 assertThrows(IllegalArgumentException.class,
                         () -> CalculoDeVenta.cambio(valor, BigDecimal.TEN), "total en efectivo " + extremo);
             });
@@ -550,7 +677,7 @@ class CalculoDeVentaTest {
                 List.of(simple(1, 1, 10_000)), new Descuento(TipoDescuento.PORCENTAJE, new BigDecimal("10.00001"))));
         assertThrows(EfectivoRecibidoInvalidoException.class, () -> CalculoDeVenta.cambio(BigDecimal.TEN, trece));
         assertThrows(IllegalArgumentException.class, () -> CalculoDeVenta.calcular(
-                List.of(new LineaPedida(1, 1, trece, SIN_IVA, "EXCLUIDO", null)), null));
+                List.of(new LineaPedida(1, 1, trece, SIN_IVA, "EXCLUIDO", "IVA", null)), null));
     }
 
     @Test
@@ -571,20 +698,20 @@ class CalculoDeVentaTest {
         BigDecimal alto = new BigDecimal("999999999999");
 
         assertThrows(IllegalArgumentException.class, () -> CalculoDeVenta.calcular(
-                List.of(new LineaPedida(1, Integer.MAX_VALUE, alto, SIN_IVA, "EXCLUIDO", null)), null));
+                List.of(new LineaPedida(1, Integer.MAX_VALUE, alto, SIN_IVA, "EXCLUIDO", "IVA", null)), null));
         // Cada línea cabe, pero la venta no.
         assertThrows(IllegalArgumentException.class, () -> CalculoDeVenta.calcular(List.of(
-                new LineaPedida(1, 1, alto, SIN_IVA, "EXCLUIDO", null),
-                new LineaPedida(2, 1, alto, SIN_IVA, "EXCLUIDO", null)), null));
+                new LineaPedida(1, 1, alto, SIN_IVA, "EXCLUIDO", "IVA", null),
+                new LineaPedida(2, 1, alto, SIN_IVA, "EXCLUIDO", "IVA", null)), null));
         // La línea cabe, pero con su IVA el total de la línea no.
         assertThrows(IllegalArgumentException.class, () -> CalculoDeVenta.calcular(
-                List.of(new LineaPedida(1, 1, alto, IVA_19, "GRAVADO", null)), null));
+                List.of(new LineaPedida(1, 1, alto, IVA_19, "GRAVADO", "IVA", null)), null));
     }
 
     @Test
     void elMayorImporteQueCabeSeAcepta() {
         VentaCalculada v = CalculoDeVenta.calcular(
-                List.of(new LineaPedida(1, 1, new BigDecimal("999999999999"), SIN_IVA, "EXCLUIDO", null)), null);
+                List.of(new LineaPedida(1, 1, new BigDecimal("999999999999"), SIN_IVA, "EXCLUIDO", "IVA", null)), null);
 
         assertEquals(0, new BigDecimal("999999999999.00").compareTo(v.total()));
     }
@@ -689,8 +816,11 @@ class CalculoDeVentaTest {
             int cantidad = pequenas ? 1 : 1 + azar.nextInt(5);
             long precio = pequenas ? azar.nextInt(4) : 1 + azar.nextInt(azar.nextBoolean() ? 100 : 50_000);
             Descuento propio = pequenas && azar.nextInt(4) > 0 ? null : descuentoPropio(azar, cantidad * precio);
-            lineas.add(linea(azar.nextInt(pequenas ? 6 : 8), cantidad, precio,
-                    TARIFAS[azar.nextInt(TARIFAS.length)], "GRAVADO", propio));
+            int producto = azar.nextInt(pequenas ? 6 : 8);
+            BigDecimal tarifa = TARIFAS[azar.nextInt(TARIFAS.length)];
+            // La clase sale del producto y no del azar, para no cambiar la secuencia de la semilla.
+            lineas.add(new LineaPedida(producto, cantidad, BigDecimal.valueOf(precio), tarifa, "GRAVADO",
+                    producto % 2 == 0 ? "INC" : "IVA", propio));
         }
         return lineas;
     }
@@ -779,6 +909,7 @@ class CalculoDeVentaTest {
 
             long repartido = 0;
             BigDecimal ivaEsperado = BigDecimal.ZERO;
+            BigDecimal incEsperado = BigDecimal.ZERO;
             for (int i = 0; i < n; i++) {
                 LineaCalculada con = v.lineas().get(i);
                 LineaCalculada sin = sinTotal.lineas().get(i);
@@ -795,9 +926,15 @@ class CalculoDeVentaTest {
                 assertEquals(0, iva.compareTo(con.iva()), "iva = round(base · tarifa)" + donde);
                 assertEquals(0, con.base().add(con.iva()).compareTo(con.total()), "total de línea" + donde);
                 ivaEsperado = ivaEsperado.add(iva);
+                assertEquals(lineas.get(i).claseImpuesto(), con.claseImpuesto(), "clase de la línea" + donde);
+                if ("INC".equals(lineas.get(i).claseImpuesto())) {
+                    incEsperado = incEsperado.add(iva);
+                }
             }
             assertEquals(pedido.enPesos(), repartido, "lo repartido suma el descuento total" + donde);
             assertEquals(0, ivaEsperado.compareTo(v.iva()), "iva de la venta" + donde);
+            assertEquals(0, incEsperado.compareTo(v.inc()), "inc = impuesto de las líneas INC" + donde);
+            assertTrue(v.inc().signum() >= 0 && v.inc().compareTo(v.iva()) <= 0, "0 ≤ inc ≤ iva" + donde);
             assertEquals(0, v.subtotal().subtract(v.descuento()).add(v.iva()).compareTo(v.total()),
                     "total = subtotal − descuento + iva" + donde);
         }

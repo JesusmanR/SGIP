@@ -99,17 +99,22 @@ public class RepositorioVentas {
                 .list();
     }
 
-    public record PrecioVigente(Integer productoId, BigDecimal precio, BigDecimal tarifa, String tratamiento) {}
+    /** El precio de hoy de un producto. {@code clase} es la del impuesto: {@code "IVA"} o {@code "INC"}. */
+    public record PrecioVigente(Integer productoId, BigDecimal precio, BigDecimal tarifa, String tratamiento,
+                                String clase) {}
 
     /**
-     * El precio de contado SIN IVA, la tarifa y el tratamiento de cada producto, en una sola
+     * El precio de contado SIN IVA, la tarifa, el tratamiento y la clase del impuesto de cada producto, en una sola
      * consulta. La vista solo muestra productos activos y los que no tienen regla de precio salen
-     * con precio nulo; quien llama decide qué es vendible.
+     * con precio nulo; quien llama decide qué es vendible. La vista ya completa la clase ({@code COALESCE} a
+     * {@code 'IVA'}); el que se repite aquí es solo una red de seguridad. También lee esa misma columna de la vista
+     * el camino «hoy» de la cotización ({@code RepositorioCotizaciones}). El cálculo de la venta rechaza una clase
+     * nula.
      */
     public List<PrecioVigente> preciosVigentes(Integer empresaId, Collection<Integer> ids) {
         return jdbc.sql("""
                         SELECT producto_id, precio_contado AS precio, tarifa_contado AS tarifa,
-                               tratamiento_iva AS tratamiento
+                               tratamiento_iva AS tratamiento, COALESCE(clase_impuesto, 'IVA') AS clase
                           FROM v_precios_producto
                          WHERE empresa_id = :empresa AND producto_id IN (:ids)
                         """)
@@ -134,11 +139,15 @@ public class RepositorioVentas {
 
     // ------------------------------------------------------------ lo que se escribe
 
-    /** Los datos de una venta nueva, tal como se guardan en la cabecera de {@code ventas}. */
+    /**
+     * Los datos de una venta nueva, tal como se guardan en la cabecera de {@code ventas}. {@code iva} es todo el
+     * impuesto de las líneas e {@code inc} la parte que es impuesto al consumo.
+     */
     public record NuevaVenta(Integer empresaId, String consecutivo, Integer clienteId, Integer usuarioId,
                              LocalDateTime fecha, Long cierreId, BigDecimal subtotal, BigDecimal descuento,
-                             BigDecimal iva, boolean sinExistencia, Integer autorizadaPor, String motivoSinExistencia,
-                             boolean autorizacionAutoconcedida, String claveIdempotencia, String huellaCarga,
+                             BigDecimal iva, BigDecimal inc, boolean sinExistencia, Integer autorizadaPor,
+                             String motivoSinExistencia, boolean autorizacionAutoconcedida, String claveIdempotencia,
+                             String huellaCarga,
                              TipoDescuento descuentoTipo, BigDecimal descuentoValor, boolean domicilio,
                              boolean contraEntrega, CopiaDeEmpresa empresa, Long cotizacionId) {}
 
@@ -174,14 +183,14 @@ public class RepositorioVentas {
         KeyHolder llaves = new GeneratedKeyHolder();
         jdbc.sql("""
                         INSERT INTO ventas (empresa_id, consecutivo, cliente_id, usuario_id, fecha, forma_pago,
-                                            estado_pago, cierre_id, plazo_dias, subtotal, descuento, iva, envio,
+                                            estado_pago, cierre_id, plazo_dias, subtotal, descuento, iva, inc, envio,
                                             sin_existencia, autorizada_por, motivo_sin_existencia,
                                             autorizacion_autoconcedida, reposicion_pendiente, clave_idempotencia,
                                             huella_carga, descuento_tipo, descuento_valor, tipo_entrega,
                                             pago_contra_entrega, empresa_nombre, empresa_tipo_documento,
                                             empresa_nit, empresa_direccion, empresa_telefono, cotizacion_id)
                         VALUES (:empresa, :consecutivo, :cliente, :usuario, :fecha, 'CONTADO',
-                                :estadoPago, :cierre, 0, :subtotal, :descuento, :iva, 0,
+                                :estadoPago, :cierre, 0, :subtotal, :descuento, :iva, :inc, 0,
                                 :sinExistencia, :autorizadaPor, :motivo,
                                 :autoconcedida, :sinExistencia, :clave,
                                 :huella, :descuentoTipo, :descuentoValor, :tipoEntrega, :contraEntrega,
@@ -197,6 +206,7 @@ public class RepositorioVentas {
                 .param("subtotal", v.subtotal())
                 .param("descuento", v.descuento())
                 .param("iva", v.iva())
+                .param("inc", v.inc())
                 .param("sinExistencia", v.sinExistencia())
                 .param("autorizadaPor", v.autorizadaPor())
                 .param("motivo", v.motivoSinExistencia())
@@ -244,14 +254,15 @@ public class RepositorioVentas {
 
     /** Los datos de una línea de venta nueva, tal como se guardan en {@code venta_items}. */
     public record NuevaLinea(Integer productoId, int cantidad, BigDecimal precioUnitario, BigDecimal costoUnitario,
-                             BigDecimal tarifaIva, String tratamientoIva, BigDecimal subtotal, BigDecimal descuento,
-                             BigDecimal valorIva, BigDecimal utilidad, int cantidadEncargo, LocalDate entregaEstimada) {}
+                             BigDecimal tarifaIva, String tratamientoIva, String claseImpuesto, BigDecimal subtotal,
+                             BigDecimal descuento, BigDecimal valorIva, BigDecimal utilidad, int cantidadEncargo,
+                             LocalDate entregaEstimada) {}
 
     private static final String INSERTAR_LINEA = """
             INSERT INTO venta_items (venta_id, empresa_id, producto_id, cantidad, precio_unitario, costo_unitario,
-                                     tarifa_iva, tratamiento_iva, subtotal, descuento, valor_iva, utilidad,
-                                     cantidad_encargo, entrega_estimada)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                     tarifa_iva, tratamiento_iva, clase_impuesto, subtotal, descuento, valor_iva,
+                                     utilidad, cantidad_encargo, entrega_estimada)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """;
 
     /** Las líneas de la venta, en un solo lote. */
@@ -259,8 +270,8 @@ public class RepositorioVentas {
         List<Object[]> valores = new ArrayList<>(lineas.size());
         for (NuevaLinea l : lineas) {
             valores.add(new Object[]{ventaId, empresaId, l.productoId(), l.cantidad(), l.precioUnitario(),
-                    l.costoUnitario(), l.tarifaIva(), l.tratamientoIva(), l.subtotal(), l.descuento(), l.valorIva(),
-                    l.utilidad(), l.cantidadEncargo(), l.entregaEstimada()});
+                    l.costoUnitario(), l.tarifaIva(), l.tratamientoIva(), l.claseImpuesto(), l.subtotal(),
+                    l.descuento(), l.valorIva(), l.utilidad(), l.cantidadEncargo(), l.entregaEstimada()});
         }
         plantilla.batchUpdate(INSERTAR_LINEA, valores);
     }
@@ -332,7 +343,7 @@ public class RepositorioVentas {
         // 2. Leer las líneas guardadas y recalcular por línea la base (subtotal menos descuento) y el total con IVA.
         List<LineaCalculada> lineas = jdbc.sql("""
                         SELECT producto_id, cantidad, precio_unitario, subtotal, descuento, tarifa_iva,
-                               tratamiento_iva, valor_iva
+                               tratamiento_iva, clase_impuesto, valor_iva
                           FROM venta_items
                          WHERE empresa_id = :empresa AND venta_id = :venta
                          ORDER BY producto_id
@@ -347,7 +358,7 @@ public class RepositorioVentas {
                     return new LineaCalculada(fila.getInt("producto_id"), fila.getInt("cantidad"),
                             fila.getBigDecimal("precio_unitario"), subtotal, descuento, base,
                             fila.getBigDecimal("tarifa_iva").setScale(4, RoundingMode.UNNECESSARY),
-                            fila.getString("tratamiento_iva"), iva, base.add(iva));
+                            fila.getString("tratamiento_iva"), fila.getString("clase_impuesto"), iva, base.add(iva));
                 })
                 .list();
         // 3. El cambio es lo recibido en efectivo menos lo cobrado en efectivo; en una venta contra entrega es cero.

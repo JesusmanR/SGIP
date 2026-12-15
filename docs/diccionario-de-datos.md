@@ -253,7 +253,7 @@ Plan y vigencia de cada empresa: inicio y fin de la prueba gratuita (30 días, A
 
 ### empresa_config
 
-Una fila por empresa (la clave primaria es `empresa_id`): interruptores tributarios (responsable de IVA, exclusión por umbral, retenciones, ICA), si maneja envíos, vigencia de cotización y la marca `configuracion_completa`. Todo arranca en falso: nadie ha elegido todavía (ADR-0024 hace opcionales los impuestos).
+Una fila por empresa (la clave primaria es `empresa_id`): interruptores tributarios (responsable de IVA, responsable del impuesto al consumo, exclusión por umbral, retenciones, ICA), si maneja envíos, vigencia de cotización y la marca `configuracion_completa`. Todo arranca en falso: nadie ha elegido todavía (ADR-0024 hace opcionales los impuestos).
 
 *Uso en el back construido:* en uso.
 
@@ -268,6 +268,7 @@ Una fila por empresa (la clave primaria es `empresa_id`): interruptores tributar
 | `cotizacion_vigencia_dias` | `int` | no | `5` |  | Días hábiles de vigencia de una cotización (5 por omisión). |
 | `configuracion_completa` | `BOOL` | no | `0` |  | Cierto cuando alguien ya eligió la configuración tributaria (ADR-0024: vender sin configurarla también es válido). |
 | `actualizado_en` | `datetime` | no | `CURRENT_TIMESTAMP` |  | Instante de la última modificación. |
+| `responsable_inc` | `BOOL` | no | `0` |  | La empresa cobra el impuesto nacional al consumo (INC 8 %). Con él activo, todo producto sin regla propia de producto o de categoría lleva INC (fila virtual de `v_regla_iva`, ADR-0038). Apagado, ninguna regla de INC se aplica: se ignoran y rige la regla que sigue. V57. |
 
 **Clave primaria:** `(empresa_id)`
 
@@ -878,6 +879,7 @@ Catálogo legal de impuestos de la plataforma (IVA general, excluidos, exentos�
 | `vigente_desde` | `date` | no | — |  | Inicio de la vigencia. |
 | `vigente_hasta` | `date` | sí | — |  | Fin de la vigencia; nulo si sigue vigente. |
 | `activo` | `BOOL` | no | `1` |  | Cierto si está en uso; no se borra, se desactiva. |
+| `clase` | `enum('IVA','INC')` | no | `IVA` |  | Si el tipo es IVA o impuesto al consumo. Un producto lleva un impuesto de una sola clase. Las siete filas anteriores a la V57 son IVA; `INC_8` («Impuesto al consumo 8 %», `GRAVADO`, 0,0800, Arts. 512-1 num. 3 y 512-9 E.T.) es INC (ADR-0038). |
 
 **Clave primaria:** `(tipo_impuesto_id)`
 
@@ -1075,7 +1077,7 @@ La oferta emitida: consecutivo `COT-%08d`, cliente, forma de pago, vigencia en d
 | `estado` | `enum('BORRADOR','VIGENTE','VENCIDA','CONVERTIDA','ANULADA')` | no | `BORRADOR` |  | BORRADOR, VIGENTE, VENCIDA, CONVERTIDA o ANULADA. VENCIDA se calcula con la fecha; no hay tarea programada. |
 | `subtotal` | `decimal(14,2)` | no | `0.00` |  |  |
 | `descuento` | `decimal(14,2)` | no | `0.00` |  |  |
-| `iva` | `decimal(14,2)` | no | `0.00` |  |  |
+| `iva` | `decimal(14,2)` | no | `0.00` |  | Los impuestos de la cotización: la suma del impuesto de todas las líneas, sea IVA o INC (el nombre es histórico). El IVA que se muestra es `iva - inc`. |
 | `envio` | `decimal(14,2)` | no | `0.00` |  |  |
 | `origen_envio` | `enum('REGLA','MANUAL')` | no | `REGLA` |  | REGLA o MANUAL (el envío no está construido; queda en cero). |
 | `motivo_envio` | `varchar(200)` | sí | — |  |  |
@@ -1086,6 +1088,7 @@ La oferta emitida: consecutivo `COT-%08d`, cliente, forma de pago, vigencia en d
 | `anulada_por` | `int` | sí | — | FK→usuarios |  |
 | `anulada_en` | `datetime` | sí | — |  |  |
 | `motivo_anulacion` | `varchar(200)` | sí | — |  |  |
+| `inc` | `decimal(14,2)` | no | `0.00` |  | La parte de `iva` que es impuesto al consumo (INC). Nunca pasa de `iva`. Las cotizaciones anteriores a la V57 quedan en 0. |
 
 **Clave primaria:** `(cotizacion_id)`
 
@@ -1107,6 +1110,7 @@ La oferta emitida: consecutivo `COT-%08d`, cliente, forma de pago, vigencia en d
 - `ck_cotizaciones_descuento`: `(descuento <= subtotal)`
 - `ck_cotizaciones_emision`: `((estado = 'BORRADOR') or (fecha_emision is not null))`
 - `ck_cotizaciones_envio_manual`: `((origen_envio <> 'MANUAL') or ((motivo_envio is not null) and (envio_autorizado_por is not null)))`
+- `ck_cotizaciones_inc`: `((inc >= 0) and (inc <= iva))`
 - `ck_cotizaciones_importes`: `((subtotal >= 0) and (descuento >= 0) and (iva >= 0) and (envio >= 0))`
 - `ck_cotizaciones_vigencia`: `((fecha_vencimiento is null) or (fecha_emision is null) or (fecha_vencimiento >= fecha_emision))`
 - `ck_cotizaciones_vigencia_dias`: `((vigencia_dias > 0) and (vigencia_dias <= 365))`
@@ -1127,10 +1131,11 @@ Líneas de la cotización. El precio y la tarifa de IVA se guardan aunque podrí
 | `producto_id` | `int` | no | — | FK→productos |  |
 | `cantidad` | `int` | no | — |  |  |
 | `precio_unitario` | `decimal(14,2)` | no | — |  |  |
-| `tarifa_iva` | `decimal(5,4)` | no | `0.0000` |  |  |
-| `tratamiento_iva` | `enum('GRAVADO','EXCLUIDO','EXENTO','NO_GRAVADO')` | no | `GRAVADO` |  | Copia del tratamiento que tenía el producto al cotizar. |
+| `tarifa_iva` | `decimal(5,4)` | no | `0.0000` |  | Tarifa del impuesto de la línea, sea de la clase que sea (IVA o INC). |
+| `tratamiento_iva` | `enum('GRAVADO','EXCLUIDO','EXENTO','NO_GRAVADO')` | no | `GRAVADO` |  | Copia del tratamiento que tenía el producto al cotizar. Una línea de INC se guarda `GRAVADO`. |
 | `subtotal` | `decimal(14,2)` | no | — |  |  |
-| `valor_iva` | `decimal(14,2)` | no | — |  |  |
+| `valor_iva` | `decimal(14,2)` | no | — |  | Valor del impuesto de la línea, sea de la clase que sea; `clase_impuesto` dice cuál. |
+| `clase_impuesto` | `enum('IVA','INC')` | no | `IVA` |  | De qué clase es el impuesto de la línea (`tarifa_iva` y `valor_iva` guardan ese impuesto). Las líneas anteriores a la V57 son IVA. |
 
 **Clave primaria:** `(item_id)`
 
@@ -1172,7 +1177,7 @@ Cada venta registrada en la caja. Guarda los importes, el descuento tal como se 
 | `plazo_dias` | `int` | no | `0` |  |  |
 | `subtotal` | `decimal(14,2)` | no | `0.00` |  |  |
 | `descuento` | `decimal(14,2)` | no | `0.00` |  |  |
-| `iva` | `decimal(14,2)` | no | `0.00` |  |  |
+| `iva` | `decimal(14,2)` | no | `0.00` |  | Los impuestos de la venta: la suma del impuesto de todas las líneas, sea IVA o INC (el nombre es histórico). El IVA que se muestra es `iva - inc`. `total` y `neto_a_recibir` ya lo incluyen. |
 | `envio` | `decimal(14,2)` | no | `0.00` |  | Siempre 0 en el sistema construido (RF-38 no construido). |
 | `origen_envio` | `enum('REGLA','MANUAL')` | no | `REGLA` |  |  |
 | `motivo_envio` | `varchar(200)` | sí | — |  |  |
@@ -1197,6 +1202,7 @@ Cada venta registrada en la caja. Guarda los importes, el descuento tal como se 
 | `empresa_nit` | `varchar(20)` | sí | — |  |  |
 | `empresa_direccion` | `varchar(200)` | sí | — |  |  |
 | `empresa_telefono` | `varchar(20)` | sí | — |  |  |
+| `inc` | `decimal(14,2)` | no | `0.00` |  | La parte de `iva` que es impuesto al consumo (INC). Nunca pasa de `iva`. Las ventas anteriores a la V57 quedan en 0. |
 
 **Clave primaria:** `(venta_id)`
 
@@ -1221,6 +1227,7 @@ Cada venta registrada en la caja. Guarda los importes, el descuento tal como se 
 - `ck_ventas_contra_entrega`: `((0 = pago_contra_entrega) or (tipo_entrega = 'DOMICILIO'))`
 - `ck_ventas_descuento_total`: `(((descuento_tipo is null) and (descuento_valor is null)) or ((descuento_tipo is not null) and (descuento_valor is not null) and (descuento_valor >= 0) and ((descuento_tipo <> 'PORCENTAJE') or (descuento_valor <= 100))))`
 - `ck_ventas_envio_manual`: `((origen_envio <> 'MANUAL') or ((motivo_envio is not null) and (envio_autorizado_por is not null)))`
+- `ck_ventas_inc`: `((inc >= 0) and (inc <= iva))`
 - `ck_ventas_importes`: `((subtotal >= 0) and (descuento >= 0) and (iva >= 0) and (envio >= 0))`
 - `ck_ventas_plazo`: `((plazo_dias >= 0) and ((forma_pago = 'CREDITO') or (plazo_dias = 0)))`
 - `ck_ventas_retencion`: `(retencion_total >= 0)`
@@ -1243,16 +1250,17 @@ Líneas de la venta, con el precio, costo, IVA, utilidad y descuento de cada una
 | `cantidad` | `int` | no | — |  |  |
 | `precio_unitario` | `decimal(14,2)` | no | — |  | Precio unitario sin IVA, en pesos enteros. |
 | `costo_unitario` | `decimal(14,2)` | no | — |  | Costo al momento de la venta (dato histórico). |
-| `tarifa_iva` | `decimal(5,4)` | no | `0.0000` |  |  |
-| `tratamiento_iva` | `enum('GRAVADO','EXCLUIDO','EXENTO','NO_GRAVADO')` | no | `GRAVADO` |  |  |
+| `tarifa_iva` | `decimal(5,4)` | no | `0.0000` |  | Tarifa del impuesto de la línea, sea de la clase que sea (IVA o INC). |
+| `tratamiento_iva` | `enum('GRAVADO','EXCLUIDO','EXENTO','NO_GRAVADO')` | no | `GRAVADO` |  | Una línea de INC se guarda `GRAVADO`. |
 | `subtotal` | `decimal(14,2)` | no | — |  |  |
-| `valor_iva` | `decimal(14,2)` | no | — |  |  |
+| `valor_iva` | `decimal(14,2)` | no | — |  | Valor del impuesto de la línea, sea de la clase que sea; `clase_impuesto` dice cuál. Las devoluciones devuelven `subtotal - descuento + valor_iva`. |
 | `utilidad` | `decimal(14,2)` | no | — |  | Calculada por la aplicación; puede ser negativa con un descuento autorizado. |
 | `descuento` | `decimal(14,2)` | no | `0.00` |  |  |
 | `cantidad_encargo` | `int` | no | `0` |  | Unidades vendidas sin existencia, que quedan por reponer y entregar. |
 | `entrega_estimada` | `date` | sí | — |  | Fecha prometida al cliente para el encargo. |
 | `encargo_entregado_en` | `datetime` | sí | — |  | Cuándo se entregó el encargo (su estado PENDIENTE o LLEGO se calcula con la existencia, no se guarda). |
 | `encargo_entregado_por` | `int` | sí | — | FK→usuarios |  |
+| `clase_impuesto` | `enum('IVA','INC')` | no | `IVA` |  | De qué clase es el impuesto de la línea (`tarifa_iva` y `valor_iva` guardan ese impuesto). Las líneas anteriores a la V57 son IVA. |
 
 **Clave primaria:** `(item_id)`
 
@@ -1710,15 +1718,15 @@ Columnas: `producto_id`, `empresa_id`, `codigo`, `nombre`, `presentacion`, `cate
 
 ### v_precios_producto
 
-**La vista central.** Para cada producto activo: precio de contado y de crédito, tratamiento y tarifa de IVA, umbral de exclusión en pesos (con la UVT del año), banderas `cerca_umbral` y `cruza_umbral_en_credito`, margen, porcentaje, imagen principal y si la tributación está sin configurar. El catálogo, la caja y las cotizaciones leen de aquí (ADR-0003, ADR-0029).
+**La vista central.** Para cada producto activo: precio de contado y de crédito, tratamiento y tarifa de IVA, umbral de exclusión en pesos (con la UVT del año), banderas `cerca_umbral` y `cruza_umbral_en_credito`, margen, porcentaje, imagen principal y si la tributación está sin configurar. El catálogo, la caja y las cotizaciones leen de aquí (ADR-0003, ADR-0029). Con el INC activo, `tarifa_*` y `total_*` usan la tarifa del INC; el INC no tiene umbral, así que `cerca_umbral` no se dispara con él.
 
-Columnas: `producto_id`, `empresa_id`, `codigo`, `sku`, `nombre`, `presentacion`, `descripcion`, `codigo_barras`, `categoria_id`, `categoria`, `proveedor_id`, `proveedor`, `costo`, `existencia`, `existencia_minima`, `estado_stock`, `precio_contado`, `precio_credito`, `base_contado`, `base_credito`, `factor_contado`, `factor_credito`, `codigo_impuesto`, `tratamiento_iva`, `umbral_uvt`, `umbral_pesos`, `tributacion_sin_configurar`, `tarifa_contado`, `tarifa_credito`, `total_contado`, `total_credito`, `cerca_umbral`, `cerca_umbral_credito`, `cruza_umbral_en_credito`, `imagen_principal`, `margen_contado`, `margen_credito`, `precio_fijo_contado`, `precio_fijo_credito`, `porcentaje_contado`, `porcentaje_credito`, `regla_propia_contado`, `regla_propia_credito`.
+Columnas: `producto_id`, `empresa_id`, `codigo`, `sku`, `nombre`, `presentacion`, `descripcion`, `codigo_barras`, `categoria_id`, `categoria`, `proveedor_id`, `proveedor`, `costo`, `existencia`, `existencia_minima`, `estado_stock`, `precio_contado`, `precio_credito`, `base_contado`, `base_credito`, `factor_contado`, `factor_credito`, `codigo_impuesto`, `tratamiento_iva`, `umbral_uvt`, `umbral_pesos`, `tributacion_sin_configurar`, `tarifa_contado`, `tarifa_credito`, `total_contado`, `total_credito`, `cerca_umbral`, `cerca_umbral_credito`, `cruza_umbral_en_credito`, `imagen_principal`, `margen_contado`, `margen_credito`, `precio_fijo_contado`, `precio_fijo_credito`, `porcentaje_contado`, `porcentaje_credito`, `regla_propia_contado`, `regla_propia_credito`, `clase_impuesto` (`IVA` o `INC`, la del impuesto del producto; con el interruptor del INC apagado la vista no da `INC`).
 
 ### v_regla_iva
 
-Resuelve la regla de impuesto aplicable a cada producto (la del producto sobre la de categoría, y esta sobre la general). Si la empresa no es responsable de IVA, el tratamiento sale NO_GRAVADO y la tarifa 0; el umbral de exclusión solo cuenta si la empresa activó la exclusión (`empresa_config`).
+Resuelve el impuesto aplicable a cada producto, una fila por producto. Orden: la regla del producto, la de categoría, el INC por defecto y la regla general. El INC por defecto es una fila virtual que apunta a `INC_8`, sin `regla_iva_id`, y solo existe si `empresa_config.responsable_inc` es verdadero y `INC_8` está activo (ADR-0038). Cada impuesto se activa con su interruptor: si la empresa no es responsable de IVA, un impuesto de clase IVA sale NO_GRAVADO con tarifa 0; si no es responsable del INC, sus reglas de clase INC no cuentan: se ignoran al elegir la ganadora y el producto lleva la regla que sigue (la de categoría o la general), como si la de INC no existiera. El umbral de exclusión solo cuenta si la empresa activó la exclusión (`empresa_config`).
 
-Columnas: `producto_id`, `empresa_id`, `tipo_impuesto_id`, `codigo_impuesto`, `tratamiento`, `umbral_uvt`, `tarifa`, `regla_iva_id`, `responsable_iva`.
+Columnas: `producto_id`, `empresa_id`, `tipo_impuesto_id`, `codigo_impuesto`, `tratamiento`, `umbral_uvt`, `tarifa`, `regla_iva_id`, `responsable_iva`, `clase_impuesto`, `responsable_inc`.
 
 ### v_regla_margen
 

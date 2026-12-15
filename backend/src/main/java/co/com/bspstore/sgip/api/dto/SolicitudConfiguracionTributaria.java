@@ -16,6 +16,10 @@ import java.math.BigDecimal;
  * campo ausente no puede significar «falso» sin que nadie lo note. Por eso
  * los interruptores son {@code Boolean} obligatorios y no {@code boolean}.
  *
+ * La excepción es {@code responsableInc}: no lleva {@code @NotNull} y nulo
+ * quiere decir «conservar lo guardado». Así el front que aún no envía el
+ * campo no apaga por descuido el impuesto al consumo de la empresa.
+ *
  * Los límites repiten los del esquema ({@code ck_empresa_config_ica} y
  * {@code ck_empresa_config_vigencia}) para que el rechazo llegue como un
  * 400 con su motivo y no como un error de integridad. Que el ICA exija
@@ -45,5 +49,7 @@ public record SolicitudConfiguracionTributaria(
         @NotNull(message = "La vigencia de la cotización es obligatoria")
         @Min(value = 1, message = "La cotización vale al menos un día")
         @Max(value = 365, message = "La cotización no puede valer más de 365 días")
-        Integer cotizacionVigenciaDias
+        Integer cotizacionVigenciaDias,
+
+        Boolean responsableInc
 ) {}

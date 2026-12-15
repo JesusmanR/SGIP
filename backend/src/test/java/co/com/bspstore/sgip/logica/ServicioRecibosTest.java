@@ -75,16 +75,26 @@ class ServicioRecibosTest {
 
     private static CabeceraDeRecibo cabecera(boolean responsableIva, boolean domicilio, boolean contraEntrega,
                                              String estadoPago, String iva) {
+        return cabecera(responsableIva, domicilio, contraEntrega, estadoPago, iva, "0.00");
+    }
+
+    /** {@code iva} es todo el impuesto de la venta (la columna {@code ventas.iva}) e {@code inc} su parte de consumo. */
+    private static CabeceraDeRecibo cabecera(boolean responsableIva, boolean domicilio, boolean contraEntrega,
+                                             String estadoPago, String iva, String inc) {
         return new CabeceraDeRecibo("Black Steel Parts S.A.S.", "900123456-7", responsableIva, "V-00000012",
                 LocalDateTime.of(2026, 11, 21, 15, 30, 5), "Ana Gómez", "Carlos Ruiz", "CC", "79123456",
-                d("20000.00"), d("1000.00"), d(iva), d("22610.00"), estadoPago, contraEntrega, domicilio,
+                d("20000.00"), d("1000.00"), d(iva), d(inc), d("22610.00"), estadoPago, contraEntrega, domicilio,
                 domicilio ? "Calle 1 # 2-3" : null, domicilio ? "Cali" : null, domicilio ? "3001112233" : null,
                 domicilio ? "Ana Pérez" : null, "NIT", null, null);
     }
 
     private static LineaDeVenta linea(String nombre, int cantidad, String precio, String descuento, String iva,
                                       String total, int encargo, LocalDate entrega) {
-        return new LineaDeVenta(nombre, cantidad, d(precio), d(descuento), d(iva), d(total), encargo, entrega);
+        return new LineaDeVenta(nombre, cantidad, d(precio), d(descuento), d(iva), d(total), encargo, entrega, "IVA");
+    }
+
+    private static LineaDeVenta lineaInc(String nombre, String precio, String descuento, String inc, String total) {
+        return new LineaDeVenta(nombre, 1, d(precio), d(descuento), d(inc), d(total), 0, null, "INC");
     }
 
     private static LineaDeVenta lineaSimple() {
@@ -106,7 +116,7 @@ class ServicioRecibosTest {
     private static CabeceraDeRecibo cabeceraDeEmpresa(String tipoDocumento, String direccion, String telefono) {
         return new CabeceraDeRecibo("Tienda Aurora", "900123456", true, "V-00000012",
                 LocalDateTime.of(2026, 11, 21, 15, 30, 5), "Ana Gómez", "Carlos Ruiz", "CC", "79123456",
-                d("20000.00"), d("1000.00"), d("3610.00"), d("22610.00"), "PAGADA", false, false,
+                d("20000.00"), d("1000.00"), d("3610.00"), d("0.00"), d("22610.00"), "PAGADA", false, false,
                 null, null, null, null, tipoDocumento, direccion, telefono);
     }
 
@@ -241,6 +251,67 @@ class ServicioRecibosTest {
 
         assertEquals(d("3610.00"), r.iva());
         assertEquals(d("0.00"), r.lineas().get(0).iva());
+    }
+
+    // ------------------------------------------------------- el impuesto al consumo (INC)
+
+    /** El caso compartido: A (IVA 19 %) y B (INC 8 %) de 10 000, 2 000 de descuento: IVA 1 710, INC 720, total 20 430. */
+    private void ventaMezclada(boolean responsableIva) {
+        venta(cabecera(responsableIva, false, false, "PAGADA", "2430.00", "720.00"),
+                List.of(linea("Producto A", 1, "10000.00", "1000.00", "1710.00", "10710.00", 0, null),
+                        lineaInc("Producto B", "10000.00", "1000.00", "720.00", "9720.00")),
+                List.of(efectivo("20430.00", null)));
+    }
+
+    @Test
+    void ventaMezcladaEntregaElIvaSinElIncYElIncAparte() {
+        ventaMezclada(true);
+
+        Recibo r = servicio.recibo(VENTA);
+
+        assertEquals(d("1710.00"), r.iva(), "iva ya sin el INC: 2 430 - 720");
+        assertEquals(d("720.00"), r.inc());
+        assertEquals(List.of("IVA", "INC"), r.lineas().stream().map(Recibo.LineaDeRecibo::claseImpuesto).toList());
+        assertEquals(d("1710.00"), r.lineas().get(0).iva());
+        assertEquals(d("720.00"), r.lineas().get(1).iva(), "el impuesto de la línea INC es su INC");
+    }
+
+    @Test
+    void ventaSinIncLlevaIncNuloYElIvaDeSiempre() {
+        venta(cabecera(true, false, false, "PAGADA"), List.of(lineaSimple()), List.of(efectivo("22610.00", null)));
+
+        Recibo r = servicio.recibo(VENTA);
+
+        assertNull(r.inc());
+        assertEquals(d("3610.00"), r.iva());
+        assertEquals("IVA", r.lineas().get(0).claseImpuesto());
+    }
+
+    @Test
+    void empresaNoResponsableDeIvaConSoloIncMuestraElIncYNoElIva() {
+        // el IVA que se mira es iva - inc: aquí 720 - 720 = 0 y la empresa no es responsable de IVA
+        venta(cabecera(false, false, false, "PAGADA", "720.00", "720.00"),
+                List.of(lineaInc("Producto B", "10000.00", "0.00", "720.00", "10720.00")),
+                List.of(efectivo("10720.00", null)));
+
+        Recibo r = servicio.recibo(VENTA);
+
+        assertNull(r.iva(), "sin IVA que mostrar y sin ser responsable, la fila de IVA no sale");
+        assertEquals(d("720.00"), r.inc());
+        assertEquals(d("720.00"), r.lineas().get(0).iva(), "la línea INC muestra su impuesto");
+        assertEquals("INC", r.lineas().get(0).claseImpuesto());
+    }
+
+    @Test
+    void empresaResponsableDeIvaConSoloIncMuestraElIvaEnCero() {
+        venta(cabecera(true, false, false, "PAGADA", "720.00", "720.00"),
+                List.of(lineaInc("Producto B", "10000.00", "0.00", "720.00", "10720.00")),
+                List.of(efectivo("10720.00", null)));
+
+        Recibo r = servicio.recibo(VENTA);
+
+        assertEquals(0, r.iva().signum(), "responsable de IVA: la fila de IVA sale aunque sea 0");
+        assertEquals(d("720.00"), r.inc());
     }
 
     // ------------------------------------------------------- las marcas

@@ -13,6 +13,7 @@ import { api, ErrorApi } from '../../servicios/api.js'
 import { fechaDia } from '../../servicios/fechas.js'
 import { PESOS } from '../../servicios/formato.js'
 import { esAdministrador, leerSesion } from '../../servicios/sesion.js'
+import { esImpuestoAlConsumo, tarifaComoTexto } from '../impuestos/tributos.js'
 import '../../estilos/caja.css'
 import '../../estilos/cotizaciones.css'
 import EstadoCotizacion from './EstadoCotizacion.jsx'
@@ -26,8 +27,14 @@ function puedeAnular(cotizacion) {
   return esAdministrador() || cotizacion.usuarioId === leerSesion()?.usuarioId
 }
 
-/** Columnas de la tabla; si la cotización venció se agrega el precio de hoy de cada producto para comparar. */
-function columnasDe(vencida) {
+/** Si la línea lleva impuesto al consumo (clase INC con impuesto): se rotula «INC 8 %» en vez de «19 %». */
+const esInc = (l) => esImpuestoAlConsumo(l.claseImpuesto, l.tarifaIva)
+
+/**
+ * Columnas de la tabla; si la cotización venció se agrega el precio de hoy de cada producto para comparar.
+ * La columna del impuesto se llama «IVA» salvo que alguna línea lleve INC: entonces «Impuesto», como el PDF.
+ */
+function columnasDe(vencida, conInc) {
   const base = [
     {
       clave: 'producto', titulo: 'Producto', principal: true,
@@ -40,13 +47,13 @@ function columnasDe(vencida) {
       ),
     },
     { clave: 'cantidad', titulo: 'Cantidad', numerica: true, render: (l) => l.cantidad },
-    { clave: 'precio', titulo: 'Precio (sin IVA)', numerica: true, render: (l) => PESOS.format(l.precioUnitario) },
+    { clave: 'precio', titulo: 'Precio (sin impuestos)', numerica: true, render: (l) => PESOS.format(l.precioUnitario) },
     {
-      clave: 'iva', titulo: 'IVA', numerica: true,
+      clave: 'iva', titulo: conInc ? 'Impuesto' : 'IVA', numerica: true,
       render: (l) => (
         <span>
           {PESOS.format(l.valorIva)}
-          <span className="sub-linea">{`${Number((Number(l.tarifaIva) * 100).toFixed(2))} %`}</span>
+          <span className="sub-linea">{`${esInc(l) ? 'INC ' : ''}${tarifaComoTexto(l.tarifaIva)}`}</span>
         </span>
       ),
     },
@@ -200,11 +207,15 @@ export default function DetalleCotizacion() {
         </dl>
       </section>
 
-      <TablaOTarjetas etiqueta="Productos de la cotización" columnas={columnasDe(vencida)} filas={c.lineas} claveFila={(l) => l.productoId} />
+      <TablaOTarjetas etiqueta="Productos de la cotización" columnas={columnasDe(vencida, c.lineas.some(esInc))} filas={c.lineas} claveFila={(l) => l.productoId} />
 
       <dl className="cotizacion-totales">
         <div><dt>Subtotal</dt><dd className="cifra" data-testid="subtotal-cotizacion">{PESOS.format(c.subtotal)}</dd></div>
+        {/* El servidor ya separa: `iva` es solo el IVA e `inc` el impuesto al consumo (nulo si no hay). */}
         <div><dt>IVA</dt><dd className="cifra" data-testid="iva-cotizacion">{PESOS.format(c.iva)}</dd></div>
+        {Number(c.inc) > 0 && (
+          <div><dt>Impuesto al consumo</dt><dd className="cifra" data-testid="inc-cotizacion">{PESOS.format(c.inc)}</dd></div>
+        )}
         <div className="cotizacion-total"><dt>Total</dt><dd className="cifra" data-testid="total-cotizacion">{PESOS.format(c.total)}</dd></div>
       </dl>
     </div>

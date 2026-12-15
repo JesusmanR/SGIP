@@ -21,8 +21,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class LineaVendibleTest {
 
     private static PrecioVigente vigente(String precio, String tarifa, String tratamiento) {
+        return vigente(precio, tarifa, tratamiento, "IVA");
+    }
+
+    private static PrecioVigente vigente(String precio, String tarifa, String tratamiento, String clase) {
         return new PrecioVigente(7, precio == null ? null : new BigDecimal(precio),
-                tarifa == null ? null : new BigDecimal(tarifa), tratamiento);
+                tarifa == null ? null : new BigDecimal(tarifa), tratamiento, clase);
     }
 
     @Test
@@ -72,6 +76,22 @@ class LineaVendibleTest {
         assertEquals(descuento, l.descuento());
         assertEquals(new BigDecimal("0.1900"), l.tarifaIva());
         assertEquals("GRAVADO", l.tratamientoIva());
+        assertEquals("IVA", l.claseImpuesto());
+    }
+
+    @Test
+    void conservaLaClaseDelImpuestoAlConsumo() {
+        LineaPedida l = LineaVendible.de(7, 2, null, vigente("10000", "0.0800", "GRAVADO", "INC")).orElseThrow();
+
+        assertEquals("INC", l.claseImpuesto());
+        assertEquals(new BigDecimal("0.0800"), l.tarifaIva());
+        assertEquals("GRAVADO", l.tratamientoIva());
+    }
+
+    @Test
+    void unaClaseQueElCalculoNoAdmiteNoSePuedeVender() {
+        assertTrue(LineaVendible.de(7, 1, null, vigente("12000", "0.1900", "GRAVADO", "ICA")).isEmpty());
+        assertTrue(LineaVendible.de(7, 1, null, vigente("12000", "0.1900", "GRAVADO", null)).isEmpty());
     }
 
     @Test
@@ -100,7 +120,7 @@ class LineaVendibleTest {
     // ------------------------------------------------------------ el tope del subtotal
 
     private static LineaPedida pedida(int cantidad, String precio) {
-        return new LineaPedida(1, cantidad, new BigDecimal(precio), BigDecimal.ZERO, "NO_GRAVADO", null);
+        return new LineaPedida(1, cantidad, new BigDecimal(precio), BigDecimal.ZERO, "NO_GRAVADO", "IVA", null);
     }
 
     @Test

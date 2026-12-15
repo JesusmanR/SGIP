@@ -16,12 +16,27 @@ const TRATAMIENTOS = {
 }
 export const etiquetaDeTratamiento = (valor) => TRATAMIENTOS[valor] ?? 'Sin definir'
 
+/** Rótulo de la clase de un tipo: el INC se llama por su nombre; la ausencia de clase es IVA. */
+export const CLASE_INC = 'INC'
+export const etiquetaDeClase = (clase) => (clase === CLASE_INC ? 'Impuesto al consumo' : 'IVA')
+
+/**
+ * Si un producto o una línea se rotula como INC: la clase lo dice y hay impuesto (tarifa o valor mayor
+ * que cero). Un INC con tarifa 0 no es «INC $0», es sin impuesto: la vista ya no lo da (con el interruptor
+ * apagado ignora la regla de INC), pero el rótulo no depende de eso.
+ */
+export const esImpuestoAlConsumo = (clase, tarifaOValor) => clase === CLASE_INC && Number(tarifaOValor) > 0
+
+/** Una tarifa (0,08) como se lee junto a un precio: «8 %», sin decimales de sobra. */
+export const tarifaComoTexto = (tarifa) => `${Number((Number(tarifa) * 100).toFixed(2))} %`
+
 /**
  * Qué cobra de verdad un tipo de impuesto, dicho con palabras. La exclusión
  * por tope lleva la tarifa 19 % en el catálogo, pero no se cobra hasta el
  * tope: mostrar solo «19 %» diría lo contrario de lo que pasa.
  */
-export function descripcionDeImpuesto(tratamiento, tarifa) {
+export function descripcionDeImpuesto(tratamiento, tarifa, clase) {
+  if (clase === CLASE_INC) return `${etiquetaDeClase(clase)}, ${fraccionComoPorcentaje(tarifa)}`
   if (tratamiento === 'EXCLUIDO_HASTA_UMBRAL') {
     return `Sin IVA hasta el tope; sobre el tope, ${fraccionComoPorcentaje(tarifa)}`
   }

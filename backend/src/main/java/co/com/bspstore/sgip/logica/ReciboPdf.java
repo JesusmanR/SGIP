@@ -142,7 +142,7 @@ public class ReciboPdf {
                 Estilo.NORMAL, TAMANO);
         h.raya();
 
-        // 3. Las líneas: nombre e importe, y debajo cantidad por precio con su descuento e IVA si los hay.
+        // 3. Las líneas: nombre e importe, y debajo cantidad por precio con su descuento y su impuesto (IVA o INC) si los hay.
         for (LineaDeRecibo l : r.lineas()) {
             h.fila(l.nombre(), pesos(l.total()), Estilo.NORMAL, TAMANO);
             StringBuilder detalle = new StringBuilder(l.cantidad() + " × " + pesos(l.precioUnitario()));
@@ -150,20 +150,24 @@ public class ReciboPdf {
                 detalle.append(" · descuento ").append(pesos(l.descuento()));
             }
             if (l.iva() != null && l.iva().signum() > 0) {
-                detalle.append(" · IVA ").append(pesos(l.iva()));
+                detalle.append(" · ").append("INC".equals(l.claseImpuesto()) ? "INC" : "IVA").append(' ')
+                        .append(pesos(l.iva()));
             }
             h.izquierda(detalle.toString(), Estilo.NORMAL, TAMANO_PEQUENO);
             h.hueco(SEPARACION / 2);
         }
         h.raya();
 
-        // 4. Los totales: subtotal, descuento e IVA (si aplican) y el total en negrita.
+        // 4. Los totales: subtotal, descuento, IVA e impuesto al consumo (si aplican) y el total en negrita.
         h.fila("Subtotal", pesos(r.subtotal()), Estilo.NORMAL, TAMANO);
         if (r.descuento() != null && r.descuento().signum() > 0) {
             h.fila("Descuento", pesos(r.descuento()), Estilo.NORMAL, TAMANO);
         }
         if (r.iva() != null) {
             h.fila("IVA", pesos(r.iva()), Estilo.NORMAL, TAMANO);
+        }
+        if (r.inc() != null && r.inc().signum() > 0) {
+            h.fila("Impuesto al consumo", pesos(r.inc()), Estilo.NORMAL, TAMANO);
         }
         h.fila("Total", pesos(r.total()), Estilo.NEGRITA, TAMANO_TITULO);
         h.raya();

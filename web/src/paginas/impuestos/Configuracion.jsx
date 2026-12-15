@@ -41,6 +41,7 @@ function armarCuerpo(guardada, d, icaOriginal) {
     tarifaIca,
     manejaEnvios: d.envios,
     cotizacionVigenciaDias: Number(d.dias),
+    responsableInc: d.inc,
   }
 }
 
@@ -51,7 +52,7 @@ function armarCuerpo(guardada, d, icaOriginal) {
  * guardado su configuración ve la pregunta sin respuesta: dejarla en «No» ya
  * marcado sería presentar como decidido algo que nadie decidió.
  */
-export default function Configuracion({ guardada, alGuardar }) {
+export default function Configuracion({ guardada, alGuardar, hayReglaGeneral = false }) {
   const icaOriginal = fraccionAPorcentajeTexto(guardada.tarifaIca)
   const [datos, setDatos] = useState(() => ({
     responsable: guardada.configuracionCompleta ? (guardada.responsableIva ? 'si' : 'no') : null,
@@ -60,6 +61,7 @@ export default function Configuracion({ guardada, alGuardar }) {
     ica: icaOriginal,
     envios: guardada.manejaEnvios,
     dias: String(guardada.cotizacionVigenciaDias),
+    inc: guardada.responsableInc === true,
   }))
   const [intentos, setIntentos] = useState(0)
   const [enviando, setEnviando] = useState(false)
@@ -163,6 +165,30 @@ export default function Configuracion({ guardada, alGuardar }) {
             <input type="checkbox" checked={datos.exclusion} onChange={marca('exclusion')} />
             Aplico la exclusión de IVA por tope (computadores y celulares baratos)
           </label>
+        )}
+
+        <fieldset className="impuestos-opciones">
+          <legend>¿Tu negocio cobra impuesto al consumo (8 %)?</legend>
+          <label className="impuestos-opcion">
+            <input type="checkbox" checked={datos.inc} onChange={marca('inc')} aria-describedby="explicacion-inc" />
+            <span className="impuestos-opcion-texto">
+              <strong>Sí, cobro impuesto al consumo</strong>
+            </span>
+          </label>
+          <small id="explicacion-inc" className="campo-mensaje">
+            Lo cobran restaurantes, cafeterías, panaderías y pastelerías por la comida y bebida que venden.
+            {' '}Si tu negocio es de una persona, con un solo local y vende menos de 3.500 UVT al año, no estás obligado.
+          </small>
+        </fieldset>
+        {datos.inc && (
+          <Aviso tipo="aviso">
+            Todos tus productos llevarán el 8 %. Si alguno debe seguir con IVA, crea una regla para su categoría o para el producto.
+          </Aviso>
+        )}
+        {datos.inc && hayReglaGeneral && (
+          <Aviso tipo="aviso">
+            Tu regla general de IVA dejará de aplicarse a los productos sin regla propia; ellos llevarán el 8 %.
+          </Aviso>
         )}
 
         <fieldset className="otros-datos">

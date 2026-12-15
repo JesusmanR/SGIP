@@ -8,12 +8,12 @@ import { useDatos } from '../../hooks/useDatos.js'
 import { apiImpuestos } from '../../servicios/api/impuestos.js'
 import { NUMERO } from '../../servicios/formato.js'
 import { fraccionComoPorcentaje } from '../../servicios/formato.js'
-import { etiquetaDeTratamiento } from './tributos.js'
+import { CLASE_INC, etiquetaDeClase, etiquetaDeTratamiento } from './tributos.js'
 
 // Catálogo de impuestos que publica la plataforma (solo lectura): tipo, tarifa y detalle del umbral en UVT.
 const COLUMNAS = [
   { clave: 'nombre', titulo: 'Impuesto', principal: true },
-  { clave: 'tratamiento', titulo: 'Cómo se trata', render: (i) => etiquetaDeTratamiento(i.tratamiento) },
+  { clave: 'tratamiento', titulo: 'Cómo se trata', render: (i) => (i.clase === CLASE_INC ? etiquetaDeClase(i.clase) : etiquetaDeTratamiento(i.tratamiento)) },
   { clave: 'tarifa', titulo: 'Tarifa', numerica: true, render: (i) => fraccionComoPorcentaje(i.tarifa) },
   {
     clave: 'detalle', titulo: 'Detalle',

@@ -69,7 +69,7 @@ function PanelCobro({ venta, alTerminar, alCancelar }) {
       {fallo && <Aviso tipo="peligro">{fallo}</Aviso>}
       {medios.error && <Aviso tipo="peligro">No se pudieron traer los medios de pago.</Aviso>}
       <Cobro
-        vista={{ subtotal: total, iva: 0, descuento: 0, total, motivo: null, lineas: [{}] }}
+        vista={{ subtotal: total, iva: 0, inc: 0, descuento: 0, total, motivo: null, lineas: [{}] }}
         medios={medios.datos ?? []} saldo={0}
         pagos={pagos} alCambiarPagos={setPagos} bloqueo={null} contraEntrega={false}
         sinConexion={!enLinea} enviando={enviando} alCobrar={cobrar}

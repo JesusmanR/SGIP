@@ -57,6 +57,7 @@ class ServicioConfiguracionTributariaTest {
 
     private static final int EMPRESA = 3;
     private static final int TIPO_IVA_19 = 11;
+    private static final int TIPO_INC_8 = 12;
     private static final LocalDate HOY = LocalDate.of(2026, 11, 3);
     private static final LocalDate AYER = HOY.minusDays(1);
     private static final LocalDate ENERO = LocalDate.of(2026, 1, 1);
@@ -90,7 +91,12 @@ class ServicioConfiguracionTributariaTest {
                 .thenReturn(Optional.of(regla(50, null, null, ENERO, null)));
         when(repositorio.buscarConfiguracion(EMPRESA))
                 .thenReturn(Optional.of(new ConfiguracionTributaria(
-                        true, false, false, null, false, 5, true)));
+                        true, false, false, null, false, 5, true, false)));
+        when(repositorio.buscarImpuestoActivo("INC_8")).thenReturn(Optional.of(impuestoInc()));
+        when(repositorio.insertarRegla(anyInt(), any(), any(), eq(TIPO_INC_8), any(), any(), any()))
+                .thenReturn(51);
+        when(repositorio.buscarRegla(EMPRESA, 51, HOY))
+                .thenReturn(Optional.of(reglaInc(51, 4, ENERO)));
     }
 
     @AfterEach
@@ -111,7 +117,19 @@ class ServicioConfiguracionTributariaTest {
     private static TipoImpuestoNacional impuesto() {
         return new TipoImpuestoNacional(TIPO_IVA_19, "IVA_19", "IVA tarifa general (19 %)",
                 "GRAVADO", new BigDecimal("0.1900"), null, "Estatuto Tributario, art. 468",
-                ENERO, null, true);
+                ENERO, null, true, "IVA");
+    }
+
+    private static TipoImpuestoNacional impuestoInc() {
+        return new TipoImpuestoNacional(TIPO_INC_8, "INC_8", "Impuesto al consumo 8 %",
+                "GRAVADO", new BigDecimal("0.0800"), null, "Arts. 512-1 num. 3 y 512-9 E.T.",
+                ENERO, null, true, "INC");
+    }
+
+    private static ReglaDeIva reglaInc(int id, Integer categoria, LocalDate desde) {
+        return new ReglaDeIva(id, categoria, null, null, null, "INC_8",
+                "Impuesto al consumo 8 %", "GRAVADO", new BigDecimal("0.0800"),
+                desde, null, null, 1, true, "INC");
     }
 
     private static ReglaDeIva regla(int id, Integer categoria, Integer producto,
@@ -119,12 +137,13 @@ class ServicioConfiguracionTributariaTest {
         int especificidad = producto != null ? 2 : categoria != null ? 1 : 0;
         return new ReglaDeIva(id, categoria, null, producto, null, "IVA_19",
                 "IVA tarifa general (19 %)", "GRAVADO", new BigDecimal("0.1900"),
-                desde, hasta, null, especificidad, hasta == null);
+                desde, hasta, null, especificidad, hasta == null, "IVA");
     }
 
     private static SolicitudConfiguracionTributaria configuracion(
             boolean retenciones, BigDecimal ica, int dias) {
-        return new SolicitudConfiguracionTributaria(true, false, retenciones, ica, true, dias);
+        return new SolicitudConfiguracionTributaria(true, false, retenciones, ica, true, dias,
+                false);
     }
 
     private static SolicitudReglaIva reglaNueva(Integer categoria, Integer producto,
@@ -142,12 +161,12 @@ class ServicioConfiguracionTributariaTest {
     @Test
     void guardarLaConfiguracionLaMarcaCompleta() {
         var solicitud = new SolicitudConfiguracionTributaria(
-                true, true, true, new BigDecimal("0.009660"), true, 10);
+                true, true, true, new BigDecimal("0.009660"), true, 10, false);
 
         var guardada = servicio.guardar(solicitud);
 
         verify(repositorio).guardarConfiguracion(EMPRESA, true, true, true,
-                new BigDecimal("0.009660"), true, 10);
+                new BigDecimal("0.009660"), true, 10, false);
         // La marca de «completa» la pone el repositorio en la misma
         // sentencia; el servicio devuelve lo que quedó en la base.
         assertTrue(guardada.configuracionCompleta());
@@ -162,6 +181,35 @@ class ServicioConfiguracionTributariaTest {
         assertFalse(c.responsableIva());
         assertFalse(c.configuracionCompleta());
         assertEquals(5, c.cotizacionVigenciaDias());
+        // El impuesto al consumo arranca apagado: nada cambia para nadie.
+        assertFalse(c.responsableInc());
+    }
+
+    @Test
+    void elInterruptorDelImpuestoAlConsumoSeGuardaYSeDevuelveComoQuedo() {
+        when(repositorio.buscarConfiguracion(EMPRESA)).thenReturn(Optional.of(
+                new ConfiguracionTributaria(false, false, false, null, false, 5, true, true)));
+
+        var guardada = servicio.guardar(new SolicitudConfiguracionTributaria(
+                false, false, false, null, false, 5, true));
+
+        verify(repositorio).guardarConfiguracion(EMPRESA, false, false, false, null, false, 5,
+                true);
+        assertTrue(guardada.responsableInc());
+    }
+
+    @Test
+    void sinResponsableIncLaSolicitudEsValidaYElServicioPideConservarElGuardado() {
+        // El front de hoy no envía el campo (lo agrega la Task 5): ausente no es «falso»,
+        // es «déjalo como está». El servicio lo pasa como nulo y el UPSERT conserva.
+        var sinCampo = new SolicitudConfiguracionTributaria(
+                true, false, false, null, true, 5, null);
+        assertTrue(VALIDADOR.validate(sinCampo).isEmpty());
+
+        servicio.guardar(sinCampo);
+
+        verify(repositorio).guardarConfiguracion(EMPRESA, true, false, false, null, true, 5,
+                null);
     }
 
     @Test
@@ -173,7 +221,7 @@ class ServicioConfiguracionTributariaTest {
 
         assertTrue(e.getMessage().toLowerCase().contains("retenciones"));
         verify(repositorio, never()).guardarConfiguracion(anyInt(), anyBoolean(), anyBoolean(),
-                anyBoolean(), any(), anyBoolean(), anyInt());
+                anyBoolean(), any(), anyBoolean(), anyInt(), any());
     }
 
     @Test
@@ -181,7 +229,7 @@ class ServicioConfiguracionTributariaTest {
         servicio.guardar(configuracion(true, new BigDecimal("0.009660"), 5));
 
         verify(repositorio).guardarConfiguracion(EMPRESA, true, false, true,
-                new BigDecimal("0.009660"), true, 5);
+                new BigDecimal("0.009660"), true, 5, false);
     }
 
     @Test
@@ -200,7 +248,7 @@ class ServicioConfiguracionTributariaTest {
     void ningunaOpcionPuedeFaltarNiElIcaSalirseDeCeroAUno() {
         // Un campo ausente no puede convertirse en «falso» sin que nadie lo note.
         var sinInterruptor = new SolicitudConfiguracionTributaria(
-                null, false, false, null, false, 5);
+                null, false, false, null, false, 5, false);
         assertFalse(VALIDADOR.validate(sinInterruptor).isEmpty());
 
         assertFalse(VALIDADOR.validate(
@@ -223,6 +271,31 @@ class ServicioConfiguracionTributariaTest {
         verify(repositorio).insertarRegla(EMPRESA, 4, null, TIPO_IVA_19, ENERO, null,
                 "Art. 468");
         assertEquals(50, creada.reglaId());
+    }
+
+    @Test
+    void unaReglaDeCategoriaConImpuestoAlConsumoSeAceptaYSeDevuelveConSuClase() {
+        var s = new SolicitudReglaIva(4, null, "INC_8", ENERO, null, null);
+
+        var creada = servicio.crearRegla(s);
+
+        verify(repositorio).insertarRegla(EMPRESA, 4, null, TIPO_INC_8, ENERO, null, null);
+        assertEquals(51, creada.reglaId());
+        assertEquals("INC_8", creada.codigoImpuesto());
+        assertEquals("INC", creada.clase());
+    }
+
+    @Test
+    void elCatalogoDeLaEmpresaTraeElImpuestoAlConsumoConClaseIncYElIvaConClaseIva() {
+        when(repositorio.listarImpuestosActivos())
+                .thenReturn(List.of(impuesto(), impuestoInc()));
+
+        var catalogo = servicio.impuestos();
+
+        assertEquals("IVA", catalogo.stream()
+                .filter(t -> t.codigo().equals("IVA_19")).findFirst().orElseThrow().clase());
+        assertEquals("INC", catalogo.stream()
+                .filter(t -> t.codigo().equals("INC_8")).findFirst().orElseThrow().clase());
     }
 
     @Test

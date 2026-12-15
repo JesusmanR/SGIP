@@ -111,3 +111,63 @@ describe('vista previa de la venta (misma regla que el servidor)', () => {
     expect(r.iva).toBe(1050)
   })
 })
+
+// Los dos casos numéricos compartidos con `CalculoDeVentaTest` del backend (mismas cifras, mismo reparto):
+// si la caja y el servidor difieren en un peso, el cobro con un clic falla.
+describe('impuesto al consumo (INC): misma cuenta que el servidor', () => {
+  const iva = (extra) => linea({ tarifaIva: 0.19, claseImpuesto: 'IVA', ...extra })
+  const inc = (extra) => linea({ tarifaIva: 0.08, claseImpuesto: 'INC', ...extra })
+
+  it('caso compartido 1: IVA 19 % y INC 8 % de 10 000 con 2 000 de descuento: iva 2 430 (todo), inc 720, total 20 430', () => {
+    const r = calcularVistaPrevia(
+      [iva({ clave: 'A', productoId: 1, precio: 10000 }), inc({ clave: 'B', productoId: 2, precio: 10000 })],
+      { tipo: 'PESOS', valor: 2000 },
+    )
+    expect(r.lineas).toEqual([
+      { clave: 'A', claseImpuesto: 'IVA', subtotal: 10000, descuento: 1000, base: 9000, iva: 1710, inc: 0, total: 10710 },
+      { clave: 'B', claseImpuesto: 'INC', subtotal: 10000, descuento: 1000, base: 9000, iva: 720, inc: 720, total: 9720 },
+    ])
+    expect(r).toMatchObject({ subtotal: 20000, descuento: 2000, iva: 2430, inc: 720, total: 20430, motivo: null })
+    // El IVA que se muestra es el impuesto menos el INC.
+    expect(r.iva - r.inc).toBe(1710)
+  })
+
+  describe('caso compartido 2 (con residuo): 3 333 IVA, 3 333 INC y 3 334 IVA con 1 000 de descuento', () => {
+    const lineas = [
+      iva({ clave: 'p11', productoId: 11, precio: 3333 }),
+      inc({ clave: 'p12', productoId: 12, precio: 3333 }),
+      iva({ clave: 'p13', productoId: 13, precio: 3334 }),
+    ]
+    const esperar = (r) => {
+      expect(r.lineas.map((l) => l.clave)).toEqual(['p11', 'p12', 'p13'])
+      expect(r.lineas.map((l) => l.descuento)).toEqual([333, 333, 334]) // el residuo va al producto 13
+      expect(r.lineas.map((l) => l.base)).toEqual([3000, 3000, 3000])
+      expect(r.lineas.map((l) => l.iva)).toEqual([570, 240, 570])
+      expect(r.lineas.map((l) => l.inc)).toEqual([0, 240, 0])
+      expect(r.lineas.map((l) => l.claseImpuesto)).toEqual(['IVA', 'INC', 'IVA'])
+      expect(r.lineas.map((l) => l.total)).toEqual([3570, 3240, 3570])
+      expect(r).toMatchObject({ subtotal: 10000, descuento: 1000, iva: 1380, inc: 240, total: 10380 })
+      expect(r.iva - r.inc).toBe(1140)
+    }
+
+    it('da las cifras del servidor', () => {
+      esperar(calcularVistaPrevia(lineas, { tipo: 'PESOS', valor: 1000 }))
+    })
+
+    it('escaneado al revés (13, 12, 11) da lo mismo', () => {
+      esperar(calcularVistaPrevia([...lineas].reverse(), { tipo: 'PESOS', valor: 1000 }))
+    })
+  })
+
+  it('sin clase la línea cuenta como IVA y el INC es cero; una venta vacía también trae inc 0', () => {
+    const r = calcularVistaPrevia([linea()])
+    expect(r.lineas[0]).toMatchObject({ claseImpuesto: 'IVA', iva: 1900, inc: 0 })
+    expect(r.inc).toBe(0)
+    expect(calcularVistaPrevia([]).inc).toBe(0)
+  })
+
+  it('una línea INC con tarifa 0 (interruptor apagado) no suma impuesto', () => {
+    const r = calcularVistaPrevia([inc({ tarifaIva: 0 })])
+    expect(r).toMatchObject({ iva: 0, inc: 0, total: 10000 })
+  })
+})

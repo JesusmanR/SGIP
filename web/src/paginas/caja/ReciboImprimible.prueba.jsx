@@ -49,6 +49,54 @@ describe('recibo', () => {
     expect(screen.getByText(/^Cambio/)).toHaveTextContent(pesos(3580))
   })
 
+  it('con impuesto al consumo: cada línea dice su impuesto («· IVA» o «· INC») y los totales separan las dos filas', () => {
+    const recibo = {
+      ...RECIBO,
+      lineas: [
+        { ...RECIBO.lineas[0], nombre: 'Tornillo M6', cantidad: 1, subtotal: 10000, descuento: 1000, iva: 1710, total: 10710, claseImpuesto: 'IVA' },
+        { ...RECIBO.lineas[0], nombre: 'Gaseosa 400 ml', cantidad: 1, subtotal: 10000, descuento: 1000, iva: 720, total: 9720, claseImpuesto: 'INC' },
+      ],
+      subtotal: 20000, descuento: 2000, iva: 1710, inc: 720, total: 20430, cambio: 0,
+      pagos: [{ medio: 'Efectivo', monto: 20430, recibido: 20430, referencia: null }],
+    }
+    const { container } = render(<ReciboImprimible recibo={recibo} />)
+    const detalles = [...container.querySelectorAll('.recibo-linea-detalle')].map((p) => p.textContent.replaceAll(String.fromCharCode(160), ' '))
+    expect(detalles[0]).toContain(`· IVA ${pesos(1710)}`)
+    expect(detalles[1]).toContain(`· INC ${pesos(720)}`)
+    expect(detalles[1]).not.toContain('IVA')
+    expect(screen.getByText(/^IVA/, { selector: '.recibo-fila' })).toHaveTextContent(pesos(1710))
+    expect(screen.getByText(/^Impuesto al consumo/, { selector: '.recibo-fila' })).toHaveTextContent(pesos(720))
+  })
+
+  it('sin impuesto al consumo no hay fila de INC; una línea INC sin impuesto no dice «· INC $0»', () => {
+    const recibo = {
+      ...RECIBO,
+      lineas: [...RECIBO.lineas, { ...RECIBO.lineas[1], nombre: 'Gaseosa 400 ml', encargo: false, iva: 0, claseImpuesto: 'INC' }],
+      inc: 0,
+    }
+    const { container } = render(<ReciboImprimible recibo={recibo} />)
+    expect(container).not.toHaveTextContent(/impuesto al consumo/i)
+    expect(container).not.toHaveTextContent(/INC/)
+  })
+
+  it('con solo impuesto al consumo (IVA en 0) no muestra la fila «IVA»', () => {
+    const recibo = {
+      ...RECIBO,
+      lineas: [{ ...RECIBO.lineas[0], nombre: 'Gaseosa 400 ml', iva: 720, claseImpuesto: 'INC' }],
+      iva: 0, inc: 720,
+    }
+    const { container } = render(<ReciboImprimible recibo={recibo} />)
+    const filas = [...container.querySelectorAll('.recibo-totales .recibo-fila')].map((f) => f.firstChild.textContent)
+    expect(filas).not.toContain('IVA')
+    expect(filas).toContain('Impuesto al consumo')
+  })
+
+  it('sin ningún impuesto la fila «IVA» sale en cero, como siempre', () => {
+    const recibo = { ...RECIBO, lineas: [{ ...RECIBO.lineas[1], encargo: false }], iva: 0, inc: 0 }
+    render(<ReciboImprimible recibo={recibo} />)
+    expect(screen.getByText(/^IVA/, { selector: '.recibo-fila' })).toHaveTextContent(pesos(0))
+  })
+
   it('con logo lo pinta antes del nombre, con alt vacío; sin logo no hay nodo', () => {
     const { container, rerender } = render(<ReciboImprimible recibo={RECIBO} logo="blob:x" />)
     const img = container.querySelector('.recibo-logo')

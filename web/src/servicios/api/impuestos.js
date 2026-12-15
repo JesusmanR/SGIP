@@ -7,7 +7,7 @@ import { pedir } from '../api.js'
  * Las reglas de IVA se crean y se cierran, no se editan: una venta se explica
  * con la regla que regía el día que se hizo. Por eso aquí no hay `editar`.
  *
- * El PUT de la configuración reemplaza todo y lleva los seis campos; los
+ * El PUT de la configuración reemplaza todo y lleva los siete campos; los
  * cuerpos se arman campo a campo para no mandar por error lo que el backend no
  * recibe (por ejemplo `configuracionCompleta`, que él calcula).
  */
@@ -22,6 +22,7 @@ export const apiImpuestos = {
       tarifaIca: c.tarifaIca,
       manejaEnvios: c.manejaEnvios,
       cotizacionVigenciaDias: c.cotizacionVigenciaDias,
+      responsableInc: c.responsableInc,
     },
   }),
   catalogo: () => pedir('/empresa/tributacion/impuestos'),

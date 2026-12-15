@@ -52,16 +52,20 @@ class ReciboPdfTest {
     }
 
     private static Recibo recibo(List<LineaDeRecibo> lineas, BigDecimal iva, List<String> marcas) {
+        return recibo(lineas, iva, null, marcas);
+    }
+
+    private static Recibo recibo(List<LineaDeRecibo> lineas, BigDecimal iva, BigDecimal inc, List<String> marcas) {
         return new Recibo("Black Steel Parts S.A.S.", "900123456-7", "V-00000012",
                 OffsetDateTime.of(2026, 11, 21, 15, 30, 5, 0, ZoneOffset.ofHours(-5)), "Ana Gómez", "Carlos Ruiz",
-                "CC 79123456", lineas, d("20000.00"), d("1000.00"), iva, d("22610.00"),
+                "CC 79123456", lineas, d("20000.00"), d("1000.00"), iva, inc, d("22610.00"),
                 List.of(new PagoDeRecibo("Tarjeta", TipoMedio.TARJETA, d("12610.00"), null, "AUT-889"),
                         new PagoDeRecibo("Efectivo", TipoMedio.EFECTIVO, d("10000.00"), d("15000.00"), null)),
                 d("5000.00"), marcas, "NIT", null, null);
     }
 
     private static LineaDeRecibo linea(String nombre) {
-        return new LineaDeRecibo(nombre, 2, d("10000.00"), d("1000.00"), d("3610.00"), d("22610.00"));
+        return new LineaDeRecibo(nombre, 2, d("10000.00"), d("1000.00"), d("3610.00"), d("22610.00"), "IVA");
     }
 
     private static List<LineaDeRecibo> lineas(int cuantas) {
@@ -88,7 +92,8 @@ class ReciboPdfTest {
         Recibo base = recibo(lineas(1), d("3610.00"), List.of());
         return new Recibo(base.empresa(), base.nitEmpresa(), base.consecutivo(), base.fecha(), base.cajero(),
                 base.cliente(), base.identificacionCliente(), base.lineas(), base.subtotal(), base.descuento(),
-                base.iva(), base.total(), base.pagos(), base.cambio(), base.marcas(), tipo, direccion, telefono);
+                base.iva(), base.inc(), base.total(), base.pagos(), base.cambio(), base.marcas(), tipo, direccion,
+                telefono);
     }
 
     @Test
@@ -118,6 +123,48 @@ class ReciboPdfTest {
 
         assertTrue(t.contains("CC 900123456-7"), t);
         assertFalse(t.contains("NIT 900123456-7"), t);
+    }
+
+    // ------------------------------------------------------- el impuesto al consumo (INC)
+
+    /** El caso compartido: A (IVA 19 %) y B (INC 8 %); IVA 1 710 e INC 720, total 20 430. */
+    private static Recibo mezclado() {
+        return recibo(List.of(
+                new LineaDeRecibo("Producto A", 1, d("10000.00"), d("1000.00"), d("1710.00"), d("10710.00"), "IVA"),
+                new LineaDeRecibo("Producto B", 1, d("10000.00"), d("1000.00"), d("720.00"), d("9720.00"), "INC")),
+                d("1710.00"), d("720.00"), List.of());
+    }
+
+    @Test
+    void ventaMezcladaImprimeCadaLineaConSuImpuestoYLasFilasDeIvaEIncAparte() throws IOException {
+        String t = texto(pdf.generar(mezclado(), Optional.empty()));
+
+        assertTrue(t.contains("· IVA $1.710"), t);
+        assertTrue(t.contains("· INC $720"), t);
+        assertTrue(t.contains("Impuesto al consumo"), t);
+        assertTrue(t.indexOf("Impuesto al consumo") > t.indexOf("Subtotal"), "es una fila de totales: " + t);
+        assertTrue(t.contains("IVA") && t.contains("$1.710"), t);
+        assertFalse(t.contains("$2.430"), "no se junta el impuesto: " + t);
+    }
+
+    @Test
+    void sinIncElPdfNoTraeLaFilaDeImpuestoAlConsumoNiLaPalabraInc() throws IOException {
+        String t = texto(pdf.generar(recibo(lineas(1), d("3610.00"), List.of()), Optional.empty()));
+
+        assertFalse(t.contains("Impuesto al consumo"), t);
+        assertFalse(t.contains("INC"), t);
+        assertTrue(t.contains("· IVA $3.610"), t);
+    }
+
+    @Test
+    void conIncPeroSinIvaElPdfNoTraeLaFilaDeIva() throws IOException {
+        Recibo soloInc = recibo(List.of(new LineaDeRecibo("Producto B", 1, d("10000.00"), d("0.00"), d("720.00"),
+                d("10720.00"), "INC")), null, d("720.00"), List.of());
+
+        String t = texto(pdf.generar(soloInc, Optional.empty()));
+
+        assertTrue(t.contains("Impuesto al consumo"), t);
+        assertFalse(t.contains("IVA"), t);
     }
 
     // ------------------------------------------------------- el formato
@@ -249,7 +296,7 @@ class ReciboPdfTest {
     void sinIvaElPdfNoTraeLaFilaDeIva() throws IOException {
         String con = texto(pdf.generar(recibo(lineas(1), d("3610.00"), List.of()), Optional.empty()));
         String sin = texto(pdf.generar(recibo(List.of(new LineaDeRecibo("Libro", 1, d("100.00"), d("0.00"), null,
-                d("100.00"))), null, List.of()), Optional.empty()));
+                d("100.00"), "IVA")), null, List.of()), Optional.empty()));
 
         assertTrue(con.contains("IVA"), con);
         assertFalse(sin.contains("IVA"), sin);
@@ -446,8 +493,8 @@ class ReciboPdfTest {
                                 List.of("Domicilio"));
                         Recibo suyo = new Recibo(base.empresa(), base.nitEmpresa(), consecutivo, base.fecha(),
                                 base.cajero(), base.cliente(), base.identificacionCliente(), base.lineas(),
-                                base.subtotal(), base.descuento(), base.iva(), base.total(), base.pagos(),
-                                base.cambio(), base.marcas(), base.tipoDocumentoEmpresa(), base.direccionEmpresa(),
+                                base.subtotal(), base.descuento(), base.iva(), base.inc(), base.total(),
+                                base.pagos(), base.cambio(), base.marcas(), base.tipoDocumentoEmpresa(), base.direccionEmpresa(),
                                 base.telefonoEmpresa());
                         String t = texto(pdf.generar(suyo, Optional.empty()));
                         if (t.contains("Venta " + consecutivo) && t.contains("Celular económico " + consecutivo)) {

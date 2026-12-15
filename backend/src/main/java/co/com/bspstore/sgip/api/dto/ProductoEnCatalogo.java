@@ -79,6 +79,12 @@ import java.math.BigDecimal;
  * administrador, igual que el costo: quien vende no lo recibe, y la caja
  * tampoco.
  *
+ * claseImpuesto · la clase del impuesto del producto, {@code "IVA"} o {@code "INC"} (impuesto nacional al
+ * consumo), tal como la dice la vista. Sirve para rotular el producto («INC 8 %» o «IVA 19 %») y para que la
+ * caja calcule cada línea con la misma clase que el servidor. Para rotular, un producto es de INC solo si además
+ * su tarifa es mayor que cero: la vista ya no da {@code "INC"} con tarifa 0 (con el interruptor apagado ignora la
+ * regla de INC), pero el rótulo no depende de eso.
+ *
  * Esta es la forma completa, con costo y proveedor, y solo la recibe el
  * administrador. Quien vende recibe {@link ProductoParaVenta}.
  */
@@ -119,5 +125,6 @@ public record ProductoEnCatalogo(
         BigDecimal porcentajeContado,
         BigDecimal porcentajeCredito,
         Integer version,
-        boolean costoProvisional
+        boolean costoProvisional,
+        String claseImpuesto
 ) implements VistaDeProducto {}

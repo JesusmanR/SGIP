@@ -24,6 +24,10 @@ import java.util.List;
  *   <li>El IVA de cada línea es {@code base · tarifa} redondeado a pesos con HALF_UP, sobre la base ya
  *       descontada, y la venta suma los IVA de las líneas. {@code CalculoDePrecio} no sirve aquí:
  *       solo convierte ganancia en precio.
+ *   <li>El impuesto de una línea es de la clase que trae ({@code "IVA"} o {@code "INC"}, el impuesto nacional al
+ *       consumo) y se calcula igual sea cual sea. {@code iva} de la venta suma el de todas las líneas e {@code inc}
+ *       suma solo el de las líneas INC, así que el total no cambia de fórmula. La clase no se deduce ni se
+ *       completa: una nula o distinta de esas dos es un error de programación.
  * </ul>
  *
  * <p>Los importes salen en pesos enteros con escala 2, la de {@code DECIMAL(14,2)} de
@@ -32,15 +36,16 @@ import java.util.List;
  * <p>Entradas inválidas: lo que tiene que ver con un descuento lanza
  * {@link DescuentoInvalidoException} (400) y el efectivo recibido que no sirve,
  * {@link EfectivoRecibidoInvalidoException} (400). Cualquier otro dato fuera de regla (lista vacía,
- * cantidad no positiva, precio o tarifa inválidos, tratamiento desconocido) lanza
+ * cantidad no positiva, precio o tarifa inválidos, tratamiento o clase de impuesto desconocidos) lanza
  * {@link IllegalArgumentException}: son datos que el servicio de ventas debe haber validado o sacado
  * de la base, así que si llegan aquí es un error de programación y no un 400 para el cliente.
  *
  * <p>Lo que esta clase NO valida y debe validar la frontera (el DTO y el servicio de ventas):
  * <ul>
  *   <li>un tope de cantidad por línea (aquí solo se topa el importe que resulta);
- *   <li>que el producto exista, sea de la empresa y esté activo, y que el precio, la tarifa y el
- *       tratamiento salgan de la vista de precios y no del cliente;
+ *   <li>que el producto exista, sea de la empresa y esté activo, y que el precio, la tarifa, el
+ *       tratamiento y la clase de impuesto salgan de la vista de precios y no del cliente (la clase llega por
+ *       {@code LineaVendible}, igual que el precio, tanto en la venta como en la cotización de hoy);
  *   <li>que el precio sea mayor que cero: aquí se acepta 0, pero {@code venta_items} exige
  *       {@code precio_unitario > 0};
  *   <li>que no haya productos repetidos: {@code UNIQUE (venta_id, producto_id)}; aquí no se fusionan;
@@ -68,6 +73,7 @@ public final class CalculoDeVenta {
     private static final String DESCUENTO_DESMESURADO =
             "El descuento tiene más cifras de las que se admiten.";
     private static final String DESCUENTO_MAYOR = "El descuento no puede ser mayor que el valor al que se aplica.";
+    private static final String CLASE_DESCONOCIDA = "Clase de impuesto desconocida";
     private static final String EFECTIVO_RECIBIDO =
             "El efectivo recibido debe ser un monto en pesos enteros que cubra el total en efectivo.";
 
@@ -119,6 +125,7 @@ public final class CalculoDeVenta {
         BigDecimal subtotal = BigDecimal.ZERO;
         BigDecimal descuento = BigDecimal.ZERO;
         BigDecimal iva = BigDecimal.ZERO;
+        BigDecimal inc = BigDecimal.ZERO;
         for (int i = 0; i < n; i++) {
             LineaPedida p = pedidas.get(i);
             BigDecimal descuentoDeLinea = propios.get(i).add(repartido.get(i));
@@ -134,18 +141,23 @@ public final class CalculoDeVenta {
                     pesos(base),
                     p.tarifaIva().setScale(ESCALA_TARIFA, RoundingMode.UNNECESSARY),
                     tratamientoGuardado(p),
+                    p.claseImpuesto(),
                     pesos(ivaDeLinea),
                     pesos(base.add(ivaDeLinea))));
             subtotal = subtotal.add(subtotales.get(i));
             descuento = descuento.add(descuentoDeLinea);
             iva = iva.add(ivaDeLinea);
+            if (p.claseImpuesto().equals("INC")) {
+                inc = inc.add(ivaDeLinea);
+            }
         }
-        // 4. El total es subtotal menos descuento más IVA; ningún importe puede pasar de lo que cabe en la base de datos.
+        // 4. El total es subtotal menos descuento más todo el impuesto (el INC ya va dentro de iva); ningún importe
+        //    puede pasar de lo que cabe en la base de datos.
         BigDecimal total = toparImporte(subtotal.subtract(descuento).add(iva));
         toparImporte(subtotal);
         toparImporte(iva);
-        return new VentaCalculada(List.copyOf(lineas), pesos(subtotal), pesos(descuento), pesos(iva), pesos(total),
-                tieneDescuento);
+        return new VentaCalculada(List.copyOf(lineas), pesos(subtotal), pesos(descuento), pesos(iva), pesos(inc),
+                pesos(total), tieneDescuento);
     }
 
     /**
@@ -183,6 +195,7 @@ public final class CalculoDeVenta {
             throw new IllegalArgumentException("La tarifa de IVA debe estar entre 0 y 1, con hasta cuatro decimales.");
         }
         tratamientoGuardado(p);
+        validarClase(p.claseImpuesto());
         // Sin IVA no hay tarifa: la vista da 0 a EXCLUIDO, EXENTO y NO_GRAVADO, y a la regla vacía
         // (tratamiento nulo, ADR-0024) le da tarifa 0. Una tarifa mayor que cero aquí es una fila
         // incoherente. GRAVADO con tarifa 0 sí es válido.
@@ -271,6 +284,17 @@ public final class CalculoDeVenta {
             }
         }
         return List.of(partes);
+    }
+
+    /**
+     * La clase del impuesto tiene que ser {@code "IVA"} o {@code "INC"}. No se ata al tratamiento ni a la tarifa:
+     * una línea INC con {@code NO_GRAVADO} y tarifa 0 se vende sin impuesto. La vista ya no la da (con el INC
+     * apagado ignora la regla INC_8 y rige la que sigue), pero el cálculo no depende de eso.
+     */
+    private static void validarClase(String clase) {
+        if (!"IVA".equals(clase) && !"INC".equals(clase)) {
+            throw new IllegalArgumentException(CLASE_DESCONOCIDA);
+        }
     }
 
     /** El tratamiento que se guarda en {@code venta_items.tratamiento_iva} (M6, ADR-0024). */

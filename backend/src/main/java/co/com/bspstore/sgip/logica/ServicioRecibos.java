@@ -27,7 +27,12 @@ import java.util.List;
  * <ul>
  *   <li>El IVA se discrimina si la empresa es responsable de IVA (RF-34) o si la venta ya guardó IVA (una venta
  *       hecha cuando lo era, reimpresa después de que dejó de serlo, lo sigue mostrando porque el total lo lleva);
- *       si no, {@code iva} es nulo, en el total y en cada línea.</li>
+ *       si no, {@code iva} es nulo, en el total y en cada línea de IVA.</li>
+ *   <li>El impuesto al consumo (INC) va aparte: la venta guarda en {@code ventas.iva} todo el impuesto y en
+ *       {@code ventas.inc} su parte de consumo, así que el {@code iva} del recibo es {@code iva - inc} (la regla
+ *       del párrafo anterior se aplica a ese valor) e {@code inc} sale cuando es mayor que cero y es nulo si no.
+ *       Las líneas INC siempre llevan su impuesto, porque el recibo sí cobra el INC aunque la empresa no sea
+ *       responsable de IVA.</li>
  *   <li>La venta de otra empresa es, para quien pregunta, una venta que no existe (404): el consecutivo se repite
  *       entre empresas y la consulta siempre lleva la empresa de la sesión.</li>
  *   <li>Nunca lleva el costo ni la utilidad, tampoco para el administrador.</li>
@@ -44,6 +49,7 @@ import java.util.List;
 public class ServicioRecibos {
 
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final String CLASE_INC = "INC";
 
     private final RepositorioRecibos repositorio;
 
@@ -67,12 +73,16 @@ public class ServicioRecibos {
         List<PagoDeVenta> pagados = repositorio.pagos(empresa, ventaId);
 
         // 3. Se decide si el recibo discrimina IVA y se arman las líneas y los pagos tal como se imprimen.
+        // La cabecera guarda todo el impuesto en iva y su parte de consumo en inc: el IVA que se muestra es la resta.
+        BigDecimal ivaSinInc = v.iva().subtract(v.inc());
         // el IVA ya cobrado se muestra aunque la empresa haya dejado de ser responsable: el total lo lleva
-        boolean conIva = v.responsableIva() || v.iva().signum() > 0;
+        boolean conIva = v.responsableIva() || ivaSinInc.signum() > 0;
         List<LineaDeRecibo> lineas = new ArrayList<>(vendidas.size());
         for (LineaDeVenta l : vendidas) {
-            lineas.add(new LineaDeRecibo(l.nombre(), l.cantidad(), l.precioUnitario(), l.descuento(),
-                    conIva ? l.iva() : null, l.total()));
+            // una línea INC lleva su impuesto siempre; una de IVA, solo si el recibo discrimina IVA
+            BigDecimal impuesto = conIva || CLASE_INC.equals(l.claseImpuesto()) ? l.iva() : null;
+            lineas.add(new LineaDeRecibo(l.nombre(), l.cantidad(), l.precioUnitario(), l.descuento(), impuesto,
+                    l.total(), l.claseImpuesto()));
         }
         List<PagoDeRecibo> pagos = new ArrayList<>(pagados.size());
         for (PagoDeVenta p : pagados) {
@@ -81,7 +91,8 @@ public class ServicioRecibos {
         // 4. Se une todo con la copia de los datos de la empresa que la venta guardó, el cambio y las marcas (encargo, domicilio, por cobrar).
         return new Recibo(v.empresa(), v.nit(), v.consecutivo(), v.fecha().atZone(Hoy.ZONA).toOffsetDateTime(),
                 v.cajero(), v.cliente(), v.tipoDocumento() + " " + v.identificacion(), List.copyOf(lineas),
-                v.subtotal(), v.descuento(), conIva ? v.iva() : null, v.total(), List.copyOf(pagos),
+                v.subtotal(), v.descuento(), conIva ? ivaSinInc : null, v.inc().signum() > 0 ? v.inc() : null,
+                v.total(), List.copyOf(pagos),
                 cambio(pagados), marcas(v, vendidas), v.tipoDocumentoEmpresa(), v.direccionEmpresa(),
                 v.telefonoEmpresa());
     }

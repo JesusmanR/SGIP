@@ -7,6 +7,7 @@
  * productos del catálogo, nunca crea uno.
  */
 import { MESES, ahoraISO, hoyISO } from '../../servicios/fechas.js'
+import { claseDeImpuesto } from './calculo.js'
 
 export const CANTIDAD_MAXIMA = 99999
 
@@ -28,6 +29,8 @@ export const lineaDeProducto = (producto) => base({ producto })
 export const nombreDe = (l) => l.producto.nombre
 export const precioDe = (l) => Number(l.producto.precio)
 export const tarifaDe = (l) => Number(l.producto.tarifaIva ?? 0)
+/** La clase de impuesto del producto (`IVA` o `INC`), con la regla única de `calculo.js`. */
+export const claseDe = (l) => claseDeImpuesto(l.producto)
 
 /** La cantidad como número entero de 1 a 99 999, o NaN si lo escrito no vale. */
 export function cantidadDe(l) {
@@ -52,6 +55,7 @@ export function lineasParaVista(lineas) {
     productoId: l.producto.id,
     precio: precioDe(l),
     tarifaIva: tarifaDe(l),
+    claseImpuesto: claseDe(l),
     cantidad: Number.isNaN(cantidadDe(l)) ? 0 : cantidadDe(l),
     descuento: descuentoDe({ tipo: l.descuentoTipo, valor: l.descuentoValor }),
   }))
@@ -117,7 +121,8 @@ const existeHoy = (l) => l.disponible && l.existenciaHoy != null
  * anulada o sin ninguna línea cargable) o `{ cotizacion, lineas, cliente }`.
  *
  * Todo sale del detalle, sin una petición por línea: el servidor trae por línea lo de hoy (existencia, precio sin
- * IVA, tarifa y tratamiento). Una vigente se cobra con el precio, la tarifa y el tratamiento congelados, aunque
+ * IVA, tarifa, tratamiento y clase de impuesto). Una vigente se cobra con el precio, la tarifa, el tratamiento y
+ * la clase congelados (una cotización hecha antes de activar el INC se vende con su IVA), aunque
  * hoy el producto no tenga precio (el servidor hace lo mismo): basta que exista y esté activo. Una vencida se cobra
  * con el precio y la tarifa de hoy (`precioHoy`): tiene que ser vendible. En las dos la existencia es la real de
  * hoy, para que el faltante y el encargo funcionen como siempre. La línea que no entra se avisa.
@@ -139,8 +144,14 @@ export function cargaDeCotizacion(detalle) {
   const productos = {}
   const lineas = cargables.map((l) => {
     const fijo = congelada
-      ? { precio: Number(l.precioUnitario), tarifaIva: Number(l.tarifaIva ?? 0), tratamientoIva: l.tratamientoIva }
-      : { precio: Number(l.precioHoy), tarifaIva: Number(l.tarifaIvaHoy ?? 0), tratamientoIva: l.tratamientoIvaHoy }
+      ? {
+        precio: Number(l.precioUnitario), tarifaIva: Number(l.tarifaIva ?? 0), tratamientoIva: l.tratamientoIva,
+        claseImpuesto: claseDeImpuesto(l),
+      }
+      : {
+        precio: Number(l.precioHoy), tarifaIva: Number(l.tarifaIvaHoy ?? 0), tratamientoIva: l.tratamientoIvaHoy,
+        claseImpuesto: claseDeImpuesto({ claseImpuesto: l.claseImpuestoHoy }),
+      }
     productos[l.productoId] = { tope: l.cantidad, congelado: congelada ? fijo : null }
     return base({
       tope: l.cantidad, cantidad: String(l.cantidad),
@@ -180,6 +191,7 @@ export function lineasConPreciosDeHoy(lineas, detalle) {
         producto: {
           ...l.producto, existencia: d.existenciaHoy, precio: Number(d.precioContadoHoy),
           tarifaIva: Number(d.tarifaIvaHoy ?? 0), tratamientoIva: d.tratamientoIvaHoy,
+          claseImpuesto: claseDeImpuesto({ claseImpuesto: d.claseImpuestoHoy }),
         },
       })
     } else perdidas.push(l.producto.nombre)
@@ -326,14 +338,19 @@ export const empresaDelRecibo = (r) => ({
   telefono: r.telefonoEmpresa ?? null,
 })
 
-/** El recibo con los importes que devolvió el servidor; de la pantalla solo salen los nombres. */
+/**
+ * El recibo con los importes que devolvió el servidor; de la pantalla solo salen los nombres. El `iva` de
+ * cada línea del servidor es su impuesto, de la clase que sea: el recibo lo separa como el del servidor,
+ * `iva` solo de las líneas IVA e `inc` de las de impuesto al consumo, para que la pantalla no reste.
+ */
 export function armarRecibo({ empresa, venta, lineas, pagos, cliente, cajero, domicilio, ahora = new Date() }) {
   // Los importes del recibo salen de la respuesta del servidor; de la pantalla solo vienen los nombres y las cantidades pedidas.
   const delServidor = venta.lineas ?? []
   // El servidor devuelve las líneas ordenadas por producto, no como se escanearon: cada una de
   // línea se busca por su productoId.
   const porId = new Map(delServidor.map((s) => [s.productoId, s]))
-  const suma = (campo) => delServidor.reduce((a, l) => a + Number(l[campo]), 0)
+  const suma = (campo, filtro = () => true) => delServidor.filter(filtro).reduce((a, l) => a + Number(l[campo]), 0)
+  const esInc = (s) => claseDeImpuesto(s) === 'INC'
   return {
     empresa: venta.empresa ?? copiaDeLaEmpresa(empresa),
     consecutivo: venta.consecutivo,
@@ -349,6 +366,7 @@ export function armarRecibo({ empresa, venta, lineas, pagos, cliente, cajero, do
         subtotal: Number(s.subtotal ?? 0),
         descuento: Number(s.descuento ?? 0),
         iva: Number(s.iva ?? 0),
+        claseImpuesto: claseDeImpuesto(s),
         total: Number(s.total ?? 0),
         encargo: esEncargo(l),
         entregaEstimada: esEncargo(l) ? l.entregaEstimada : null,
@@ -356,7 +374,8 @@ export function armarRecibo({ empresa, venta, lineas, pagos, cliente, cajero, do
     }),
     subtotal: suma('subtotal'),
     descuento: suma('descuento'),
-    iva: suma('iva'),
+    iva: suma('iva', (s) => !esInc(s)),
+    inc: suma('iva', esInc),
     total: Number(venta.total),
     cambio: Number(venta.cambio ?? 0),
     pagos: domicilio?.contraEntrega ? [] : pagos.map((p) => ({

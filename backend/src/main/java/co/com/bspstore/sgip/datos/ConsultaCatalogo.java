@@ -88,7 +88,8 @@ public class ConsultaCatalogo {
             precio_fijo_contado, precio_fijo_credito,
             porcentaje_contado, porcentaje_credito,
             %2$s AS version,
-            %3$s AS costo_provisional
+            %3$s AS costo_provisional,
+            clase_impuesto
             """.formatted(IMAGEN_PRINCIPAL, VERSION, COSTO_PROVISIONAL);
 
     private final JdbcClient jdbc;

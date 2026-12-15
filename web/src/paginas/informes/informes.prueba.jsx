@@ -52,12 +52,12 @@ const SIN_MOVIMIENTO = {
 const VENTAS = {
   periodo: { desde: '2026-11-01', hasta: '2026-11-26' }, agrupar: 'producto',
   totales: {
-    vendidas: 120, devueltas: 2, subtotal: 18000000, descuentos: 310000, iva: 3499000,
+    vendidas: 120, devueltas: 2, subtotal: 18000000, descuentos: 310000, iva: 3499000, inc: 731000,
     vendido: 21920000, devoluciones: 95000, neto: 21825000,
   },
   filas: [
     { id: 1, nombre: 'Disco corte 7"', vendidas: 120, devueltas: 2, subtotal: 1440000, descuentos: 12000,
-      iva: 271320, vendido: 1699320, devoluciones: 28560, neto: 1670760 },
+      iva: 271320, inc: 0, vendido: 1699320, devoluciones: 28560, neto: 1670760 },
   ],
   totalFilas: 1,
 }
@@ -67,7 +67,7 @@ const VENTAS_POR_VENDEDOR = {
 }
 const VENTAS_VACIO = {
   ...VENTAS,
-  totales: { vendidas: 0, devueltas: 0, subtotal: 0, descuentos: 0, iva: 0, vendido: 0, devoluciones: 0, neto: 0 },
+  totales: { vendidas: 0, devueltas: 0, subtotal: 0, descuentos: 0, iva: 0, inc: 0, vendido: 0, devoluciones: 0, neto: 0 },
   filas: [], totalFilas: 0,
 }
 
@@ -221,12 +221,37 @@ describe('cifras y textos', () => {
     montar('/informes?informe=ventas-netas')
     const cifras = await screen.findByRole('region', { name: /cifras/i })
     for (const [rotulo, valor] of [
-      ['Vendido (con IVA)', 21920000], ['Devoluciones', 95000], ['Ingreso neto', 21825000],
-      ['Descuentos', 310000], ['IVA incluido', 3499000],
+      ['Vendido (con impuestos)', 21920000], ['Devoluciones', 95000], ['Ingreso neto', 21825000],
+      ['Descuentos', 310000], ['IVA incluido', 3499000], ['Impuesto al consumo', 731000],
     ]) {
       const tarjeta = within(cifras).getByText(rotulo).closest('article')
       expect(within(tarjeta).getByText(enPesos(valor))).toBeInTheDocument()
     }
+  })
+
+  it('ventas netas: la tabla trae la columna «Impuesto al consumo» después del IVA y la nota habla de impuestos', async () => {
+    montar('/informes?informe=ventas-netas')
+    const tabla = await screen.findByRole('table')
+    const titulos = within(tabla).getAllByRole('columnheader').map((c) => c.textContent)
+    expect(titulos.indexOf('Impuesto al consumo')).toBe(titulos.indexOf('IVA') + 1)
+    expect(screen.queryByText('Vendido (con IVA)')).not.toBeInTheDocument()
+    expect(screen.getByText(/todo va con impuestos incluidos/i)).toBeInTheDocument()
+  })
+
+  it('ventas netas sin impuesto al consumo en el período: ni columna ni indicador de INC', async () => {
+    api.informe.mockResolvedValue({
+      ...VENTAS,
+      totales: { ...VENTAS.totales, inc: 0, iva: 4230000 },
+    })
+    montar('/informes?informe=ventas-netas')
+    const tabla = await screen.findByRole('table')
+    expect(within(tabla).queryByRole('columnheader', { name: 'Impuesto al consumo' })).not.toBeInTheDocument()
+    const cifras = screen.getByRole('region', { name: /cifras/i })
+    expect(within(cifras).queryByText('Impuesto al consumo')).not.toBeInTheDocument()
+    expect(within(cifras).getByText('IVA incluido')).toBeInTheDocument()
+    expect(within(tabla).getAllByRole('columnheader').map((c) => c.textContent)).toEqual(
+      ['Producto', 'Vendidas', 'Devueltas', 'Subtotal', 'Desc.', 'IVA', 'Devol.', 'Neto'],
+    )
   })
 
   it('ventas netas: informa el período que usó el servidor', async () => {
