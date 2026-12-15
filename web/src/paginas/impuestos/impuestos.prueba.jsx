@@ -477,21 +477,22 @@ describe('impuesto al consumo (INC 8 %)', () => {
       expect(within(tarjeta).getByRole('link', { name: 'Nueva regla' })).toBeInTheDocument()
     })
 
-    it('una regla de INC que rige no dice «no se cobra» cuando el INC está activo', async () => {
+    it('una regla de INC que rige no dice «no se cobra» ni «no se aplica» cuando el INC está activo', async () => {
       apiImpuestos.configuracion.mockResolvedValue(CON_INC)
       apiImpuestos.reglas.mockResolvedValue([REGLA_INC])
       montar()
       const tabla = await screen.findByRole('table', { name: /reglas de impuestos/i })
-      expect(within(tabla).queryByText(/no se cobra/i)).not.toBeInTheDocument()
+      expect(within(tabla).queryByText(/no se (cobra|aplica)/i)).not.toBeInTheDocument()
       expect(screen.queryByText(/se conservan/i)).not.toBeInTheDocument()
     })
 
-    it('una regla de INC con el INC apagado dice que no se cobra por el interruptor del consumo, no por el IVA', async () => {
+    it('una regla de INC con el INC apagado dice que no se aplica (rige la regla que sigue), no que no se cobra', async () => {
       apiImpuestos.configuracion.mockResolvedValue(RESPONSABLE)
       apiImpuestos.reglas.mockResolvedValue([REGLA_INC])
       montar()
       const tabla = await screen.findByRole('table', { name: /reglas de impuestos/i })
-      expect(within(tabla).getByText(/no se cobra mientras no actives el impuesto al consumo/i)).toBeInTheDocument()
+      expect(within(tabla).getByText(/no se aplica mientras no actives el impuesto al consumo/i)).toBeInTheDocument()
+      expect(within(tabla).queryByText(/no se cobra/i)).not.toBeInTheDocument()
       expect(within(tabla).queryByText(/responsable de iva/i)).not.toBeInTheDocument()
     })
 

@@ -120,6 +120,26 @@ class ImpuestoConsumoConBaseTest {
                 .param("codigo", codigo).update();
     }
 
+    /** El regla_iva_id que eligió v_regla_iva para el producto; nulo si no ganó ninguna regla real. */
+    private Integer reglaGanadora(EmpresaDePrueba de, Integer productoId) {
+        // list() y no single(): la fila existe siempre, pero su regla_iva_id puede ser NULL.
+        List<Integer> filas = jdbc.sql(
+                        "SELECT regla_iva_id FROM v_regla_iva WHERE empresa_id = :e AND producto_id = :p")
+                .param("e", de.empresaId).param("p", productoId)
+                .query((rs, n) -> rs.getObject(1, Integer.class)).list();
+        assertEquals(1, filas.size(), "v_regla_iva da una sola fila por producto");
+        return filas.get(0);
+    }
+
+    /** El id de la única regla de la empresa con ese alcance (categoría y producto nulos: la general). */
+    private Integer idDeRegla(EmpresaDePrueba de, Integer categoriaId, Integer productoId) {
+        return jdbc.sql("""
+                SELECT regla_iva_id FROM reglas_iva
+                 WHERE empresa_id = :e AND categoria_id <=> :cat AND producto_id <=> :p
+                """).param("e", de.empresaId).param("cat", categoriaId).param("p", productoId)
+                .query(Integer.class).single();
+    }
+
     private Fila fila(EmpresaDePrueba de, Integer productoId) {
         return jdbc.sql("""
                 SELECT tratamiento_iva, tarifa_contado, clase_impuesto, tributacion_sin_configurar, total_contado
@@ -237,20 +257,66 @@ class ImpuestoConsumoConBaseTest {
     }
 
     /**
-     * Fila 7: con el INC apagado, la regla de producto INC_8 se conserva pero no se aplica, sea la empresa
-     * responsable de IVA o no. La clase sigue siendo la del tipo ganador.
+     * Fila 7: con el INC apagado, una regla de INC no cuenta: la LATERAL la ignora y el producto cae en la
+     * regla que sigue (la de categoría, después la general), como si la de INC no existiera. Así una regla
+     * de INC creada con el interruptor apagado no le quita el IVA a nadie.
      */
     @Test
-    void conElIncApagadoLaReglaDeProductoIncNoCobra() {
-        EmpresaDePrueba responsable = empresa(true, false);
-        Integer p1 = producto(responsable);
-        reglaDeProducto(responsable, p1, "INC_8");
-        esperar(fila(responsable, p1), "NO_GRAVADO", "0", "INC", 0, PRECIO);
+    void conElIncApagadoLaReglaDeProductoIncNoCuentaYRigeLaGeneral() {
+        EmpresaDePrueba e = empresa(true, false);
+        reglaGeneral(e, "IVA_19");
+        Integer p = producto(e);
+        reglaDeProducto(e, p, "INC_8");
 
-        EmpresaDePrueba noResponsable = empresa(false, false);
-        Integer p2 = producto(noResponsable);
-        reglaDeProducto(noResponsable, p2, "INC_8");
-        esperar(fila(noResponsable, p2), "NO_GRAVADO", "0", "INC", 0, PRECIO);
+        esperar(fila(e, p), "GRAVADO", "0.1900", "IVA", 0, "11900");
+        assertEquals(idDeRegla(e, null, null), reglaGanadora(e, p), "gana la regla general, no la de INC");
+    }
+
+    /** Fila 7: responsable de IVA, solo la regla de producto INC_8 y el INC apagado: como si no hubiera regla. */
+    @Test
+    void conElIncApagadoLaUnicaReglaIncNoCuentaYQuedaSinConfigurar() {
+        EmpresaDePrueba e = empresa(true, false);
+        Integer p = producto(e);
+        reglaDeProducto(e, p, "INC_8");
+
+        esperar(fila(e, p), null, "0", "IVA", 1, PRECIO);
+        assertNull(reglaGanadora(e, p), "ninguna regla gana");
+    }
+
+    /**
+     * Fila 7: no responsable de IVA, solo la regla INC_8 y el INC apagado: NO_GRAVADO y 0 %, como antes. La
+     * clase ya no es INC: ninguna regla gana, así que es la de «sin tipo», IVA.
+     */
+    @Test
+    void conElIncApagadoLaReglaIncDeUnaNoResponsableNoCobra() {
+        EmpresaDePrueba e = empresa(false, false);
+        Integer p = producto(e);
+        reglaDeProducto(e, p, "INC_8");
+
+        esperar(fila(e, p), "NO_GRAVADO", "0", "IVA", 0, PRECIO);
+        assertNull(reglaGanadora(e, p), "ninguna regla gana");
+    }
+
+    /**
+     * La categoría con INC_8 y la general con IVA_19: con el INC apagado, la de categoría no cuenta y rige la
+     * general (IVA 19 %); encendido, rige la de categoría (INC 8 %), con su regla_iva_id: no es la fila virtual.
+     */
+    @Test
+    void laCategoriaConIncSoloRigeConElIncEncendido() {
+        EmpresaDePrueba apagado = empresa(true, false);
+        reglaGeneral(apagado, "IVA_19");
+        reglaDeCategoria(apagado, "INC_8");
+        Integer p1 = producto(apagado);
+        esperar(fila(apagado, p1), "GRAVADO", "0.1900", "IVA", 0, "11900");
+        assertEquals(idDeRegla(apagado, null, null), reglaGanadora(apagado, p1), "gana la regla general");
+
+        EmpresaDePrueba encendido = empresa(true, true);
+        reglaGeneral(encendido, "IVA_19");
+        reglaDeCategoria(encendido, "INC_8");
+        Integer p2 = producto(encendido);
+        esperar(fila(encendido, p2), "GRAVADO", "0.0800", "INC", 0, "10800");
+        assertEquals(idDeRegla(encendido, encendido.categoriaId, null), reglaGanadora(encendido, p2),
+                "gana la regla de categoría");
     }
 
     /** Fila 8: con el INC encendido, la regla de producto INC_8 cobra el 8 %. */
