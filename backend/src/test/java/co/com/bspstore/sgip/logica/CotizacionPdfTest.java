@@ -184,7 +184,7 @@ class CotizacionPdfTest {
 
     @Test
     void unaLineaConClaseIncYTarifaCeroNoTraeRenglonDeIncEnLosTotales() throws IOException {
-        // la vista puede dar clase INC con tarifa 0 cuando el interruptor está apagado: no es una línea de INC
+        // guarda defensiva: una línea de clase INC con tarifa 0 (la vista ya no la da) no es una línea de INC
         LineaDeCotizacion sinTarifa = new LineaDeCotizacion(9, "C-3", "Libro técnico", 1, d("30000.00"), d("0.0000"),
                 "NO_GRAVADO", d("30000.00"), d("0.00"), null, true, null, null, null, null, "INC", null);
 

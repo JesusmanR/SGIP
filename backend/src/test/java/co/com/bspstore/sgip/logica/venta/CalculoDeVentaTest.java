@@ -531,8 +531,8 @@ class CalculoDeVentaTest {
     }
 
     /**
-     * La vista da clase INC con NO_GRAVADO y tarifa 0 cuando la empresa apagó el INC y un producto tiene la regla
-     * INC_8: se vende sin impuesto y se guarda la clase tal como vino.
+     * Guarda defensiva: una línea de clase INC con NO_GRAVADO y tarifa 0 (la vista ya no la da: con el INC
+     * apagado ignora la regla INC_8) se vende sin impuesto y se guarda la clase tal como vino.
      */
     @Test
     void incApagadoConReglaIncSeVendeSinImpuesto() {

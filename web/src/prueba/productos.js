@@ -73,8 +73,8 @@ export const MON = {
 /**
  * Un producto con impuesto al consumo (INC 8 %): la empresa lo activó y el
  * producto no tiene regla de IVA propia. Contado 10.000 → 10.800; crédito
- * 10.500 → 11.340. Lo mismo, con el interruptor apagado, es INC con tarifa 0
- * y total igual al precio (`BEB_SIN_INC`).
+ * 10.500 → 11.340. `BEB_SIN_INC` (clase INC con tarifa 0) es una guarda
+ * defensiva: la vista ya no da ese caso, pero el front no debe rotularlo INC.
  */
 export const BEB = {
   ...MON,
