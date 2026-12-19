@@ -7,7 +7,10 @@ import {
   abrirTurno, CLAVE_EN_USO, datosDeLaEmpresa, mediosDePago, productoPorCodigo, productosPorTexto, registrarVenta, saldoDeCliente, turnoActual,
 } from '../../servicios/api/caja.js'
 import { CLAVE_VENTA_PENDIENTE } from '../../servicios/ventaPendiente.js'
-import { ANA, GASEOSA, LLAVE_A, LLAVE_B, MEDIOS, PINTURA, TORNILLO, entrar, errorApi, pesos, prepararApi, ventaDelServidor, esperarCabeceraComun } from './ayuda.js'
+import {
+  ANA, GASEOSA, LLAVE_A, LLAVE_B, MEDIOS, PINTURA, TORNILLO, enElTicket, enLaTabla, entrar, errorApi, pesos, prepararApi, ventaDelServidor,
+  esperarCabeceraComun,
+} from './ayuda.js'
 import Caja from './Caja.jsx'
 import * as logoServicio from '../../servicios/logo.js'
 
@@ -339,6 +342,70 @@ describe('caja: el cliente en el resumen', () => {
   })
 })
 
+// Queja del usuario: «no se observa el listado de lo que está comprando a medida que se agrega». La tabla de
+// «01 Productos» queda bajo la cuadrícula; el ticket «Lo que lleva» va en el resumen, junto al total y a «Cobrar».
+describe('caja: lo que lleva, en el resumen', () => {
+  const resumen = () => screen.getByRole('region', { name: /resumen de la venta/i })
+
+  it('sin productos el resumen dice que aún no hay', async () => {
+    await abrir()
+    expect(within(resumen()).getByRole('heading', { name: 'Lo que lleva (0)' })).toBeInTheDocument()
+    expect(within(resumen()).getByText('Aún no hay productos.')).toBeInTheDocument()
+  })
+
+  it('el ticket va dentro del resumen, antes del total', async () => {
+    await abrir()
+    await agregar()
+    const ticket = screen.getByRole('region', { name: /^Lo que lleva/ })
+    expect(resumen()).toContainElement(ticket)
+    expect(ticket.compareDocumentPosition(total()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('cada producto aparece en el ticket en cuanto se agrega, y la cuenta sube', async () => {
+    await abrir()
+    await agregar()
+    expect(enElTicket().getByRole('heading', { name: 'Lo que lleva (1)' })).toBeInTheDocument()
+    expect(enElTicket().getByText('Tornillo M6')).toBeInTheDocument()
+    await agregar(PINTURA)
+    expect(enElTicket().getByRole('heading', { name: 'Lo que lleva (2)' })).toBeInTheDocument()
+    expect(enElTicket().getAllByRole('listitem')).toHaveLength(2)
+    await agregar()
+    // Volver a escanear el mismo producto sube su cantidad; no agrega otra fila.
+    expect(enElTicket().getAllByRole('listitem')).toHaveLength(2)
+    expect(enElTicket().getAllByRole('listitem')[0]).toHaveTextContent(`2 × ${pesos(10000)}`)
+  })
+
+  it('«Quitar» del ticket saca el producto de la venta y el total baja, como el de la tabla', async () => {
+    await abrir()
+    await agregar()
+    await agregar(PINTURA)
+    expect(total()).toHaveTextContent(pesos(11900 + 23800))
+    await userEvent.click(enElTicket().getByRole('button', { name: 'Quitar Pintura blanca' }))
+    expect(screen.queryByLabelText('Cantidad de Pintura blanca')).not.toBeInTheDocument()
+    expect(enElTicket().getByRole('heading', { name: 'Lo que lleva (1)' })).toBeInTheDocument()
+    expect(total()).toHaveTextContent(pesos(11900))
+  })
+
+  it('quitar el último producto desde el ticket deja la caja vacía', async () => {
+    await abrir()
+    await agregar()
+    await userEvent.click(enElTicket().getByRole('button', { name: 'Quitar Tornillo M6' }))
+    expect(enElTicket().getByText('Aún no hay productos.')).toBeInTheDocument()
+    expect(screen.getByText(/escanea o busca un producto para empezar/i)).toBeInTheDocument()
+    expect(total()).toHaveTextContent(pesos(0))
+  })
+
+  it('quitar desde el ticket borra los pagos agregados, que ya no cuadran', async () => {
+    await abrir()
+    await agregar()
+    await agregar(PINTURA)
+    await pagarTodo()
+    expect(screen.getByRole('list', { name: 'Pagos de la venta' })).toBeInTheDocument()
+    await userEvent.click(enElTicket().getByRole('button', { name: 'Quitar Pintura blanca' }))
+    expect(screen.queryByRole('list', { name: 'Pagos de la venta' })).not.toBeInTheDocument()
+  })
+})
+
 describe('caja: cobro', () => {
   it('cambioEnEfectivo', async () => {
     await abrir()
@@ -614,7 +681,8 @@ describe('caja: reintentos y conexión', () => {
     await userEvent.click(cobrar())
     await screen.findByText(/no sabemos si se registró/i)
     expect(screen.getByLabelText('Cantidad de Tornillo M6')).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Quitar Tornillo M6' })).toBeDisabled()
+    expect(enLaTabla().getByRole('button', { name: 'Quitar Tornillo M6' })).toBeDisabled()
+    expect(enElTicket().getByRole('button', { name: 'Quitar Tornillo M6' })).toBeDisabled()
     expect(buscador()).toBeDisabled()
     expect(screen.getByRole('button', { name: /identificar cliente/i })).toBeDisabled()
     expect(screen.getByRole('button', { name: /quitar pago de efectivo/i })).toBeDisabled()
@@ -854,11 +922,13 @@ describe('caja: mientras el envío está en vuelo', () => {
     expect(screen.getByLabelText('Cantidad de Tornillo M6')).toBeDisabled()
     expect(screen.getByLabelText('Descuento de Tornillo M6')).toBeDisabled()
     expect(screen.getByLabelText('Descuento de toda la compra')).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Quitar Tornillo M6' })).toBeDisabled()
+    expect(enLaTabla().getByRole('button', { name: 'Quitar Tornillo M6' })).toBeDisabled()
+    expect(enElTicket().getByRole('button', { name: 'Quitar Tornillo M6' })).toBeDisabled()
     expect(screen.getByRole('button', { name: /identificar cliente/i })).toBeDisabled()
     expect(screen.getByRole('button', { name: /quitar pago de efectivo/i })).toBeDisabled()
     expect(buscador()).toBeDisabled()
-    await userEvent.click(screen.getByRole('button', { name: 'Quitar Tornillo M6' }))
+    await userEvent.click(enLaTabla().getByRole('button', { name: 'Quitar Tornillo M6' }))
+    await userEvent.click(enElTicket().getByRole('button', { name: 'Quitar Tornillo M6' }))
     await userEvent.type(screen.getByLabelText('Cantidad de Tornillo M6'), '5')
     expect(screen.getByLabelText('Cantidad de Tornillo M6')).toHaveValue('1')
     expect(total()).toHaveTextContent(pesos(11900))

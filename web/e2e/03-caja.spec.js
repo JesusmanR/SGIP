@@ -54,6 +54,32 @@ test('venta de contado con tres productos, descuentos, pago mixto, cambio y reci
   await expect(page.getByRole('table', { name: 'Productos de la venta' })).toHaveCount(0)
 })
 
+test('el cliente cambia de opinión: el producto se quita desde «Lo que lleva», junto al total', async ({ page, api, prefijo, entrar }) => {
+  const { productos } = await api.surtido(prefijo, 2)
+  const vendedor = await api.crearUsuario(prefijo)
+  await entrar(page, vendedor.sesion)
+  await abrirTurno(page)
+  const resumen = page.getByRole('region', { name: 'Resumen de la venta' })
+  const ticket = resumen.getByRole('region', { name: /^Lo que lleva/ })
+  await expect(ticket.getByText('Aún no hay productos.')).toBeVisible()
+
+  for (const producto of productos) await escanear(page, producto)
+  await expect(ticket.getByRole('heading', { name: 'Lo que lleva (2)' })).toBeVisible()
+  for (const producto of productos) await expect(ticket.getByText(producto.nombre)).toBeVisible()
+
+  // El segundo ya no lo lleva: se quita sin bajar hasta la tabla.
+  await ticket.getByRole('button', { name: `Quitar ${productos[1].nombre}` }).click()
+  await expect(ticket.getByRole('heading', { name: 'Lo que lleva (1)' })).toBeVisible()
+  await expect(filaDe(page, productos[1])).toHaveCount(0)
+  await expect(totalACobrar(page)).toHaveText(pesos(Math.round(precioDe(productos[0].costo) * 1.19)))
+
+  await agregarPago(page, { medio: 'Efectivo' })
+  await cobrar(page)
+  const recibo = page.getByRole('article', { name: 'Recibo de venta' })
+  await expect(recibo.getByText(productos[0].nombre)).toBeVisible()
+  await expect(recibo.getByText(productos[1].nombre)).toHaveCount(0)
+})
+
 test('cierre de turno que cuadra y aparece en «Mis cierres»', async ({ page, api, prefijo, entrar }) => {
   const { productos } = await api.surtido(prefijo, 1)
   const vendedor = await api.crearUsuario(prefijo)
