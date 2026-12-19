@@ -175,7 +175,7 @@ describe('cobro', () => {
   it('el efectivo recibido no puede ser menos que el monto', async () => {
     render(<Pantalla />)
     await agregarPago(11900, { recibido: 5000 })
-    expect(screen.getByText(/lo recibido no alcanza/i)).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent(/lo recibido no alcanza/i)
   })
 
   it('tarjeta pide el número de aprobación y transferencia la referencia', async () => {
@@ -183,7 +183,7 @@ describe('cobro', () => {
     await userEvent.selectOptions(screen.getByLabelText(/medio de pago/i), 'Tarjeta')
     expect(screen.getByLabelText(/n\.º de aprobación/i)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /agregar pago/i }))
-    expect(screen.getByText(/escribe el número de aprobación/i)).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent(/escribe el número de aprobación/i)
     await userEvent.type(screen.getByLabelText(/n\.º de aprobación/i), 'A123')
     await userEvent.click(screen.getByRole('button', { name: /agregar pago/i }))
     expect(screen.getByRole('button', { name: /quitar pago de tarjeta/i })).toBeInTheDocument()
@@ -274,6 +274,15 @@ describe('por qué no se puede cobrar, junto al botón', () => {
     const boton = cobrar()
     expect(motivo.closest('.caja-cobrar-bloque')).toBe(boton.closest('.caja-cobrar-bloque'))
     expect(motivo.compareDocumentPosition(boton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('si «Agregar pago» falló, el motivo también se ve junto a «Cobrar», no solo en el formulario', async () => {
+    render(<Pantalla />)
+    await userEvent.selectOptions(screen.getByLabelText(/medio de pago/i), 'Transferencia')
+    await userEvent.click(screen.getByRole('button', { name: /agregar pago/i }))
+    expect(cobrar()).toBeDisabled()
+    expect(screen.getByRole('alert')).toHaveTextContent('Escribe la referencia.')
+    expect(screen.getByText('Escribe la referencia.', { selector: '.caja-total-mensaje' })).toBeInTheDocument()
   })
 
   it('con un pago parcial dice cuánto falta por pagar', async () => {

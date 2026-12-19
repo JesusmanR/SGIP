@@ -299,6 +299,22 @@ describe('caja: domicilio con o sin factura, como lo hace el cajero', () => {
   })
 })
 
+describe('caja: por qué «Cobrar» sigue apagado, junto al botón', () => {
+  it('domicilio sin factura con transferencia sin referencia: el motivo se ve encima de «Cobrar»', async () => {
+    await abrir()
+    await agregar()
+    await userEvent.click(screen.getByLabelText('Domicilio'))
+    await userEvent.type(screen.getByLabelText(/^teléfono/i), '3105556677')
+    await userEvent.type(screen.getByLabelText(/^dirección/i), 'Carrera 7 # 12-34')
+    await userEvent.type(screen.getByLabelText(/^ciudad/i), 'Bogotá')
+    await userEvent.type(screen.getByLabelText(/quién recibe/i), 'Luis Gómez')
+    await userEvent.selectOptions(screen.getByLabelText(/medio de pago/i), 'Transferencia')
+    await userEvent.click(screen.getByRole('button', { name: /agregar pago/i }))
+    expect(cobrar()).toBeDisabled()
+    expect(document.querySelector('.caja-total-mensaje')).toHaveTextContent('Escribe la referencia.')
+  })
+})
+
 describe('caja: el cliente en el resumen', () => {
   const resumen = () => screen.getByRole('region', { name: /resumen de la venta/i })
 
