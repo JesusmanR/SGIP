@@ -2,7 +2,8 @@ package co.com.bspstore.sgip.logica;
 
 /**
  * El domicilio o su cliente no sirven: faltan la dirección, el teléfono o quien recibe, o el
- * cliente no identifica a nadie (es el «Consumidor final», o no tiene nombre o identificación).
+ * cliente identificado no tiene nombre o identificación. El «Consumidor final» sí sirve: es un
+ * domicilio sin factura, que se entrega a nombre de quien recibe.
  * Es un 400: la venta que
  * lo pide está mal armada, sea cual sea el estado de la empresa.
  *
