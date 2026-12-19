@@ -137,8 +137,18 @@ describe('cliente de la venta', () => {
     expect(screen.getByLabelText(/^ciudad/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/quién recibe/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/¿paga contra entrega\?/i)).toBeInTheDocument()
-    // Un domicilio nunca es para Consumidor final.
-    expect(screen.getByText(/un domicilio necesita un cliente identificado/i)).toBeInTheDocument()
+    // Un domicilio también se vende a Consumidor final: se entrega a nombre de quien recibe.
+    expect(screen.queryByText(/necesita un cliente identificado/i)).not.toBeInTheDocument()
+  })
+
+  it('domicilio sin factura: con Consumidor final el formulario empieza vacío y lo explica en una línea', async () => {
+    render(<Pantalla />)
+    await userEvent.click(screen.getByLabelText('Domicilio'))
+    expect(screen.getByLabelText(/^teléfono/i)).toHaveValue('')
+    expect(screen.getByLabelText(/^dirección/i)).toHaveValue('')
+    expect(screen.getByLabelText(/^ciudad/i)).toHaveValue('')
+    expect(screen.getByLabelText(/quién recibe/i)).toHaveValue('')
+    expect(screen.getByText('Sin factura: se entrega a nombre de quien recibe.')).toBeInTheDocument()
   })
 
   it('con el cliente identificado el domicilio trae su teléfono, dirección y ciudad', async () => {
@@ -147,7 +157,19 @@ describe('cliente de la venta', () => {
     expect(screen.getByLabelText(/^teléfono/i)).toHaveValue('3001112233')
     expect(screen.getByLabelText(/^dirección/i)).toHaveValue('Calle 1 # 2-3')
     expect(screen.getByLabelText(/^ciudad/i)).toHaveValue('Cali')
-    expect(screen.queryByText(/necesita un cliente identificado/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/sin factura/i)).not.toBeInTheDocument()
+  })
+
+  it('al pasar a Consumidor final con el domicilio abierto se quitan los datos copiados de la ficha anterior', async () => {
+    render(<Pantalla clienteInicial={ANA} />)
+    await userEvent.click(screen.getByLabelText('Domicilio'))
+    await userEvent.type(screen.getByLabelText(/quién recibe/i), 'Luis')
+    await userEvent.click(screen.getByRole('button', { name: 'Consumidor final' }))
+    expect(screen.getByLabelText(/^teléfono/i)).toHaveValue('')
+    expect(screen.getByLabelText(/^dirección/i)).toHaveValue('')
+    expect(screen.getByLabelText(/^ciudad/i)).toHaveValue('')
+    // Lo que el cajero escribió a mano se queda.
+    expect(screen.getByLabelText(/quién recibe/i)).toHaveValue('Luis')
   })
 
   it('no guarda datos del cliente en el almacenamiento del navegador ni en la consola', async () => {

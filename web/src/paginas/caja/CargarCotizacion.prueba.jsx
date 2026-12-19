@@ -285,7 +285,7 @@ describe('caja: cargar cotización, ronda 1', () => {
     expect(screen.getByRole('button', { name: /^consumidor final$/i })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: /identificar cliente/i })).toBeDisabled()
     await userEvent.click(screen.getByLabelText('Domicilio'))
-    expect(screen.getAllByText(/necesita un cliente identificado/i).length).toBeGreaterThan(0)
+    expect(screen.getByText('Sin factura: se entrega a nombre de quien recibe.')).toBeInTheDocument()
     await userEvent.click(screen.getByLabelText('Domicilio'))
     await userEvent.click(screen.getByRole('button', { name: /agregar pago/i }))
     await userEvent.click(screen.getByRole('button', { name: /^cobrar$/i }))

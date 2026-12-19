@@ -175,9 +175,11 @@ describe('caja: cliente y domicilio', () => {
     await userEvent.click(screen.getByLabelText('Domicilio'))
     expect(screen.getByLabelText(/quién recibe/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/¿paga contra entrega\?/i)).toBeInTheDocument()
-    expect(screen.getAllByText(/necesita un cliente identificado/i).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/necesita un cliente identificado/i)).not.toBeInTheDocument()
     await pagarTodo()
     expect(cobrar()).toBeDisabled()
+    // El motivo se ve junto a «Cobrar», en el resumen.
+    expect(screen.getByText('Completa los datos del domicilio.', { selector: '.caja-total-mensaje' })).toBeInTheDocument()
   })
 
   it('saldoAFavorSoloConClienteIdentificadoConSaldo', async () => {
@@ -226,6 +228,98 @@ describe('caja: cliente y domicilio', () => {
     expect(s.domicilio).toEqual({
       direccion: 'Calle 1 # 2-3', ciudad: 'Cali', telefono: '3001112233', recibe: 'Ana', contraEntrega: true,
     })
+  })
+})
+
+describe('caja: domicilio con o sin factura, como lo hace el cajero', () => {
+  // Producto → Domicilio → datos → medio de pago → «Agregar pago» → «Cobrar».
+  async function identificarAna() {
+    await userEvent.click(screen.getByRole('button', { name: /identificar cliente/i }))
+    await userEvent.type(screen.getByLabelText(/^identificación/i), ANA.identificacion)
+    await userEvent.click(screen.getByRole('button', { name: /buscar cliente/i }))
+    await userEvent.click(await screen.findByRole('button', { name: /usar este cliente/i }))
+  }
+  async function llenar(etiqueta, valor) {
+    const campo = screen.getByLabelText(etiqueta)
+    await userEvent.clear(campo)
+    await userEvent.type(campo, valor)
+  }
+  async function llenarDomicilio() {
+    await userEvent.click(screen.getByLabelText('Domicilio'))
+    await llenar(/^teléfono/i, '3105556677')
+    await llenar(/^dirección/i, 'Carrera 7 # 12-34')
+    await llenar(/^ciudad/i, 'Bogotá')
+    await llenar(/quién recibe/i, 'Luis Gómez')
+  }
+  async function pagarCon(medio) {
+    await userEvent.selectOptions(screen.getByLabelText(/medio de pago/i), medio)
+    if (medio === 'Tarjeta') await userEvent.type(screen.getByLabelText(/n\.º de aprobación/i), '123456')
+    if (medio === 'Transferencia') await userEvent.type(screen.getByLabelText(/^referencia/i), 'TRF-99')
+    await userEvent.click(screen.getByRole('button', { name: /agregar pago/i }))
+  }
+  const DOMICILIO = { direccion: 'Carrera 7 # 12-34', ciudad: 'Bogotá', telefono: '3105556677', recibe: 'Luis Gómez' }
+
+  describe.each([
+    ['Consumidor final', null, undefined],
+    ['un cliente identificado', identificarAna, 7],
+  ])('con %s', (_quien, identificar, clienteId) => {
+    it.each(['Efectivo', 'Tarjeta', 'Transferencia'])('pagando con %s «Cobrar» se habilita y registra el domicilio', async (medio) => {
+      await abrir()
+      await agregar()
+      if (identificar) await identificar()
+      await llenarDomicilio()
+      await pagarCon(medio)
+      expect(document.querySelector('.caja-total-mensaje')).toBeEmptyDOMElement()
+      expect(cobrar()).toBeEnabled()
+      await userEvent.click(cobrar())
+      await waitFor(() => expect(registrarVenta).toHaveBeenCalledTimes(1))
+      const s = registrarVenta.mock.calls[0][0]
+      expect(s.clienteId).toBe(clienteId)
+      expect(s.domicilio).toEqual({ ...DOMICILIO, contraEntrega: false })
+      expect(s.pagos).toHaveLength(1)
+      expect(s.pagos[0]).toEqual(expect.objectContaining({ monto: 11900 }))
+      expect(await screen.findByText(/venta registrada/i)).toBeInTheDocument()
+    })
+
+    it('contra entrega se registra sin pagos', async () => {
+      await abrir()
+      await agregar()
+      if (identificar) await identificar()
+      await llenarDomicilio()
+      await userEvent.click(screen.getByLabelText(/¿paga contra entrega\?/i))
+      const registrar = screen.getByRole('button', { name: /registrar para cobrar en la entrega/i })
+      expect(registrar).toBeEnabled()
+      await userEvent.click(registrar)
+      await waitFor(() => expect(registrarVenta).toHaveBeenCalledTimes(1))
+      const s = registrarVenta.mock.calls[0][0]
+      expect(s.clienteId).toBe(clienteId)
+      expect(s.pagos).toEqual([])
+      expect(s.domicilio).toEqual({ ...DOMICILIO, contraEntrega: true })
+    })
+  })
+})
+
+describe('caja: el cliente en el resumen', () => {
+  const resumen = () => screen.getByRole('region', { name: /resumen de la venta/i })
+
+  it('junto a «Cobrar» se ve quién compra: Consumidor final por omisión', async () => {
+    await abrir()
+    expect(within(resumen()).getByText(/^Cliente:/)).toHaveTextContent('Cliente: Consumidor final')
+  })
+
+  it('al identificar al cliente el resumen muestra su nombre y su documento', async () => {
+    await abrir()
+    await userEvent.click(screen.getByRole('button', { name: /identificar cliente/i }))
+    await userEvent.type(screen.getByLabelText(/^identificación/i), ANA.identificacion)
+    await userEvent.click(screen.getByRole('button', { name: /buscar cliente/i }))
+    await userEvent.click(await screen.findByRole('button', { name: /usar este cliente/i }))
+    expect(within(resumen()).getByText(/^Cliente:/)).toHaveTextContent('Cliente: Ana Pérez · CC 1020304050')
+  })
+
+  it('«Cambiar» lleva el foco al bloque «Cliente»', async () => {
+    await abrir()
+    await userEvent.click(within(resumen()).getByRole('button', { name: 'Cambiar cliente' }))
+    expect(screen.getByRole('region', { name: 'Cliente' })).toHaveFocus()
   })
 })
 
