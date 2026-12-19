@@ -90,17 +90,10 @@ export default function DatosCliente({
   }
 
   /**
-   * Vende sin cliente identificado (consumidor final). Si el domicilio está abierto, se quitan el teléfono,
-   * la dirección y la ciudad que se copiaron de la ficha anterior; lo escrito a mano se queda.
+   * Vende sin cliente identificado (consumidor final). El domicilio ya escrito se queda: el cliente solo
+   * no quiere factura y la entrega es la misma.
    */
   function irAConsumidorFinal() {
-    if (domicilio && cliente) {
-      const sinFicha = { ...domicilio }
-      for (const campo of ['telefono', 'direccion', 'ciudad']) {
-        if (sinFicha[campo] === (cliente[campo] ?? '')) sinFicha[campo] = ''
-      }
-      alCambiarDomicilio(sinFicha)
-    }
     alCambiarCliente(null)
     setModo('resumen')
     setFallo(null)

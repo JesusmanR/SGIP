@@ -121,13 +121,16 @@ export default function Cobro({
 
   /** Por qué «Cobrar» no se puede pulsar todavía (vacío si nada lo impide). */
   function avisoDeCobro() {
+    // Mientras se busca un producto escaneado, el carrito todavía no está completo: eso es lo que se espera.
+    if (esperando) return 'Buscando el producto escaneado…'
     if (bloqueo) return bloqueo
     if (sinConexion) return 'Sin conexión: no se puede cobrar.'
-    if (habilitado || contraEntrega || total <= 0 || enviando || congelado || esperando) return ''
+    if (habilitado || contraEntrega || total <= 0 || enviando || congelado) return ''
     // Se dice aunque el formulario ya lo muestre como alerta: el formulario puede quedar fuera de la vista y
     // quien mira «Cobrar» apagado necesita el motivo al lado.
     if (pagos.length === 0) return motivoDelPago ?? 'El monto debe ser igual al total, o agrega el pago con «Agregar pago».'
-    return `Falta por pagar ${PESOS.format(pendiente)}: agrega el pago que falta para cubrir el total.`
+    // El valor ya está a la vista en «Falta por pagar», justo encima: aquí no se repite.
+    return 'Agrega el pago que falta para cubrir el total.'
   }
   const mensaje = avisoDeCobro()
   const textoBoton = contraEntrega ? 'Registrar para cobrar en la entrega' : enviando ? 'Cobrando…' : 'Cobrar'
@@ -213,11 +216,6 @@ export default function Cobro({
             </ul>
           )}
 
-          {total > 0 && (
-            <p className="caja-falta-pagar">
-              Falta por pagar<strong className="cifra">{PESOS.format(pendiente)}</strong>
-            </p>
-          )}
           <div role="status">
             {cambio > 0 && (
               <p className="caja-cambio">
@@ -238,6 +236,11 @@ export default function Cobro({
       )}
 
       <div className="caja-cobrar-bloque">
+        {!contraEntrega && total > 0 && (
+          <p className="caja-falta-pagar">
+            Falta por pagar<strong className="cifra">{PESOS.format(pendiente)}</strong>
+          </p>
+        )}
         {/* Encima del botón, para que se vea aunque el resumen quede cortado abajo. La región existe siempre,
             vacía si no hay nada que decir: así el lector anuncia el cambio. */}
         <p className="caja-total-mensaje" role="status">{mensaje}</p>

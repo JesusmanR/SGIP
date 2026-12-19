@@ -31,7 +31,7 @@ Ventas que salen de la tienda: se registran con cliente y dirección y se cobran
 
 ## Flujos de excepción
 
-- E1. «Completa los datos del domicilio.» (falta teléfono, dirección, ciudad o quién recibe)
+- E1. «Falta la dirección del domicilio.» / «Falta el teléfono del domicilio.» / «Falta la ciudad del domicilio.» / «Falta quién recibe el domicilio.»
 - E2. «Un domicilio contra entrega no lleva pagos.»
 - E3. «No se pudo registrar el cobro.»
 

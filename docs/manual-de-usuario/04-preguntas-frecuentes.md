@@ -62,7 +62,7 @@ No se pueden cambiar desde la tienda: los cambia la plataforma. El resto de los 
 | Este producto no se puede vender. / Este producto no tiene precio de venta. | El producto no está listo para la venta | Avisa al administrador |
 | Vacía el carrito para cargar una cotización. | Hay productos en el carrito | Termina o abandona la venta y vuelve a cargar |
 | La cotización venció mientras la cobrabas; vuelve a cargarla. | Pasó la fecha de vigencia | Genera una cotización nueva |
-| Completa los datos del domicilio. | Falta teléfono, dirección, ciudad o «¿Quién recibe?» | Llena los cuatro datos; con Consumidor final empiezan vacíos |
+| Falta la dirección (el teléfono, la ciudad, quién recibe) del domicilio. | Ese dato del domicilio está vacío | Llénalo; al marcar «Domicilio» con Consumidor final los datos empiezan vacíos |
 | Falta la autorización para tratar sus datos. | No se marcó la casilla al crear el cliente | Marca «El cliente autoriza el tratamiento de sus datos» |
 | Abre un turno de caja antes de registrar esta operación. / Para devolver efectivo, abre un turno de caja. | La operación mueve efectivo | Abre un turno |
 | Explica la diferencia: por qué sobra o falta efectivo. | Cierre con diferencia sin observación | Escribe la observación |
