@@ -22,7 +22,7 @@ Sin un turno abierto no se puede vender.
 
 ## Vender
 
-Casos de uso [CU-08](../casos-de-uso/CU-08-consultar-producto-por-codigo.md) y [CU-15](../casos-de-uso/CU-15-registrar-venta.md). La caja tiene dos tarjetas y un resumen: **01 Cliente**, **02 Productos** y **Resumen de la venta**.
+Casos de uso [CU-08](../casos-de-uso/CU-08-consultar-producto-por-codigo.md) y [CU-15](../casos-de-uso/CU-15-registrar-venta.md). La caja tiene dos tarjetas y un resumen: **01 Productos**, **02 Cliente** y **Resumen de la venta**.
 
 ![Caja lista para vender](img/caja-vacia.png)
 
@@ -31,6 +31,18 @@ Casos de uso [CU-08](../casos-de-uso/CU-08-consultar-producto-por-codigo.md) y [
 1. En «Buscar producto o escanear código» escribe un código y pulsa Enter, o escanea con el lector de código de barras o con la cámara (la cámara lee también códigos QR). El producto entra directo al carrito.
 2. Si escribes un nombre (por ejemplo «celular») y pulsas «Buscar», aparecen los productos que coinciden. Pulsa «Agregar» en el que quieras.
 3. Cambia la cantidad si hace falta. «Quitar» saca la línea.
+
+### Ver lo que lleva el cliente y quitar un producto
+
+A la derecha, en «Resumen de la venta», arriba del total, está **«Lo que lleva»**. Es como la tirilla de una caja registradora: cada producto aparece ahí en cuanto lo agregas, con su nombre, cuántas unidades lleva, el precio de cada una y lo que suma esa línea. El número entre paréntesis dice cuántos productos distintos hay. El último que agregaste se marca un momento con un color suave.
+
+Si el cliente cambia de opinión, pulsa **«Quitar»** al lado del producto: sale de la venta y el total baja de inmediato. No tienes que bajar hasta la tabla del carrito. Si ya habías agregado un pago, se borra, porque el total cambió; agrégalo otra vez.
+
+- Si todavía no has agregado nada, dice «Aún no hay productos.».
+- Si la lista es larga, se mueve por dentro (con la rueda del ratón o el dedo); el total y «Cobrar» se quedan en su sitio.
+- Los precios de cada unidad se ven sin impuestos; lo que suma cada línea ya los incluye.
+- Mientras la venta se está cobrando, o si quedó la duda de si se registró, «Quitar» no funciona: primero termina o abandona ese cobro.
+- Para cambiar la cantidad o poner un descuento a un producto, usa la tabla del carrito, en «Productos».
 
 ![Resultados de la búsqueda](img/caja-busqueda.png)
 
@@ -196,6 +208,8 @@ En el menú «Clientes» hay una lista con buscador. «Editar» cambia teléfono
 ## En el celular
 
 La caja funciona en el celular: el menú se abre con «Menú», y la caja, la lista de clientes y las cotizaciones se apilan en una sola columna.
+
+En el celular «Resumen de la venta», con «Lo que lleva», queda debajo de los productos.
 
 ![Caja en el celular](img/movil-caja-venta.png)
 

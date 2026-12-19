@@ -35,12 +35,15 @@ const sumar = (pagos, filtro = () => true) => pagos.filter(filtro).reduce((a, p)
  *
  * Con `alCambiarCliente`, junto a «Cobrar» se ve a quién se vende (`cliente`, o «Consumidor final» si es nulo) y
  * «Cambiar» lleva al bloque del cliente. El cobro de un domicilio no lo pasa: ahí el cliente ya no cambia.
+ *
+ * `antesDelDesglose` va entre el título y los totales: la caja pone ahí «Lo que lleva» (`TicketVenta`). El
+ * cobro de un domicilio no tiene carrito y no lo pasa.
  */
 export default function Cobro({
   vista, medios, saldo, medioSaldoId = null, pagos, alCambiarPagos, bloqueo, contraEntrega, sinConexion, enviando,
   congelado = false, esperando = false, alCobrar, cargandoMedios = false,
   titulo = 'Resumen de la venta', rotulo = 'Resumen', desglose = true, totalRotulo = 'Total a cobrar',
-  cliente = null, alCambiarCliente,
+  cliente = null, alCambiarCliente, antesDelDesglose = null,
 }) {
   // Cálculos del cobro: cuánto del saldo a favor queda, qué medios se ofrecen, cuánto se ha pagado y cuánto falta.
   const saldoUsado = sumar(pagos, (p) => p.tipo === 'SALDO_A_FAVOR')
@@ -146,6 +149,8 @@ export default function Cobro({
     <section className="caja-cobro caja-resumen" aria-labelledby={idTitulo}>
       <p className="caja-resumen-rotulo" aria-hidden="true">{rotulo}</p>
       <h2 id={idTitulo} className="caja-resumen-titulo">{titulo}</h2>
+
+      {antesDelDesglose}
 
       {desglose && (
         <dl className="caja-desglose">

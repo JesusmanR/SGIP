@@ -235,6 +235,8 @@ Salen todos tus productos activos. Los que no tienen foto se ven con un ícono, 
 
 **Domicilios** se explica en el capítulo 3.
 
+**Vender en la caja** es igual para ti que para el vendedor (capítulo 3). En «Resumen de la venta» ves **«Lo que lleva»**: la lista de lo que el cliente está comprando, que crece a medida que agregas productos. Si el cliente ya no quiere uno, pulsa «Quitar» a su lado y el total baja al instante.
+
 ## El celular
 
 Todas las pantallas se adaptan al celular: el menú se abre con el botón «Menú» y las tablas pasan a tarjetas.

@@ -25,6 +25,7 @@ import Cobro from './Cobro.jsx'
 import DatosCliente from './DatosCliente.jsx'
 import DialogoPin from './DialogoPin.jsx'
 import ReciboImprimible from './ReciboImprimible.jsx'
+import TicketVenta from './TicketVenta.jsx'
 import useEnLinea from './useEnLinea.js'
 import { imprimirRecibo } from './imprimir.js'
 import useVentaEnCurso, { MENSAJE_AMBIGUO } from './useVentaEnCurso.js'
@@ -527,6 +528,7 @@ function Venta({ turno }) {
             bloqueo={bloqueo} contraEntrega={contraEntrega} sinConexion={sinConexion}
             enviando={envio.enviando} congelado={congelado} esperando={escaneando} alCobrar={(pagosDelCobro) => iniciarCobro(pagosDelCobro)}
             cliente={cliente} alCambiarCliente={irAlCliente}
+            antesDelDesglose={<TicketVenta lineas={lineas} vista={vista} alQuitar={quitarLinea} deshabilitado={congelado} />}
           />
         </div>
       </div>
