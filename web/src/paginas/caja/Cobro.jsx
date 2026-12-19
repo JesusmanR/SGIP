@@ -237,7 +237,7 @@ export default function Cobro({
 
       <div className="caja-cobrar-bloque">
         {!contraEntrega && total > 0 && (
-          <p className="caja-falta-pagar">
+          <p className="caja-falta-pagar" aria-live="polite">
             Falta por pagar<strong className="cifra">{PESOS.format(pendiente)}</strong>
           </p>
         )}

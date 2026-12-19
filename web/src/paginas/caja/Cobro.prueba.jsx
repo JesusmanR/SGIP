@@ -73,6 +73,7 @@ describe('cobro', () => {
     await agregarPago(5000)
     expect(cobrar()).toBeDisabled()
     expect(screen.getByText(/falta por pagar/i, { selector: '.caja-falta-pagar' })).toHaveTextContent(pesos(6900))
+    expect(screen.getByText(/falta por pagar/i, { selector: '.caja-falta-pagar' })).toHaveAttribute('aria-live', 'polite')
     expect(screen.getByLabelText(/^monto$/i)).toHaveValue('6900')
     await userEvent.click(screen.getByRole('button', { name: /agregar pago/i }))
     expect(cobrar()).toBeEnabled()
