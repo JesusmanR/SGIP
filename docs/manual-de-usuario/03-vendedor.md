@@ -172,7 +172,7 @@ Caso de uso [CU-23](../casos-de-uso/CU-23-registrar-devolucion.md).
 
 Caso de uso [CU-25](../casos-de-uso/CU-25-gestionar-domicilios.md). Sirve para pedidos que salen de la tienda y se cobran al entregar.
 
-1. En la caja identifica al cliente (no puede ser Consumidor final) y marca «Domicilio».
+1. En la caja elige el cliente y marca «Domicilio». Si el cliente no quiere factura, deja «Consumidor final»: el pedido se entrega a nombre de quien recibe. En el resumen, junto a «Cobrar», siempre ves a quién le vendes («Cliente: …»); «Cambiar» te lleva al bloque del cliente.
 2. Escribe teléfono, dirección, ciudad y «¿Quién recibe?».
 3. Pulsa «Registrar para cobrar en la entrega». La mercancía sale de la tienda al registrarlo y no lleva pagos.
 4. En el menú «Domicilios» verás «Domicilios por despachar» y «Domicilios por cobrar». Al entregar se registra el cobro.

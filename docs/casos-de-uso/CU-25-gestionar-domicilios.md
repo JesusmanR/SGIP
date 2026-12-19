@@ -15,11 +15,11 @@ Ventas que salen de la tienda: se registran con cliente y dirección y se cobran
 
 ## Precondiciones
 
-- Turno abierto; cliente identificado.
+- Turno abierto. El cliente puede ser Consumidor final (domicilio sin factura) o un cliente identificado.
 
 ## Flujo básico
 
-1. En la caja identifica al cliente y marca «Domicilio».
+1. En la caja deja «Consumidor final» (sin factura) o identifica al cliente, y marca «Domicilio».
 2. Escribe teléfono, dirección, ciudad y «¿Quién recibe?».
 3. Pulsa «Registrar para cobrar en la entrega».
 4. La mercancía sale de la tienda al registrarlo.
@@ -31,7 +31,7 @@ Ventas que salen de la tienda: se registran con cliente y dirección y se cobran
 
 ## Flujos de excepción
 
-- E1. «Un domicilio necesita un cliente identificado: no puede ser Consumidor final.»
+- E1. «Completa los datos del domicilio.» (falta teléfono, dirección, ciudad o quién recibe)
 - E2. «Un domicilio contra entrega no lleva pagos.»
 - E3. «No se pudo registrar el cobro.»
 

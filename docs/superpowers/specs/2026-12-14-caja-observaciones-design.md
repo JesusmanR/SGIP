@@ -40,7 +40,9 @@ final. SGIP ya la usa (V41, `ServicioClientes.IDENTIFICACION_CONSUMIDOR_FINAL`).
 6. **Cliente:** no cambia el código. Se le explica al usuario qué pasó.
 7. **Contra entrega (8):**
    - Para un domicilio, la ficha del cliente solo tiene que identificarlo (no ser el consumidor final, y tener
-     nombre e identificación).
+     nombre e identificación). *Enmienda 2026-12-19: el Consumidor final ya sirve para un domicilio sin factura
+     (ver la enmienda de §6 en `2026-11-09-caja-design.md`); un cliente identificado sigue necesitando nombre e
+     identificación.*
    - El teléfono, la dirección y la ciudad son los del domicilio de la venta, que ya se validan en
      `NormalizadorDeVenta`.
    - El mensaje deja de culpar a la ficha del cliente.
