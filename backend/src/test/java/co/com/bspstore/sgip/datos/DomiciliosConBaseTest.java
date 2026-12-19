@@ -41,6 +41,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -191,7 +192,12 @@ class DomiciliosConBaseTest {
         assertEquals(List.of(porCobrar.id()), ids(lista));
         assertEquals("Consumidor final", lista.get(0).cliente());
         assertEquals("Ana Pérez", lista.get(0).recibe());
-        // Y se cobra al entregarlo como cualquier otro.
+        // Se entrega y se cobra al entregarlo como cualquier otro.
+        domicilios.entregar(pagado.id());
+        domicilios.entregar(porCobrar.id());
+        assertNotNull(domicilioGuardado(pagado.id()).get("entregado_en"));
+        assertNotNull(domicilioGuardado(porCobrar.id()).get("entregado_en"));
+        assertEquals(List.of(), domicilios.listar("POR_DESPACHAR"), "ya no queda nada por despachar");
         domicilios.cobrar(porCobrar.id(), List.of(efectivo("10000")));
         assertEquals("PAGADA", ventaGuardada(porCobrar.id()).get("estado_pago"));
     }

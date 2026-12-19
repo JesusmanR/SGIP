@@ -179,7 +179,7 @@ describe('caja: cliente y domicilio', () => {
     await pagarTodo()
     expect(cobrar()).toBeDisabled()
     // El motivo se ve junto a «Cobrar», en el resumen.
-    expect(screen.getByText('Completa los datos del domicilio.', { selector: '.caja-total-mensaje' })).toBeInTheDocument()
+    expect(screen.getByText('Falta la dirección del domicilio.', { selector: '.caja-total-mensaje' })).toBeInTheDocument()
   })
 
   it('saldoAFavorSoloConClienteIdentificadoConSaldo', async () => {

@@ -270,8 +270,8 @@ describe('el cliente de la venta junto a «Cobrar»', () => {
 
 describe('por qué no se puede cobrar, junto al botón', () => {
   it('el motivo va justo encima de «Cobrar», dentro del mismo bloque', () => {
-    render(<Pantalla bloqueo="Completa los datos del domicilio." />)
-    const motivo = screen.getByText('Completa los datos del domicilio.', { selector: '.caja-total-mensaje' })
+    render(<Pantalla bloqueo="Falta la ciudad del domicilio." />)
+    const motivo = screen.getByText('Falta la ciudad del domicilio.', { selector: '.caja-total-mensaje' })
     const boton = cobrar()
     expect(motivo.closest('.caja-cobrar-bloque')).toBe(boton.closest('.caja-cobrar-bloque'))
     expect(motivo.compareDocumentPosition(boton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -286,10 +286,20 @@ describe('por qué no se puede cobrar, junto al botón', () => {
     expect(screen.getByText('Escribe la referencia.', { selector: '.caja-total-mensaje' })).toBeInTheDocument()
   })
 
-  it('con un pago parcial dice cuánto falta por pagar', async () => {
+  it('con un pago parcial, «Falta por pagar» se dice una sola vez y junto a «Cobrar»', async () => {
     render(<Pantalla />)
     await agregarPago(5000)
     expect(cobrar()).toBeDisabled()
-    expect(screen.getByText(/falta por pagar/i, { selector: '.caja-total-mensaje' })).toHaveTextContent(pesos(6900))
+    const falta = screen.getByText(/falta por pagar/i)
+    expect(falta).toHaveTextContent(pesos(6900))
+    expect(falta.closest('.caja-cobrar-bloque')).toBe(cobrar().closest('.caja-cobrar-bloque'))
+    expect(document.querySelector('.caja-total-mensaje')).not.toHaveTextContent(/\d/)
+    expect(document.querySelector('.caja-total-mensaje')).toHaveTextContent('Agrega el pago que falta para cubrir el total.')
+  })
+
+  it('mientras se busca un producto escaneado, lo dice encima de «Cobrar»', () => {
+    render(<Pantalla esperando />)
+    expect(cobrar()).toBeDisabled()
+    expect(screen.getByText('Buscando el producto escaneado…', { selector: '.caja-total-mensaje' })).toBeInTheDocument()
   })
 })

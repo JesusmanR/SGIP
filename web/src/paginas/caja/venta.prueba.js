@@ -160,14 +160,17 @@ describe('el domicilio sin factura (Consumidor final)', () => {
     expect(bloqueoDeVenta(venta({ domicilio: { ...COMPLETO, contraEntrega: true } }))).toBeNull()
   })
 
-  it('los datos del domicilio siguen siendo obligatorios', () => {
-    for (const campo of ['telefono', 'direccion', 'ciudad', 'recibe']) {
-      expect(bloqueoDeVenta(venta({ domicilio: { ...COMPLETO, [campo]: '  ' } }))).toBe('Completa los datos del domicilio.')
-    }
+  it.each([
+    ['direccion', 'Falta la dirección del domicilio.'],
+    ['telefono', 'Falta el teléfono del domicilio.'],
+    ['ciudad', 'Falta la ciudad del domicilio.'],
+    ['recibe', 'Falta quién recibe el domicilio.'],
+  ])('sin %s el bloqueo nombra el dato que falta', (campo, mensaje) => {
+    expect(bloqueoDeVenta(venta({ domicilio: { ...COMPLETO, [campo]: '  ' } }))).toBe(mensaje)
   })
 
-  it('con Consumidor final el domicilio empieza vacío: no hay ficha de dónde copiar', () => {
-    expect(domicilioVacio(null)).toEqual({ telefono: '', direccion: '', ciudad: '', recibe: '', contraEntrega: false })
+  it('con Consumidor final el domicilio empieza vacío y pide primero la dirección, como el servidor', () => {
+    expect(bloqueoDeVenta(venta({ domicilio: domicilioVacio(null) }))).toBe('Falta la dirección del domicilio.')
   })
 })
 

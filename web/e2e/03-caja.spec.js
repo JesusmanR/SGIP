@@ -161,6 +161,9 @@ test('domicilio sin factura: se vende a Consumidor final, se paga y se entrega a
   const fila = page.getByRole('row').filter({ hasText: consecutivo })
   await expect(fila).toContainText('Consumidor final')
   await expect(fila).toContainText('Recibe Luis Gómez')
+  // Se entrega como cualquier otro: sale de «Por despachar».
+  await page.getByRole('button', { name: `Marcar entregado ${consecutivo}` }).click()
+  await expect(page.getByRole('button', { name: `Marcar entregado ${consecutivo}` })).toHaveCount(0)
 })
 
 /** Crea una cotización en pantalla, abre turno y la carga en la caja. Devuelve el total cotizado. */

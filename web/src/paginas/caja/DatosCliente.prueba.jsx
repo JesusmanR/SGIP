@@ -160,16 +160,28 @@ describe('cliente de la venta', () => {
     expect(screen.queryByText(/sin factura/i)).not.toBeInTheDocument()
   })
 
-  it('al pasar a Consumidor final con el domicilio abierto se quitan los datos copiados de la ficha anterior', async () => {
+  it('el cliente no quiere factura: al pasar a Consumidor final el domicilio ya escrito se conserva', async () => {
     render(<Pantalla clienteInicial={ANA} />)
     await userEvent.click(screen.getByLabelText('Domicilio'))
     await userEvent.type(screen.getByLabelText(/quién recibe/i), 'Luis')
     await userEvent.click(screen.getByRole('button', { name: 'Consumidor final' }))
+    // La entrega es la misma: solo cambia a nombre de quién sale la venta.
+    expect(screen.getByLabelText(/^teléfono/i)).toHaveValue('3001112233')
+    expect(screen.getByLabelText(/^dirección/i)).toHaveValue('Calle 1 # 2-3')
+    expect(screen.getByLabelText(/^ciudad/i)).toHaveValue('Cali')
+    expect(screen.getByLabelText(/quién recibe/i)).toHaveValue('Luis')
+    expect(screen.getByText('Sin factura: se entrega a nombre de quien recibe.')).toBeInTheDocument()
+  })
+
+  it('volver a marcar «Domicilio» con Consumidor final empieza vacío', async () => {
+    render(<Pantalla clienteInicial={ANA} />)
+    await userEvent.click(screen.getByLabelText('Domicilio'))
+    await userEvent.click(screen.getByRole('button', { name: 'Consumidor final' }))
+    await userEvent.click(screen.getByLabelText('Domicilio'))
+    await userEvent.click(screen.getByLabelText('Domicilio'))
     expect(screen.getByLabelText(/^teléfono/i)).toHaveValue('')
     expect(screen.getByLabelText(/^dirección/i)).toHaveValue('')
     expect(screen.getByLabelText(/^ciudad/i)).toHaveValue('')
-    // Lo que el cajero escribió a mano se queda.
-    expect(screen.getByLabelText(/quién recibe/i)).toHaveValue('Luis')
   })
 
   it('no guarda datos del cliente en el almacenamiento del navegador ni en la consola', async () => {

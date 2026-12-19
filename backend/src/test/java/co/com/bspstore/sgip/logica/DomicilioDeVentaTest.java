@@ -79,11 +79,16 @@ class DomicilioDeVentaTest {
     }
 
     @Test
-    void sinFacturaLosDatosDelDomicilioSiguenSiendoObligatorios() {
-        assertThrows(DatosDeDomicilioIncompletosException.class,
+    void sinFacturaLosDatosDelDomicilioSiguenSiendoObligatoriosYElMensajeNombraElQueFalta() {
+        DatosDeDomicilioIncompletosException sinQuienRecibe = assertThrows(DatosDeDomicilioIncompletosException.class,
                 () -> forma(null, pagos(), new Domicilio("Calle 1", "Cali", "3001112233", " ", false)));
-        assertThrows(DatosDeDomicilioIncompletosException.class,
+        assertEquals("Para un domicilio falta quien recibe.", sinQuienRecibe.getMessage());
+        DatosDeDomicilioIncompletosException sinDireccion = assertThrows(DatosDeDomicilioIncompletosException.class,
                 () -> forma(null, pagos(), new Domicilio(null, "Cali", "3001112233", "Ana", false)));
+        assertEquals("Para un domicilio falta la dirección.", sinDireccion.getMessage());
+        DatosDeDomicilioIncompletosException sinTelefono = assertThrows(DatosDeDomicilioIncompletosException.class,
+                () -> forma(null, List.of(), new Domicilio("Calle 1", "Cali", "  ", "Ana", true)));
+        assertEquals("Para un domicilio falta el teléfono.", sinTelefono.getMessage());
     }
 
     @Test
