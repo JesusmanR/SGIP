@@ -228,8 +228,9 @@ public class RegistradorDeVenta {
         if (cotizacion != null) {
             validarCotizacionContraLaVenta(cotizacion, s, cliente, productos);
         }
-        // Un domicilio exige un cliente identificado (no el Consumidor final, con nombre e identificación); los datos de
-        // entrega son los del domicilio, no los de la ficha. Se mira antes de crear nada.
+        // Un domicilio admite al Consumidor final (sin factura: se entrega a nombre de quien recibe); un cliente
+        // identificado debe tener nombre e identificación. Los datos de entrega son los del domicilio, no los de la
+        // ficha. Se mira antes de crear nada.
         Domicilio domicilio = s.domicilio();
         boolean contraEntrega = domicilio != null && domicilio.contraEntrega();
         String ciudadDelDomicilio = null;

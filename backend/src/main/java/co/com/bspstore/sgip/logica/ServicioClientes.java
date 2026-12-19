@@ -143,17 +143,17 @@ public class ServicioClientes {
     }
 
     /**
-     * Un domicilio se entrega a alguien: el cliente solo tiene que identificarlo, es decir, no ser el
-     * consumidor final (que no identifica a nadie) y tener nombre e identificación. El teléfono, la dirección
-     * y la ciudad son los del domicilio de la venta, que {@code NormalizadorDeVenta} ya valida, y no los de
-     * la ficha; el correo tampoco se exige (nada del domicilio, del recibo ni de la entrega lo usa). El
-     * mensaje nombra lo que falta y no el valor de nada.
+     * Lo que un domicilio le pide al cliente de la venta. El Consumidor final sirve: un domicilio sin
+     * factura se entrega a nombre de quien recibe, que {@code NormalizadorDeVenta} ya exige. Un cliente
+     * identificado, en cambio, tiene que tener nombre e identificación, porque la venta sale a su nombre.
+     * El teléfono, la dirección y la ciudad son los del domicilio de la venta y no los de la ficha; el
+     * correo tampoco se exige (nada del domicilio, del recibo ni de la entrega lo usa). El mensaje nombra
+     * lo que falta y no el valor de nada.
      */
     public void exigirDatosDeDomicilio(Cliente cliente) {
-        // 1. El Consumidor final no identifica a nadie.
+        // 1. El Consumidor final no tiene ficha que revisar: el domicilio va a nombre de quien recibe.
         if (cliente.consumidorFinal()) {
-            throw new DatosDeDomicilioIncompletosException(
-                    "El Consumidor final no sirve para un domicilio: hace falta un cliente con sus datos.");
+            return;
         }
         // 2. Se reúnen los datos que faltan para poder mencionarlos todos en un solo mensaje.
         List<String> faltan = new ArrayList<>();

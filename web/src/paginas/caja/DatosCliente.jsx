@@ -15,7 +15,7 @@ function DatosDeDomicilio({ domicilio, cliente, alCambiar }) {
   const cambiar = (campo) => (e) => alCambiar({ ...domicilio, [campo]: e.target.value })
   return (
     <div className="caja-domicilio">
-      {!cliente && <p className="nota">Un domicilio necesita un cliente identificado: no puede ser Consumidor final.</p>}
+      {!cliente && <p className="nota">Sin factura: se entrega a nombre de quien recibe.</p>}
       <div className="rejilla">
         <Campo etiqueta="Teléfono">
           <input type="text" inputMode="tel" value={domicilio.telefono} onChange={cambiar('telefono')} maxLength={20} autoComplete="off" />
@@ -49,6 +49,7 @@ function DatosDeDomicilio({ domicilio, cliente, alCambiar }) {
  */
 export default function DatosCliente({
   cliente, alCambiarCliente, domicilio, alCambiarDomicilio, conDomicilio = true, descripcion, bloqueadoPor, numero = '01',
+  seccionRef,
 }) {
   const idMotivoPlan = useId()
   const domicilioDelPlan = incluye(useMiPlan(), 'DOMICILIOS')
@@ -88,8 +89,18 @@ export default function DatosCliente({
     setIdentificacion('')
   }
 
-  /** Vende sin cliente identificado (consumidor final). */
+  /**
+   * Vende sin cliente identificado (consumidor final). Si el domicilio está abierto, se quitan el teléfono,
+   * la dirección y la ciudad que se copiaron de la ficha anterior; lo escrito a mano se queda.
+   */
   function irAConsumidorFinal() {
+    if (domicilio && cliente) {
+      const sinFicha = { ...domicilio }
+      for (const campo of ['telefono', 'direccion', 'ciudad']) {
+        if (sinFicha[campo] === (cliente[campo] ?? '')) sinFicha[campo] = ''
+      }
+      alCambiarDomicilio(sinFicha)
+    }
     alCambiarCliente(null)
     setModo('resumen')
     setFallo(null)
@@ -101,7 +112,10 @@ export default function DatosCliente({
   }
 
   return (
-    <TarjetaSeccion numero={numero} titulo="Cliente" descripcion={descripcion ?? 'Elige quién compra y, si va a domicilio, a dónde se lleva.'}>
+    <TarjetaSeccion
+      numero={numero} titulo="Cliente" descripcion={descripcion ?? 'Elige quién compra y, si va a domicilio, a dónde se lleva.'}
+      ref={seccionRef} tabIndex={seccionRef ? -1 : undefined}
+    >
       <div className="caja-acciones" role="group" aria-label="Quién compra">
         <button type="button" className="boton secundario caja-opcion" aria-pressed={!cliente && modo === 'resumen'} onClick={irAConsumidorFinal} disabled={Boolean(bloqueadoPor)}>
           Consumidor final

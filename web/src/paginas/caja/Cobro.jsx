@@ -8,6 +8,13 @@ const ENTERO = /^\d{1,12}$/
 // Contador para dar una clave única a cada pago agregado.
 let consecutivo = 0
 
+/** «Consumidor final» o «Nombre · CC 123»; el cliente de una cotización no trae el tipo de documento. */
+function textoDelCliente(cliente) {
+  if (!cliente) return 'Consumidor final'
+  const documento = [cliente.tipoDocumento, cliente.identificacion].filter(Boolean).join(' ')
+  return [cliente.nombre, documento].filter(Boolean).join(' · ')
+}
+
 /** Suma los montos de los pagos (opcionalmente solo los que cumplan el filtro). */
 const sumar = (pagos, filtro = () => true) => pagos.filter(filtro).reduce((a, p) => a + p.monto, 0)
 
@@ -25,11 +32,15 @@ const sumar = (pagos, filtro = () => true) => pagos.filter(filtro).reduce((a, p)
  *
  * `vista.iva` es todo el impuesto, como en el servidor; la fila «IVA» muestra `iva - inc` y el
  * impuesto al consumo va en su propia fila, solo cuando hay.
+ *
+ * Con `alCambiarCliente`, junto a «Cobrar» se ve a quién se vende (`cliente`, o «Consumidor final» si es nulo) y
+ * «Cambiar» lleva al bloque del cliente. El cobro de un domicilio no lo pasa: ahí el cliente ya no cambia.
  */
 export default function Cobro({
   vista, medios, saldo, medioSaldoId = null, pagos, alCambiarPagos, bloqueo, contraEntrega, sinConexion, enviando,
   congelado = false, esperando = false, alCobrar, cargandoMedios = false,
   titulo = 'Resumen de la venta', rotulo = 'Resumen', desglose = true, totalRotulo = 'Total a cobrar',
+  cliente = null, alCambiarCliente,
 }) {
   // Cálculos del cobro: cuánto del saldo a favor queda, qué medios se ofrecen, cuánto se ha pagado y cuánto falta.
   const saldoUsado = sumar(pagos, (p) => p.tipo === 'SALDO_A_FAVOR')
@@ -115,7 +126,7 @@ export default function Cobro({
     if (habilitado || contraEntrega || total <= 0 || enviando || congelado || esperando) return ''
     // Si el mismo motivo ya está a la vista como alerta del formulario, no se repite.
     if (pagos.length === 0) return motivoDelPago === error ? '' : motivoDelPago ?? 'El monto debe ser igual al total, o agrega el pago con «Agregar pago».'
-    return 'Agrega el pago que falta para cubrir el total.'
+    return `Falta por pagar ${PESOS.format(pendiente)}: agrega el pago que falta para cubrir el total.`
   }
   const mensaje = avisoDeCobro()
   const textoBoton = contraEntrega ? 'Registrar para cobrar en la entrega' : enviando ? 'Cobrando…' : 'Cobrar'
@@ -216,10 +227,20 @@ export default function Cobro({
         </fieldset>
       )}
 
+      {alCambiarCliente && (
+        <p className="caja-resumen-cliente">
+          <span>Cliente: <strong>{textoDelCliente(cliente)}</strong></span>
+          <button type="button" className="boton secundario menudo" aria-label="Cambiar cliente" onClick={alCambiarCliente}>
+            Cambiar
+          </button>
+        </p>
+      )}
+
       <div className="caja-cobrar-bloque">
-        <button type="button" className="boton caja-cobrar" disabled={!habilitado} onClick={cobrar}>{textoBoton}</button>
-        {/* La región existe siempre, vacía si no hay nada que decir: así el lector anuncia el cambio. */}
+        {/* Encima del botón, para que se vea aunque el resumen quede cortado abajo. La región existe siempre,
+            vacía si no hay nada que decir: así el lector anuncia el cambio. */}
         <p className="caja-total-mensaje" role="status">{mensaje}</p>
+        <button type="button" className="boton caja-cobrar" disabled={!habilitado} onClick={cobrar}>{textoBoton}</button>
       </div>
     </section>
   )

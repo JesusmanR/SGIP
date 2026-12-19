@@ -185,6 +185,14 @@
 }
 .caja-falta-pagar, .caja-cambio { margin: 0; font-size: var(--t-cuerpo); font-weight: 600; }
 .caja-cambio { color: var(--exito); }
+/* A quién se vende, junto a «Cobrar»: el bloque «Cliente» queda bajo los productos y en un portátil no se ve. */
+.caja-resumen-cliente {
+  margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: var(--espacio-2) var(--espacio-3); padding-top: var(--espacio-3); border-top: 1px solid var(--borde);
+  font-size: var(--t-cuerpo); color: var(--tinta-2);
+}
+.caja-resumen-cliente span { min-width: 0; overflow-wrap: anywhere; }
+.caja-resumen-cliente strong { color: var(--tinta); font-weight: 600; }
 
 /* ── Diálogos ──────────────────────────────────────────────────────── */
 .caja-velo {
