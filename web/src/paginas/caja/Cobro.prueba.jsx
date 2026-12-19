@@ -262,6 +262,12 @@ describe('el cliente de la venta junto a «Cobrar»', () => {
     expect(linea().compareDocumentPosition(cobrar()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  // En escritorio el bloque de «Cobrar» queda fijo abajo del resumen (caja.css): el cliente va con él para seguir a la vista.
+  it('la línea va dentro del mismo bloque que «Cobrar»', () => {
+    render(<Pantalla cliente={null} alCambiarCliente={vi.fn()} />)
+    expect(linea().closest('.caja-cobrar-bloque')).toBe(cobrar().closest('.caja-cobrar-bloque'))
+  })
+
   it('sin quien la cambie (el cobro de un domicilio) no se muestra', () => {
     render(<Pantalla />)
     expect(screen.queryByText(/^Cliente:/)).not.toBeInTheDocument()
