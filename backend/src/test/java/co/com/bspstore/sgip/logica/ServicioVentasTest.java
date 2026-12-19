@@ -40,6 +40,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -341,13 +342,16 @@ class ServicioVentasTest {
     }
 
     @Test
-    void unDomicilioSinClienteIdentificadoEs400SinPedirElPinNiTocarElRegistrador() {
+    void unDomicilioSinFacturaDelConsumidorFinalLlegaAlRegistradorSinPedirElPin() {
+        when(registrador.registrar(any(), any(), anyBoolean())).thenReturn(new ResultadoDeVenta(REGISTRADA, false));
         var sinCliente = new SolicitudVenta(CLAVE, null, List.of(linea(7, 1)), null, List.of(efectivo("10000")), null, null,
                 new Domicilio("Calle 1", "Cali", "3001112233", "Ana", false));
 
-        assertThrows(DatosDeDomicilioIncompletosException.class, () -> servicio.procesar(sinCliente));
+        servicio.procesar(sinCliente);
 
-        sinTocarNada();
+        verifyNoInteractions(autorizacion);
+        assertNull(lasQueRecibeElRegistrador().clienteId());
+        assertEquals(new Domicilio("Calle 1", "Cali", "3001112233", "Ana", false), lasQueRecibeElRegistrador().domicilio());
     }
 
     @Test

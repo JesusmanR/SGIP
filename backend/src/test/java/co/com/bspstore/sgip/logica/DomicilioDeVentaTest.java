@@ -69,6 +69,29 @@ class DomicilioDeVentaTest {
     }
 
     @Test
+    void unDomicilioSinFacturaSeVendeAlConsumidorFinalYSeEntregaAQuienRecibe() {
+        // Sin cliente es el Consumidor final: el domicilio lleva sus propios datos y quién recibe.
+        assertEquals(COMPLETO, forma(null, pagos(), COMPLETO).domicilio());
+        Domicilio contraEntrega = new Domicilio("Calle 1", "Cali", "3001112233", "Ana", true);
+        SolicitudVenta s = forma(null, List.of(), contraEntrega);
+        assertEquals(contraEntrega, s.domicilio());
+        assertEquals(List.of(), s.pagos());
+    }
+
+    @Test
+    void sinFacturaLosDatosDelDomicilioSiguenSiendoObligatoriosYElMensajeNombraElQueFalta() {
+        DatosDeDomicilioIncompletosException sinQuienRecibe = assertThrows(DatosDeDomicilioIncompletosException.class,
+                () -> forma(null, pagos(), new Domicilio("Calle 1", "Cali", "3001112233", " ", false)));
+        assertEquals("Para un domicilio falta quien recibe.", sinQuienRecibe.getMessage());
+        DatosDeDomicilioIncompletosException sinDireccion = assertThrows(DatosDeDomicilioIncompletosException.class,
+                () -> forma(null, pagos(), new Domicilio(null, "Cali", "3001112233", "Ana", false)));
+        assertEquals("Para un domicilio falta la dirección.", sinDireccion.getMessage());
+        DatosDeDomicilioIncompletosException sinTelefono = assertThrows(DatosDeDomicilioIncompletosException.class,
+                () -> forma(null, List.of(), new Domicilio("Calle 1", "Cali", "  ", "Ana", true)));
+        assertEquals("Para un domicilio falta el teléfono.", sinTelefono.getMessage());
+    }
+
+    @Test
     void conPagoContraEntregaNoSeEnvianPagosYSeAceptaLaListaVaciaOLaAusente() {
         Domicilio contraEntrega = new Domicilio("Calle 1", "Cali", "3001112233", "Ana", true);
 
@@ -77,14 +100,6 @@ class DomicilioDeVentaTest {
     }
 
     // ------------------------------------------------------- lo que se rechaza (400)
-
-    @Test
-    void unDomicilioSinClienteIdentificadoEs400() {
-        DatosDeDomicilioIncompletosException e = assertThrows(DatosDeDomicilioIncompletosException.class,
-                () -> forma(null, pagos(), COMPLETO));
-
-        assertTrue(e.getMessage().contains("cliente"), e.getMessage());
-    }
 
     @Test
     void faltarLaDireccionElTelefonoOQuienRecibeEs400() {

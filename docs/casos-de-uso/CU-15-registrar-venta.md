@@ -54,7 +54,7 @@ Se venden productos en el mostrador, se cobra con uno o varios medios de pago y 
 ## Reglas de negocio
 
 - El IVA se calcula sobre el valor ya descontado.
-- Un domicilio necesita un cliente identificado.
+- Un domicilio puede ser a Consumidor final (sin factura): se entrega a nombre de quien recibe. Teléfono, dirección, ciudad y «¿Quién recibe?» son obligatorios.
 - El saldo a favor solo existe para clientes identificados.
 
 ![Registrar venta](../manual-de-usuario/img/caja-cobro-mixto.png)

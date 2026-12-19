@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { GASEOSA, PINTURA, TORNILLO } from './ayuda.js'
 import {
-  agregarProducto, armarRecibo, armarSolicitud, cargaDeCotizacion, lineaDeProducto, lineasConPreciosDeHoy,
-  lineasParaVista, puedeCobrar,
+  agregarProducto, armarRecibo, armarSolicitud, bloqueoDeVenta, cargaDeCotizacion, domicilioVacio, lineaDeProducto,
+  lineasConPreciosDeHoy, lineasParaVista, puedeCobrar,
 } from './venta.js'
 
 const delServidor = (productoId, cantidad, precioUnitario, iva) => ({
@@ -145,6 +145,32 @@ describe('cuándo se puede cobrar', () => {
 
   it('contra entrega no pide pagos', () => {
     expect(puedeCobrar({ ...base, contraEntrega: true, pagos: [] })).toBe(true)
+  })
+})
+
+describe('el domicilio sin factura (Consumidor final)', () => {
+  const COMPLETO = { telefono: '3001112233', direccion: 'Calle 1 # 2-3', ciudad: 'Cali', recibe: 'Ana', contraEntrega: false }
+  const venta = (extra) => ({
+    lineas: [lineaDeProducto(TORNILLO)], vista: { total: 11900, motivo: null }, cliente: null, domicilio: null,
+    motivoEncargo: '', ...extra,
+  })
+
+  it('un domicilio completo se vende a Consumidor final, con pago o contra entrega', () => {
+    expect(bloqueoDeVenta(venta({ domicilio: COMPLETO }))).toBeNull()
+    expect(bloqueoDeVenta(venta({ domicilio: { ...COMPLETO, contraEntrega: true } }))).toBeNull()
+  })
+
+  it.each([
+    ['direccion', 'Falta la dirección del domicilio.'],
+    ['telefono', 'Falta el teléfono del domicilio.'],
+    ['ciudad', 'Falta la ciudad del domicilio.'],
+    ['recibe', 'Falta quién recibe el domicilio.'],
+  ])('sin %s el bloqueo nombra el dato que falta', (campo, mensaje) => {
+    expect(bloqueoDeVenta(venta({ domicilio: { ...COMPLETO, [campo]: '  ' } }))).toBe(mensaje)
+  })
+
+  it('con Consumidor final el domicilio empieza vacío y pide primero la dirección, como el servidor', () => {
+    expect(bloqueoDeVenta(venta({ domicilio: domicilioVacio(null) }))).toBe('Falta la dirección del domicilio.')
   })
 })
 

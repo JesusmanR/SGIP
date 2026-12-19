@@ -41,6 +41,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -174,17 +175,31 @@ class DomiciliosConBaseTest {
     // ------------------------------------------------------- lo que exige un domicilio
 
     @Test
-    void domicilioExigeUnClienteIdentificadoYNoConsumidorFinal() {
+    void unDomicilioSinFacturaSeVendeAlConsumidorFinalYSeEntregaAQuienRecibe() {
         Integer producto = caja.producto("A", 5, "10000");
 
-        assertThrows(DatosDeDomicilioIncompletosException.class, () -> ventas.procesar(
-                domicilio(UUID.randomUUID(), caja.consumidorFinalId, producto, 1, ENTREGA, List.of(efectivo("10000")))),
-                "el Consumidor final no sirve para un domicilio");
-        assertThrows(DatosDeDomicilioIncompletosException.class, () -> ventas.procesar(
-                domicilio(UUID.randomUUID(), null, producto, 1, ENTREGA, List.of(efectivo("10000")))),
-                "ni la ausencia de cliente, que es el Consumidor final");
+        // Sin cliente (el Consumidor final por omisión) y con el Consumidor final pedido por su id.
+        VentaRegistrada pagado = ventas.registrar(
+                domicilio(UUID.randomUUID(), null, producto, 1, ENTREGA, List.of(efectivo("10000"))));
+        VentaRegistrada porCobrar = ventas.registrar(
+                domicilio(UUID.randomUUID(), caja.consumidorFinalId, producto, 1, CONTRA_ENTREGA, List.of()));
 
-        nadaGuardado(producto, 5);
+        assertEquals("DOMICILIO", ventaGuardada(pagado.id()).get("tipo_entrega"));
+        assertEquals("Ana Pérez", domicilioGuardado(pagado.id()).get("recibe"));
+        assertEquals(3, caja.existencia(producto));
+        // La lista de domicilios lo muestra a nombre del Consumidor final, con quien recibe.
+        List<DomicilioPendiente> lista = domicilios.listar("POR_COBRAR");
+        assertEquals(List.of(porCobrar.id()), ids(lista));
+        assertEquals("Consumidor final", lista.get(0).cliente());
+        assertEquals("Ana Pérez", lista.get(0).recibe());
+        // Se entrega y se cobra al entregarlo como cualquier otro.
+        domicilios.entregar(pagado.id());
+        domicilios.entregar(porCobrar.id());
+        assertNotNull(domicilioGuardado(pagado.id()).get("entregado_en"));
+        assertNotNull(domicilioGuardado(porCobrar.id()).get("entregado_en"));
+        assertEquals(List.of(), domicilios.listar("POR_DESPACHAR"), "ya no queda nada por despachar");
+        domicilios.cobrar(porCobrar.id(), List.of(efectivo("10000")));
+        assertEquals("PAGADA", ventaGuardada(porCobrar.id()).get("estado_pago"));
     }
 
     @Test

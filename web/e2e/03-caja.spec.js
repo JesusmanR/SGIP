@@ -131,6 +131,41 @@ test('venta a domicilio contra entrega: se despacha, se entrega y se cobra', asy
   await expect(page.getByRole('button', { name: `Registrar cobro ${consecutivo}` })).toHaveCount(0)
 })
 
+test('domicilio sin factura: se vende a Consumidor final, se paga y se entrega a quien recibe', async ({ page, api, prefijo, entrar }) => {
+  const { productos } = await api.surtido(prefijo, 1)
+  const vendedor = await api.crearUsuario(prefijo)
+  await entrar(page, vendedor.sesion)
+  await abrirTurno(page)
+  const resumen = page.getByRole('region', { name: 'Resumen de la venta' })
+  // Junto a «Cobrar» se ve a quién se vende, sin bajar hasta el bloque del cliente.
+  await expect(resumen.getByText('Cliente: Consumidor final')).toBeVisible()
+  await escanear(page, productos[0])
+  await page.getByRole('checkbox', { name: 'Domicilio' }).check()
+  await expect(page.getByText('Sin factura: se entrega a nombre de quien recibe.')).toBeVisible()
+  await page.getByLabel('Teléfono').fill('3201112233')
+  await page.getByLabel('Dirección').fill('Carrera 9 # 45-67')
+  await page.getByLabel('Ciudad').fill('Bogotá')
+  await page.getByLabel('¿Quién recibe?').fill('Luis Gómez')
+  await agregarPago(page, { medio: 'Efectivo' })
+  await expect(page.getByRole('button', { name: 'Cobrar', exact: true })).toBeEnabled()
+  await page.getByRole('button', { name: 'Cobrar', exact: true }).click()
+  const registrada = page.getByRole('heading', { name: 'Venta registrada' })
+  await autorizarSiLaPide(page, registrada)
+  await expect(registrada).toBeVisible()
+  const recibo = page.getByRole('article', { name: 'Recibo de venta' })
+  await expect(recibo.getByText('Cliente: Consumidor final')).toBeVisible()
+  await expect(recibo.getByText(/Recibe: Luis Gómez/)).toBeVisible()
+  const consecutivo = await consecutivoDelRecibo(page)
+
+  await page.goto('/caja/domicilios')
+  const fila = page.getByRole('row').filter({ hasText: consecutivo })
+  await expect(fila).toContainText('Consumidor final')
+  await expect(fila).toContainText('Recibe Luis Gómez')
+  // Se entrega como cualquier otro: sale de «Por despachar».
+  await page.getByRole('button', { name: `Marcar entregado ${consecutivo}` }).click()
+  await expect(page.getByRole('button', { name: `Marcar entregado ${consecutivo}` })).toHaveCount(0)
+})
+
 /** Crea una cotización en pantalla, abre turno y la carga en la caja. Devuelve el total cotizado. */
 async function cargarCotizacionNueva({ page, api, prefijo, entrar }) {
   const { productos } = await api.surtido(prefijo, 2)

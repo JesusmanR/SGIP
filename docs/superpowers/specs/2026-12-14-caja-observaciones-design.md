@@ -36,11 +36,13 @@ final. SGIP ya la usa (V41, `ServicioClientes.IDENTIFICACION_CONSUMIDOR_FINAL`).
 5. **Venta con un clic (5 y 7):** «Consumidor final» sigue siendo lo que viene por omisión. Si no hay pagos
    agregados y el medio elegido cubre exactamente lo que falta, «Cobrar» queda habilitado y, al pulsarlo,
    agrega ese pago y registra la venta. En efectivo, «Recibido» vacío cuenta como pago exacto. Con varios
-   medios se sigue usando «Agregar pago». El aviso bajo «Cobrar» explica qué falta cuando no se puede cobrar.
+   medios se sigue usando «Agregar pago». El aviso junto a «Cobrar» explica qué falta cuando no se puede cobrar (*enmienda 2026-12-19: va encima del botón, para que el resumen fijo no lo deje fuera de la vista, y también repite el error de «Agregar pago»*).
 6. **Cliente:** no cambia el código. Se le explica al usuario qué pasó.
 7. **Contra entrega (8):**
    - Para un domicilio, la ficha del cliente solo tiene que identificarlo (no ser el consumidor final, y tener
-     nombre e identificación).
+     nombre e identificación). *Enmienda 2026-12-19: el Consumidor final ya sirve para un domicilio sin factura
+     (ver la enmienda de §6 en `2026-11-09-caja-design.md`); un cliente identificado sigue necesitando nombre e
+     identificación.*
    - El teléfono, la dirección y la ciudad son los del domicilio de la venta, que ya se validan en
      `NormalizadorDeVenta`.
    - El mensaje deja de culpar a la ficha del cliente.

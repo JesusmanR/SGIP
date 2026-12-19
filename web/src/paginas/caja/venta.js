@@ -222,7 +222,8 @@ export function motivosDeAutorizacion(lineas, descuentoTotal) {
   return motivos
 }
 
-// Datos de entrega de un domicilio; se precargan con los del cliente si los tiene.
+// Datos de entrega de un domicilio; se precargan con los del cliente si los tiene. Con el Consumidor final
+// (sin factura) empiezan vacíos: el domicilio se entrega a nombre de quien recibe.
 const DOMICILIO_VACIO = { telefono: '', direccion: '', ciudad: '', recibe: '', contraEntrega: false }
 export const domicilioVacio = (cliente) => ({
   ...DOMICILIO_VACIO,
@@ -231,13 +232,21 @@ export const domicilioVacio = (cliente) => ({
   ciudad: cliente?.ciudad ?? '',
 })
 
-const domicilioCompleto = (d) => ['telefono', 'direccion', 'ciudad', 'recibe'].every((k) => d[k].trim() !== '')
+// Lo que falta del domicilio, en el orden del servidor (dirección, teléfono, quién recibe); la ciudad, que el
+// servidor toma de la empresa si viene vacía, la caja la pide siempre.
+const FALTA_EN_EL_DOMICILIO = [
+  ['direccion', 'Falta la dirección del domicilio.'],
+  ['telefono', 'Falta el teléfono del domicilio.'],
+  ['ciudad', 'Falta la ciudad del domicilio.'],
+  ['recibe', 'Falta quién recibe el domicilio.'],
+]
+const faltaEnElDomicilio = (d) => FALTA_EN_EL_DOMICILIO.find(([campo]) => d[campo].trim() === '')?.[1] ?? null
 
 /**
  * Por qué la venta todavía no se puede cobrar, en palabras; null si nada lo impide.
  * Va en un orden fijo: primero lo que falta en el carrito, luego el cliente.
  */
-export function bloqueoDeVenta({ lineas, vista, cliente, domicilio, motivoEncargo }) {
+export function bloqueoDeVenta({ lineas, vista, domicilio, motivoEncargo }) {
   // Validaciones en orden fijo: carrito, cantidades, vista previa, existencias/encargos, total y domicilio. La primera que falla se muestra.
   if (lineas.length === 0) return 'Agrega al menos un producto.'
   for (const l of lineas) {
@@ -257,11 +266,7 @@ export function bloqueoDeVenta({ lineas, vista, cliente, domicilio, motivoEncarg
   }
   if (tieneEncargo(lineas) && !motivoEncargo.trim()) return 'Escribe el motivo del encargo.'
   if (vista.total <= 0) return 'Una venta no puede quedar en cero.'
-  if (domicilio) {
-    if (!cliente) return 'Un domicilio necesita un cliente identificado.'
-    if (!domicilioCompleto(domicilio)) return 'Completa los datos del domicilio.'
-  }
-  return null
+  return domicilio ? faltaEnElDomicilio(domicilio) : null
 }
 
 /**

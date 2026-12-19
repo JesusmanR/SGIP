@@ -130,6 +130,7 @@ function Venta({ turno }) {
   // Cada carga de cotización lleva su número: cerrar el diálogo (o pedir otra) invalida la que sigue en vuelo.
   const cargaN = useRef(0)
   const tituloRecibo = useRef(null)
+  const bloqueCliente = useRef(null) // «Cambiar», en el resumen, lleva aquí el foco
 
   // Se precarga al abrir la caja para que el recibo ya lo tenga cuando salga la venta.
   const logoUrl = empresa.datos?.logoUrl ?? null
@@ -179,7 +180,7 @@ function Venta({ turno }) {
     () => calcularVistaPrevia(lineasParaVista(lineas), descuentoDe(descuentoTotal)),
     [lineas, descuentoTotal],
   )
-  const bloqueo = bloqueoDeVenta({ lineas, vista, cliente, domicilio, motivoEncargo })
+  const bloqueo = bloqueoDeVenta({ lineas, vista, domicilio, motivoEncargo })
   // Sin carrito y con una venta ambigua solo puede haber una restaurada: sus motivos vienen de lo guardado.
   const restaurada = envio.restaurada && lineas.length === 0 && envio.estado === 'ambiguo'
   const motivos = restaurada ? envio.motivos : motivosDeAutorizacion(lineas, descuentoTotal)
@@ -238,6 +239,12 @@ function Venta({ turno }) {
     setCliente(nuevo)
     // El saldo a favor es de un cliente: con otro, esos pagos ya no valen.
     setPagos((actuales) => actuales.filter((p) => p.tipo !== 'SALDO_A_FAVOR'))
+  }
+
+  /** «Cambiar» del resumen: lleva la vista y el foco al bloque «Cliente», que en un portátil queda bajo los productos. */
+  function irAlCliente() {
+    bloqueCliente.current?.focus()
+    bloqueCliente.current?.scrollIntoView?.({ block: 'start' })
   }
 
   function cambiarDomicilio(nuevo) {
@@ -472,7 +479,7 @@ function Venta({ turno }) {
                 />
               </TarjetaSeccion>
               <DatosCliente
-                numero="02"
+                numero="02" seccionRef={bloqueCliente}
                 key={epoca} cliente={cliente} alCambiarCliente={cambiarCliente}
                 domicilio={domicilio} alCambiarDomicilio={cambiarDomicilio}
                 bloqueadoPor={cotizacion && `El cliente es el de la cotización ${cotizacion.numero}. Para cambiarlo, quita la cotización.`}
@@ -519,6 +526,7 @@ function Venta({ turno }) {
             cargandoMedios={medios.cargando} vista={vista} medios={medios.datos ?? []} saldo={saldo} medioSaldoId={medioSaldoId} pagos={pagos} alCambiarPagos={setPagos}
             bloqueo={bloqueo} contraEntrega={contraEntrega} sinConexion={sinConexion}
             enviando={envio.enviando} congelado={congelado} esperando={escaneando} alCobrar={(pagosDelCobro) => iniciarCobro(pagosDelCobro)}
+            cliente={cliente} alCambiarCliente={irAlCliente}
           />
         </div>
       </div>

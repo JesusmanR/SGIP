@@ -39,9 +39,6 @@ final class NormalizadorDeVenta {
     /** Lo que recibe quien aún envía un {@code productoNuevo}: crear productos es del catálogo. */
     static final String PRODUCTOS_EN_EL_CATALOGO = "Los productos se crean en el catálogo.";
 
-    static final String CLIENTE_PARA_DOMICILIO =
-            "Un domicilio necesita un cliente identificado: el Consumidor final no sirve.";
-
     private static final int MAX_CIFRAS_ENTERAS = 12;
     private static final int MAX_DECIMALES = 2;
     private static final BigDecimal CIEN = BigDecimal.valueOf(100);
@@ -96,7 +93,7 @@ final class NormalizadorDeVenta {
             throw invalida("El cliente no es válido.");
         }
         // 2. Se limpian y validan las partes: domicilio, cotización, motivo del encargo y descuento de toda la compra.
-        Domicilio domicilio = domicilio(s.domicilio(), s.clienteId());
+        Domicilio domicilio = domicilio(s.domicilio());
         CotizacionEnVenta cotizacion = cotizacion(s.cotizacion());
         String motivo = texto(s.motivoEncargo());
         if (motivo != null && motivo.length() > LimitesDeVenta.MOTIVO_DEL_ENCARGO) {
@@ -190,17 +187,13 @@ final class NormalizadorDeVenta {
     /**
      * El domicilio con sus textos limpios: dirección, teléfono y quien recibe obligatorios (400 con el
      * nombre de lo que falta, sin el valor), ciudad opcional (vacía es nula y la venta toma la de la
-     * empresa) y cada texto del tamaño de su columna. Exige un cliente identificado: sin él la venta
-     * sería al Consumidor final, que no sirve para un domicilio; que ese cliente tenga nombre e
-     * identificación lo comprueba la venta contra la base. Su teléfono, dirección y ciudad no cuentan: son los de
-     * este domicilio.
+     * empresa) y cada texto del tamaño de su columna. No exige un cliente identificado: un domicilio sin
+     * factura es del Consumidor final y se entrega a nombre de quien recibe. El teléfono, la dirección y la
+     * ciudad de la ficha del cliente no cuentan: son los de este domicilio.
      */
-    static Domicilio domicilio(Domicilio d, Integer clienteId) {
+    static Domicilio domicilio(Domicilio d) {
         if (d == null) {
             return null;
-        }
-        if (clienteId == null) {
-            throw new DatosDeDomicilioIncompletosException(CLIENTE_PARA_DOMICILIO);
         }
         String direccion = texto(d.direccion());
         String ciudad = texto(d.ciudad());

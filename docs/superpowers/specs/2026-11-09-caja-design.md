@@ -98,7 +98,7 @@ Decisión del usuario:
 - **Datos mínimos:** nombre, número de identificación y correo electrónico.
 - **Venta a domicilio:** además teléfono y dirección, y la ciudad cuando no sea local.
 - **«Consumidor final»:** hay un botón visible para vender sin datos. Usa el registro predefinido de RF-66.
-- Las ventas a domicilio **nunca** pueden ser a Consumidor final.
+- ~~Las ventas a domicilio **nunca** pueden ser a Consumidor final.~~ **Enmienda 2026-12-19** (pedido del usuario, rama `fix/consumidor-final`): un domicilio sin factura sí puede ser a Consumidor final; se entrega a nombre de quien recibe y sus datos (teléfono, dirección, ciudad, quién recibe) siguen siendo obligatorios. El saldo a favor sigue siendo solo de clientes identificados.
 
 Más reglas:
 - La caja recuerda al cliente. Al escribir una identificación que ya existe en la empresa, completa los demás datos y deja corregirlos.

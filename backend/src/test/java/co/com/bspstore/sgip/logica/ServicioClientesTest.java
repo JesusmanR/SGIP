@@ -23,6 +23,7 @@ import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -328,14 +329,12 @@ class ServicioClientesTest {
     }
 
     @Test
-    void elConsumidorFinalNuncaSirveParaDomicilio() {
-        // Aunque tuviera todos los datos: el genérico no identifica a nadie a quien entregar.
-        Cliente conTodo = new Cliente(1, "Consumidor final", TipoDocumento.CC, "222222222222", "c@c.co",
-                "3001234567", "Calle 1", "Girón", true);
+    void elConsumidorFinalSirveParaUnDomicilioSinFactura() {
+        // Sin factura el domicilio se entrega a nombre de quien recibe: el genérico no tiene que identificar a nadie.
+        Cliente sinDatos = new Cliente(1, "Consumidor final", TipoDocumento.CC, "222222222222", null,
+                null, null, null, true);
 
-        assertThrows(DatosDeDomicilioIncompletosException.class,
-                () -> servicio.exigirDatosDeDomicilio(conTodo));
-        assertThrows(DatosDeDomicilioIncompletosException.class,
-                () -> servicio.exigirDatosDeDomicilio(CONSUMIDOR_FINAL));
+        assertDoesNotThrow(() -> servicio.exigirDatosDeDomicilio(CONSUMIDOR_FINAL));
+        assertDoesNotThrow(() -> servicio.exigirDatosDeDomicilio(sinDatos));
     }
 }

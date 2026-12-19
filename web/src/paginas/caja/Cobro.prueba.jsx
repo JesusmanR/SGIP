@@ -12,13 +12,16 @@ beforeEach(() => vi.clearAllMocks())
 const VISTA = { subtotal: 10000, descuento: 0, iva: 1900, total: 11900, motivo: null, lineas: [{}] }
 const MEDIOS_CAJA = MEDIOS.filter((m) => m.tipo !== 'SALDO_A_FAVOR')
 
-function Pantalla({ vista = VISTA, saldo = 0, bloqueo = null, contraEntrega = false, sinConexion = false, medios = MEDIOS, cargandoMedios = false }) {
+function Pantalla({
+  vista = VISTA, saldo = 0, bloqueo = null, contraEntrega = false, sinConexion = false, medios = MEDIOS, cargandoMedios = false,
+  ...resto
+}) {
   const [pagos, setPagos] = useState([])
   return (
     <Cobro
       vista={vista} medios={medios} saldo={saldo} pagos={pagos} alCambiarPagos={setPagos}
       bloqueo={bloqueo} contraEntrega={contraEntrega} sinConexion={sinConexion} enviando={false} alCobrar={alCobrar}
-      cargandoMedios={cargandoMedios}
+      cargandoMedios={cargandoMedios} {...resto}
     />
   )
 }
@@ -69,7 +72,8 @@ describe('cobro', () => {
     expect(cobrar()).toBeDisabled()
     await agregarPago(5000)
     expect(cobrar()).toBeDisabled()
-    expect(screen.getByText(/falta por pagar/i)).toHaveTextContent(pesos(6900))
+    expect(screen.getByText(/falta por pagar/i, { selector: '.caja-falta-pagar' })).toHaveTextContent(pesos(6900))
+    expect(screen.getByText(/falta por pagar/i, { selector: '.caja-falta-pagar' })).toHaveAttribute('aria-live', 'polite')
     expect(screen.getByLabelText(/^monto$/i)).toHaveValue('6900')
     await userEvent.click(screen.getByRole('button', { name: /agregar pago/i }))
     expect(cobrar()).toBeEnabled()
@@ -158,7 +162,7 @@ describe('cobro', () => {
   it('un pago de más no se agrega', async () => {
     render(<Pantalla />)
     await agregarPago(12000)
-    expect(screen.getByText(/no puede pasar de lo que falta/i)).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent(/no puede pasar de lo que falta/i)
     expect(cobrar()).toBeDisabled()
   })
 
@@ -172,7 +176,7 @@ describe('cobro', () => {
   it('el efectivo recibido no puede ser menos que el monto', async () => {
     render(<Pantalla />)
     await agregarPago(11900, { recibido: 5000 })
-    expect(screen.getByText(/lo recibido no alcanza/i)).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent(/lo recibido no alcanza/i)
   })
 
   it('tarjeta pide el número de aprobación y transferencia la referencia', async () => {
@@ -180,7 +184,7 @@ describe('cobro', () => {
     await userEvent.selectOptions(screen.getByLabelText(/medio de pago/i), 'Tarjeta')
     expect(screen.getByLabelText(/n\.º de aprobación/i)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /agregar pago/i }))
-    expect(screen.getByText(/escribe el número de aprobación/i)).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent(/escribe el número de aprobación/i)
     await userEvent.type(screen.getByLabelText(/n\.º de aprobación/i), 'A123')
     await userEvent.click(screen.getByRole('button', { name: /agregar pago/i }))
     expect(screen.getByRole('button', { name: /quitar pago de tarjeta/i })).toBeInTheDocument()
@@ -197,7 +201,8 @@ describe('cobro', () => {
     rerender(<Pantalla saldo={5000} />)
     await userEvent.selectOptions(screen.getByLabelText(/medio de pago/i), 'Saldo a favor')
     await userEvent.click(screen.getByRole('button', { name: /agregar pago/i }))
-    expect(screen.getByText(/el saldo a favor disponible es/i)).toHaveTextContent(pesos(5000))
+    expect(screen.getByRole('alert')).toHaveTextContent(/el saldo a favor disponible es/i)
+    expect(screen.getByRole('alert')).toHaveTextContent(pesos(5000))
     expect(cobrar()).toBeDisabled()
   })
 
@@ -225,5 +230,77 @@ describe('cobro', () => {
   it('no habla de costo ni de margen', () => {
     render(<Pantalla medios={MEDIOS_CAJA} />)
     expect(document.body).not.toHaveTextContent(/costo|margen|utilidad/i)
+  })
+})
+
+describe('el cliente de la venta junto a «Cobrar»', () => {
+  const ANA = { id: 7, nombre: 'Ana Pérez', tipoDocumento: 'CC', identificacion: '1020304050' }
+  const linea = () => screen.getByText(/^Cliente:/)
+
+  it('sin cliente dice «Consumidor final» y «Cambiar» lleva al bloque del cliente', async () => {
+    const alCambiarCliente = vi.fn()
+    render(<Pantalla cliente={null} alCambiarCliente={alCambiarCliente} />)
+    expect(linea()).toHaveTextContent('Cliente: Consumidor final')
+    const cambiar = screen.getByRole('button', { name: 'Cambiar cliente' })
+    expect(cambiar).toHaveTextContent('Cambiar')
+    await userEvent.click(cambiar)
+    expect(alCambiarCliente).toHaveBeenCalledTimes(1)
+  })
+
+  it('con un cliente identificado muestra su nombre y su documento', () => {
+    render(<Pantalla cliente={ANA} alCambiarCliente={vi.fn()} />)
+    expect(linea()).toHaveTextContent('Cliente: Ana Pérez · CC 1020304050')
+  })
+
+  it('el cliente de una cotización (sin tipo de documento) se muestra sin huecos', () => {
+    render(<Pantalla cliente={{ id: 7, nombre: 'Ana Pérez', identificacion: '1020304050' }} alCambiarCliente={vi.fn()} />)
+    expect(linea()).toHaveTextContent(/^Cliente: Ana Pérez · 1020304050$/)
+  })
+
+  it('la línea va en el resumen antes de «Cobrar»', () => {
+    render(<Pantalla cliente={null} alCambiarCliente={vi.fn()} />)
+    expect(linea().compareDocumentPosition(cobrar()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('sin quien la cambie (el cobro de un domicilio) no se muestra', () => {
+    render(<Pantalla />)
+    expect(screen.queryByText(/^Cliente:/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cambiar cliente' })).not.toBeInTheDocument()
+  })
+})
+
+describe('por qué no se puede cobrar, junto al botón', () => {
+  it('el motivo va justo encima de «Cobrar», dentro del mismo bloque', () => {
+    render(<Pantalla bloqueo="Falta la ciudad del domicilio." />)
+    const motivo = screen.getByText('Falta la ciudad del domicilio.', { selector: '.caja-total-mensaje' })
+    const boton = cobrar()
+    expect(motivo.closest('.caja-cobrar-bloque')).toBe(boton.closest('.caja-cobrar-bloque'))
+    expect(motivo.compareDocumentPosition(boton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('si «Agregar pago» falló, el motivo también se ve junto a «Cobrar», no solo en el formulario', async () => {
+    render(<Pantalla />)
+    await userEvent.selectOptions(screen.getByLabelText(/medio de pago/i), 'Transferencia')
+    await userEvent.click(screen.getByRole('button', { name: /agregar pago/i }))
+    expect(cobrar()).toBeDisabled()
+    expect(screen.getByRole('alert')).toHaveTextContent('Escribe la referencia.')
+    expect(screen.getByText('Escribe la referencia.', { selector: '.caja-total-mensaje' })).toBeInTheDocument()
+  })
+
+  it('con un pago parcial, «Falta por pagar» se dice una sola vez y junto a «Cobrar»', async () => {
+    render(<Pantalla />)
+    await agregarPago(5000)
+    expect(cobrar()).toBeDisabled()
+    const falta = screen.getByText(/falta por pagar/i)
+    expect(falta).toHaveTextContent(pesos(6900))
+    expect(falta.closest('.caja-cobrar-bloque')).toBe(cobrar().closest('.caja-cobrar-bloque'))
+    expect(document.querySelector('.caja-total-mensaje')).not.toHaveTextContent(/\d/)
+    expect(document.querySelector('.caja-total-mensaje')).toHaveTextContent('Agrega el pago que falta para cubrir el total.')
+  })
+
+  it('mientras se busca un producto escaneado, lo dice encima de «Cobrar»', () => {
+    render(<Pantalla esperando />)
+    expect(cobrar()).toBeDisabled()
+    expect(screen.getByText('Buscando el producto escaneado…', { selector: '.caja-total-mensaje' })).toBeInTheDocument()
   })
 })
