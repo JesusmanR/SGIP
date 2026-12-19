@@ -60,6 +60,14 @@ describe('resumen de la caja y «Lo que lleva» (caja.css)', () => {
     expect(lista).not.toHaveProperty('overscroll-behavior')
   })
 
+  it('en la columna angosta las cifras del ticket no se parten: «Quitar» va arriba y la cantidad y el total abajo', () => {
+    const fila = declaraciones('.caja-ticket-fila')
+    expect(fila['grid-template-columns']).toBe('minmax(0, 1fr) auto')
+    expect(fila['grid-template-areas']).toBe('"nombre quitar" "detalle total"')
+    expect(declaraciones('.caja-ticket-detalle')).not.toHaveProperty('overflow-wrap')
+    expect(declaraciones('.caja-ticket-total')['white-space']).toBe('nowrap')
+  })
+
   it('el ticket, cuando se desplaza, muestra el foco del teclado con el acento', () => {
     const foco = declaraciones('.caja-ticket-lista:focus-visible')
     expect(foco.outline).toBe('3px solid var(--acento)')
