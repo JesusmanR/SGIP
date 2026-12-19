@@ -54,10 +54,12 @@
 }
 .caja-columna-principal { min-width: 0; }
 .caja-columna-resumen {
-  min-width: 0; position: sticky; top: var(--espacio-4); display: grid; gap: var(--espacio-3);
+  /* Se pega bajo la barra superior fija (70 px, o la medida que escribe el armazón), no detrás de ella:
+     si no, lo de arriba del resumen quedaba tapado, también con el foco (WCAG 2.4.11). */
+  min-width: 0; position: sticky; top: calc(var(--alto-barra-real, var(--alto-barra)) + var(--espacio-4)); display: grid; gap: var(--espacio-3);
   /* En una pantalla baja el resumen se desplaza por dentro y «Cobrar» no queda fuera de alcance.
      El relleno (con el margen que lo compensa) deja sitio al anillo de foco, que si no se recortaría. */
-  max-height: calc(100vh - 2 * var(--espacio-4)); overflow-y: auto;
+  max-height: calc(100vh - var(--alto-barra-real, var(--alto-barra)) - 2 * var(--espacio-4)); overflow-y: auto;
   padding: var(--espacio-2); margin: calc(-1 * var(--espacio-2));
 }
 /* Una pista que encoge: con la pista implícita la tarjeta del carrito tomaba el ancho mínimo de su tabla,
@@ -196,7 +198,7 @@
 
 /* «Lo que lleva»: el carrito en corto, como la tirilla de una caja registradora. Cada fila en dos renglones,
    nombre y cantidad × precio | total, con «Quitar» a la derecha de los dos, para caber en el resumen de 18 rem.
-   Si la lista crece se desplaza por dentro: el total y «Cobrar» no se alejan. */
+   Si la lista crece se desplaza por dentro y el total no se aleja; al final, la rueda sigue con la columna. */
 .caja-ticket { display: grid; gap: var(--espacio-2); padding-top: var(--espacio-3); border-top: 1px solid var(--borde); }
 .caja-ticket-titulo { margin: 0; font-size: var(--t-cuerpo); font-weight: 700; color: var(--tinta); }
 .caja-ticket-cuenta { color: var(--tinta-2); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -204,8 +206,10 @@
 .caja-ticket-vacio { font-size: var(--t-cuerpo); }
 .caja-ticket-lista {
   position: relative; list-style: none; margin: 0; padding: 0;
-  max-height: min(12rem, 28vh); overflow-y: auto; overscroll-behavior: contain;
+  max-height: min(9rem, 20vh); overflow-y: auto;
 }
+/* Si desborda, la lista recibe el foco para desplazarla con las flechas. */
+.caja-ticket-lista:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
 .caja-ticket-fila {
   position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
   grid-template-areas: "nombre nombre quitar" "detalle total quitar";

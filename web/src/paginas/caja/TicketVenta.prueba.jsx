@@ -100,13 +100,13 @@ describe('ticket de la venta', () => {
     // jsdom no mide: se simula una lista que desborda (contenido de 400 px en una caja de 144 px).
     let restaurar
     beforeEach(() => {
-      const alto = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollHeight')
-      const visible = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight')
-      Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { configurable: true, get() { return this.classList.contains('caja-ticket-lista') ? 400 : 0 } })
-      Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get() { return this.classList.contains('caja-ticket-lista') ? 144 : 0 } })
+      const alto = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight')
+      const visible = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight')
+      Object.defineProperty(Element.prototype, 'scrollHeight', { configurable: true, get() { return this.classList.contains('caja-ticket-lista') ? 400 : 0 } })
+      Object.defineProperty(Element.prototype, 'clientHeight', { configurable: true, get() { return this.classList.contains('caja-ticket-lista') ? 144 : 0 } })
       restaurar = () => {
-        Object.defineProperty(HTMLElement.prototype, 'scrollHeight', alto)
-        Object.defineProperty(HTMLElement.prototype, 'clientHeight', visible)
+        Object.defineProperty(Element.prototype, 'scrollHeight', alto)
+        Object.defineProperty(Element.prototype, 'clientHeight', visible)
       }
     })
     afterEach(() => restaurar())

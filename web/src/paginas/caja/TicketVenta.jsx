@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { PESOS } from '../../servicios/formato.js'
 import '../../estilos/caja.css'
 import { cantidadDe, nombreDe, precioDe } from './venta.js'
@@ -65,12 +65,26 @@ export default function TicketVenta({ lineas, vista, alQuitar, deshabilitado }) 
     else if (abajo > caja.scrollTop + caja.clientHeight) caja.scrollTop = abajo - caja.clientHeight
   }, [reciente])
 
+  // Si la lista desborda su caja, se puede desplazar con el teclado: recibe el foco (también con la venta
+  // quieta, cuando los «Quitar» están apagados). Si cabe, no suma una parada de tabulador.
+  const [desborda, setDesborda] = useState(false)
+  useLayoutEffect(() => {
+    const medir = () => {
+      const caja = lista.current
+      setDesborda(Boolean(caja) && caja.scrollHeight > caja.clientHeight)
+    }
+    medir()
+    window.addEventListener('resize', medir)
+    return () => window.removeEventListener('resize', medir)
+  }, [lineas])
+
   const calculos = new Map(vista.lineas.map((x) => [x.clave, x]))
 
   return (
     <section className="caja-ticket" aria-labelledby={idTitulo}>
-      <h3 id={idTitulo} className="caja-ticket-titulo">
-        Lo que lleva <span className="caja-ticket-cuenta">({lineas.length})</span>
+      {/* El nombre de la región y de la lista es fijo; la cuenta se ve, pero queda fuera del nombre. */}
+      <h3 className="caja-ticket-titulo">
+        <span id={idTitulo}>Lo que lleva</span> <span className="caja-ticket-cuenta">({lineas.length})</span>
       </h3>
       {lineas.length === 0 ? (
         <p className="caja-ticket-vacio">Aún no hay productos.</p>
@@ -79,7 +93,7 @@ export default function TicketVenta({ lineas, vista, alQuitar, deshabilitado }) 
           <p className="caja-ticket-nota">Precios sin impuestos; totales con impuestos.</p>
           {/* Mismo «congelado» que la tabla: un fieldset deshabilitado apaga todos los «Quitar». */}
           <fieldset className="caja-congelable" disabled={deshabilitado}>
-            <ul ref={lista} className="caja-ticket-lista" aria-labelledby={idTitulo}>
+            <ul ref={lista} className="caja-ticket-lista" aria-labelledby={idTitulo} tabIndex={desborda ? 0 : undefined}>
               {lineas.map((l) => {
                 const nombre = nombreDe(l)
                 const cantidad = cantidadDe(l)
