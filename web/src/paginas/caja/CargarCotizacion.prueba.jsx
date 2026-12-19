@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../servicios/api.js'
 import { productoPorCodigo, registrarVenta } from '../../servicios/api/caja.js'
 import { hoyISO, sumarDias } from '../../servicios/fechas.js'
-import { PINTURA, TORNILLO, entrar, errorApi, pesos, prepararApi } from './ayuda.js'
+import { PINTURA, TORNILLO, enLaTabla, entrar, errorApi, pesos, prepararApi } from './ayuda.js'
 import Caja from './Caja.jsx'
 
 vi.mock('../../servicios/api/caja.js')
@@ -27,6 +27,9 @@ const cotizacion = (extra = {}) => ({
   clienteNombre: 'Ana Pérez', clienteIdentificacion: '1020304050',
   lineas: [linea(TORNILLO, 3, 8000), linea(PINTURA, 2, 15000)], ...extra,
 })
+// El ticket del resumen repite «Quitar <producto>»: se usa el de la tabla, cuando aparece.
+const botonQuitarDeLaTabla = async (nombre) => within(await screen.findByRole('table', { name: 'Productos de la venta' }))
+  .findByRole('button', { name: `Quitar ${nombre}` })
 const vencida = () => cotizacion({
   estado: 'VENCIDA', fechaVencimiento: '2026-11-20',
   lineas: [
@@ -123,8 +126,21 @@ describe('caja: cargar cotización', () => {
     await userEvent.clear(cantidad)
     await userEvent.type(cantidad, '2')
     expect(cantidad).toHaveValue('2')
-    await userEvent.click(screen.getByRole('button', { name: 'Quitar Pintura blanca' }))
+    await userEvent.click(enLaTabla().getByRole('button', { name: 'Quitar Pintura blanca' }))
     expect(screen.queryByLabelText('Cantidad de Pintura blanca')).not.toBeInTheDocument()
+  })
+
+  it('el ticket del resumen muestra las líneas cotizadas y quitar desde él funciona igual que en la tabla', async () => {
+    await abrirCaja()
+    await cargar(cotizacion())
+    await screen.findByLabelText('Cantidad de Pintura blanca')
+    const ticket = within(screen.getByRole('region', { name: /^Lo que lleva/ }))
+    expect(ticket.getByRole('heading', { name: 'Lo que lleva (2)' })).toBeInTheDocument()
+    expect(ticket.getAllByRole('listitem')[0]).toHaveTextContent(`3 × ${pesos(8000)}`)
+    await userEvent.click(ticket.getByRole('button', { name: 'Quitar Pintura blanca' }))
+    expect(screen.queryByLabelText('Cantidad de Pintura blanca')).not.toBeInTheDocument()
+    expect(ticket.getByRole('heading', { name: 'Lo que lleva (1)' })).toBeInTheDocument()
+    expect(screen.getByTestId('total-a-cobrar')).toHaveTextContent(pesos(3 * 8000 * 1.19))
   })
 
   it('cobrar: la solicitud lleva la cotización con precios congelados y ningún precio', async () => {
@@ -296,7 +312,7 @@ describe('caja: cargar cotización, ronda 1', () => {
   it('un producto de la cotización agregado por el buscador entra con el precio congelado y el tope', async () => {
     await abrirCaja()
     await cargar(cotizacion())
-    await userEvent.click(await screen.findByRole('button', { name: 'Quitar Tornillo M6' }))
+    await userEvent.click(await botonQuitarDeLaTabla('Tornillo M6'))
     await userEvent.type(buscador(), `${TORNILLO.codigoBarras}{Enter}`)
     await screen.findByLabelText('Cantidad de Tornillo M6')
     expect(screen.getByText(/cotizadas: 3/i)).toBeInTheDocument()
@@ -420,7 +436,7 @@ describe('caja: cargar cotización, ronda 2', () => {
   it('con una cotización vigente, re-escanear un producto cotizado sin precio hoy entra con el congelado', async () => {
     await abrirCaja()
     await cargar(cotizacion())
-    await userEvent.click(await screen.findByRole('button', { name: 'Quitar Tornillo M6' }))
+    await userEvent.click(await botonQuitarDeLaTabla('Tornillo M6'))
     vi.mocked(productoPorCodigo).mockImplementation(async (c) => (
       c === TORNILLO.codigoBarras
         ? { ...TORNILLO, precio: null, vendible: false, motivoNoVendible: 'Este producto no tiene precio de venta.' }
@@ -453,7 +469,7 @@ describe('caja: cargar cotización, ronda 2', () => {
     })
     await userEvent.type(buscador(), `${TORNILLO.codigoBarras}{Enter}`)
     await cargar(cotizacion({ lineas: [linea(TORNILLO, 3, 8000), linea(PINTURA, 1, 15000)] }))
-    await userEvent.click(await screen.findByRole('button', { name: 'Quitar Tornillo M6' }))
+    await userEvent.click(await botonQuitarDeLaTabla('Tornillo M6'))
     escaneo.resolver(TORNILLO)
     await screen.findByLabelText('Cantidad de Tornillo M6')
     expect(screen.getByText(/cotizadas: 3/i)).toBeInTheDocument()

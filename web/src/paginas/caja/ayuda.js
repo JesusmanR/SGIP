@@ -135,6 +135,12 @@ export function prepararApi({ turno = TURNO } = {}) {
   vi.mocked(registrarVenta).mockImplementation(async (solicitud) => ventaDelServidor(solicitud))
 }
 
+/** La tabla de «01 Productos»: el ticket del resumen repite «Quitar <producto>», así que se busca dentro de ella. */
+export const enLaTabla = () => within(screen.getByRole('table', { name: 'Productos de la venta' }))
+
+/** «Lo que lleva», el ticket del resumen de la venta. */
+export const enElTicket = () => within(screen.getByRole('region', { name: /^Lo que lleva/ }))
+
 /** Inicia una sesión de prueba con el rol dado. */
 export function entrar(rol) {
   sessionStorage.clear()

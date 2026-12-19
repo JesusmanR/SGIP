@@ -102,7 +102,9 @@ test.describe('a 200 % de zoom (683×384)', () => {
       page.getByLabel('Buscar producto o escanear código'),
       page.getByRole('table', { name: 'Productos de la venta' }).getByText(productos[0].nombre),
       page.getByRole('textbox', { name: `Cantidad de ${productos[0].nombre}` }),
-      page.getByRole('button', { name: `Quitar ${productos[0].nombre}` }),
+      page.getByRole('table', { name: 'Productos de la venta' }).getByRole('button', { name: `Quitar ${productos[0].nombre}` }),
+      // «Lo que lleva»: el ticket del resumen, con su propio «Quitar».
+      page.getByRole('region', { name: 'Resumen de la venta' }).getByRole('button', { name: `Quitar ${productos[0].nombre}` }),
       page.getByLabel('Medio de pago'),
       page.getByRole('button', { name: 'Cobrar', exact: true }),
     ]
