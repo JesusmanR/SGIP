@@ -124,8 +124,9 @@ export default function Cobro({
     if (bloqueo) return bloqueo
     if (sinConexion) return 'Sin conexión: no se puede cobrar.'
     if (habilitado || contraEntrega || total <= 0 || enviando || congelado || esperando) return ''
-    // Si el mismo motivo ya está a la vista como alerta del formulario, no se repite.
-    if (pagos.length === 0) return motivoDelPago === error ? '' : motivoDelPago ?? 'El monto debe ser igual al total, o agrega el pago con «Agregar pago».'
+    // Se dice aunque el formulario ya lo muestre como alerta: el formulario puede quedar fuera de la vista y
+    // quien mira «Cobrar» apagado necesita el motivo al lado.
+    if (pagos.length === 0) return motivoDelPago ?? 'El monto debe ser igual al total, o agrega el pago con «Agregar pago».'
     return `Falta por pagar ${PESOS.format(pendiente)}: agrega el pago que falta para cubrir el total.`
   }
   const mensaje = avisoDeCobro()

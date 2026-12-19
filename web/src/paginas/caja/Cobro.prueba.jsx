@@ -161,7 +161,7 @@ describe('cobro', () => {
   it('un pago de más no se agrega', async () => {
     render(<Pantalla />)
     await agregarPago(12000)
-    expect(screen.getByText(/no puede pasar de lo que falta/i)).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent(/no puede pasar de lo que falta/i)
     expect(cobrar()).toBeDisabled()
   })
 
@@ -200,7 +200,8 @@ describe('cobro', () => {
     rerender(<Pantalla saldo={5000} />)
     await userEvent.selectOptions(screen.getByLabelText(/medio de pago/i), 'Saldo a favor')
     await userEvent.click(screen.getByRole('button', { name: /agregar pago/i }))
-    expect(screen.getByText(/el saldo a favor disponible es/i)).toHaveTextContent(pesos(5000))
+    expect(screen.getByRole('alert')).toHaveTextContent(/el saldo a favor disponible es/i)
+    expect(screen.getByRole('alert')).toHaveTextContent(pesos(5000))
     expect(cobrar()).toBeDisabled()
   })
 
