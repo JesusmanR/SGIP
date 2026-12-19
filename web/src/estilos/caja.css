@@ -211,14 +211,14 @@
 /* Si desborda, la lista recibe el foco para desplazarla con las flechas. */
 .caja-ticket-lista:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
 .caja-ticket-fila {
-  position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
-  grid-template-areas: "nombre nombre quitar" "detalle total quitar";
+  position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "nombre quitar" "detalle total";
   gap: 2px var(--espacio-3); align-items: center; padding: var(--espacio-2) var(--espacio-1);
   border-bottom: 1px solid var(--borde); font-size: var(--t-cuerpo);
 }
 .caja-ticket-fila:last-child { border-bottom: 0; }
 .caja-ticket-nombre { grid-area: nombre; min-width: 0; overflow-wrap: anywhere; font-weight: 600; color: var(--tinta); }
-.caja-ticket-detalle { grid-area: detalle; min-width: 0; color: var(--tinta-2); overflow-wrap: anywhere; }
+.caja-ticket-detalle { grid-area: detalle; min-width: 0; color: var(--tinta-2); }
 .caja-ticket-total { grid-area: total; justify-self: end; font-weight: 700; color: var(--tinta); white-space: nowrap; }
 .caja-ticket-quitar { grid-area: quitar; align-self: center; }
 /* La línea que acaba de entrar (o de subir) se tiñe y se desvanece; sin movimiento, queda teñida un momento. */
