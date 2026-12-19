@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { calcularVistaPrevia } from './calculo.js'
 import { PINTURA, TORNILLO, pesos } from './ayuda.js'
@@ -86,6 +86,47 @@ describe('ticket de la venta', () => {
     rerender(elemento([{ ...tornillo, cantidad: '2' }, pintura]))
     expect(filaDe('Tornillo M6')).toHaveClass('caja-ticket-reciente')
     expect(filaDe('Pintura blanca')).not.toHaveClass('caja-ticket-reciente')
+  })
+
+  it('el nombre de la región es fijo, «Lo que lleva»: la cuenta se ve pero no cambia el nombre', () => {
+    const { rerender } = render(elemento([]))
+    expect(screen.getByRole('region', { name: 'Lo que lleva' })).toBeInTheDocument()
+    rerender(elemento([lineaDeProducto(TORNILLO)]))
+    expect(screen.getByRole('region', { name: 'Lo que lleva' })).toHaveTextContent('Lo que lleva (1)')
+    expect(screen.getByRole('list', { name: 'Lo que lleva' })).toBeInTheDocument()
+  })
+
+  describe('con la lista más alta que su caja', () => {
+    // jsdom no mide: se simula una lista que desborda (contenido de 400 px en una caja de 144 px).
+    let restaurar
+    beforeEach(() => {
+      const alto = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollHeight')
+      const visible = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight')
+      Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { configurable: true, get() { return this.classList.contains('caja-ticket-lista') ? 400 : 0 } })
+      Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get() { return this.classList.contains('caja-ticket-lista') ? 144 : 0 } })
+      restaurar = () => {
+        Object.defineProperty(HTMLElement.prototype, 'scrollHeight', alto)
+        Object.defineProperty(HTMLElement.prototype, 'clientHeight', visible)
+      }
+    })
+    afterEach(() => restaurar())
+
+    it('se puede desplazar con el teclado: la lista recibe el foco con el tabulador', async () => {
+      render(elemento([lineaDeProducto(TORNILLO), lineaDeProducto(PINTURA)]))
+      expect(lista()).toHaveAttribute('tabindex', '0')
+      await userEvent.tab()
+      expect(lista()).toHaveFocus()
+    })
+
+    it('también con la venta quieta, cuando los «Quitar» están apagados', () => {
+      render(elemento([lineaDeProducto(TORNILLO), lineaDeProducto(PINTURA)], { deshabilitado: true }))
+      expect(lista()).toHaveAttribute('tabindex', '0')
+    })
+  })
+
+  it('si la lista cabe, no suma una parada de tabulador', () => {
+    render(elemento([lineaDeProducto(TORNILLO)]))
+    expect(lista()).not.toHaveAttribute('tabindex')
   })
 
   it('quitar una línea no resalta ninguna', () => {
