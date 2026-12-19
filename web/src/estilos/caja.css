@@ -335,6 +335,23 @@
   .caja-carrito .tabla-tarjetas tr { column-gap: var(--espacio-1); }
   .caja-carrito .tabla-tarjetas .caja-cantidad { width: 3.5rem; }
 }
+/* ── En dos columnas, «Cobrar» pegado abajo del resumen ──────────────
+   Con «Lo que lleva» el resumen crece y en un portátil de 768 px de alto «Cobrar» salía por debajo.
+   El bloque (cliente, falta por pagar, motivo y «Cobrar») se pega al borde inferior de la columna, que
+   ya se desplaza por dentro; ocupa todo el ancho de la tarjeta, con su fondo, para tapar lo que pasa por
+   detrás. El relleno inferior de la columna al desplazarse evita que un campo con foco quede debajo. */
+@media (min-width: 64rem) {
+  /* Sin relleno abajo: si no, entre el bloque pegado y el borde de la columna asomaría lo que pasa por detrás. */
+  .caja-columna-resumen { scroll-padding-bottom: 15rem; padding-bottom: 0; margin-bottom: 0; }
+  .caja-columna-resumen .caja-cobrar-bloque {
+    position: sticky; bottom: 0; z-index: 1; background: var(--tarjeta);
+    margin: 0 calc(-1 * var(--espacio-5)) calc(-1 * var(--espacio-5));
+    padding: var(--espacio-3) var(--espacio-5) var(--espacio-5);
+    border-top: 1px solid var(--borde); border-radius: 0 0 var(--radio-panel) var(--radio-panel);
+  }
+  .caja-columna-resumen .caja-cobrar-bloque .caja-resumen-cliente { padding-top: 0; border-top: 0; }
+}
+
 /* ── Por debajo de 1024 px, una columna: las tarjetas se apilan y el resumen queda debajo ── */
 @media (max-width: 63.99rem) {
   .caja-rejilla { grid-template-columns: minmax(0, 1fr); }

@@ -231,16 +231,17 @@ export default function Cobro({
         </fieldset>
       )}
 
-      {alCambiarCliente && (
-        <p className="caja-resumen-cliente">
-          <span>Cliente: <strong>{textoDelCliente(cliente)}</strong></span>
-          <button type="button" className="boton secundario menudo" aria-label="Cambiar cliente" onClick={alCambiarCliente}>
-            Cambiar
-          </button>
-        </p>
-      )}
-
+      {/* En escritorio este bloque queda fijo abajo del resumen (caja.css): el cliente, el motivo y «Cobrar»
+          siguen a la vista aunque «Lo que lleva» crezca. */}
       <div className="caja-cobrar-bloque">
+        {alCambiarCliente && (
+          <p className="caja-resumen-cliente">
+            <span>Cliente: <strong>{textoDelCliente(cliente)}</strong></span>
+            <button type="button" className="boton secundario menudo" aria-label="Cambiar cliente" onClick={alCambiarCliente}>
+              Cambiar
+            </button>
+          </p>
+        )}
         {!contraEntrega && total > 0 && (
           <p className="caja-falta-pagar" aria-live="polite">
             Falta por pagar<strong className="cifra">{PESOS.format(pendiente)}</strong>
