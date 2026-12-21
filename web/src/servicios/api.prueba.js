@@ -165,6 +165,25 @@ describe('cliente del API', () => {
     expect(haySesion()).toBe(true)
   })
 
+  it('registrarse manda los datos tal cual y no lleva la cabecera de una sesión guardada', async () => {
+    guardarSesion({ usuarioId: 7, nombre: 'Ana', debeCambiarClave: true })
+    responder(201, { token: 'nuevo', usuarioId: 31 })
+    const datos = { razonSocial: 'Tienda Ana', correo: 'ana@tienda.co', ciudad: null }
+    await expect(api.registrar(datos)).resolves.toEqual({ token: 'nuevo', usuarioId: 31 })
+    const [ruta, opciones] = global.fetch.mock.calls[0]
+    expect(ruta).toBe('/api/v1/auth/registro')
+    expect(opciones.method).toBe('POST')
+    expect(opciones.headers['X-SGIP-Usuario']).toBeUndefined()
+    expect(JSON.parse(opciones.body)).toEqual(datos)
+  })
+
+  it('un registro rechazado trae el tipo del problema y no borra la sesión que haya', async () => {
+    guardarSesion({ usuarioId: 7, nombre: 'Ana' })
+    responder(401, { detail: 'x', type: 'urn:sgip:lo-que-sea' })
+    await expect(api.registrar({})).rejects.toMatchObject({ estado: 401, tipo: 'urn:sgip:lo-que-sea' })
+    expect(haySesion()).toBe(true)
+  })
+
   it('una ruta parecida a las públicas, pero que no lo es, sí lleva el token', async () => {
     guardarSesion({ usuarioId: 7, nombre: 'Ana' })
     responder(200, {})
