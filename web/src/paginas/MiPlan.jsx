@@ -122,7 +122,7 @@ export default function MiPlan() {
     try {
       await api.solicitarPlan(codigo)
       // La hora de Bogotá, no la UTC: pasadas las 7 p. m. el día UTC ya es el siguiente.
-      setEnviada({ plan: codigo, en: ahoraISO() })
+      setEnviada({ plan: codigo, en: ahoraISO(), empresa })
     } catch (e) {
       setFallo(e.message || 'No se pudo enviar la solicitud.')
     } finally {
@@ -140,9 +140,12 @@ export default function MiPlan() {
     const { actual, efectivo, enPrueba, limites, uso } = miPlan
     const porElegir = miPlan.porElegir === true
     const textos = porElegir ? ELEGIR : SOLICITAR
-    // Lo que dice el servidor manda; lo enviado hace un momento solo cubre hasta que la empresa se vuelva a pedir.
+    // Lo que dice el servidor manda: lo enviado hace un momento solo vale para la empresa con la que se envió. Al
+    // volver a cargarla se olvida; si no, tras activarse el plan seguiría diciendo que está pendiente.
     const delServidor = miPlan.solicitado && { plan: miPlan.solicitado, en: miPlan.solicitadoEn }
-    const pedido = enviada && enviada.plan !== miPlan.solicitado ? enviada : delServidor
+    const pedido = enviada?.empresa === empresa ? enviada : delServidor
+    // Con la prueba vencida no se puede trabajar: los avisos de uso hablan del plan guardado, no de seguir.
+    const vencida = porElegir && !enPrueba
     cuerpo = (
       <>
         {fallo && (
@@ -154,7 +157,7 @@ export default function MiPlan() {
         <TarjetaSeccion titulo="Tu plan">
           {!porElegir && <p className="mi-plan-actual">Tu plan actual es {nombreDePlan(actual)}.</p>}
           {enPrueba && <AvisoDePrueba actual={actual} porElegir={porElegir} elegido={Boolean(pedido)} />}
-          {porElegir && !enPrueba && (
+          {vencida && (
             <Aviso tipo="aviso">
               Tu prueba terminó.{!pedido && ' Elige un plan para volver a registrar ventas y cambios.'}
             </Aviso>
@@ -180,12 +183,16 @@ export default function MiPlan() {
           </ul>
           {uso.usuarios > limites.usuarios && (
             <Aviso tipo="aviso">
-              Tienes más usuarios activos de los que permite tu plan. Puedes seguir trabajando, pero no crear más hasta desactivar alguno o mejorar tu plan.
+              {vencida
+                ? `Tienes más usuarios activos de los que permite el plan ${nombreDePlan(actual)}. Con ese plan no podrás crear más hasta desactivar alguno.`
+                : 'Tienes más usuarios activos de los que permite tu plan. Puedes seguir trabajando, pero no crear más hasta desactivar alguno o mejorar tu plan.'}
             </Aviso>
           )}
           {limites.productos != null && uso.productos > limites.productos && (
             <Aviso tipo="aviso">
-              Tienes más productos de los que permite tu plan. Puedes seguir trabajando, pero no crear más hasta mejorar tu plan.
+              {vencida
+                ? `Tienes más productos de los que permite el plan ${nombreDePlan(actual)}. Con ese plan no podrás crear más.`
+                : 'Tienes más productos de los que permite tu plan. Puedes seguir trabajando, pero no crear más hasta mejorar tu plan.'}
             </Aviso>
           )}
         </TarjetaSeccion>
