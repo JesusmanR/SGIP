@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BusquedaAgotada, productoPorCodigo, productosPorTexto } from '../../servicios/api/caja.js'
 import { PINTURA, PRODUCTOS as PRODUCTOS_DE_PRUEBA, SIN_PRECIO, TORNILLO, prepararApi } from './ayuda.js'
+import { PESOS } from '../../servicios/formato.js'
 import BuscadorProducto from './BuscadorProducto.jsx'
 
 vi.mock('../../servicios/api/caja.js')
@@ -484,7 +485,7 @@ describe('buscador de la caja: coincidencias mientras se escribe y cuadrícula i
     const lista = await screen.findByRole('list', { name: /para empezar a vender/i })
     expect(productosPorTexto).toHaveBeenCalledWith('')
     expect(within(lista).getAllByRole('button')).toHaveLength(12)
-    const primera = within(lista).getByRole('button', { name: 'Agregar Producto 0' })
+    const primera = within(lista).getByRole('button', { name: /^Agregar Producto 0 / })
     expect(primera).toHaveTextContent('C-0')
     expect(primera).toHaveTextContent(/1\.000/)
     await userEvent.click(primera)
@@ -524,7 +525,7 @@ describe('buscador de la caja: coincidencias mientras se escribe y cuadrícula i
     await userEvent.type(campo(), 'p')
     await act(async () => { soltar() })
     await userEvent.clear(campo())
-    expect(await screen.findByRole('button', { name: 'Agregar Pintura blanca' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^Agregar Pintura blanca / })).toBeInTheDocument()
     expect(productosPorTexto.mock.calls.filter((c) => c[0] === '')).toHaveLength(1)
   })
 
@@ -576,19 +577,22 @@ describe('buscador de la caja: coincidencias mientras se escribe y cuadrícula i
   })
 
   describe('tarjetas de la cuadrícula', () => {
-    it('el precio y el motivo se anuncian con aria-describedby, no los tapa el nombre accesible', async () => {
+    // WCAG 2.5.3: el nombre lleva lo que se ve, en su orden; delante, lo que hace el botón.
+    it('el nombre accesible dice que agrega y, tal como se leen, el producto, su código y su precio o su motivo', async () => {
       montarConCuadricula()
       const lista = await screen.findByRole('list', { name: /para empezar a vender/i })
-      const buena = within(lista).getByRole('button', { name: 'Agregar Pintura blanca' })
-      expect(buena).toHaveAccessibleDescription(/20\.000/)
-      const mala = within(lista).getByRole('button', { name: `Agregar ${SIN_PRECIO.nombre}` })
-      expect(mala).toHaveAccessibleDescription(new RegExp(SIN_PRECIO.motivoNoVendible))
+      const buena = within(lista).getByRole('button', { name: /^Agregar Pintura blanca / })
+      expect(buena).toHaveAccessibleName(`Agregar Pintura blanca ${PINTURA.codigo} ${PESOS.format(20000)}`)
+      const mala = within(lista).getByRole('button', { name: new RegExp(`^Agregar ${SIN_PRECIO.nombre} `) })
+      expect(mala).toHaveAccessibleName(`Agregar ${SIN_PRECIO.nombre} ${SIN_PRECIO.codigo} ${SIN_PRECIO.motivoNoVendible}`)
+      // Ya está en el nombre: una descripción lo leería dos veces.
+      expect(buena).not.toHaveAccessibleDescription()
     })
 
     it('una tarjeta no vendible usa aria-disabled (sigue en el orden del teclado) y no agrega nada', async () => {
       montarConCuadricula()
       const lista = await screen.findByRole('list', { name: /para empezar a vender/i })
-      const mala = within(lista).getByRole('button', { name: `Agregar ${SIN_PRECIO.nombre}` })
+      const mala = within(lista).getByRole('button', { name: new RegExp(`^Agregar ${SIN_PRECIO.nombre} `) })
       expect(mala).toHaveAttribute('aria-disabled', 'true')
       expect(mala).not.toBeDisabled()
       await userEvent.click(mala)
