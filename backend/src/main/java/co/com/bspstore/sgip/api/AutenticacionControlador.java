@@ -33,9 +33,9 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * Es una capa delgada del paquete {@code api}: recibe la petición, la valida con los DTO y delega en la lógica
  * ({@code ServicioAutenticacion}, {@code ServicioRegistro}, {@code ServicioSesion}, {@code ServicioRecuperacion}), que
- * son las que deciden y hablan con los repositorios. Las rutas de ingreso, registro, salida y recuperación son públicas (ver
- * {@code ConfiguracionSeguridad}): salir lo es para poder borrar siempre la cookie de sesión, y solo cierra la sesión
- * de un token que {@code FiltroSesion} haya validado. El cambio de clave sí exige la sesión, y
+ * son las que deciden y hablan con los repositorios. Las rutas de ingreso, registro, salida y recuperación son públicas
+ * (ver {@code ConfiguracionSeguridad}): salir lo es para poder borrar siempre la cookie de sesión, y solo cierra la
+ * sesión de un token que {@code FiltroSesion} haya validado. El cambio de clave sí exige la sesión, y
  * {@code FiltroCambioClave} deja pasar a ambos aunque la clave inicial esté pendiente de cambiar. Los errores de
  * negocio los convierte en respuestas {@code ManejadorErrores}.
  */

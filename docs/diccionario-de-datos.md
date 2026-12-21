@@ -1,6 +1,6 @@
 # Diccionario de datos
 
-Esquema **final** de la base `sgip` (MySQL 9.7, motor InnoDB, `utf8mb4`): el resultado de aplicar en orden todas las migraciones, las V1 a V31 de `database/migrations/` (las aplica `database/aplicar.sh`, con la V8 de datos de demostración) y las V32 a V55 de `backend/src/main/resources/db/migration/` (las aplica Flyway; ver ADR-0023). Son **50 tablas, 6 vistas y 4 funciones**.
+Esquema **final** de la base `sgip` (MySQL 9.7, motor InnoDB, `utf8mb4`): el resultado de aplicar en orden todas las migraciones, las V1 a V31 de `database/migrations/` (las aplica `database/aplicar.sh`, con la V8 de datos de demostración) y las V32 a V58 de `backend/src/main/resources/db/migration/` (las aplica Flyway; ver ADR-0023). Son **50 tablas, 6 vistas y 4 funciones**.
 
 Este documento se generó leyendo el `information_schema` de una base construida con esas migraciones (lo que ve aquí es lo que hay, no lo que se planeó); el propósito de cada tabla sale de los comentarios de las migraciones y del código del back. Las tablas que el back construido todavía no usa se marcan **esquema previsto, sin uso en el back**.
 
@@ -86,6 +86,8 @@ Quien entra al sistema. `empresa_id` es nulo solo en el super administrador, que
 | `pin_bloqueado_en` | `datetime` | sí | — |  | Desde cuándo el PIN está bloqueado para autorizar. |
 | `pin_errados_emitidos` | `tinyint unsigned` | no | `0` |  | Fallos seguidos que este usuario comete al apuntar a un administrador que no vale (de otra empresa, inactivo o sin PIN): el fallo se le cuenta a él y no al objetivo. |
 | `pin_emision_bloqueada_en` | `datetime` | sí | — |  | Desde cuándo está bloqueado para pedir autorizaciones. |
+| `terminos_version` | `varchar(20)` | sí | — |  | Versión de los términos que aceptó al registrar su negocio: la fecha del texto (`2026-12-21`). Nula en los usuarios que creó otra persona (V58). |
+| `terminos_aceptados_en` | `datetime` | sí | — |  | Cuándo los aceptó (hora de Bogotá, la pone la aplicación, ADR-0030). Nula junto con la versión (V58). |
 
 **Clave primaria:** `(usuario_id)`
 
@@ -104,6 +106,7 @@ Quien entra al sistema. `empresa_id` es nulo solo en el super administrador, que
 - `ck_usuarios_intentos`: `(intentos_fallidos between 0 and 50)`
 - `ck_usuarios_pin_bloqueo`: `((pin_bloqueado_en is null) or (pin_hash is not null))`
 - `ck_usuarios_pin_intentos`: `((pin_intentos between 0 and 50) and (pin_errados_emitidos between 0 and 50))`
+- `ck_usuarios_terminos`: `((terminos_version is null) = (terminos_aceptados_en is null))`
 
 **Tablas que dependen de ella:** `auditoria_accesos`, `auditoria_plataforma`, `cargas_precios`, `cierres_caja`, `codigos_recuperacion`, `cola_sincronizacion`, `cotizaciones`, `devoluciones`, `domicilios_venta`, `movimientos_inventario`, `ordenes_compra`, `pagos_venta`, `recepciones`, `sesiones`, `venta_items`, `venta_retenciones`, `ventas`.
 
@@ -140,7 +143,7 @@ Una fila por ingreso. Guarda el hash SHA-256 del token, no el token: si la base 
 
 ### auditoria_accesos
 
-Bitácora de intentos de ingreso, exitosos o no, y de los eventos de PIN y recuperación de clave. Conserva el correo usado aunque no corresponda a un usuario: ese es el caso que interesa auditar.
+Bitácora de intentos de ingreso, exitosos o no, y de los eventos de PIN, de recuperación de clave y de registro de negocios. Conserva el correo usado aunque no corresponda a un usuario: ese es el caso que interesa auditar.
 
 *Uso en el back construido:* en uso.
 
@@ -151,7 +154,7 @@ Bitácora de intentos de ingreso, exitosos o no, y de los eventos de PIN y recup
 | `usuario_id` | `int` | sí | — | FK→usuarios |  |
 | `correo` | `varchar(120)` | no | — |  |  |
 | `exitoso` | `BOOL` | no | — |  | Si el intento fue válido. |
-| `motivo` | `varchar(60)` | sí | — |  | Causa del fallo o del evento (por ejemplo, cuenta bloqueada). |
+| `motivo` | `varchar(60)` | sí | — |  | Causa del fallo o del evento (por ejemplo, cuenta bloqueada). `REGISTRO_INTENTO` es cada intento de registrar un negocio, salga bien o mal (siempre con `exitoso` en 0): con él se cuenta el tope por hora y origen, y no es un ingreso. |
 | `origen` | `varchar(60)` | sí | — |  |  |
 | `fecha` | `datetime` | no | `CURRENT_TIMESTAMP` |  | Fecha y hora del hecho. |
 
@@ -343,7 +346,7 @@ Configuración clave-valor de la plataforma (sin empresa), con vigencia. Hoy el 
 
 ### auditoria_plataforma
 
-Bitácora de lo que hace el super administrador: altas, activaciones y desactivaciones de empresas, cambios de UVT y de impuestos, desbloqueos de usuarios, cambios de identidad de una empresa (una fila por campo cambiado) y cambios y solicitudes de plan.
+Bitácora de lo que hace el super administrador: altas, activaciones y desactivaciones de empresas, cambios de UVT y de impuestos, desbloqueos de usuarios, cambios de identidad de una empresa (una fila por campo cambiado) y cambios y solicitudes de plan. Cuando un negocio se registra solo, el responsable de su `EMPRESA_ALTA` es el propio administrador que acaba de nacer, con el motivo `registro propio`.
 
 *Uso en el back construido:* en uso.
 
