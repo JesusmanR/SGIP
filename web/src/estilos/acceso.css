@@ -79,6 +79,17 @@
 .acceso .requisito { display: inline-flex; align-items: center; gap: var(--espacio-1); font-size: .78rem; color: var(--tinta-3); }
 .acceso .requisito.cumplido { color: var(--exito); font-weight: 600; }
 
+/* ── Términos: texto para leer, en una columna de ancho cómodo ── */
+.acceso--terminos { place-items: start center; padding: var(--espacio-5) var(--espacio-4) calc(2 * var(--espacio-5)); }
+.acceso--terminos article { width: 100%; max-width: 65ch; font-size: 1rem; line-height: 1.6; overflow-wrap: anywhere; }
+.acceso--terminos h2 { margin: calc(1.5 * var(--espacio-5)) 0 var(--espacio-2); font-size: 1.15rem; line-height: 1.3; text-wrap: balance; }
+.acceso--terminos section p { margin: 0 0 var(--espacio-3); text-wrap: pretty; }
+.acceso--terminos .terminos-responsable { margin: 0; }
+.acceso--terminos .terminos-responsable div { display: flex; flex-wrap: wrap; gap: 0 var(--espacio-3); margin-bottom: var(--espacio-1); }
+.acceso--terminos .terminos-responsable dt { flex: 0 0 6rem; color: var(--tinta-3); }
+.acceso--terminos .terminos-responsable dd { margin: 0; }
+.acceso--terminos .terminos-responsable em { font-style: normal; font-weight: 600; color: var(--aviso); }
+
 @media (min-width: 48rem) {
   .acceso--ingreso { grid-template-columns: 1fr 1fr; align-items: stretch; }
   .acceso--ingreso .acceso-formulario { align-self: center; padding: var(--espacio-5); order: 2; }

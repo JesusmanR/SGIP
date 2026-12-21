@@ -21,6 +21,7 @@ import { incluye } from './servicios/plan.js'
 import Landing from './landing/Landing.jsx'
 // La vitrina pública del catálogo QR también va en el paquete principal, por la misma razón que la landing.
 import Vitrina from './paginas/publico/Vitrina.jsx'
+import Terminos from './paginas/publico/Terminos.jsx'
 import { puedeVer, seccionDe, seccionesDe } from './secciones.js'
 import { borrarSesion, debeCambiarClave, haySesion, inicioSegunRol, leerSesion } from './servicios/sesion.js'
 
@@ -159,6 +160,7 @@ export default function App() {
       <Route path="/" element={<Principal />} />
       <Route path="/acceso" element={<Acceso />} />
       <Route path="/recuperar-clave" element={<RecuperarClave />} />
+      <Route path="/terminos" element={<Terminos />} />
       <Route path="/c/:clave" element={<Vitrina />} />
       <Route path="/cambiar-clave" element={<SoloConSesion><CambiarClave /></SoloConSesion>} />
       <Route element={<ArmazonConSesion />}>
