@@ -125,6 +125,6 @@ test.describe('a 200 % de zoom (683×384)', () => {
       await cabeAlAncho(page, control)
     }
     await abrirMenu(page)
-    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Catálogo' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Catálogo', exact: true })).toBeVisible()
   })
 })
