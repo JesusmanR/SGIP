@@ -9,6 +9,7 @@ import co.com.bspstore.sgip.logica.CredencialesInvalidasException;
 import co.com.bspstore.sgip.logica.ServicioAutenticacion;
 import co.com.bspstore.sgip.logica.ServicioSesion;
 import co.com.bspstore.sgip.logica.recuperacion.ServicioRecuperacion;
+import co.com.bspstore.sgip.logica.registro.ServicioRegistro;
 import co.com.bspstore.sgip.modelo.Rol;
 import co.com.bspstore.sgip.modelo.Usuario;
 import org.junit.jupiter.api.AfterEach;
@@ -41,6 +42,7 @@ class AutenticacionControladorTest {
     @Mock ServicioAutenticacion servicio;
     @Mock ServicioSesion sesiones;
     @Mock ServicioRecuperacion recuperacion;
+    @Mock ServicioRegistro registro;
 
     AutenticacionControlador controlador;
     MockHttpServletRequest peticion = new MockHttpServletRequest();
@@ -48,7 +50,7 @@ class AutenticacionControladorTest {
 
     @BeforeEach
     void preparar() {
-        controlador = new AutenticacionControlador(servicio, sesiones, recuperacion, false);
+        controlador = new AutenticacionControlador(servicio, sesiones, recuperacion, registro, false);
         peticion.setRemoteAddr("10.0.0.5");
         var u = new UsuarioAutenticado(7, "ana@tienda.co", "VENDEDOR", 4, true);
         SecurityContext c = SecurityContextHolder.createEmptyContext();

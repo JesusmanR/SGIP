@@ -14,6 +14,7 @@ import co.com.bspstore.sgip.logica.ServicioSesion;
 import co.com.bspstore.sgip.logica.correo.EnviadorDeCorreo;
 import co.com.bspstore.sgip.logica.recuperacion.ServicioRecuperacion;
 import co.com.bspstore.sgip.logica.recuperacion.TareaDeRecuperacion;
+import co.com.bspstore.sgip.logica.registro.ServicioRegistro;
 import co.com.bspstore.sgip.modelo.AuditoriaAcceso;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
 import org.junit.jupiter.api.BeforeEach;
@@ -77,6 +78,7 @@ class RecuperacionControladorTest {
     @MockitoBean AuditoriaAccesoRepositorio auditoria;
     @MockitoBean RepositorioCodigosRecuperacion codigos;
     @MockitoBean EnviadorDeCorreo enviador;
+    @MockitoBean ServicioRegistro registro;
 
     @BeforeEach
     void empresaActiva() {
