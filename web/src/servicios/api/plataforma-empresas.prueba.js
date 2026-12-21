@@ -40,6 +40,11 @@ describe('apiPlataformaEmpresas', () => {
     expect(pedir).toHaveBeenLastCalledWith('/plataforma/empresas/4/desactivar', { method: 'POST', body: { motivo: null } })
   })
 
+  it('activa con el plan elegido', async () => {
+    await apiPlataformaEmpresas.activar(4, '', 'CRECE')
+    expect(pedir).toHaveBeenLastCalledWith('/plataforma/empresas/4/activar', { method: 'POST', body: { motivo: null, plan: 'CRECE' } })
+  })
+
   it('lista los usuarios de una empresa con GET', async () => {
     await apiPlataformaEmpresas.listarUsuarios(4)
     expect(pedir).toHaveBeenLastCalledWith('/plataforma/empresas/4/usuarios')
