@@ -36,6 +36,8 @@ test('la plataforma baja una empresa a Emprende; su administrador ve lo cerrado 
     await expect(page.getByText('Empresa desactivada.')).toBeVisible()
   }
   await activar.click()
+  // Con qué plan queda, a la vista antes de confirmar: el que tiene, porque la empresa no pidió ninguno.
+  await expect(page.getByRole('combobox', { name: 'Plan', exact: true })).toHaveValue('EMPRENDE')
   await page.getByRole('button', { name: 'Sí, activar' }).click()
   await expect(page.getByText('Empresa activada.')).toBeVisible()
 
