@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
@@ -635,7 +636,7 @@ class ServicioPlataformaTest {
 
     @Test
     void activarAnotaElEstadoAnteriorQueDespuesDelUpdateYaNoExistiria() {
-        when(plataforma.estadoDe(5)).thenReturn(Optional.of(EstadoEmpresa.PRUEBA));
+        when(plataforma.estadoDeConBloqueo(5)).thenReturn(Optional.of(EstadoEmpresa.PRUEBA));
         when(plataforma.buscar(5)).thenReturn(Optional.of(empresaEnPlataforma(5)));
 
         assertTrue(servicio.activar(5, "pago recibido", null).isPresent());
@@ -661,7 +662,7 @@ class ServicioPlataformaTest {
 
     @Test
     void pedirElEstadoEnElQueLaEmpresaYaEstaNoCambiaNadaNiEnsuciaLaBitacora() {
-        when(plataforma.estadoDe(5)).thenReturn(Optional.of(EstadoEmpresa.ACTIVA));
+        when(plataforma.estadoDeConBloqueo(5)).thenReturn(Optional.of(EstadoEmpresa.ACTIVA));
         when(plataforma.buscar(5)).thenReturn(Optional.of(empresaEnPlataforma(5)));
 
         assertTrue(servicio.activar(5, null, null).isPresent(), "la operación no falla, no cambia nada");
@@ -673,6 +674,7 @@ class ServicioPlataformaTest {
     @Test
     void unaEmpresaQueNoExisteDevuelveVacioYNoEscribeNada() {
         when(plataforma.estadoDe(404)).thenReturn(Optional.empty());
+        when(plataforma.estadoDeConBloqueo(404)).thenReturn(Optional.empty());
 
         assertTrue(servicio.activar(404, null, null).isEmpty());
         assertTrue(servicio.desactivar(404, null).isEmpty());
@@ -698,10 +700,15 @@ class ServicioPlataformaTest {
 
     /** La empresa 4 con su plan guardado y, si no es nulo, el que pidió su administrador. */
     private void empresaConPlan(EstadoEmpresa estado, Plan guardado, Plan pedido) {
+        empresaConPlan(estado, guardado, pedido, HOY.plusDays(20));
+    }
+
+    private void empresaConPlan(EstadoEmpresa estado, Plan guardado, Plan pedido, LocalDate finPrueba) {
         when(plataforma.estadoDe(4)).thenReturn(Optional.of(estado));
+        when(plataforma.estadoDeConBloqueo(4)).thenReturn(Optional.of(estado));
         when(plataforma.planDe(4)).thenReturn(Optional.of(guardado.name()));
         when(plataforma.suscripcionDe(4)).thenReturn(Optional.of(new SuscripcionDePlan(guardado.name(), estado,
-                HOY.plusDays(20), pedido == null ? null : new SolicitudDePlan(pedido, HOY.atTime(9, 0)))));
+                finPrueba, pedido == null ? null : new SolicitudDePlan(pedido, HOY.atTime(9, 0)))));
         when(plataforma.buscar(4)).thenReturn(Optional.of(empresaEnPlataforma(4)));
     }
 
@@ -779,7 +786,11 @@ class ServicioPlataformaTest {
         verify(plataforma, never()).registrar(any(), any(), any(), any(), any(), any(), any(), any());
     }
 
-    /** Quien crea un usuario o un producto toma la suscripción y después lee la empresa: al revés se abrazarían. */
+    /**
+     * Quien crea un usuario o un producto toma la suscripción y después lee la empresa: al revés se abrazarían. Y la
+     * fila de la empresa se toma antes de anotar: la llave foránea de la bitácora la bloquea compartida, y pedirla
+     * exclusiva después se abrazaría con quien la estuviera esperando.
+     */
     @Test
     void activarTomaLaSuscripcionAntesQueLaEmpresa() {
         empresaConPlan(EstadoEmpresa.PRUEBA, Plan.EMPRENDE, Plan.CRECE);
@@ -788,14 +799,15 @@ class ServicioPlataformaTest {
 
         InOrder orden = inOrder(plataforma);
         orden.verify(plataforma).bloquearSuscripcion(4);
-        orden.verify(plataforma).estadoDe(4);
-        orden.verify(plataforma).cambiarPlanConservandoSolicitud(4, Plan.CRECE);
+        orden.verify(plataforma).estadoDeConBloqueo(4);
+        orden.verify(plataforma).registrar(USUARIO_SUPER_ADMIN, 4, AccionPlataforma.CAMBIO_PLAN,
+                "suscripciones", "plan", "4", "EMPRENDE", "CRECE", null);
         orden.verify(plataforma).cambiarEstado(4, EstadoEmpresa.ACTIVA);
     }
 
     @Test
     void sinSuscripcionSeActivaSinPlanPeroNoConPlan() {
-        when(plataforma.estadoDe(4)).thenReturn(Optional.of(EstadoEmpresa.PRUEBA));
+        when(plataforma.estadoDeConBloqueo(4)).thenReturn(Optional.of(EstadoEmpresa.PRUEBA));
         when(plataforma.planDe(4)).thenReturn(Optional.empty());
         when(plataforma.buscar(4)).thenReturn(Optional.of(empresaEnPlataforma(4)));
 
@@ -1027,10 +1039,14 @@ class ServicioPlataformaTest {
         verify(plataforma, never()).cambiarPlan(any(), any());
     }
 
-    /** En prueba, limpiar el pedido le mostraría al cliente «Elige un plan» como si no hubiera elegido. */
-    @Test
-    void cambiarAlPlanPedidoEnPruebaConservaLaSolicitud() {
-        empresaConPlan(EstadoEmpresa.PRUEBA, Plan.EMPRENDE, Plan.CRECE);
+    /**
+     * En prueba, vigente o vencida, limpiar el pedido le mostraría al cliente «Elige un plan» como si no hubiera
+     * elegido.
+     */
+    @ParameterizedTest(name = "la prueba termina en {0} días")
+    @ValueSource(ints = {20, -1})
+    void cambiarAlPlanPedidoEnPruebaConservaLaSolicitud(int diasParaElFin) {
+        empresaConPlan(EstadoEmpresa.PRUEBA, Plan.EMPRENDE, Plan.CRECE, HOY.plusDays(diasParaElFin));
 
         servicio.cambiarPlan(4, new SolicitudCambioPlan(Plan.CRECE, null));
 

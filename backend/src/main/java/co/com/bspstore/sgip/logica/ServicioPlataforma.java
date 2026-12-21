@@ -266,9 +266,10 @@ public class ServicioPlataforma {
      */
     @Transactional
     public Optional<EmpresaEnPlataforma> activar(Integer empresaId, String motivo, Plan planONull) {
-        // 1. El turno de la suscripción y, ya con él, el estado de la empresa.
+        // 1. El turno de la suscripción y, ya con él, el de la empresa: su estado se lee con la fila tomada, antes de
+        // anotar nada, porque la bitácora la bloquearía compartida y el cambio de estado la necesita exclusiva.
         plataforma.bloquearSuscripcion(empresaId);
-        Optional<EstadoEmpresa> anterior = plataforma.estadoDe(empresaId);
+        Optional<EstadoEmpresa> anterior = plataforma.estadoDeConBloqueo(empresaId);
         if (anterior.isEmpty()) {
             return Optional.empty();
         }

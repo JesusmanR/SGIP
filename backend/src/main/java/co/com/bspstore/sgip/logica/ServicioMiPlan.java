@@ -73,8 +73,9 @@ public class ServicioMiPlan {
      * guardado: nadie lo eligió, es el que le tocó al nacer, y sin esto quien se registra solo nunca podría quedarse
      * con Emprende. Ya activada (o desactivada), pedir el que tiene es un 400.
      *
-     * Toma primero la fila de la suscripción ({@code FOR UPDATE}) y solo toca esa tabla: es el mismo orden de
-     * quien crea un usuario o un producto (la suscripción y después la empresa), de modo que no se abrazan.
+     * Toma primero la fila de la suscripción ({@code FOR UPDATE}) y solo bloquea y actualiza esa tabla; de la
+     * empresa lee el estado sin bloquear, y al anotar en la bitácora la llave foránea la toma compartida. Es el mismo
+     * orden de quien crea un usuario o un producto (la suscripción y después la empresa), de modo que no se abrazan.
      * La bitácora anota al administrador, su empresa y el plan pedido.
      */
     @Transactional
