@@ -4,13 +4,18 @@ import userEvent from '@testing-library/user-event'
 import { BrowserRouter } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import Bienvenida from './Bienvenida.jsx'
+import Bienvenida, { useBienvenida } from './Bienvenida.jsx'
 
 const MENSAJE = 'Tu cuenta quedó lista. Tienes todo SGIP gratis por 30 días.'
 
+function Pagina() {
+  const [visible, ocultar] = useBienvenida()
+  return <main>{visible && <Bienvenida alCerrar={ocultar} />}<h1>Buenos días, Ana</h1></main>
+}
+
 /** Con el historial real del navegador: volver a pintar es lo mismo que recargar la página. */
 function pintar() {
-  return render(<BrowserRouter><main><Bienvenida /><h1>Buenos días, Ana</h1></main></BrowserRouter>)
+  return render(<BrowserRouter><Pagina /></BrowserRouter>)
 }
 const llegarCon = (estado) => window.history.replaceState({ usr: estado, key: 'k', idx: 0 }, '', '/panel')
 
