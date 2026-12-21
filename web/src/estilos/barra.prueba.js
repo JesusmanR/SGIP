@@ -62,6 +62,23 @@ describe('puntero táctil en la barra', () => {
   })
 })
 
+describe('insignia de la prueba que enlaza a «Mi plan»', () => {
+  const insignia = leer('contador-prueba')
+  it.each(['(max-width: 48rem)', '(pointer: coarse)'])('con %s se toca en 44 px', (condicion) => {
+    expect(cuerpoDe(media(insignia, condicion) ?? '', 'a.account-badge')).toMatch(/min-height:\s*var\(--toque-minimo\)/)
+  })
+  it('en escritorio conserva sus 42 px', () => {
+    expect(cuerpoDe(insignia, '.account-badge')).toMatch(/min-height:\s*42px/)
+  })
+  it('el foco se ve: usa el anillo común de los enlaces y no lo quita', () => {
+    expect(leer('tokens')).toMatch(/:where\(a,[^)]*\):focus-visible\s*\{[^}]*outline:\s*2px solid var\(--acento\)/)
+    expect(insignia).not.toMatch(/outline:\s*(none|0)/)
+  })
+  it('los últimos 5 días toma el color de aviso', () => {
+    expect(cuerpoDe(insignia, '.contador-prueba--por-terminar')).toMatch(/background:\s*var\(--aviso-fondo\)/)
+  })
+})
+
 describe('sello y avatar del menú', () => {
   it('el sello usa su propio fondo y barras de --sobre-chrome, iguales en ambos temas', () => {
     expect(cuerpoDe(armazon, '.marca-sello')).toMatch(/background:\s*var\(--sello-fondo\)/)
