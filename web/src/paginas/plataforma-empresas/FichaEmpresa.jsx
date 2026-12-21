@@ -61,8 +61,11 @@ function confirmacionDe(accion, e, activos) {
 function Ficha({ empresa, usuarios, recargar, avisoInicial }) {
   const [confirmando, setConfirmando] = useState(null)
   const [motivo, setMotivo] = useState('')
-  // Con qué plan queda al activarla. Sin plan guardado (empresa sin suscripción) no se ofrece ni se manda.
+  // El plan elegido a mano al activar; null mientras nadie toque el selector.
   const [plan, setPlan] = useState(null)
+  // Con qué plan queda: lo elegido, lo que pidió la empresa o lo que tiene. Se deriva para que una recarga de la
+  // ficha no deje a la vista uno viejo. Sin plan guardado (empresa sin suscripción) no se ofrece ni se manda.
+  const planAlActivar = empresa.plan ? plan ?? empresa.planSolicitado ?? empresa.plan : undefined
   const [enviando, setEnviando] = useState(false)
   const [exito, setExito] = useState(avisoInicial ?? null)
   const [error, setError] = useState(null)
@@ -92,10 +95,13 @@ function Ficha({ empresa, usuarios, recargar, avisoInicial }) {
     setError(null)
     setExito(null)
     const accion = confirmando
-    const mensaje = confirmacionDe(accion, empresa, activos).exito
+    let mensaje = confirmacionDe(accion, empresa, activos).exito
     try {
-      if (accion === 'activar') await apiPlataformaEmpresas.activar(empresa.empresaId, motivo.trim(), plan ?? undefined)
-      else await apiPlataformaEmpresas.desactivar(empresa.empresaId, motivo.trim())
+      if (accion === 'activar') {
+        const activada = await apiPlataformaEmpresas.activar(empresa.empresaId, motivo.trim(), planAlActivar)
+        // El plan que quedó lo dice el servidor: si otra persona la activó antes, no es el de este selector.
+        if (activada?.plan) mensaje += ` Quedó con el plan ${nombreDePlan(activada.plan)}.`
+      } else await apiPlataformaEmpresas.desactivar(empresa.empresaId, motivo.trim())
       // El botón que abrió la confirmación cambia con el nuevo estado: el foco va a un lugar estable.
       destino.current = 'estable'
       setConfirmando(null)
@@ -112,12 +118,12 @@ function Ficha({ empresa, usuarios, recargar, avisoInicial }) {
     }
   }
 
-  /** Abre la confirmación de la acción elegida con el motivo en blanco y el plan que pidió la empresa o, si no pidió, el que tiene. */
+  /** Abre la confirmación de la acción elegida con el motivo en blanco y sin plan elegido a mano. */
   function abrir(accion) {
     setError(null)
     setExito(null)
     setMotivo('')
-    setPlan(empresa.plan ? empresa.planSolicitado ?? empresa.plan : null)
+    setPlan(null)
     setConfirmando(accion)
   }
 
@@ -177,9 +183,9 @@ function Ficha({ empresa, usuarios, recargar, avisoInicial }) {
           alConfirmar={cambiarEstado}
           alCancelar={() => setConfirmando(null)}
         >
-          {confirmando === 'activar' && plan && (
+          {confirmando === 'activar' && planAlActivar && (
             <Campo etiqueta="Plan">
-              <select value={plan} onChange={(e) => setPlan(e.target.value)}>
+              <select value={planAlActivar} disabled={enviando} onChange={(e) => setPlan(e.target.value)}>
                 {PLANES.map((p) => <option key={p.codigo} value={p.codigo}>{p.nombre}</option>)}
               </select>
             </Campo>
