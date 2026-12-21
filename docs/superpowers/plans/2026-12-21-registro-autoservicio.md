@@ -59,15 +59,18 @@ public class AltaDeEmpresa {
 }
 ```
 
-`ServicioPlataforma.darDeAlta(SolicitudAltaEmpresa)` conserva firma, textos, orden y respuesta: llama a `crear(solicitud, new Origen.Plataforma(responsable()))` y devuelve `plataforma.buscar(...)`.
+Constructor nuevo: `ServicioPlataforma(RepositorioPlataforma, UsuarioRepositorio, AltaDeEmpresa, Clock, PoliticaDeBloqueo)`.
 
-- [ ] **Step 1: pruebas rojas** en `AltaDeEmpresaTest` (Mockito, reloj fijo; `usuarios.save` asigna id como hacen las pruebas de `ServicioPlataformaTest`):
+`ServicioPlataforma.darDeAlta(SolicitudAltaEmpresa)` conserva firma, textos y respuesta: llama a `crear(solicitud, new Origen.Plataforma(responsable()))` y devuelve `plataforma.buscar(...)`.
+
+- [ ] **Step 1: pruebas rojas** en `AltaDeEmpresaTest` (Mockito, reloj fijo; `usuarios.save` asigna el id 31 con `thenAnswer` y `ReflectionTestUtils.setField`, patrón de `ServicioProductoTest:163`; sin id, el responsable esperado y el real serían los dos `null`):
   - `delegadaPorLaPlataformaExigeCambiarLaClave`: `assertTrue(alta.administrador().isCambioClaveRequerido())`; `registrar(1, empresaId, EMPRESA_ALTA, "empresas", "900123456", null, "PRUEBA", "administrador inicial ana@tienda.co")`.
-  - `elRegistroPropioNoExigeCambiarLaClaveYRespondeElNuevoAdministrador`: `assertFalse(...isCambioClaveRequerido())`; el responsable de `registrar` es el id del usuario guardado y el motivo es `"registro propio"`.
+  - `elRegistroPropioNoExigeCambiarLaClaveYRespondeElNuevoAdministrador`: `assertFalse(...isCambioClaveRequerido())`; el responsable de `registrar` es `eq(31)` y el motivo es `"registro propio"`.
+  - `crearExigeUnaTransaccionAbierta`: por reflexión, `propagation() == MANDATORY`.
   - `unCorreoRepetidoNoEscribeNada` y `unDocumentoRepetidoNoEscribeNada`: excepción y `never()` sobre `insertarEmpresa`.
 - [ ] **Step 2:** `./mvnw -q test -Dtest=AltaDeEmpresaTest` falla porque la clase no existe.
 - [ ] **Step 3:** mover los pasos 1 a 7 de `darDeAlta` a `AltaDeEmpresa.crear`, con sus comentarios. Para no exigir cambio de clave usar `Usuario.cambiarClave(hash)`, que ya apaga la marca; no añadir un setter. `responsable()` se queda en `ServicioPlataforma`.
-- [ ] **Step 4:** adaptar los constructores de las pruebas sin cambiar sus aserciones. Comprobación del backend en verde.
+- [ ] **Step 4:** adaptar los constructores de las pruebas sin cambiar sus aserciones. En ellas `AltaDeEmpresa` se construye con `new` y **el mismo reloj** de la prueba; nunca con `@Autowired` (sin transacción abierta, `MANDATORY` fallaría y solo se vería en CI) ni como mock. Comprobación del backend en verde.
 - [ ] **Step 5:** commits `test: …` y `refactor: el alta de una empresa vive en AltaDeEmpresa`.
 
 ---
@@ -78,7 +81,7 @@ public class AltaDeEmpresa {
 - Create: `backend/src/main/resources/db/migration/V58__aceptacion_de_terminos.sql`
 - Create en `backend/src/main/java/co/com/bspstore/sgip/`: `api/dto/SolicitudRegistro.java`, `logica/registro/ServicioRegistro.java`, `logica/registro/TopeDeRegistro.java`, `logica/registro/AltaConSesion.java`, `logica/registro/OrigenDeRegistro.java`, `logica/registro/TerminosDelServicio.java`, `logica/LimiteDeRegistroException.java`, `logica/TerminosDesactualizadosException.java`
 - Modify: `modelo/Usuario.java`, `modelo/MotivoRechazo.java`, `api/AutenticacionControlador.java`, `api/ManejadorErrores.java`, `config/ConfiguracionSeguridad.java`, `config/FiltroCambioClave.java`, `datos/RepositorioCodigosRecuperacion.java` o un repositorio propio para el conteo, `docs/api.md`, `docs/diccionario-de-datos.md`
-- Test: `logica/registro/ServicioRegistroTest`, `TopeDeRegistroTest`, `OrigenDeRegistroTest`, `api/RegistroControladorTest`, `api/RutasPublicasTest`, `config/FiltroCambioClaveTest`, `config/FiltroEmpresaActivaTest`, `datos/RegistroConBaseTest`
+- Test: `logica/registro/ServicioRegistroTest`, `TopeDeRegistroTest`, `OrigenDeRegistroTest`, `api/RegistroControladorTest`, `api/RutasPublicasTest`, `config/FiltroCambioClaveTest`, `config/FiltroEmpresaActivaTest`, `datos/RegistroConBaseTest`; y las que dependen del constructor del controlador: `AutenticacionControladorTest` (argumento nuevo) y `SesionEnCookieTest`, `RecuperacionControladorTest`, `AutorizacionPorRolTest` (`@MockitoBean ServicioRegistro`)
 
 **Interfaces:**
 - Consumes: `AltaDeEmpresa.crear(solicitud, new Origen.RegistroPropio())` → `Alta(empresaId, administrador)`; `ServicioSesion.abrir(Usuario, String origen, String dispositivo)`; `AuditoriaAcceso.evento(...)` y `.exitoso(Usuario, String)`; `RespuestaLogin.de(Usuario, String)`; `CookieDeSesion.emitir(token, cookieSegura)`.
@@ -112,7 +115,8 @@ Tipos de error: `urn:sgip:registro:limite` (429, título «Demasiados intentos»
 - [ ] **Step 3:** implementar. `TopeDeRegistro.exigir` no es transaccional: `auditoria.save` confirma por sí solo y el conteo es otra lectura. El conteo es `origen = :origen AND motivo = 'REGISTRO_INTENTO' AND fecha >= :desde`.
 - [ ] **Step 4: pruebas rojas de web** en `RegistroControladorTest` (patrón de `RecuperacionControladorTest`/`SesionEnCookieTest`):
   - 201 con `Set-Cookie` y el cuerpo de `RespuestaLogin`, sin pedir cambio de clave;
-  - 400 por cada campo de la tabla del spec, incluido `juan@gmail`, clave de 7 y de 101 y `terminosVersion` ausente;
+  - `" Ana@Tienda.CO "` da 201: el patrón admite espacios alrededor y pide al menos dos caracteres tras el último punto;
+  - 400 por cada campo de la tabla del spec, incluidos `juan@gmail` y `juan@gmail.c`, clave de 7 y de 101 y `terminosVersion` ausente;
   - 400 `documento-invalido` y `registro:terminos`; 409 `correo-repetido` y `nit-repetido`; 429 `registro:limite`;
   - un cuerpo con `"plan":"PRO","estado":"ACTIVA","rol":"SUPER_ADMIN"` da 201 y el servicio recibe la solicitud sin ellos;
   - `GET` a la ruta sin sesión da 401;
@@ -124,7 +128,7 @@ Tipos de error: `urn:sgip:registro:limite` (429, título «Demasiados intentos»
   - `laBitacoraNombraAlNuevoAdministrador`; `guardaLaVersionYLaFechaDeLosTerminos`;
   - `unRepetidoNoDejaEmpresaPeroSiCuentaElIntento`, con `900.123.456` frente a uno guardado `900123456-1`;
   - `entraConSuClaveSinCambiarla`;
-  - `quinceIntentosALaVezDejanPasarDiezComoMaximo`; `dosAltasDistintasALaVezTerminanBien`.
+  - `quinceIntentosALaVezDejanPasarDiezComoMaximo` (además, todo rechazo es `LimiteDeRegistroException` y quedan 15 filas `REGISTRO_INTENTO`; cada prueba usa su propio origen); `dosAltasDistintasALaVezTerminanBien`.
 - [ ] **Step 8:** `docs/api.md` (endpoint, errores y que ya hay un límite en el registro) y diccionario (dos columnas; el responsable de `EMPRESA_ALTA` puede ser el propio administrador). Comprobación del backend en verde.
 - [ ] **Step 9:** commits por ciclo; el último `feat: cada administrador puede registrar su negocio`.
 
@@ -141,12 +145,16 @@ Tipos de error: `urn:sgip:registro:limite` (429, título «Demasiados intentos»
 - `MiPlan` gana `boolean porElegir` justo después de `enPrueba`; `SituacionDePlan` también.
 - `record SolicitudActivacion(@Size(max = 200) String motivo, Plan plan)`, los dos opcionales. `SolicitudCambioEstado` queda para `desactivar`.
 - `ServicioPlataforma.activar(Integer empresaId, String motivo, Plan planONull)`.
-- `RepositorioPlataforma`: `limpiarSolicitudDePlanSiEs(Integer empresaId, Plan plan)` y una forma de cambiar el plan sin limpiar la solicitud.
+- `RepositorioPlataforma.limpiarSolicitudDePlanSiEs(Integer empresaId, Plan plan)` y `cambiarPlanConservandoSolicitud(Integer empresaId, Plan plan)`; `cambiarPlan` no cambia.
+- `activar` sin suscripción: sin `plan`, activa como hoy; con `plan`, `RecursoNoEncontradoException("La empresa no tiene una suscripción.")`.
 
 Reglas exactas: spec §5.6.
 
 - [ ] **Step 1: pruebas rojas.**
-  - `ServicioMiPlanTest`: con estado `PRUEBA` pedir el guardado se acepta (vigente y vencida) y con `ACTIVA` da «Ya tienes el plan Emprende.»; `inOrder`: `bloquearSuscripcion` antes de `estadoDe`; `porElegir` es `true` en prueba vigente y vencida y `false` en `ACTIVA` y `DESACTIVADA`.
+  - `ServicioMiPlanTest`: con estado `PRUEBA` pedir el guardado se acepta (vigente y vencida) y con `ACTIVA` da «Ya tienes el plan Emprende.»; `inOrder`: `bloquearSuscripcion` antes de `estadoDe`; `porElegir` se copia de la situación. En la prueba existente de la línea 189, stub explícito `estadoDe → ACTIVA` y `enPrueba = false`.
+  - `ServicioPlanTest`, sobre `situacionDe`: `porElegir` es `true` en prueba vigente y vencida y `false` en `ACTIVA`, en `DESACTIVADA` y sin suscripción.
+  - `PlanApiConBaseTest:215` y `:232` describen reglas que ahora solo rigen con la empresa activa: ponen antes `empresas.estado = 'ACTIVA'`, y se añade el caso en `PRUEBA` de cada una.
+  - Las llamadas existentes a `activar` en `ServicioPlataformaTest` pasan `null` como tercer argumento, con las mismas aserciones.
   - `ServicioPlataformaTest`:
     - `activarConElPlanPedidoLoGuardaYLimpiaLaSolicitud` (anota `CAMBIO_PLAN` y `EMPRESA_ACTIVACION`);
     - `activarConOtroPlanDejaLaSolicitudPendiente`;
@@ -177,12 +185,13 @@ Skill `impeccable`, modo Operate. Boceto, textos y comportamiento: spec §6.1 y 
 - [ ] **Step 1: pruebas rojas de `Registro.prueba.jsx`:**
   - envía exactamente el cuerpo de arriba, sin repetición de la clave, con `ciudad`/`telefono` recortados y `null` si están vacíos;
   - vacío: no llama a la API, muestra el motivo en cada obligatorio y el foco está en «Nombre del negocio»;
-  - `juan@gmail`, documento `900123456-1`, clave de 7, «Las contraseñas no coinciden.» y «Para crear tu cuenta tienes que aceptar los términos.»;
+  - `juan@gmail` y `juan@gmail.c`, documento `900123456-1`, clave de 7, «Las contraseñas no coinciden.» y «Para crear tu cuenta tienes que aceptar los términos.»;
   - 409 y 400 con `type` marcan su campo; el de correo ofrece «Iniciar sesión»; 429, `registro:terminos`, 409 sin `type` y sin conexión van arriba con el foco en el aviso;
   - tras un error conserva todo lo escrito; doble clic, una sola llamada; botón «Creando tu cuenta…»;
   - éxito: guarda la sesión, navega a `/panel` con `{ bienvenida: true }` y reemplaza la historia;
-  - con sesión abierta redirige a `inicioSegunRol()`;
-  - al terminar no quedan datos de la cuenta anterior: usar la misma limpieza que ya hace el ingreso y comprobar que `guardarSesion` la cubre (`empresaActual`, `logoEnMemoria`, `ventaPendiente`).
+  - con sesión abierta redirige a su inicio. La redirección va en un envoltorio de `App.jsx`, como `Principal`, o se decide una sola vez al montar: si `Registro` mira `haySesion()` en cada pintada, la sesión recién guardada dispararía un `<Navigate>` que borra la bienvenida;
+  - la prueba del éxito usa el enrutador real y comprueba que la bienvenida se ve en `/panel`;
+  - al terminar no quedan datos de la cuenta anterior: al recibir el 201, `borrarSesion()` y después `guardarSesion(sesion)`, nunca antes de la respuesta (`guardarSesion` sola no limpia). La prueba siembra una venta pendiente, un logo y una empresa en memoria y afirma que los tres quedan vacíos.
 - [ ] **Step 2: pruebas rojas de lo demás:** `/terminos` muestra la versión y «Por completar antes de publicar» donde falta un dato del responsable; `TERMINOS.version` es igual a la constante leída con `readFileSync` de `backend/src/main/java/co/com/bspstore/sgip/logica/registro/TerminosDelServicio.java`; las dos rutas son públicas en `App.prueba.jsx`; `/auth/registro` no lleva `X-SGIP-Usuario`; `Acceso` enlaza «Créala gratis»; el pie de la landing enlaza `/terminos`; `Bienvenida` aparece con el estado, se cierra con «Cerrar aviso» (foco al título de la página) y no aparece al recargar.
 - [ ] **Step 3:** implementar. El enlace a los términos dentro de la casilla abre en pestaña nueva y su nombre lo dice (texto oculto «(se abre en otra pestaña)»). Los dos grupos son `fieldset` con `legend`. A 360 px no hay desplazamiento horizontal.
 - [ ] **Step 4:** redactar `terminos.js` con los cinco puntos del spec §6.2, en lenguaje llano, sin inventar datos del responsable ni promesas de disponibilidad.
