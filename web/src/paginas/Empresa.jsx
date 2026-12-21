@@ -9,6 +9,7 @@ import TarjetaSeccion from '../componentes/comun/TarjetaSeccion.jsx'
 import SubirImagen from '../componentes/SubirImagen.jsx'
 import { useDatos } from '../hooks/useDatos.js'
 import { api } from '../servicios/api.js'
+import { FORMA_DE_CORREO } from '../servicios/correo.js'
 import { invalidarEmpresaActual } from '../servicios/empresaActual.js'
 import { prepararImagen } from '../servicios/imagenes.js'
 import { esAdministrador } from '../servicios/sesion.js'
@@ -107,7 +108,6 @@ const CONTACTO = [
   ['telefono', 'Teléfono', 20],
   ['correoContacto', 'Correo de contacto', 120],
 ]
-const FORMA_DE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 /** De la empresa a los valores del formulario (los nulos pasan a texto vacío). */
 const textoDe = (empresa) => Object.fromEntries(CONTACTO.map(([campo]) => [campo, empresa[campo] ?? '']))
 

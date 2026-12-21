@@ -6,11 +6,10 @@ import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import EnlaceVerPlanes, { esLimiteDePlan } from '../../componentes/EnlaceVerPlanes.jsx'
 import { apiUsuarios } from '../../servicios/api/usuarios.js'
+import { FORMA_DE_CORREO } from '../../servicios/correo.js'
 import { invalidarEmpresaActual } from '../../servicios/empresaActual.js'
 import { ROLES } from './roles.js'
 import '../../estilos/usuarios.css'
-
-const FORMA_DE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /** Por qué no se puede enviar lo escrito; cada campo con su mensaje, o `null`. */
 function motivos(modo, d) {
