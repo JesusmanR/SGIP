@@ -77,6 +77,18 @@ public class Usuario {
     @Column(name = "cambio_clave_req", nullable = false)
     private boolean cambioClaveRequerido = true;
 
+    /** Versión de los términos que aceptó al registrarse; nula en los usuarios que creó otra persona (V58). */
+    @Column(name = "terminos_version", length = 20)
+    private String terminosVersion;
+
+    /**
+     * Cuándo los aceptó, en hora de Bogotá. El tipo explícito hace que la hora llegue a la base tal cual: el de
+     * omisión la pasa por la zona de la JVM, y en un servidor en UTC guardaría cinco horas menos (ADR-0030).
+     */
+    @JdbcTypeCode(SqlTypes.LOCAL_DATE_TIME)
+    @Column(name = "terminos_aceptados_en")
+    private LocalDateTime terminosAceptadosEn;
+
     @Column(name = "creado_en", insertable = false, updatable = false)
     private LocalDateTime creadoEn;
 
@@ -133,6 +145,12 @@ public class Usuario {
         this.cambioClaveRequerido = false;
     }
 
+    /** Deja constancia de qué texto de los términos aceptó y cuándo (hora de Bogotá). Las dos cosas o ninguna. */
+    public void aceptarTerminos(String version, LocalDateTime en) {
+        this.terminosVersion = version;
+        this.terminosAceptadosEn = en;
+    }
+
     /** Desactiva la cuenta: ya no puede ingresar, pero su historial se conserva. */
     public void desactivar() {
         this.activo = false;
@@ -179,5 +197,7 @@ public class Usuario {
     public LocalDateTime getBloqueadoEn() { return bloqueadoEn; }
     public int getIntentosFallidos() { return intentosFallidos; }
     public boolean isCambioClaveRequerido() { return cambioClaveRequerido; }
+    public String getTerminosVersion() { return terminosVersion; }
+    public LocalDateTime getTerminosAceptadosEn() { return terminosAceptadosEn; }
     public LocalDateTime getCreadoEn() { return creadoEn; }
 }
