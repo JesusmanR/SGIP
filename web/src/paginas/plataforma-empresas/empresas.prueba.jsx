@@ -2,7 +2,7 @@
  * Sección Empresas de la plataforma (pantallas 70, 71, 74 y 75). Se prueba
  * montada en sus rutas, con el módulo de API simulado y el ErrorApi real.
  */
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -240,7 +240,55 @@ describe('ficha de una empresa', () => {
       await userEvent.type(within(caja).getByLabelText(/motivo/i), 'Pagó')
       await userEvent.click(within(caja).getByRole('button', { name: 'Sí, activar' }))
       expect(apiPlataformaEmpresas.activar).toHaveBeenCalledExactlyOnceWith(4, 'Pagó', 'PRO')
-      expect(await screen.findByText('Empresa activada.')).toBeInTheDocument()
+    })
+
+    it('el éxito nombra el plan que devolvió el servidor, no el que se pidió', async () => {
+      apiPlataformaEmpresas.activar.mockResolvedValue({ ...BASE, plan: 'EMPRENDE' })
+      const caja = await abrirConfirmacion(PIDIO)
+      await userEvent.click(within(caja).getByRole('button', { name: 'Sí, activar' }))
+      expect(await screen.findByText('Empresa activada. Quedó con el plan Emprende.')).toBeInTheDocument()
+    })
+
+    it('mientras se envía, el plan no se puede cambiar', async () => {
+      let terminar
+      apiPlataformaEmpresas.activar.mockReturnValue(new Promise((r) => { terminar = r }))
+      const caja = await abrirConfirmacion(PIDIO)
+      expect(within(caja).getByLabelText('Plan')).toBeEnabled()
+      await userEvent.click(within(caja).getByRole('button', { name: 'Sí, activar' }))
+      expect(within(caja).getByLabelText('Plan')).toBeDisabled()
+      terminar(BASE)
+      await screen.findByText(/empresa activada/i)
+    })
+
+    // Tras «Cambiar plan» la ficha se vuelve a pedir: «Activar» se puede abrir antes de que llegue lo nuevo.
+    async function abrirConLaFichaRecargando() {
+      let llegar
+      apiPlataformaEmpresas.ver.mockResolvedValueOnce({ ...PIDIO, planSolicitado: null })
+        .mockReturnValueOnce(new Promise((r) => { llegar = r }))
+      apiPlataformaEmpresas.cambiarPlan.mockResolvedValue({ ...PIDIO, plan: 'PRO', planSolicitado: null })
+      apiPlataformaEmpresas.activar.mockResolvedValue({ ...BASE, plan: 'PRO' })
+      montar('/plataforma/empresas/4')
+      await userEvent.selectOptions(await screen.findByLabelText('Plan nuevo'), 'PRO')
+      await userEvent.click(screen.getByRole('button', { name: 'Cambiar plan' }))
+      await screen.findByText('Plan cambiado a Pro.')
+      await userEvent.click(screen.getByRole('button', { name: 'Activar' }))
+      return () => act(async () => llegar({ ...PIDIO, plan: 'PRO', planSolicitado: null }))
+    }
+
+    it('si la ficha llega con otro plan y nadie tocó el selector, muestra y envía el nuevo', async () => {
+      const llega = await abrirConLaFichaRecargando()
+      expect(screen.getByLabelText('Plan')).toHaveValue('EMPRENDE')
+      await llega()
+      expect(screen.getByLabelText('Plan')).toHaveValue('PRO')
+      await userEvent.click(screen.getByRole('button', { name: 'Sí, activar' }))
+      expect(apiPlataformaEmpresas.activar).toHaveBeenCalledExactlyOnceWith(4, '', 'PRO')
+    })
+
+    it('si ya se eligió uno a mano, la recarga no lo cambia', async () => {
+      const llega = await abrirConLaFichaRecargando()
+      await userEvent.selectOptions(screen.getByLabelText('Plan'), 'CRECE')
+      await llega()
+      expect(screen.getByLabelText('Plan')).toHaveValue('CRECE')
     })
 
     it('al cancelar y volver a abrir, arranca otra vez en el pedido', async () => {
