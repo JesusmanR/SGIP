@@ -3,6 +3,7 @@ package co.com.bspstore.sgip.datos;
 import co.com.bspstore.sgip.api.dto.MedioDePago;
 import co.com.bspstore.sgip.api.dto.SolicitudAltaEmpresa;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
+import co.com.bspstore.sgip.logica.AltaDeEmpresa;
 import co.com.bspstore.sgip.logica.PoliticaDeBloqueo;
 import co.com.bspstore.sgip.logica.ServicioMediosPago;
 import co.com.bspstore.sgip.logica.ServicioPlataforma;
@@ -107,7 +108,9 @@ class CambioDeActivoConcurrenteConBaseTest {
 
     @Test
     void dosDesactivacionesALaVezDejanUnMedioActivoYUnSoloExito() throws Exception {
-        new ServicioPlataforma(plataforma, usuarios, roles, Clock.systemUTC(), new PoliticaDeBloqueo(15))
+        new ServicioPlataforma(plataforma, usuarios,
+                new AltaDeEmpresa(plataforma, usuarios, roles, Clock.systemUTC()), Clock.systemUTC(),
+                new PoliticaDeBloqueo(15))
                 .darDeAlta(new SolicitudAltaEmpresa(null, nit(), "Medios concurrentes " + marca, null, null, null,
                         null, "Administración", "admin-" + marca + "@ejemplo.co", "ClaveDePrueba2026"));
         Integer empresa = jdbc.sql("SELECT empresa_id FROM empresas WHERE nit = :nit")

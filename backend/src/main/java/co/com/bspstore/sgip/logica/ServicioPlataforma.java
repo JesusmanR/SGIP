@@ -8,25 +8,17 @@ import co.com.bspstore.sgip.api.dto.UsuarioEnPlataforma;
 import co.com.bspstore.sgip.config.ContextoEmpresa;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.datos.RepositorioPlataforma;
-import co.com.bspstore.sgip.datos.RolRepositorio;
 import co.com.bspstore.sgip.datos.UsuarioRepositorio;
 import co.com.bspstore.sgip.modelo.AccionPlataforma;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
 import co.com.bspstore.sgip.modelo.IdentidadDeEmpresa;
-import co.com.bspstore.sgip.modelo.Plan;
-import co.com.bspstore.sgip.modelo.Rol;
-import co.com.bspstore.sgip.modelo.TipoDocumentoEmpresa;
 import co.com.bspstore.sgip.modelo.Usuario;
-import co.com.bspstore.sgip.util.Hoy;
-import co.com.bspstore.sgip.util.Seguridad;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -47,12 +39,9 @@ import java.util.Optional;
 @Service
 public class ServicioPlataforma {
 
-    private static final String ROL_ADMINISTRADOR = "ADMINISTRADOR";
-    private static final Plan PLAN_POR_OMISION = Plan.EMPRENDE;
-
     private final RepositorioPlataforma plataforma;
     private final UsuarioRepositorio usuarios;
-    private final RolRepositorio roles;
+    private final AltaDeEmpresa alta;
     private final Clock reloj;
     private final PoliticaDeBloqueo bloqueo;
 
@@ -63,12 +52,12 @@ public class ServicioPlataforma {
      */
     public ServicioPlataforma(RepositorioPlataforma plataforma,
                               UsuarioRepositorio usuarios,
-                              RolRepositorio roles,
+                              AltaDeEmpresa alta,
                               Clock reloj,
                               PoliticaDeBloqueo bloqueo) {
         this.plataforma = plataforma;
         this.usuarios = usuarios;
-        this.roles = roles;
+        this.alta = alta;
         this.reloj = reloj;
         this.bloqueo = bloqueo;
     }
@@ -114,105 +103,17 @@ public class ServicioPlataforma {
     /**
      * Da de alta una empresa con su administrador inicial (RF-01).
      *
-     * Las ocho escrituras —empresa, suscripción, configuración, medios
-     * de pago, consumidor final, proveedor y categoría genéricos (V45), usuario y bitácora— van en una sola transacción, y no es
-     * celo: a medias queda una empresa en la que nadie puede entrar, o
-     * que no puede cobrar, y nadie de fuera puede crearle el primer
-     * usuario, porque crear usuarios es cosa de su propio administrador
-     * (RF-12). El estado irrecuperable no sería un dato perdido, sería
-     * un comercio inservible que además ocupa su identificación
-     * tributaria.
-     *
-     * Los dos choques posibles se comprueban antes de escribir para
-     * poder decir cuál es. La clave única de la base sigue ahí debajo por
-     * si dos altas simultáneas pasan la comprobación a la vez: entonces
-     * una de las dos revienta con un 1062 y la transacción se deshace
-     * entera, que es el resultado correcto aunque el mensaje sea peor.
+     * La creación vive en {@link AltaDeEmpresa}, que se une a esta transacción:
+     * las escrituras van en una sola y, si alguna falla, no queda ninguna. Aquí
+     * solo se dice quién responde en la bitácora (el super administrador) y se
+     * devuelve lo que quedó en la base.
      */
     @Transactional
     public EmpresaEnPlataforma darDeAlta(SolicitudAltaEmpresa solicitud) {
-        // 1. Se normalizan los datos de entrada: el documento de la empresa y el correo del administrador.
-        // NIT o CC más el número, sin puntos ni espacios y sin dígito de verificación (que nunca se
-        // pide). Es la misma regla del cambio de identidad, para que las dos rutas no discrepen.
-        TipoDocumentoEmpresa tipoDocumento = solicitud.tipoDocumento() == null
-                ? TipoDocumentoEmpresa.NIT : solicitud.tipoDocumento();
-        String nit = DocumentoEmpresa.normalizar(solicitud.nit());
-        String correoAdmin = solicitud.administradorCorreo().trim().toLowerCase(Locale.ROOT);
+        // 1. El núcleo crea la empresa y su administrador; el administrador debe cambiar la clave al entrar.
+        Integer empresaId = alta.crear(solicitud, new AltaDeEmpresa.Origen.Plataforma(responsable())).empresaId();
 
-        // 2. Se comprueban antes de escribir los dos choques posibles (documento y correo), para poder decir cuál es.
-        if (plataforma.existeNit(nit)) {
-            throw new NitRepetidoException(
-                    "Ya existe una empresa con el número de documento " + nit + ".");
-        }
-        if (usuarios.existsByCorreo(correoAdmin)) {
-            throw new CorreoRepetidoException(
-                    "El correo " + correoAdmin + " ya pertenece a un usuario de la plataforma.");
-        }
-
-        // 3. La empresa.
-        Integer empresaId = plataforma.insertarEmpresa(
-                tipoDocumento,
-                nit,
-                texto(solicitud.razonSocial()),
-                texto(solicitud.correoContacto()),
-                texto(solicitud.telefono()),
-                texto(solicitud.ciudad()));
-
-        // 4. Su suscripción de prueba y su configuración.
-        LocalDate hoy = Hoy.de(reloj);
-        // Treinta días calendario contados desde mañana (RF-04 de la v4,
-        // ADR-0031): el alta del 31 de enero vence el 2 de marzo. El número
-        // sale del parámetro vigente hoy, y fin_prueba es el último día de
-        // prueba, completo.
-        plataforma.insertarSuscripcion(
-                empresaId,
-                solicitud.plan() == null ? PLAN_POR_OMISION : solicitud.plan(),
-                hoy,
-                VigenciaDePrueba.finDePrueba(hoy, plataforma.diasDePrueba(hoy)));
-
-        plataforma.insertarConfiguracion(empresaId);
-
-        // 5. Lo que se siembra para que la empresa pueda operar desde el primer día: medios de pago, cliente genérico,
-        //    proveedor y categoría genéricos.
-        // Los medios de pago son lo único que se siembra, porque sin ellos
-        // no se puede registrar ninguna venta. Los márgenes NO: los decide
-        // el comercio producto por producto. Los impuestos tampoco: son
-        // opcionales, y una empresa sin reglas de IVA vende al precio
-        // (ADR-0024). Sembrar «valores por omisión» aquí le impondría al
-        // comercio un cobro que nadie le pidió.
-        plataforma.sembrarMediosDePago(empresaId, ServicioMediosPago.MEDIOS_DEL_ALTA);
-
-        // Y el cliente genérico: la primera venta del mostrador suele ser sin
-        // datos del comprador y la venta exige un cliente (RF-66).
-        plataforma.sembrarConsumidorFinal(empresaId,
-                ServicioClientes.NOMBRE_CONSUMIDOR_FINAL,
-                ServicioClientes.TIPO_CONSUMIDOR_FINAL,
-                ServicioClientes.IDENTIFICACION_CONSUMIDOR_FINAL,
-                texto(solicitud.ciudad()));
-
-        // Y el proveedor y la categoría del producto que se crea dentro de la venta: las dos
-        // columnas son obligatorias y la venta solo los busca, nunca los crea a mitad de una venta.
-        plataforma.sembrarSinProveedorYSinCategoria(empresaId);
-
-        // 6. El administrador inicial de la empresa, con la clave derivada (hash).
-        Rol rolAdministrador = roles.findByNombre(ROL_ADMINISTRADOR)
-                .orElseThrow(() -> new IllegalStateException(
-                        "No existe el rol " + ROL_ADMINISTRADOR
-                                + ". La semilla de la V7 no se aplicó."));
-        Usuario administrador = new Usuario(
-                rolAdministrador,
-                texto(solicitud.administradorNombre()),
-                correoAdmin,
-                Seguridad.derivar(solicitud.administradorClave()));
-        administrador.asignarEmpresa(empresaId);
-        usuarios.save(administrador);
-
-        // 7. El alta queda en la bitácora de plataforma, en la misma transacción.
-        plataforma.registrar(responsable(), empresaId, AccionPlataforma.EMPRESA_ALTA,
-                "empresas", nit, null, EstadoEmpresa.PRUEBA.name(),
-                "administrador inicial " + correoAdmin);
-
-        // 8. Respuesta.
+        // 2. Respuesta.
         // Se devuelve lo que quedó en la base y no lo que se pidió: así la
         // respuesta lleva las fechas y el conteo tal como el motor los
         // calculó, en lugar de lo que este método cree que escribió.

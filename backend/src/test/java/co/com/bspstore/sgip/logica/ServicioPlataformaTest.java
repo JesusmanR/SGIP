@@ -88,7 +88,9 @@ class ServicioPlataformaTest {
         Clock reloj = Clock.fixed(
                 ZonedDateTime.of(HOY.atTime(10, 0), ZoneId.of("America/Bogota")).toInstant(),
                 ZoneId.of("America/Bogota"));
-        servicio = new ServicioPlataforma(plataforma, usuarios, roles, reloj, new PoliticaDeBloqueo(MINUTOS_DE_BLOQUEO));
+        servicio = new ServicioPlataforma(plataforma, usuarios,
+                new AltaDeEmpresa(plataforma, usuarios, roles, reloj), reloj,
+                new PoliticaDeBloqueo(MINUTOS_DE_BLOQUEO));
         comoSuperAdmin();
     }
 
@@ -385,7 +387,8 @@ class ServicioPlataformaTest {
         Clock deNoche = Clock.fixed(
                 ZonedDateTime.of(alta.atTime(22, 0), ZoneId.of("America/Bogota")).toInstant(),
                 java.time.ZoneOffset.UTC);
-        servicio = new ServicioPlataforma(plataforma, usuarios, roles, deNoche,
+        servicio = new ServicioPlataforma(plataforma, usuarios,
+                new AltaDeEmpresa(plataforma, usuarios, roles, deNoche), deNoche,
                 new PoliticaDeBloqueo(MINUTOS_DE_BLOQUEO));
         altaViable(12, 30);
 
