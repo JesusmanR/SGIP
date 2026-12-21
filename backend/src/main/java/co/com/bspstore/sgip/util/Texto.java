@@ -21,4 +21,13 @@ public final class Texto {
         }
         return texto.substring(0, corte);
     }
+
+    /** Quita los espacios de los bordes y convierte el vacío en nulo, que es lo que admite una columna opcional. */
+    public static String oNulo(String texto) {
+        if (texto == null) {
+            return null;
+        }
+        String limpio = texto.trim();
+        return limpio.isEmpty() ? null : limpio;
+    }
 }

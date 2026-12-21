@@ -12,6 +12,7 @@ import co.com.bspstore.sgip.modelo.TipoDocumentoEmpresa;
 import co.com.bspstore.sgip.modelo.Usuario;
 import co.com.bspstore.sgip.util.Hoy;
 import co.com.bspstore.sgip.util.Seguridad;
+import co.com.bspstore.sgip.util.Texto;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -104,10 +105,10 @@ public class AltaDeEmpresa {
         Integer empresaId = plataforma.insertarEmpresa(
                 tipoDocumento,
                 nit,
-                texto(solicitud.razonSocial()),
-                texto(solicitud.correoContacto()),
-                texto(solicitud.telefono()),
-                texto(solicitud.ciudad()));
+                Texto.oNulo(solicitud.razonSocial()),
+                Texto.oNulo(solicitud.correoContacto()),
+                Texto.oNulo(solicitud.telefono()),
+                Texto.oNulo(solicitud.ciudad()));
 
         // 4. Su suscripción de prueba y su configuración.
         LocalDate hoy = Hoy.de(reloj);
@@ -139,7 +140,7 @@ public class AltaDeEmpresa {
                 ServicioClientes.NOMBRE_CONSUMIDOR_FINAL,
                 ServicioClientes.TIPO_CONSUMIDOR_FINAL,
                 ServicioClientes.IDENTIFICACION_CONSUMIDOR_FINAL,
-                texto(solicitud.ciudad()));
+                Texto.oNulo(solicitud.ciudad()));
 
         // Y el proveedor y la categoría del producto que se crea dentro de la venta: las dos
         // columnas son obligatorias y la venta solo los busca, nunca los crea a mitad de una venta.
@@ -153,7 +154,7 @@ public class AltaDeEmpresa {
         String claveHash = Seguridad.derivar(solicitud.administradorClave());
         Usuario administrador = new Usuario(
                 rolAdministrador,
-                texto(solicitud.administradorNombre()),
+                Texto.oNulo(solicitud.administradorNombre()),
                 correoAdmin,
                 claveHash);
         administrador.asignarEmpresa(empresaId);
@@ -178,14 +179,5 @@ public class AltaDeEmpresa {
                 "empresas", nit, null, EstadoEmpresa.PRUEBA.name(), motivo);
 
         return new Alta(empresaId, administrador);
-    }
-
-    /** Recorta y convierte el vacío en nulo, que es lo que la columna admite. */
-    private static String texto(String valor) {
-        if (valor == null) {
-            return null;
-        }
-        String limpio = valor.trim();
-        return limpio.isEmpty() ? null : limpio;
     }
 }

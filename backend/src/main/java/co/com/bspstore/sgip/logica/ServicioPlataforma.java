@@ -13,6 +13,7 @@ import co.com.bspstore.sgip.modelo.AccionPlataforma;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
 import co.com.bspstore.sgip.modelo.IdentidadDeEmpresa;
 import co.com.bspstore.sgip.modelo.Usuario;
+import co.com.bspstore.sgip.util.Texto;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -223,7 +224,7 @@ public class ServicioPlataforma {
         if (!anterior.get().equals(solicitud.plan().name())) {
             plataforma.registrar(responsable(), empresaId, AccionPlataforma.CAMBIO_PLAN,
                     "suscripciones", "plan", String.valueOf(empresaId),
-                    anterior.get(), solicitud.plan().name(), texto(solicitud.motivo()));
+                    anterior.get(), solicitud.plan().name(), Texto.oNulo(solicitud.motivo()));
         }
         return plataforma.buscar(empresaId);
     }
@@ -301,7 +302,7 @@ public class ServicioPlataforma {
         plataforma.cambiarEstado(empresaId, nuevo);
         plataforma.registrar(responsable(), empresaId, accion,
                 "empresas", String.valueOf(empresaId),
-                anterior.get().name(), nuevo.name(), texto(motivo));
+                anterior.get().name(), nuevo.name(), Texto.oNulo(motivo));
         return plataforma.buscar(empresaId);
     }
 
@@ -319,14 +320,5 @@ public class ServicioPlataforma {
                 .orElseThrow(() -> new IllegalStateException(
                         "Operación de plataforma sin usuario en el contexto. "
                                 + "Revise la cadena de seguridad."));
-    }
-
-    /** Recorta y convierte el vacío en nulo, que es lo que la columna admite. */
-    private static String texto(String valor) {
-        if (valor == null) {
-            return null;
-        }
-        String limpio = valor.trim();
-        return limpio.isEmpty() ? null : limpio;
     }
 }

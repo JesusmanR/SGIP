@@ -5,6 +5,7 @@ import co.com.bspstore.sgip.datos.RepositorioPlataforma;
 import co.com.bspstore.sgip.datos.RolRepositorio;
 import co.com.bspstore.sgip.datos.UsuarioRepositorio;
 import co.com.bspstore.sgip.modelo.AccionPlataforma;
+import co.com.bspstore.sgip.modelo.Plan;
 import co.com.bspstore.sgip.modelo.Rol;
 import co.com.bspstore.sgip.modelo.TipoDocumentoEmpresa;
 import co.com.bspstore.sgip.modelo.Usuario;
@@ -110,12 +111,26 @@ class AltaDeEmpresaTest {
     }
 
     @Test
+    void elRegistroPropioNaceEnEmprendeConTreintaDiasDePrueba() {
+        alta.crear(solicitud(), new AltaDeEmpresa.Origen.RegistroPropio());
+
+        verify(plataforma).insertarSuscripcion(EMPRESA_ID, Plan.EMPRENDE, HOY, HOY.plusDays(30));
+    }
+
+    @Test
     void crearExigeUnaTransaccionAbierta() throws NoSuchMethodException {
         Transactional transaccional = AltaDeEmpresa.class
                 .getMethod("crear", SolicitudAltaEmpresa.class, AltaDeEmpresa.Origen.class)
                 .getAnnotation(Transactional.class);
 
         assertEquals(Propagation.MANDATORY, transaccional.propagation());
+    }
+
+    /** Ni la empresa, ni el usuario, ni la bitácora: el choque se dice antes de la primera escritura. */
+    private void noEscribioNada() {
+        verify(plataforma, never()).insertarEmpresa(any(), any(), any(), any(), any(), any());
+        verify(usuarios, never()).save(any());
+        verify(plataforma, never()).registrar(any(), any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -125,7 +140,7 @@ class AltaDeEmpresaTest {
         assertThrows(CorreoRepetidoException.class,
                 () -> alta.crear(solicitud(), new AltaDeEmpresa.Origen.RegistroPropio()));
 
-        verify(plataforma, never()).insertarEmpresa(any(), any(), any(), any(), any(), any());
+        noEscribioNada();
     }
 
     @Test
@@ -135,6 +150,6 @@ class AltaDeEmpresaTest {
         assertThrows(NitRepetidoException.class,
                 () -> alta.crear(solicitud(), new AltaDeEmpresa.Origen.Plataforma(SUPER_ADMIN)));
 
-        verify(plataforma, never()).insertarEmpresa(any(), any(), any(), any(), any(), any());
+        noEscribioNada();
     }
 }
