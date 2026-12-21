@@ -16,6 +16,7 @@ import { guardarSesion } from './servicios/sesion.js'
 vi.mock('./servicios/api.js', () => ({ api: { salir: vi.fn(), empresa: vi.fn() }, ErrorApi: class extends Error {} }))
 
 vi.mock('./paginas/Acceso.jsx', () => ({ default: () => <p>pagina:/acceso</p> }))
+vi.mock('./paginas/publico/Terminos.jsx', () => ({ default: () => <p>pagina:/terminos</p> }))
 vi.mock('./landing/Landing.jsx', () => ({ default: () => <p>pagina:/landing</p> }))
 vi.mock('./paginas/CambiarClave.jsx', () => ({ default: () => <p>pagina:/cambiar-clave</p> }))
 vi.mock('./paginas/Panel.jsx', () => ({ default: () => <p>pagina:/panel</p> }))
@@ -191,6 +192,20 @@ describe('la dirección principal', () => {
     guardarSesion({ usuarioId: 1, nombre: 'Luis', rol: 'VENDEDOR' })
     ir('/')
     expect(await screen.findByText('pagina:/caja')).toBeInTheDocument()
+  })
+})
+
+describe('los términos', () => {
+  it('/terminos se lee sin sesión, fuera del armazón', async () => {
+    ir('/terminos')
+    expect(await screen.findByText('pagina:/terminos')).toBeInTheDocument()
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+  })
+
+  it('/terminos también se lee con sesión: no desvía a nadie', async () => {
+    guardarSesion({ usuarioId: 1, nombre: 'Luis', rol: 'VENDEDOR', debeCambiarClave: true })
+    ir('/terminos')
+    expect(await screen.findByText('pagina:/terminos')).toBeInTheDocument()
   })
 })
 
