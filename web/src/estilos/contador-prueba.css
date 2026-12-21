@@ -23,21 +23,34 @@
 .contador-prueba-ayuda { color: var(--tinta-3); font-size: var(--t-etiqueta); max-width: 28ch; line-height: 14px; }
 .contador-prueba-corto { display: none; }
 
-/* El último día pide atención: el aviso va en la pastilla del tiempo, con texto que ya dice qué pasa,
+/* Para el administrador en prueba la insignia es un enlace: se subraya «Elige tu plan», no toda la caja.
+   El foco es el anillo común de los enlaces (tokens.css). */
+a.account-badge { text-decoration: none; }
+a.account-badge .contador-prueba-ayuda { color: var(--tinta); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+a.account-badge:hover .contador-prueba-ayuda { text-decoration-thickness: 2px; }
+
+/* Los últimos 5 días piden atención: el aviso va en la pastilla del tiempo, con texto que ya dice qué pasa,
    de modo que el color no es la única señal. */
-.contador-prueba--ultimo-dia { background: var(--aviso-fondo); border-color: var(--aviso); }
-.contador-prueba--ultimo-dia > svg { color: var(--aviso); }
-.contador-prueba--ultimo-dia .contador-prueba-tiempo { color: var(--aviso); }
+.contador-prueba--por-terminar { background: var(--aviso-fondo); border-color: var(--aviso); }
+.contador-prueba--por-terminar > svg { color: var(--aviso); }
+.contador-prueba--por-terminar .contador-prueba-tiempo { color: var(--aviso); }
 
 @media (max-width: 48rem) {
   /* En el celular solo cabe la versión corta: «Prueba · N días», «Modo consulta» o «Plan X». */
   .account-badge { min-width: 0; padding: 2px 8px; }
-  /* Lo que no cabe se oculta a la vista, no al lector de pantalla: el aviso de modo consulta y cómo
-     activar la cuenta se siguen leyendo. */
+  /* Enlazada, se toca con el dedo. */
+  a.account-badge { min-height: var(--toque-minimo); }
+  /* Lo que no cabe se oculta a la vista, no al lector de pantalla: el aviso de modo consulta y
+     «Elige tu plan» se siguen leyendo. */
   .account-badge small, .contador-prueba-ayuda, .contador-prueba-largo {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
   }
   .contador-prueba-corto { display: inline; }
   .account-badge strong { font-size: var(--t-etiqueta); white-space: nowrap; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* La tableta de la caja: más ancha que un celular, pero también se toca con el dedo. */
+@media (pointer: coarse) {
+  a.account-badge { min-height: var(--toque-minimo); }
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { useEmpresaActual } from '../hooks/useEmpresaActual.js'
 import { apiPrueba } from '../servicios/api/prueba.js'
 import Icono from './comun/Icono.jsx'
@@ -12,8 +13,10 @@ const CADA_SEGUNDO = 1000
 // espera un poco antes de volver a preguntar, para no pedir en bucle.
 const MARGEN_AL_LLEGAR_A_CERO = 2000
 
+// En los últimos 5 días la insignia toma el color de aviso: hay tiempo de elegir plan antes de que venza.
+const POR_TERMINAR = 5 * DIA
+
 const ROLES = new Set(['ADMINISTRADOR', 'VENDEDOR'])
-const ACTIVAR = 'Para activar tu cuenta, comunícate con el equipo de SGIP.'
 const MODO_CONSULTA = 'Tu empresa está en modo consulta: puedes ver toda tu información, pero no registrar cambios.'
 
 /** El tiempo restante en palabras: días mientras falte más de uno, después horas y minutos. */
@@ -44,6 +47,18 @@ function textoDePlan(plan) {
   return `Plan ${bonito}`
 }
 
+/** La caja de la insignia: un enlace a «Mi plan» con «Elige tu plan», o solo la caja si no hay nada que elegir. */
+function Insignia({ elegir, className, children }) {
+  if (!elegir) return <div className={className}>{children}</div>
+  return (
+    <Link to="/mi-plan" className={className}>
+      {children}
+      {/* El espacio separa las palabras en el nombre del enlace; en pantalla no ocupa sitio. */}
+      {' '}<span className="contador-prueba-ayuda">Elige tu plan</span>
+    </Link>
+  )
+}
+
 /**
  * Cuánto le queda a la prueba gratuita (RF-73, ADR-0031).
  *
@@ -55,6 +70,9 @@ function textoDePlan(plan) {
  * Es la insignia de la cuenta en la barra superior: «PRUEBA GRATUITA» con el
  * tiempo, o «PLAN CONTRATADO» con el plan de la empresa activa (el nombre del plan
  * sale de `useEmpresaActual`; si no se conoce, dice «Cuenta activa»).
+ *
+ * Para el administrador en prueba, vigente o vencida, toda la insignia es un enlace a «Mi plan»: en el celular
+ * no cabe «Elige tu plan», pero la insignia se toca y el lector sí lo lee. El vendedor no puede elegir: la ve sin enlace.
  *
  * Nunca estorba: con otro rol o si la petición falla, no pinta nada. La escritura la decide el servidor, no esta pantalla.
  *
@@ -139,20 +157,22 @@ export default function ContadorPrueba({ rol }) {
   const region = <p className="oculto-visualmente" role="status">{anunciado}</p>
 
   if (enPrueba) {
-    const ultimoDia = restante < DIA
+    const porTerminar = restante < POR_TERMINAR
     return (
       <>
-        <div className={`contador-prueba account-badge account-badge--prueba${ultimoDia ? ' contador-prueba--ultimo-dia' : ''}`}>
+        <Insignia
+          elegir={administrador}
+          className={`contador-prueba account-badge account-badge--prueba${porTerminar ? ' contador-prueba--por-terminar' : ''}`}
+        >
           <Icono nombre="trend" tamano={16} />
           <span className="account-badge-texto">
-            <small>PRUEBA GRATUITA</small>
+            <small>PRUEBA GRATUITA</small>{' '}
             <strong className="contador-prueba-tiempo">
               <span className="contador-prueba-largo">{textoDePrueba(restante)}</span>
               <span className="contador-prueba-corto" aria-hidden="true">{`Prueba · ${tiempoCorto(restante)}`}</span>
             </strong>
           </span>
-          {administrador && <span className="contador-prueba-ayuda" title={ACTIVAR}>{ACTIVAR}</span>}
-        </div>
+        </Insignia>
         {region}
       </>
     )
@@ -161,7 +181,10 @@ export default function ContadorPrueba({ rol }) {
   if (datos.estado === 'PRUEBA_VENCIDA' || datos.estado === 'DESACTIVADA') {
     return (
       <>
-        <div className="contador-prueba contador-prueba--consulta account-badge account-badge--consulta">
+        <Insignia
+          elegir={administrador && datos.estado === 'PRUEBA_VENCIDA'}
+          className="contador-prueba contador-prueba--consulta account-badge account-badge--consulta"
+        >
           <Icono nombre="clock" tamano={16} />
           <span className="account-badge-texto">
             <strong className="contador-prueba-tiempo">
@@ -169,10 +192,7 @@ export default function ContadorPrueba({ rol }) {
               <span className="contador-prueba-corto" aria-hidden="true">Modo consulta</span>
             </strong>
           </span>
-          {administrador && datos.estado === 'PRUEBA_VENCIDA' && (
-            <span className="contador-prueba-ayuda" title={ACTIVAR}>{ACTIVAR}</span>
-          )}
-        </div>
+        </Insignia>
         {region}
       </>
     )
