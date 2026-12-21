@@ -74,6 +74,23 @@ describe('la página', () => {
     expect(texto).toMatch(/datos de tus (propios )?clientes/i)
   })
 
+  it('dice los plazos de la ley con su tope, en días hábiles', () => {
+    expect(todoElTexto()).toContain('La ley da hasta 10 días hábiles para responder una consulta y hasta 15 días hábiles '
+      + 'para un reclamo. Si no alcanzamos, te avisamos el motivo y la nueva fecha, que no puede pasar de 5 días hábiles '
+      + 'más para una consulta ni de 8 para un reclamo.')
+  })
+
+  it('no promete más consultas gratis de las que da la ley', () => {
+    expect(todoElTexto()).toContain('Puedes consultarlos gratis al menos una vez al mes.')
+    expect(todoElTexto()).not.toMatch(/no tiene costo/)
+  })
+
+  it('dice todo lo que se guarda: lo opcional del negocio y el navegador, solo cuando se abre una sesión', () => {
+    expect(todoElTexto()).toContain('y, si los agregas, el nombre comercial, la dirección y el logo')
+    expect(todoElTexto()).toContain('intenta registrarse o recupera su contraseña, guardamos el correo, la fecha y la dirección de internet (IP)')
+    expect(todoElTexto()).toContain('Cuando se abre una sesión, al entrar o al crear la cuenta, guardamos también qué navegador y qué tipo de equipo se usó.')
+  })
+
   it('no promete disponibilidad ni soporte', () => {
     expect(todoElTexto()).not.toMatch(/99[.,]|24\/7|24 horas|siempre disponible|garantiza|sin interrupciones/i)
   })
