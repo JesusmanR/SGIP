@@ -22,6 +22,8 @@
 /* Campos y botones: en celular 44 px de alto como mínimo y 16 px de letra,
    para que tocar acierte y el navegador no haga zoom al enfocar. */
 .acceso .campo input, .acceso .campo select { min-height: var(--toque-minimo); font-size: 1rem; }
+/* Con error el borde sigue rojo al enfocar: el contorno lleva todo el peso y tiene que ser del acento. */
+.acceso .campo input[aria-invalid="true"]:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
 .acceso .boton { min-height: var(--toque-minimo); }
 .acceso .acciones-formulario { display: flex; flex-wrap: wrap; gap: var(--espacio-3); margin-top: var(--espacio-5); }
 .acceso .acciones-formulario .boton { flex: 1 1 auto; }
