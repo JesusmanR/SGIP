@@ -8,6 +8,7 @@ import TablaOTarjetas from '../componentes/comun/TablaOTarjetas.jsx'
 import TarjetaSeccion from '../componentes/comun/TarjetaSeccion.jsx'
 import ActividadReciente from '../componentes/ActividadReciente.jsx'
 import AnilloInventario from '../componentes/AnilloInventario.jsx'
+import Bienvenida from '../componentes/Bienvenida.jsx'
 import GraficoMovimiento from '../componentes/GraficoMovimiento.jsx'
 import GraficoVentas from '../componentes/GraficoVentas.jsx'
 import { useDatos } from '../hooks/useDatos.js'
@@ -75,7 +76,12 @@ export default function Panel() {
       </div>
     )
   }
-  return <PanelAdministrador />
+  return (
+    <>
+      <Bienvenida />
+      <PanelAdministrador />
+    </>
+  )
 }
 
 /** Pide `GET /panel` en una sola llamada y pinta los tres estados: cargando (esqueleto), error/sin permiso y datos (o vacío). */

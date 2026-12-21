@@ -5,6 +5,16 @@
    Panel de indicadores (P-02)
    ===================================================================== */
 
+/* Bienvenida de quien acaba de crear su cuenta: sobre el título, con el mismo ancho y márgenes que la página. */
+.panel-bienvenida { max-width: var(--ancho-contenido); margin: 0 auto; padding: 1.5rem 1.5rem 0; }
+.panel-bienvenida .aviso {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: var(--espacio-2) var(--espacio-5); margin: 0;
+}
+.panel-bienvenida p { margin: 0; font-weight: 600; }
+.panel-bienvenida-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-1) var(--espacio-5); }
+.panel-bienvenida a { display: inline-flex; align-items: center; min-height: var(--toque-minimo); color: inherit; font-weight: 600; }
+
 .panel-criticas { min-width: 0; }
 .panel-criticas .tabla-tarjetas td, .panel-criticas .tabla-tarjetas th { vertical-align: top; }
 
