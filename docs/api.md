@@ -129,12 +129,12 @@ El ciclo de vida de las empresas, para el super administrador (RF-01 a RF-03).
 | `GET` | `/api/v1/plataforma/empresas` | SUPER_ADMIN | Lista las empresas de la plataforma con su estado y su suscripción. | — | `List<EmpresaEnPlataforma>` |
 | `GET` | `/api/v1/plataforma/empresas/{empresaId}` | SUPER_ADMIN | Detalle de una empresa. | ruta `{empresaId}` | `EmpresaEnPlataforma` |
 | `POST` | `/api/v1/plataforma/empresas` | SUPER_ADMIN | Da de alta una empresa (RF-01): crea la empresa, su suscripción de prueba (30 días calendario desde mañana, ADR-0031), su configuración, los medios de pago, el cliente «Consumidor final», el proveedor «Sin proveedor», la categoría «Sin categoría» y su primer administrador (con clave inicial que debe cambiar). 409 si el NIT o el correo ya existen. | cuerpo `SolicitudAltaEmpresa` | `EmpresaEnPlataforma` |
-| `POST` | `/api/v1/plataforma/empresas/{empresaId}/activar` | SUPER_ADMIN | Activa una empresa (RF-02, RF-03). | cuerpo `SolicitudCambioEstado`; ruta `{empresaId}` | `EmpresaEnPlataforma` |
+| `POST` | `/api/v1/plataforma/empresas/{empresaId}/activar` | SUPER_ADMIN | Activa una empresa (RF-02). El cuerpo y sus dos datos son opcionales. Con `plan`, la empresa queda con ese plan en la misma operación (y el cambio va a la bitácora); sin `plan`, conserva el guardado. La solicitud del cliente se limpia solo si pedía el plan con el que queda; si pedía otro, sigue pendiente. Con la empresa ya activa no cambia nada, tampoco el plan. 404 si la empresa no existe o si llega un `plan` y no tiene suscripción; 400 si el plan no es uno de los tres. | cuerpo `SolicitudActivacion` (opcional); ruta `{empresaId}` | `EmpresaEnPlataforma` |
 | `PUT` | `/api/v1/plataforma/empresas/{empresaId}/identidad` | SUPER_ADMIN | Cambia el tipo de documento, el NIT o CC y la razón social de una empresa: lo único que el administrador de la empresa no puede cambiar. Cada campo cambiado queda en `auditoria_plataforma`. | cuerpo `SolicitudIdentidad`; ruta `{empresaId}` | `EmpresaEnPlataforma` |
 | `GET` | `/api/v1/plataforma/empresas/{empresaId}/usuarios` | SUPER_ADMIN | Los usuarios de la empresa y cuáles no pueden entrar hoy (bloqueados o inactivos). | ruta `{empresaId}` | `List<UsuarioEnPlataforma>` |
 | `POST` | `/api/v1/plataforma/empresas/{empresaId}/usuarios/{usuarioId}/desbloquear` | SUPER_ADMIN | Levanta el bloqueo por intentos fallidos de un usuario de esa empresa (ADR-0028). | ruta `{empresaId}`; ruta `{usuarioId}` | sin cuerpo |
 | `POST` | `/api/v1/plataforma/empresas/{empresaId}/desactivar` | SUPER_ADMIN | Desactiva una empresa: queda en modo consulta (se lee todo, no se escribe). | cuerpo `SolicitudCambioEstado`; ruta `{empresaId}` | `EmpresaEnPlataforma` |
-| `PUT` | `/api/v1/plataforma/empresas/{empresaId}/plan` | SUPER_ADMIN | Cambia el plan guardado de la empresa y atiende su solicitud (la limpia). El motivo es opcional (hasta 200 caracteres) y va a la bitácora solo si el plan cambió. Vale también durante la prueba. 404 si la empresa no existe, 400 si el plan no es uno de los tres. | cuerpo `SolicitudCambioPlan`; ruta `{empresaId}` | `EmpresaEnPlataforma` |
+| `PUT` | `/api/v1/plataforma/empresas/{empresaId}/plan` | SUPER_ADMIN | Cambia el plan guardado de la empresa y atiende su solicitud (la limpia). El motivo es opcional (hasta 200 caracteres) y va a la bitácora solo si el plan cambió. Vale también durante la prueba; ahí, poner justo el plan que el cliente pidió conserva la solicitud hasta activar, y mandar el plan guardado la descarta. 404 si la empresa no existe, 400 si el plan no es uno de los tres. | cuerpo `SolicitudCambioPlan`; ruta `{empresaId}` | `EmpresaEnPlataforma` |
 
 ### `/api/v1/plataforma/tributario` (TributarioControlador)
 
@@ -178,7 +178,7 @@ Los datos de contacto de la empresa, editados por su administrador.
 | Método | Ruta | Rol | Qué hace | Entrada | Respuesta |
 |---|---|---|---|---|---|
 | `PUT` | `/api/v1/empresa` | ADMINISTRADOR | El administrador edita los cinco datos de contacto de su empresa (`nombreComercial`, `direccion`, `ciudad`, `telefono`, `correoContacto`); es una sustitución completa (lo que no llega queda vacío). Cualquier otro campo (NIT, razón social…) da 400 `urn:sgip:campo-no-permitido`. | cuerpo `SolicitudDatosEmpresa` | `EmpresaResumen` |
-| `POST` | `/api/v1/empresa/plan/solicitud` | ADMINISTRADOR | El administrador pide otro plan para su empresa; no lo cambia, deja la solicitud a la vista de la plataforma. Una segunda solicitud reemplaza la anterior. 204 sin cuerpo; 400 si el plan no existe o ya es el que tiene. Vale también con la prueba vencida (modo consulta). | cuerpo `SolicitudPlan` | sin cuerpo (204) |
+| `POST` | `/api/v1/empresa/plan/solicitud` | ADMINISTRADOR | El administrador pide un plan para su empresa; no lo cambia, deja la solicitud a la vista de la plataforma. Una segunda solicitud reemplaza la anterior. Con la empresa en prueba, vigente o vencida, puede pedir cualquiera de los tres, también el guardado. 204 sin cuerpo; 400 si el plan no existe o si, fuera de la prueba, ya es el que tiene. | cuerpo `SolicitudPlan` | sin cuerpo (204) |
 
 ### `/api/v1/empresa/catalogo-publico` (CatalogoPublicoControlador)
 
@@ -264,7 +264,7 @@ Ningún método recibe la empresa.
 | `GET` | `/api/v1/productos/{productoId}/imagen` | cualquier usuario de empresa | Sirve el archivo de la imagen principal de un producto. Binario; hay que mandar el token (por eso el front la trae con `fetch`). | ruta `{productoId}` | archivo binario |
 | `GET` | `/api/v1/imagenes/{imagenId}` | cualquier usuario de empresa | Sirve el archivo de una imagen. Binario. | ruta `{imagenId}` | archivo binario |
 | `GET` | `/api/v1/imagenes/{imagenId}/miniatura` | cualquier usuario de empresa | La versión pequeña de una imagen, para el catálogo. Binario. | ruta `{imagenId}` | archivo binario |
-| `GET` | `/api/v1/empresa` | cualquier usuario de empresa | Datos de la empresa de la sesión: `id`, `nit`, `razonSocial`, `tipoDocumento`, `nombreComercial`, `direccion`, `ciudad`, `telefono`, `correoContacto`, `logoUrl` y `plan`: el plan contratado, de **solo lectura** (viene de la suscripción de la empresa; `null` si no tiene). Solo esta ruta lo informa: el `PUT`, la subida del logo y los documentos lo dejan en `null`. Cualquier rol de empresa. | — | `EmpresaResumen` |
+| `GET` | `/api/v1/empresa` | cualquier usuario de empresa | Datos de la empresa de la sesión: `id`, `nit`, `razonSocial`, `tipoDocumento`, `nombreComercial`, `direccion`, `ciudad`, `telefono`, `correoContacto`, `logoUrl` y `plan`: el plan contratado, de **solo lectura** (viene de la suscripción de la empresa; `null` si no tiene). Solo esta ruta lo informa: el `PUT`, la subida del logo y los documentos lo dejan en `null`. Trae además `miPlan` (`MiPlan`). Cualquier rol de empresa. | — | `EmpresaResumen` |
 | `POST` | `/api/v1/empresa/logo` | ADMINISTRADOR | Sube el logo de la empresa (multipart, `archivo`), normalizado a 400 px. **El logo se guarda, se sirve y se imprime: `recibo.pdf` y el PDF de la cotización lo llevan arriba cuando la empresa tiene uno (RF-64); sin logo salen como antes.** | multipart `archivo` | `EmpresaResumen` |
 | `GET` | `/api/v1/empresa/logo` | cualquier usuario de empresa | Sirve el logo de la empresa. Binario. | — | archivo binario |
 
@@ -498,6 +498,7 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **LineaSolicitada** — `productoId`: Integer, `productoNuevo`: Object, `cantidad`: int, `descuento`: Descuento, `entregaEstimada`: LocalDate
 - **MedioDePago** — `id`: Integer, `nombre`: String, `tipo`: TipoMedio, `activo`: boolean
 - **MensajeRecuperacion** — `mensaje`: String
+- **MiPlan** — `actual`: Plan (el guardado), `efectivo`: Plan (el que rige; `PRO` con la prueba vigente), `enPrueba`: boolean, `porElegir`: boolean (`true` con la empresa en estado de prueba, vigente o vencida), `funciones`: List<Funcion>, `limites`: `{ usuarios, productos }` (`productos` es `null` sin tope), `uso`: `{ usuarios, productos }`, `solicitado`: Plan (`null` sin solicitud pendiente), `solicitadoEn`: LocalDateTime
 - **MovimientoDeInventario** — `movimientoId`: Long, `productoId`: Integer, `codigo`: String, `producto`: String, `tipo`: String, `cantidad`: Integer, `existenciaAnterior`: Integer, `existenciaPosterior`: Integer, `documento`: String, `motivo`: String, `recepcionId`: Long, `usuarioId`: Integer, `usuario`: String, `fecha`: LocalDateTime
 - **OrdenDeCompra** — `ordenId`: Long, `consecutivo`: String, `proveedorId`: Integer, `proveedor`: String, `usuarioId`: Integer, `usuario`: String, `estado`: String, `fecha`: LocalDateTime, `observacion`: String, `total`: BigDecimal, `items`: List<LineaDeOrden>
 - **PaginaDeClientes** — `elementos`: List<ClienteEnLista>, `pagina`: int, `tamano`: int, `total`: long
@@ -522,6 +523,7 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **SaldoDeCliente** — `saldo`: BigDecimal, `medioId`: Integer
 - **SolicitudActivoMedioPago** — `activo`: Boolean
 - **SolicitudAjuste** — `productoId`: Integer, `existenciaContada`: Integer, `motivo`: String, `documento`: String
+- **SolicitudActivacion** — `motivo`: String, opcional (máx. 200), `plan`: Plan (`EMPRENDE`, `CRECE` o `PRO`), opcional
 - **SolicitudAltaEmpresa** — `tipoDocumento`: TipoDocumentoEmpresa, `nit`: String, `razonSocial`: String, `correoContacto`: String, `telefono`: String, `ciudad`: String, `plan`: String, `administradorNombre`: String, `administradorCorreo`: String, `administradorClave`: String
 - **SolicitudAnulacion** — `motivo`: String
 - **SolicitudApertura** — `baseEfectivo`: BigDecimal

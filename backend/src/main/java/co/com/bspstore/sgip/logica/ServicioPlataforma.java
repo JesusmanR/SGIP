@@ -12,6 +12,8 @@ import co.com.bspstore.sgip.datos.UsuarioRepositorio;
 import co.com.bspstore.sgip.modelo.AccionPlataforma;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
 import co.com.bspstore.sgip.modelo.IdentidadDeEmpresa;
+import co.com.bspstore.sgip.modelo.Plan;
+import co.com.bspstore.sgip.modelo.SuscripcionDePlan;
 import co.com.bspstore.sgip.modelo.Usuario;
 import co.com.bspstore.sgip.util.Texto;
 import org.springframework.stereotype.Service;
@@ -199,6 +201,10 @@ public class ServicioPlataforma {
      * el nuevo, el motivo y el responsable en la bitácora. Se permite también durante la prueba: el plan efectivo
      * sigue siendo Pro hasta que termine. Vacío si la empresa no existe, para que el controlador responda 404.
      *
+     * Hay un caso en que la solicitud no se limpia: con la empresa en PRUEBA, si se le pone justo el plan que pidió.
+     * Sin ella el cliente volvería a ver «Elige un plan», como si no hubiera elegido; se limpia al activar.
+     * Descartar la solicitud es mandar el plan guardado, y eso sí la limpia.
+     *
      * Toma primero la fila de la suscripción y solo escribe en esa tabla: quien crea un usuario o un producto
      * sostiene la suscripción y después lee la empresa, así que pedir la fila de la empresa antes (como hace
      * {@code cambiarIdentidad}) se abrazaría con él. Si el plan no cambia no se anota nada, pero la solicitud
@@ -217,23 +223,80 @@ public class ServicioPlataforma {
             throw new RecursoNoEncontradoException("La empresa no tiene una suscripción.");
         }
 
-        // 2. Se escribe el plan nuevo y se limpia la solicitud.
-        plataforma.cambiarPlan(empresaId, solicitud.plan());
+        // 2. Se escribe el plan nuevo y se limpia la solicitud, salvo que sea la que el cliente hizo en su prueba.
+        boolean cambia = !anterior.get().equals(solicitud.plan().name());
+        if (cambia && loPidioEnPrueba(empresaId, solicitud.plan())) {
+            plataforma.cambiarPlanConservandoSolicitud(empresaId, solicitud.plan());
+        } else {
+            plataforma.cambiarPlan(empresaId, solicitud.plan());
+        }
 
         // 3. Se anota solo si el plan cambió.
-        if (!anterior.get().equals(solicitud.plan().name())) {
-            plataforma.registrar(responsable(), empresaId, AccionPlataforma.CAMBIO_PLAN,
-                    "suscripciones", "plan", String.valueOf(empresaId),
-                    anterior.get(), solicitud.plan().name(), Texto.oNulo(solicitud.motivo()));
+        if (cambia) {
+            anotarCambioDePlan(empresaId, anterior.get(), solicitud.plan(), solicitud.motivo());
         }
         return plataforma.buscar(empresaId);
     }
 
-    /** RF-02. Vacío si la empresa no existe, para que el controlador responda 404. */
+    private boolean loPidioEnPrueba(Integer empresaId, Plan plan) {
+        return plataforma.suscripcionDe(empresaId)
+                .filter(s -> s.estadoEmpresa() == EstadoEmpresa.PRUEBA)
+                .map(SuscripcionDePlan::solicitud)
+                .filter(pedida -> pedida.plan() == plan)
+                .isPresent();
+    }
+
+    private void anotarCambioDePlan(Integer empresaId, String anterior, Plan nuevo, String motivo) {
+        plataforma.registrar(responsable(), empresaId, AccionPlataforma.CAMBIO_PLAN,
+                "suscripciones", "plan", String.valueOf(empresaId), anterior, nuevo.name(), Texto.oNulo(motivo));
+    }
+
+    /**
+     * RF-02. Activa la empresa y, si llega un plan, la deja en ese: el que ve quien confirma, en la misma
+     * transacción. Sin plan se queda con el guardado. Vacío si la empresa no existe, para que el controlador
+     * responda 404.
+     *
+     * La solicitud del cliente se limpia solo si pedía el plan con el que la empresa queda. Si la cambió mientras
+     * la plataforma confirmaba, ni se aplica a ciegas ni se pierde: sigue pendiente a la vista.
+     *
+     * Activar una empresa ya activa no cambia nada, tampoco el plan: para eso está {@link #cambiarPlan}.
+     *
+     * Toma la fila de la suscripción antes que la de la empresa, en el mismo orden de quien crea un usuario o un
+     * producto, para no abrazarse con él.
+     */
     @Transactional
-    public Optional<EmpresaEnPlataforma> activar(Integer empresaId, String motivo) {
-        return cambiarEstado(empresaId, EstadoEmpresa.ACTIVA,
-                AccionPlataforma.EMPRESA_ACTIVACION, motivo);
+    public Optional<EmpresaEnPlataforma> activar(Integer empresaId, String motivo, Plan planONull) {
+        // 1. El turno de la suscripción y, ya con él, el estado de la empresa.
+        plataforma.bloquearSuscripcion(empresaId);
+        Optional<EstadoEmpresa> anterior = plataforma.estadoDe(empresaId);
+        if (anterior.isEmpty()) {
+            return Optional.empty();
+        }
+        if (anterior.get() == EstadoEmpresa.ACTIVA) {
+            return plataforma.buscar(empresaId);
+        }
+
+        // 2. El plan con el que queda y, si es el que pidió el cliente, su solicitud atendida.
+        fijarPlanAlActivar(empresaId, planONull, motivo);
+
+        // 3. El estado, con su propia fila en la bitácora.
+        escribirEstado(empresaId, anterior.get(), EstadoEmpresa.ACTIVA, AccionPlataforma.EMPRESA_ACTIVACION, motivo);
+        return plataforma.buscar(empresaId);
+    }
+
+    private void fijarPlanAlActivar(Integer empresaId, Plan planONull, String motivo) {
+        Optional<String> guardado = plataforma.planDe(empresaId);
+        if (planONull == null) {
+            guardado.flatMap(Plan::de).ifPresent(plan -> plataforma.limpiarSolicitudDePlanSiEs(empresaId, plan));
+            return;
+        }
+        String anterior = guardado.orElseThrow(
+                () -> new RecursoNoEncontradoException("La empresa no tiene una suscripción."));
+        if (!anterior.equals(planONull.name())) {
+            plataforma.cambiarPlanConservandoSolicitud(empresaId, planONull);
+            anotarCambioDePlan(empresaId, anterior, planONull, motivo);
+        }
+        plataforma.limpiarSolicitudDePlanSiEs(empresaId, planONull);
     }
 
     /**
@@ -298,12 +361,18 @@ public class ServicioPlataforma {
         if (anterior.get() == nuevo) {
             return plataforma.buscar(empresaId);
         }
-        // 3. Se cambia el estado y se anota en la bitácora con el estado anterior, el nuevo y el motivo.
+        // 3. Se cambia el estado y se anota.
+        escribirEstado(empresaId, anterior.get(), nuevo, accion, motivo);
+        return plataforma.buscar(empresaId);
+    }
+
+    /** Cambia el estado y lo anota en la bitácora con el anterior, el nuevo y el motivo. */
+    private void escribirEstado(Integer empresaId, EstadoEmpresa anterior, EstadoEmpresa nuevo,
+                                AccionPlataforma accion, String motivo) {
         plataforma.cambiarEstado(empresaId, nuevo);
         plataforma.registrar(responsable(), empresaId, accion,
                 "empresas", String.valueOf(empresaId),
-                anterior.get().name(), nuevo.name(), Texto.oNulo(motivo));
-        return plataforma.buscar(empresaId);
+                anterior.name(), nuevo.name(), Texto.oNulo(motivo));
     }
 
     /**

@@ -7,6 +7,7 @@ import co.com.bspstore.sgip.datos.ProductoRepositorio;
 import co.com.bspstore.sgip.datos.RepositorioPlataforma;
 import co.com.bspstore.sgip.datos.UsuarioRepositorio;
 import co.com.bspstore.sgip.modelo.AccionPlataforma;
+import co.com.bspstore.sgip.modelo.EstadoEmpresa;
 import co.com.bspstore.sgip.modelo.Funcion;
 import co.com.bspstore.sgip.modelo.Plan;
 import co.com.bspstore.sgip.modelo.SolicitudDePlan;
@@ -24,7 +25,7 @@ import java.util.List;
  * y límites, §4.5).
  *
  * Pedir un plan no lo cambia: solo deja la solicitud a la vista de la plataforma, que es quien lo cambia
- * ({@code ServicioPlataforma.cambiarPlan}). No hay pagos.
+ * ({@code ServicioPlataforma}, al cambiarlo o al activar la empresa). No hay pagos.
  */
 @Service
 public class ServicioMiPlan {
@@ -45,9 +46,9 @@ public class ServicioMiPlan {
     }
 
     /**
-     * El plan de la empresa: el guardado, el que rige, si está en prueba, lo que ese plan trae y permite, lo que
-     * lleva usado y la solicitud pendiente. Funciones y límites son los del plan EFECTIVO (con la prueba vigente,
-     * los de Pro), porque es lo que el servidor hace cumplir hoy.
+     * El plan de la empresa: el guardado, el que rige, si está en prueba, si le falta elegir, lo que ese
+     * plan trae y permite, lo que lleva usado y la solicitud pendiente. Funciones y límites son los del plan
+     * EFECTIVO (con la prueba vigente, los de Pro), porque es lo que el servidor hace cumplir hoy.
      */
     @Transactional(readOnly = true)
     public MiPlan de(Integer empresaId) {
@@ -60,14 +61,17 @@ public class ServicioMiPlan {
         MiPlan.Uso uso = new MiPlan.Uso(usuarios.countByEmpresaIdAndActivoTrue(empresaId),
                 productos.countByEmpresaIdAndActivoTrue(empresaId));
         SolicitudDePlan solicitud = situacion.solicitud();
-        return new MiPlan(situacion.actual(), efectivo, situacion.enPrueba(), funciones, limites, uso,
+        return new MiPlan(situacion.actual(), efectivo, situacion.enPrueba(), situacion.porElegir(), funciones,
+                limites, uso,
                 solicitud == null ? null : solicitud.plan(), solicitud == null ? null : solicitud.en());
     }
 
     /**
-     * El administrador de la sesión pide otro plan para su empresa. Una segunda solicitud reemplaza a la
-     * primera. Pedir el plan que ya tiene guardado es un 400 (se compara con el guardado y no con el efectivo:
-     * en prueba se puede pedir Pro aunque hoy rija como Pro).
+     * El administrador de la sesión pide un plan para su empresa. Una segunda solicitud reemplaza a la primera.
+     *
+     * Con la empresa en estado PRUEBA, vigente o vencida, se puede pedir cualquiera de los tres, también el
+     * guardado: nadie lo eligió, es el que le tocó al nacer, y sin esto quien se registra solo nunca podría quedarse
+     * con Emprende. Ya activada (o desactivada), pedir el que tiene es un 400.
      *
      * Toma primero la fila de la suscripción ({@code FOR UPDATE}) y solo toca esa tabla: es el mismo orden de
      * quien crea un usuario o un producto (la suscripción y después la empresa), de modo que no se abrazan.
@@ -82,9 +86,11 @@ public class ServicioMiPlan {
         // 2. El turno de la suscripción antes de leer o escribir nada.
         plataforma.bloquearSuscripcion(empresaId);
 
-        // 3. No se pide lo que ya se tiene.
+        // 3. Fuera de la prueba no se pide lo que ya se tiene. El estado se lee con el turno tomado: si la plataforma
+        // estaba activando la empresa, aquí ya se ve activa.
+        boolean porElegir = plataforma.estadoDe(empresaId).filter(EstadoEmpresa.PRUEBA::equals).isPresent();
         Plan guardado = planes.planGuardado(empresaId);
-        if (guardado == plan) {
+        if (!porElegir && guardado == plan) {
             throw new PlanSolicitadoInvalidoException("Ya tienes el plan " + guardado.nombre() + ".");
         }
 

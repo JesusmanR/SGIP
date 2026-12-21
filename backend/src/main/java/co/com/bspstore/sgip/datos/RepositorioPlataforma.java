@@ -269,8 +269,9 @@ public class RepositorioPlataforma {
      * suscripción no bloquea nada (y rige el plan más restrictivo, como en {@code ServicioPlan}).
      *
      * Orden de bloqueo: la suscripción va SIEMPRE antes que la empresa. Quien crea un usuario o un producto
-     * sostiene la suscripción y después lee la empresa; quien cambia o solicita un plan toma la suscripción
-     * primero y nunca pide la fila de la empresa (p. ej. {@link #identidadDe}) en la misma transacción.
+     * sostiene la suscripción y después lee la empresa; quien activa una empresa toma la suscripción primero y
+     * después escribe la empresa; quien cambia o solicita un plan toma la suscripción primero y nunca pide la fila
+     * de la empresa (p. ej. {@link #identidadDe}) en la misma transacción.
      */
     public void bloquearSuscripcion(Integer empresaId) {
         jdbc.sql("SELECT empresa_id FROM suscripciones WHERE empresa_id = :empresa FOR UPDATE")
@@ -507,6 +508,34 @@ public class RepositorioPlataforma {
                         UPDATE suscripciones
                            SET plan = :plan, plan_solicitado = NULL, plan_solicitado_en = NULL
                          WHERE empresa_id = :empresa
+                        """)
+                .param("plan", plan.name())
+                .param("empresa", empresaId)
+                .update();
+    }
+
+    /**
+     * Cambia el plan guardado y deja como está la solicitud pendiente, para quien decide aparte si ya quedó
+     * atendida. Devuelve las filas afectadas: cero si la empresa no tiene suscripción. Quien llama ya tomó la
+     * suscripción.
+     */
+    public int cambiarPlanConservandoSolicitud(Integer empresaId, Plan plan) {
+        return jdbc.sql("UPDATE suscripciones SET plan = :plan WHERE empresa_id = :empresa")
+                .param("plan", plan.name())
+                .param("empresa", empresaId)
+                .update();
+    }
+
+    /**
+     * Limpia la solicitud pendiente solo si pide ese plan. La condición va en la sentencia: si el administrador
+     * cambió su elección a última hora, lo que pidió sigue a la vista. Devuelve las filas afectadas. Quien llama ya
+     * tomó la suscripción.
+     */
+    public int limpiarSolicitudDePlanSiEs(Integer empresaId, Plan plan) {
+        return jdbc.sql("""
+                        UPDATE suscripciones
+                           SET plan_solicitado = NULL, plan_solicitado_en = NULL
+                         WHERE empresa_id = :empresa AND plan_solicitado = :plan
                         """)
                 .param("plan", plan.name())
                 .param("empresa", empresaId)

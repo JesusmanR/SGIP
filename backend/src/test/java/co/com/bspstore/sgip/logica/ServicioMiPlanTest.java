@@ -215,7 +215,7 @@ class ServicioMiPlanTest {
                 any(), any(), any());
     }
 
-    /** Desactivada ya contrató alguna vez: tampoco se le acepta pedir lo que tiene. */
+    /** Solo la prueba deja pedir el guardado: desactivada sigue como con la empresa activa. */
     @Test
     void unaEmpresaDesactivadaTampocoPuedePedirElPlanQueTiene() {
         plan(Plan.CRECE, Plan.CRECE, false);

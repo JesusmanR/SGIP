@@ -47,7 +47,8 @@ public class EmpresaControlador {
 
     /**
      * El administrador pide otro plan para su empresa; 204. No lo cambia: deja la solicitud a la vista de la
-     * plataforma. Una segunda solicitud reemplaza la anterior; 400 si el plan no existe o es el que ya tiene.
+     * plataforma. Una segunda solicitud reemplaza la anterior; 400 si el plan no existe o si, fuera de la prueba, es
+     * el que ya tiene.
      */
     @PreAuthorize("hasRole('ADMINISTRADOR')")
     @PostMapping("/plan/solicitud")
