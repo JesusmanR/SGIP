@@ -47,6 +47,8 @@ a.account-badge:hover .contador-prueba-ayuda { text-decoration-thickness: 2px; }
     overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
   }
   .contador-prueba-corto { display: inline; }
+  /* En la prueba el texto corto dice lo mismo que el largo: se lee solo el que se ve. */
+  .account-badge--prueba small, .account-badge--prueba .contador-prueba-largo { display: none; }
   .account-badge strong { font-size: var(--t-etiqueta); white-space: nowrap; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; }
 }
 
