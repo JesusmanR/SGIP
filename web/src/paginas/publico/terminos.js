@@ -1,6 +1,6 @@
 // Los términos de uso y la política de datos que muestra /terminos y que se aceptan en /registro.
 //
-// TODO cambio del texto cambia `version` y `fecha`, también completar los datos del responsable, y con ellas la
+// Todo cambio del texto cambia `version` y `fecha`, también completar los datos del responsable, y con ellas la
 // constante del servidor (`TerminosDelServicio.VERSION`): la cuenta guarda solo la versión, y si no cambiara, una
 // misma versión señalaría dos textos.
 
@@ -31,9 +31,9 @@ export const TERMINOS = {
     {
       titulo: 'Qué datos guardamos y para qué',
       parrafos: [
-        'De tu negocio guardamos el nombre, el documento, la ciudad, el teléfono y el correo de contacto. Sirven para crear tu cuenta, ponerlos en tus recibos y escribirte sobre tu plan.',
+        'De tu negocio guardamos el nombre, el documento, la ciudad, el teléfono y el correo de contacto y, si los agregas, el nombre comercial, la dirección y el logo. Sirven para crear tu cuenta, ponerlos en tus recibos y escribirte sobre tu plan.',
         'De ti y de las personas a las que les crees una cuenta guardamos el nombre, el correo y la contraseña. Sirven para dejarlos entrar y para saber quién hizo cada cosa. La contraseña no se guarda tal como la escribes, sino transformada.',
-        'Cuando alguien entra, intenta entrar o intenta registrarse, guardamos el correo, la fecha y la dirección de internet (IP) desde donde lo hizo. Sirve para proteger las cuentas.',
+        'Cuando alguien entra, intenta entrar, intenta registrarse o recupera su contraseña, guardamos el correo, la fecha y la dirección de internet (IP) desde donde lo hizo. Cuando se abre una sesión, al entrar o al crear la cuenta, guardamos también qué navegador y qué tipo de equipo se usó. Sirve para proteger las cuentas.',
         'También guardamos lo que registras al trabajar, como productos, ventas, clientes y proveedores. Sirve para mostrártelo y para hacer tus informes.',
         'Para mantener abierta tu sesión usamos una cookie, un dato pequeño que queda en tu navegador. Al aceptar este texto guardamos su versión y la fecha en que lo aceptaste.',
       ],
@@ -41,9 +41,9 @@ export const TERMINOS = {
     {
       titulo: 'Tus derechos sobre tus datos',
       parrafos: [
-        'La Ley 1581 de 2012 te da derecho a conocer, actualizar y corregir tus datos, a pedir prueba de la autorización que diste y a saber para qué se han usado. También puedes retirar tu autorización o pedir que los borren, si ninguna ley o contrato obliga a conservarlos. Consultarlos no tiene costo.',
+        'La Ley 1581 de 2012 te da derecho a conocer, actualizar y corregir tus datos, a pedir prueba de la autorización que diste y a saber para qué se han usado. También puedes retirar tu autorización o pedir que los borren, si ninguna ley o contrato obliga a conservarlos. Puedes consultarlos gratis al menos una vez al mes.',
         'Los datos de contacto de tu negocio los corriges tú en «Mi empresa». Para lo demás, escribe al correo del responsable, que está al comienzo de esta página: di quién eres y qué necesitas.',
-        'La ley da hasta 10 días hábiles para responder una consulta y hasta 15 para un reclamo. Si hace falta más tiempo, tienen que avisarte el motivo y la nueva fecha.',
+        'La ley da hasta 10 días hábiles para responder una consulta y hasta 15 días hábiles para un reclamo. Si no alcanzamos, te avisamos el motivo y la nueva fecha, que no puede pasar de 5 días hábiles más para una consulta ni de 8 para un reclamo.',
         'Si después de eso no quedas conforme, puedes presentar una queja ante la Superintendencia de Industria y Comercio.',
       ],
     },
