@@ -8,7 +8,7 @@ Catálogo de los casos de uso del sistema construido (rama `develop`, diciembre 
 - Cada especificación enlaza con el capítulo del [manual de usuario](../manual-de-usuario/README.md) donde se explica con capturas.
 - Los requisitos RF-xx son los del informe v5. «ADR-00xx» indica que el caso nace de una decisión posterior, en `docs/decisiones/`.
 
-Resumen: 36 casos de uso, 33 construidos y 3 no construidos.
+Resumen: 37 casos de uso, 34 construidos y 3 no construidos.
 
 ## Diagramas
 
@@ -64,6 +64,7 @@ Las fuentes están en `docs/diagramas/fuente/01*_cu_*.puml` y los PNG en `docs/d
 | CU-34 | [Gestionar órdenes de compra](CU-34-gestionar-ordenes-de-compra.md) | Administrador de empresa | Abastecimiento | RF-26 | Construido |
 | CU-35 | [Consultar el panel](CU-35-consultar-el-panel.md) | Administrador de empresa | Panel | RF-29 | Construido |
 | CU-36 | [Autorizar con PIN](CU-36-autorizar-con-pin.md) | Administrador de empresa (autoriza), vendedor (pide) | Caja | ADR-0032 | Construido |
+| CU-37 | [Registrar mi negocio](CU-37-registrar-mi-negocio.md) | Dueño de un negocio, sin cuenta todavía | Seguridad / Plataforma | RF-36 (ampliado, ADR-0039) | Construido |
 
 ## Casos no construidos
 

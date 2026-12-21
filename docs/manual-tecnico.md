@@ -10,7 +10,7 @@ La fuente de verdad es el código de la rama `develop` y las decisiones de arqui
 
 Documentos hermanos:
 
-- [`api.md`](api.md): los 121 endpoints, rol por rol, con entradas y respuestas.
+- [`api.md`](api.md): los 132 endpoints, rol por rol, con entradas y respuestas.
 - [`diccionario-de-datos.md`](diccionario-de-datos.md): las 50 tablas, 6 vistas y 4 funciones de la base.
 - [`diagramas/README.md`](diagramas/README.md): clases, secuencias, estados, componentes, despliegue y entidad-relación.
 - [`README.md`](README.md): índice de toda la documentación (técnica y de usuario).
@@ -23,13 +23,13 @@ ciclo de vida de las empresas sin entrar en sus datos. Lo construido cubre:
 
 | Área | Qué hace |
 |---|---|
-| Acceso | Ingreso con correo y clave, cambio de clave, recuperación por correo, PIN de autorización. |
+| Acceso | Registro del propio negocio, ingreso con correo y clave, cambio de clave, recuperación por correo, PIN de autorización. |
 | Catálogo | Productos, categorías, proveedores, imágenes, precios y reglas de margen, impuestos. |
 | Abastecimiento | Importación de listas de precios (.xlsx y .csv), órdenes de compra y su recepción, inventario con kardex. |
 | Caja | Turnos, venta, descuentos y encargos con PIN, domicilios, devoluciones, saldo a favor, recibo en PDF. |
 | Cotizaciones | Crear, entregar en PDF, cargar en la caja y cobrar. |
 | Informes | Inventario valorizado, sin movimiento, ventas netas y pendientes de reposición, con Excel. |
-| Plataforma | Alta, activación y desactivación de empresas, UVT e impuestos globales. |
+| Plataforma | Alta, activación y desactivación de empresas, sus planes, UVT e impuestos globales. |
 
 Roles: `SUPER_ADMIN` (la plataforma), `ADMINISTRADOR`, `VENDEDOR` y `CLIENTE` (los tres últimos pertenecen a una
 empresa).
@@ -62,7 +62,8 @@ empresa).
   (`web/src/servicios/sesion.js`) y manda `X-SGIP-Usuario` en cada petición (`pedir` en `web/src/servicios/api.js`).
   Los clientes que no son navegador usan `Authorization: Bearer <token>`. La política es `STATELESS`; CSRF de Spring
   está desactivado y la defensa es no habilitar CORS más `SameSite=Strict` ([ADR-0037](decisiones/ADR-0037-la-sesion-va-en-una-cookie-httponly.md),
-  `config/ConfiguracionSeguridad`). Solo `login`, `logout`, `recuperacion` y `recuperacion/confirmar` son públicas (`logout`, para poder borrar siempre la cookie).
+  `config/ConfiguracionSeguridad`). Sin sesión solo se puede llamar a `login`, `registro`, `logout` (para poder borrar
+  siempre la cookie), `recuperacion` y `recuperacion/confirmar`, y a las lecturas del catálogo público (§13).
 - **Errores:** el back responde en formato RFC 9457 (`ProblemDetail`, clase `api/ManejadorErrores`) con un `type` del
   tipo `urn:sgip:...`. El front los convierte en `ErrorApi`. Un 401 borra la sesión y devuelve a la pantalla de acceso.
 - **Proxy en desarrollo:** el front corre en `localhost:5173` y el back en `localhost:8080`. Vite reenvía `/api/*` al
@@ -185,6 +186,7 @@ aislamiento va por columna.
 | Cambio de clave | Una cuenta nueva o repuesta debe cambiar la clave: `FiltroCambioClave` rechaza todo lo demás con el código `CAMBIO_CLAVE_REQUERIDO`. | `FiltroCambioClave` |
 | PIN del administrador | De 4 a 6 dígitos, guardado como hash, con su propio contador de fallos. Autoriza en la caja descuentos, encargos (venta sin existencia) y devoluciones ([ADR-0032](decisiones/ADR-0032-autorizacion-con-pin.md)). | `ServicioAutorizacion`, `RepositorioPin` |
 | Recuperación de clave | Código de 6 dígitos enviado por correo, de un solo uso, con límite de intentos y de solicitudes ([ADR-0036](decisiones/ADR-0036-correo-saliente-y-recuperacion.md)). El correo tiene dos modos: SMTP real o «en registro» (el código se escribe en el log). | `ServicioRecuperacion`, `EnviadorDeCorreo` |
+| Registro propio | `POST /auth/registro` crea la empresa con su administrador y abre la sesión ([ADR-0039](decisiones/ADR-0039-cada-administrador-registra-su-negocio.md)). Tope de 10 intentos por hora y origen (429), aceptación de los términos guardada en `usuarios` y todo en una transacción. El correo **no** se verifica: ver «Antes de publicar en internet» (§9). | `logica/registro`, `AltaDeEmpresa` |
 | Roles | `SUPER_ADMIN`, `ADMINISTRADOR`, `VENDEDOR`, `CLIENTE`. Cada endpoint declara su rol; el front solo esconde lo que no corresponde. | [`api.md`](api.md) |
 | Cookie de sesión | `sgip_sesion`: `HttpOnly; SameSite=Strict; Path=/api`, sin `Max-Age`. Solo vale con `X-SGIP-Usuario` igual al dueño; `Bearer` tiene prioridad y no cae a la cookie ([ADR-0037](decisiones/ADR-0037-la-sesion-va-en-una-cookie-httponly.md)). **Propiedad `sgip.sesion.cookie-segura`:** `false` por omisión (el paquete local corre en `http://localhost`); **en producción con HTTPS debe ir en `true`** para que la cookie lleve `Secure`. Los puertos del mismo host comparten cookies: dos instancias en `localhost` comparten sesión. | `config/CookieDeSesion`, `FiltroSesion` |
 | Enlaces a la API | **Regla:** ningún `<a href>`, `<img src>` ni `window.open` apunta a `/api`: no llevarían `X-SGIP-Usuario` y darían 401. Imágenes y descargas van por `fetch` (`imagenAutenticada`, `descargar`). | `web/src/servicios/api.js` |
@@ -252,7 +254,7 @@ Es una sola fuente de verdad: el volcado sale de la cadena de migraciones verdad
 | Back | JUnit 5 con Spring Boot Test | 196 archivos de prueba en `backend/src/test/java/.../{api,config,datos,logica,modelo,util}`. Las `*ConBaseTest` (69) prueban contra el esquema real; las demás son unitarias. | `cd backend && ./mvnw test` (`./mvnw verify` también empaqueta) |
 | Front, unitarias | Vitest y Testing Library | 104 archivos `*.prueba.js(x)` junto al código que prueban: componentes, servicios, cálculos y reglas de estilo. | `cd web && npm test` |
 | Front, calidad | ESLint y comprobación de orden de estilos | Estilo del código y orden de las hojas CSS. | `npm run lint` y `npm run build` |
-| Front, navegador | Playwright (Chromium, escritorio y móvil) | 12 especificaciones en `web/e2e`: acceso, administrador, caja, informes, plataforma, permisos, robustez, accesibilidad, landing, menú plegable, planes y catálogo QR. | `cd web && SGIP_E2E_URL=http://127.0.0.1:5173 npm run e2e` |
+| Front, navegador | Playwright (Chromium, escritorio y móvil) | 13 especificaciones en `web/e2e`: acceso, administrador, caja, informes, plataforma, permisos, robustez, accesibilidad, landing, menú plegable, planes, catálogo QR y registro propio. | `cd web && SGIP_E2E_URL=http://127.0.0.1:5173 npm run e2e` |
 | Base | Scripts `bash` | Aislamiento entre empresas, caja de punta a punta desde el JAR, kardex, panel, precios, importación, tributación y codificación. | `bash database/verificar_<nombre>.sh -u root -p` |
 | Arranque | `muestra/verificar_muestra.sh` | Arranca la muestra, entra como administrador y vendedor, pide el catálogo, detiene todo y comprueba que los datos no se dupliquen. | `bash muestra/verificar_muestra.sh` |
 | Paquete de entrega | `empaquetar/verificar_paquete.sh` | Genera el zip, revisa su contenido (lista blanca y secretos), lo descomprime en una ruta con tildes, lo enciende con `INICIAR-SGIP.cmd`, corre la suite e2e, sube una imagen, descarga Excel y PDF, apaga y vuelve a encender. Exige libres 3307, 8080 y 5173. | `bash empaquetar/verificar_paquete.sh [--informe-desde C:/dev/SGIP]` |
@@ -289,6 +291,32 @@ desde una copia limpia `git archive HEAD`) y lo enciende `herramientas/sgip.ps1`
 proceso); sin compilar ni descargar nada en el PC del instructor. Datos en `datos-sgip/` (base, imágenes, registros y
 `estado.json`). La guía para el instructor está en `LEEME-INSTRUCTOR.md`.
 
+### Antes de publicar en internet
+
+Hoy SGIP corre en local. Esto es lo que falta para abrirlo a internet. Mientras un punto siga pendiente, no se publica.
+
+1. **Verificar el correo de quien se registra.** Es condición de la
+   [ADR-0039](decisiones/ADR-0039-cada-administrador-registra-su-negocio.md): sin eso, alguien puede registrar una empresa
+   con el correo de otra persona, crear dentro un segundo administrador y conservar el acceso cuando la dueña del correo
+   recupere la contraseña y cargue sus datos. **No construido.**
+2. **Que el servidor vea la dirección real de cada cliente.** Los topes por hora del registro y de la recuperación de la
+   clave cuentan por `getRemoteAddr()`, la dirección de la conexión. Detrás de un proxy todas las peticiones llegan con la
+   del proxy, y el tope sería común a todos: 10 registros por hora entre todos los clientes. El proxy tiene que
+   **reemplazar** `X-Forwarded-For` con la dirección real, y solo entonces se activa `server.forward-headers-strategy`; si
+   se confía en la cabecera tal como llega, cualquiera la falsifica ([ADR-0036](decisiones/ADR-0036-correo-saliente-y-recuperacion.md)).
+3. **Completar los datos del responsable en `/terminos`** (`web/src/paginas/publico/terminos.js`): el nombre, el documento
+   y el correo dicen «Por completar antes de publicar». Los da el dueño de SGIP. La página tampoco trae el domicilio, la
+   dirección y el teléfono del responsable ni la vigencia de la base de datos, que pide el artículo 13 del Decreto 1377 de
+   2013. Todo cambio del texto cambia la versión en los dos sitios: `TERMINOS.version` y `fecha` en ese archivo y
+   `TerminosDelServicio.VERSION` en el back; una prueba los compara.
+4. **Revisión jurídica de `/terminos`.** El texto es una base escrita por el equipo; ningún abogado lo ha revisado.
+5. **Decidir cómo se atiende un pedido de borrado de datos.** `/terminos` reconoce el derecho a pedirlo, y no hay operación
+   para borrar un cliente: `PUT /api/v1/caja/clientes/{id}` solo edita, y un usuario solo se desactiva. **No construido.**
+6. **Límite de peticiones por dirección para el resto de las rutas públicas.** Solo lo tienen el registro y la solicitud
+   de recuperación; el catálogo público (§13) y el ingreso, no.
+7. **Configuración de producción:** `SPRING_PROFILES_ACTIVE=prod`, `sgip.correo.modo=smtp` con sus variables (sin ellos los
+   códigos de recuperación quedan en el log o el back no arranca) y HTTPS con `sgip.sesion.cookie-segura=true` (§6).
+
 ## 10. Estructura de carpetas
 
 ```
@@ -314,7 +342,7 @@ SGIP/
   empaquetar/         empaquetar.sh (arma el zip) y verificar_paquete.sh (su prueba de punta a punta)
   web/servidor-entrega.mjs  Servidor del front en el paquete (sirve web/dist y reenvía /api)
   docs/
-    decisiones/       Los 36 ADR
+    decisiones/       Los 39 ADR
     diagramas/        Fuentes PlantUML y PNG
     api.md  diccionario-de-datos.md  manual-tecnico.md
     informe/          Informes del proyecto
@@ -368,6 +396,7 @@ Cada decisión de arquitectura tiene su archivo en [`decisiones/`](decisiones/RE
 | [0036](decisiones/ADR-0036-correo-saliente-y-recuperacion.md) | El correo saliente tiene dos modos y se envía fuera de la petición. | Construido. |
 | [0037](decisiones/ADR-0037-la-sesion-va-en-una-cookie-httponly.md) | La sesión del navegador va en una cookie httpOnly. | Construido. |
 | [0038](decisiones/ADR-0038-el-impuesto-al-consumo-es-un-tipo-mas.md) | El impuesto al consumo (INC 8 %) es un tipo más del catálogo; `iva` es todo el impuesto e `inc` su parte. | Construido. |
+| [0039](decisiones/ADR-0039-cada-administrador-registra-su-negocio.md) | Cada administrador registra su propio negocio, con tope por origen y aceptación de términos guardada. | Construido; la verificación del correo, condición para publicar, no. |
 
 ## 12. Planes y límites
 
@@ -381,18 +410,21 @@ hace cumplir lo que incluye. La fuente de verdad es el `enum Plan` del back (una
 | Pro | 15 | sin límite | Todo lo de Crece + catálogo QR |
 
 - **Prueba gratuita = Pro.** Con la prueba vigente (estado `PRUEBA` y `fin_prueba` futuro) el plan efectivo es Pro
-  (`ServicioPlan`); al activarse la empresa rige el plan guardado. Las empresas que existían antes de V55 quedaron en PRO.
+  (`ServicioPlan`); al activarse la empresa rige el plan guardado. Mientras el estado sea `PRUEBA`, vigente o vencida, `miPlan.porElegir`
+  es `true` y el administrador puede pedir cualquiera de los tres, también el guardado; ya activa, pedir el que tiene da 400. Las empresas que existían antes de V55 quedaron en PRO.
 - **Función no incluida:** `403` con `codigo: "PLAN_NO_INCLUYE"`, `funcion` y `planMinimo`.
 - **Límite alcanzado:** `409` con `codigo: "LIMITE_PLAN"` al crear (o reactivar) un usuario o crear un producto por encima del tope.
 - **Dónde se comprueba:** `ValidadorDePlan` lo llaman `ServicioImportacion` (importar precios), `InformesControlador`
   (las descargas a Excel), `ServicioVentas` (domicilios y encargos) y `ServicioCompras` (órdenes de compra); los límites,
   `ServicioUsuarios` y `ServicioProducto`. Solo impide **crear**: lo ya registrado se sigue viendo y terminando. Las
   consultas JSON de informes quedan abiertas (el Panel las usa).
-- **API:** `GET /api/v1/empresa` trae `miPlan`; `POST /api/v1/empresa/plan/solicitud` (el administrador pide otro plan);
-  `PUT /api/v1/plataforma/empresas/{id}/plan` (solo SUPER_ADMIN; limpia la solicitud y deja bitácora).
+- **API:** `GET /api/v1/empresa` trae `miPlan`; `POST /api/v1/empresa/plan/solicitud` (el administrador pide un plan);
+  `PUT /api/v1/plataforma/empresas/{id}/plan` (solo SUPER_ADMIN; deja bitácora y limpia la solicitud, salvo que la empresa esté
+  en prueba y sea justo el plan que pidió) y `POST /api/v1/plataforma/empresas/{id}/activar` con un `plan` opcional (la deja activa con
+  ese plan en la misma transacción y limpia la solicitud solo si coincide).
 - **Pantalla:** el menú muestra con candado lo no incluido, `/importar` e `/informes` dicen «Disponible en el plan X» y
-  `/mi-plan` muestra el uso y permite solicitar un plan. La prueba de navegador es `web/e2e/12-planes.spec.js`
-  (usa su propia empresa, nunca la de la muestra).
+  `/mi-plan` muestra el uso y permite elegir un plan (en prueba) o solicitarlo (ya activa). La insignia de la prueba lleva allí. Las pruebas
+  de navegador son `web/e2e/12-planes.spec.js` y `14-registro.spec.js` (cada una con su propia empresa, nunca la de la muestra).
 
 - **Despliegue:** la V55 no tiene vuelta atrás: el binario anterior escribiría `BASICO` y fallaría el `CHECK` de
   `suscripciones.plan`. Antes de migrar, hacer una copia de la base de datos. La V55 deja en PRO a todas las
@@ -416,7 +448,7 @@ y apagar sigue permitido). Migración `V56__catalogo_publico.sql`.
 - **Prueba de navegador:** `web/e2e/13-catalogo-qr.spec.js` (su propia empresa; abre el enlace en un contexto sin sesión
   y lo revisa a 390 px). La lectura del QR con `BarcodeDetector` se omite, con anotación, donde el navegador no lo tiene
   (el Chrome de Windows); el contenido del QR lo cubre Vitest.
-- **Despliegue:** (1) las rutas públicas no requieren sesión y hoy no existe ningún límite de peticiones por IP (ver `docs/api.md`): hay que AGREGARLO antes de publicar SGIP en internet. (2) En local el enlace usa
+- **Despliegue:** (1) estas rutas públicas no requieren sesión y no tienen límite de peticiones por IP (ver `docs/api.md`): hay que AGREGARLO antes de publicar SGIP en internet (lista completa en §9). (2) En local el enlace usa
   `127.0.0.1`: solo abre en el mismo equipo, y la pantalla lo avisa. Para que un celular lo abra hace falta el servidor publicado.
 
 ## 14. Lo que está planeado y no se construyó (fase siguiente)

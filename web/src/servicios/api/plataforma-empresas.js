@@ -43,8 +43,9 @@ export const apiPlataformaEmpresas = {
   desactivar: (empresaId, motivo) =>
     pedir(`${RAIZ}/${empresaId}/desactivar`, { method: 'POST', body: { motivo: opcional(motivo) } }),
   /**
-   * SUPER_ADMIN: cambia el plan guardado (EMPRENDE, CRECE o PRO) y atiende la solicitud de la empresa.
-   * El motivo es opcional y queda en la bitácora. Devuelve la empresa ya actualizada.
+   * SUPER_ADMIN: cambia el plan guardado (EMPRENDE, CRECE o PRO) y limpia la solicitud de la empresa, salvo que
+   * esté en prueba y sea justo el plan que pidió: esa sigue pendiente hasta activarla. Mandar el plan que ya tiene
+   * descarta la solicitud. El motivo es opcional y queda en la bitácora. Devuelve la empresa ya actualizada.
    */
   cambiarPlan: (empresaId, plan, motivo) =>
     pedir(`${RAIZ}/${empresaId}/plan`, { method: 'PUT', body: { plan, motivo: opcional(motivo) } }),

@@ -84,6 +84,12 @@ un mes. Y una empresa en PRUEBA escribe solo hasta las 23:59:59 de Bogotá de su
 último día: desde entonces el filtro la trata como en modo consulta, sin que
 nadie cambie su estado. Los tres estados de la base siguen siendo los mismos.
 
+## Nota posterior: el registro propio (2026-12-21)
+
+Con la ADR-0039 el super administrador ya no es el único que **crea** empresas:
+cada administrador puede registrar la suya. Activar y desactivar siguen siendo
+solo de la plataforma, y los tres estados no cambian.
+
 ## Excepción: cerrar el turno de caja (2026-11-20)
 
 Decisión del usuario: una empresa en modo de consulta, desactivada o con la prueba

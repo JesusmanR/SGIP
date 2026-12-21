@@ -2,6 +2,18 @@
 
 ## Preguntas frecuentes
 
+**¿Cómo creo la cuenta de mi negocio?**
+En la página de inicio pulsa «Comenzar gratis» y llena el formulario. Los pasos están en el capítulo 2, «Crear tu cuenta». Si trabajas en una tienda que ya usa SGIP, no te registres: el administrador te crea la cuenta.
+
+**¿Qué pasa cuando se acaban los 30 días gratis?**
+No se borra nada. Puedes entrar y ver toda tu información, pero no vender ni hacer cambios hasta que el administrador elija un plan en «Mi plan» y quede activado.
+
+**Elegí un plan, ¿ya me cobraron?**
+No. SGIP no cobra desde la pantalla. Te escribimos para acordar el pago y después se activa el plan.
+
+**¿Puedo elegir otro plan después?**
+Sí. En la prueba, elige otro en «Mi plan» cuantas veces quieras hasta que lo activemos. Con el plan ya activo, pide el cambio con «Solicitar este plan».
+
 **¿Por qué no veo algunas opciones del menú?**
 Cada rol ve solo lo suyo. El vendedor no ve compras, inventario ni costos; la plataforma no ve ventas ni catálogos.
 
@@ -50,6 +62,13 @@ No se pueden cambiar desde la tienda: los cambia la plataforma. El resto de los 
 |---|---|---|
 | El correo o la contraseña no son correctos. Si te equivocas varias veces, la cuenta se bloquea durante N minutos. | Datos de acceso mal escritos | Revisa mayúsculas y correo; espera si se bloqueó, o recupera la contraseña |
 | No se pudo conectar con el servidor. | Sin conexión o sistema apagado | Revisa la conexión y vuelve a intentar |
+| Ese correo ya tiene una cuenta. Inicia sesión o recupera tu contraseña. | Al crear la cuenta: ese correo ya está registrado, quizá por ti mismo en un intento anterior | Entra con él. Si no recuerdas la contraseña, usa «¿Olvidaste tu contraseña?» |
+| Ya hay un negocio registrado con ese número de documento. | Al crear la cuenta: el NIT o la cédula ya está en SGIP | Revisa el número. Si es el tuyo, pregunta en tu negocio quién tiene la cuenta o avísale a la plataforma |
+| Escribe solo el número, sin el dígito de verificación. | Escribiste el NIT con el guion y el último dígito | Borra el guion y lo que sigue |
+| Para crear tu cuenta tienes que aceptar los términos. | Falta marcar la casilla | Lee los términos y márcala |
+| Los términos cambiaron. Recarga la página y léelos de nuevo. | El texto se actualizó mientras llenabas el formulario | Recarga la página y vuelve a llenarlo |
+| Hiciste muchos intentos de registro. Espera una hora y vuelve a intentarlo. | Se intentó crear cuentas más de 10 veces en una hora desde la misma conexión | Espera una hora sin intentarlo: cada intento alarga la espera |
+| La prueba gratuita terminó. Puedes consultar toda tu información, pero no registrar cambios. | Se acabaron los 30 días y falta activar un plan | El administrador elige un plan en «Mi plan» |
 | Las contraseñas no coinciden. | Las dos contraseñas nuevas son distintas | Escríbelas otra vez |
 | Agrega al menos un producto. | Carrito vacío | Busca y agrega un producto |
 | Escribe la base de efectivo en pesos enteros; si no hay, escribe 0. | Falta la base del turno o tiene puntos o comas | Escribe solo números |

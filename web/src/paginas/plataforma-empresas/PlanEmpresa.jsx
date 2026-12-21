@@ -10,7 +10,9 @@ const PLANES = ['EMPRENDE', 'CRECE', 'PRO']
 
 /**
  * El plan de la empresa. Solo la plataforma lo cambia: la empresa únicamente lo solicita desde «Mi plan».
- * Cambiarlo atiende su solicitud (la limpia) y queda en la bitácora con el motivo, que es opcional.
+ * Cambiarlo atiende su solicitud (la limpia) y queda en la bitácora con el motivo, que es opcional. En prueba es
+ * distinto: poner justo el plan que la empresa pidió conserva la solicitud, para que «Mi plan» no vuelva a decirle
+ * que elija; la limpia la activación.
  * No hay cobros aquí: este sistema no cobra ni factura.
  */
 export default function PlanEmpresa({ empresa, alExito }) {
