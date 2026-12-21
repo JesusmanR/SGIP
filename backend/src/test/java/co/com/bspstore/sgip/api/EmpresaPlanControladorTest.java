@@ -103,7 +103,7 @@ class EmpresaPlanControladorTest {
     @Test
     void miPlanVaEnLaRaizConSusNulosEscritos() throws Exception {
         when(plataforma.planDe(4)).thenReturn(Optional.of("CRECE"));
-        when(miPlan.de(4)).thenReturn(new MiPlan(Plan.CRECE, Plan.PRO, true,
+        when(miPlan.de(4)).thenReturn(new MiPlan(Plan.CRECE, Plan.PRO, true, true,
                 List.of(Funcion.IMPORTAR_PRECIOS, Funcion.INFORMES, Funcion.DOMICILIOS, Funcion.ENCARGOS,
                         Funcion.ORDENES_COMPRA, Funcion.CATALOGO_QR),
                 new MiPlan.Limites(15, null), new MiPlan.Uso(3, 48), null, null));
@@ -115,6 +115,7 @@ class EmpresaPlanControladorTest {
                 .andExpect(jsonPath("$.miPlan.actual").value("CRECE"))
                 .andExpect(jsonPath("$.miPlan.efectivo").value("PRO"))
                 .andExpect(jsonPath("$.miPlan.enPrueba").value(true))
+                .andExpect(jsonPath("$.miPlan.porElegir").value(true))
                 .andExpect(jsonPath("$.miPlan.funciones", contains("IMPORTAR_PRECIOS", "INFORMES", "DOMICILIOS",
                         "ENCARGOS", "ORDENES_COMPRA", "CATALOGO_QR")))
                 .andExpect(jsonPath("$.miPlan.limites.usuarios").value(15))
@@ -130,12 +131,13 @@ class EmpresaPlanControladorTest {
     @Test
     void laSolicitudPendienteSeEscribeConSuFecha() throws Exception {
         when(plataforma.planDe(4)).thenReturn(Optional.of("EMPRENDE"));
-        when(miPlan.de(4)).thenReturn(new MiPlan(Plan.EMPRENDE, Plan.EMPRENDE, false, List.of(),
+        when(miPlan.de(4)).thenReturn(new MiPlan(Plan.EMPRENDE, Plan.EMPRENDE, false, false, List.of(),
                 new MiPlan.Limites(2, 1000), new MiPlan.Uso(2, 10), Plan.CRECE,
                 LocalDateTime.of(2026, 12, 12, 10, 0)));
 
         mvc.perform(get("/api/v1/empresa").with(vendedor()))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.miPlan.porElegir").value(false))
                 .andExpect(jsonPath("$.miPlan.solicitado").value("CRECE"))
                 .andExpect(jsonPath("$.miPlan.solicitadoEn").value("2026-12-12T10:00:00"))
                 .andExpect(jsonPath("$.miPlan.limites.productos").value(1000));
