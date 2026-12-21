@@ -2,7 +2,7 @@
  * «Mi plan» (/mi-plan): el plan de la empresa, lo que lleva usado y los tres planes para pedir otro.
  * El módulo de API va simulado; la empresa llega por el servicio compartido (`useEmpresaActual`).
  */
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -295,6 +295,31 @@ describe('Mi plan: por elegir (la empresa está en prueba, vigente o vencida)', 
     const mensaje = await screen.findByText(/^Elegiste el plan Emprende el .+\. Te escribiremos para el pago y activarlo\.$/)
     await waitFor(() => expect(mensaje.closest('[tabindex="-1"]')).toHaveFocus())
     expect(within(tarjeta('Emprende')).getByText('Plan elegido')).toBeInTheDocument()
+  })
+
+  it('cuando la plataforma activa el plan elegido, ya no dice que está pendiente', async () => {
+    api.solicitarPlan.mockResolvedValue(null)
+    api.empresa.mockResolvedValue(empresa(vigente()))
+    montar()
+    await tuPlan()
+    await userEvent.click(screen.getByRole('button', { name: TRES[1] }))
+    await screen.findByText(/^Elegiste el plan Crece/)
+
+    api.empresa.mockResolvedValue(empresa(plan({ porElegir: false })))
+    act(() => invalidarEmpresaActual())
+
+    const actual = await screen.findByText('Tu plan actual es Crece.')
+    expect(actual.closest('section')).not.toHaveTextContent(/elegiste|solicitaste|quedará activo/i)
+    expect(within(tarjeta('Crece')).getByText('Tu plan actual')).toBeInTheDocument()
+  })
+
+  it('con la prueba vencida y más de lo que permite el plan guardado, no dice que se puede seguir trabajando', async () => {
+    api.empresa.mockResolvedValue(empresa(vencida({ uso: { usuarios: 3, productos: 1200 } })))
+    montar()
+    const uso = await screen.findByRole('region', { name: /lo que usas/i })
+    expect(within(uso).getByText('Tienes más usuarios activos de los que permite el plan Emprende. Con ese plan no podrás crear más hasta desactivar alguno.')).toBeInTheDocument()
+    expect(within(uso).getByText('Tienes más productos de los que permite el plan Emprende. Con ese plan no podrás crear más.')).toBeInTheDocument()
+    expect(screen.queryByText(/seguir trabajando/i)).not.toBeInTheDocument()
   })
 })
 
