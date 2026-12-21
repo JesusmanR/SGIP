@@ -24,10 +24,11 @@ import java.io.IOException;
  *
  * ## La lista de excepciones
  *
- * Son cuatro pares de método y ruta, comparados de forma exacta:
- * {@code POST /api/v1/auth/clave}, {@code POST /api/v1/auth/logout} y las dos de
+ * Son cinco pares de método y ruta, comparados de forma exacta:
+ * {@code POST /api/v1/auth/clave}, {@code POST /api/v1/auth/logout}, las dos de
  * la recuperación de la contraseña, {@code POST /api/v1/auth/recuperacion} y
- * {@code POST /api/v1/auth/recuperacion/confirmar}.
+ * {@code POST /api/v1/auth/recuperacion/confirmar}, y la de registrar un negocio
+ * nuevo, {@code POST /api/v1/auth/registro}.
  * Nada de prefijos ni de «empieza por»: cualquier variante de la ruta
  * —barra final, doble barra, un carácter codificado, un parámetro de
  * ruta— no coincide y cae del lado que rechaza. Se compara contra la
@@ -57,6 +58,7 @@ public class FiltroCambioClave extends OncePerRequestFilter {
     private static final String RUTA_SALIDA = "/api/v1/auth/logout";
     private static final String RUTA_RECUPERACION = "/api/v1/auth/recuperacion";
     private static final String RUTA_CONFIRMACION = "/api/v1/auth/recuperacion/confirmar";
+    private static final String RUTA_REGISTRO = "/api/v1/auth/registro";
 
     /**
      * Deja pasar la petición salvo que el usuario tenga el cambio de clave pendiente y pida otra cosa que las rutas de
@@ -73,7 +75,7 @@ public class FiltroCambioClave extends OncePerRequestFilter {
                 .map(UsuarioAutenticado::debeCambiarClave)
                 .orElse(false);
 
-        // 2. Sin cambio pendiente, o si pide cambiar clave / salir / recuperar, o es una lectura del catálogo público,
+        // 2. Sin cambio pendiente, o si pide cambiar clave / salir / recuperar / registrarse, o es una lectura del catálogo público,
         //    la petición sigue su camino.
         if (!pendiente || esRutaDeLaCuenta(peticion) || esLecturaDelCatalogoPublico(peticion)) {
             cadena.doFilter(peticion, respuesta);
@@ -85,13 +87,14 @@ public class FiltroCambioClave extends OncePerRequestFilter {
     }
 
     /**
-     * Si la petición es exactamente un POST a cambiar la clave, a salir o a
-     * recuperar la contraseña (pedir el código y confirmarlo, RF-65).
+     * Si la petición es exactamente un POST a cambiar la clave, a salir, a
+     * recuperar la contraseña (pedir el código y confirmarlo, RF-65) o a
+     * registrar un negocio nuevo.
      * Lo comparte {@link FiltroEmpresaActiva}: son cosas del usuario y no
      * del negocio, y una empresa en modo de consulta no debe impedirlas.
-     * Las dos de la recuperación son públicas y las puede llamar un
-     * navegador que aún guarda un token viejo: si ese token es de un usuario
-     * con el cambio de clave pendiente, no puede responderle un 403.
+     * Las dos de la recuperación y la del registro son públicas y las puede
+     * llamar un cliente que aún guarda un token viejo: si ese token es de un
+     * usuario con el cambio de clave pendiente, no puede responderle un 403.
      */
     static boolean esRutaDeLaCuenta(HttpServletRequest peticion) {
         if (!"POST".equals(peticion.getMethod())) {
@@ -106,7 +109,8 @@ public class FiltroCambioClave extends OncePerRequestFilter {
                 ? uri.substring(contexto.length())
                 : uri;
         return RUTA_CLAVE.equals(ruta) || RUTA_SALIDA.equals(ruta)
-                || RUTA_RECUPERACION.equals(ruta) || RUTA_CONFIRMACION.equals(ruta);
+                || RUTA_RECUPERACION.equals(ruta) || RUTA_CONFIRMACION.equals(ruta)
+                || RUTA_REGISTRO.equals(ruta);
     }
 
     /**

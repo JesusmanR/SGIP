@@ -64,8 +64,8 @@ public class ConfiguracionSeguridad {
 
     /**
      * Arma la cadena de filtros HTTP: sin CSRF ni sesión (la defensa contra CSRF es la cabecera
-     * {@code X-SGIP-Usuario} que exige la cookie, sin CORS, más {@code SameSite=Strict}); el ingreso, la salida y la
-     * recuperación (cuatro {@code POST}) y las cuatro lecturas del catálogo público (cuatro {@code GET}) son públicos
+     * {@code X-SGIP-Usuario} que exige la cookie, sin CORS, más {@code SameSite=Strict}); el ingreso, el
+     * registro, la salida y la recuperación (cinco {@code POST}) y las cuatro lecturas del catálogo público (cuatro {@code GET}) son públicos
      * y todo lo demás exige autenticación.
      * @return la cadena con los filtros de sesión, cambio de clave y empresa activa en ese orden
      */
@@ -78,6 +78,9 @@ public class ConfiguracionSeguridad {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                        // Quien registra su propio negocio todavía no tiene cuenta. Una ruta exacta, solo POST; el
+                        // tope por origen lo pone ServicioRegistro.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/registro").permitAll()
                         // Salir es público para poder borrar siempre la cookie, también con la sesión ya caducada;
                         // el controlador solo cierra la sesión si el filtro resolvió un token válido.
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout").permitAll()

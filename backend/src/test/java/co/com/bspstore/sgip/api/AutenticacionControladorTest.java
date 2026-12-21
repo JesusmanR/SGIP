@@ -165,7 +165,7 @@ class AutenticacionControladorTest {
 
     @Test
     void conLaPropiedadSeguraLaCookieDelIngresoLlevaSecure() {
-        var seguro = new AutenticacionControlador(servicio, sesiones, recuperacion, true);
+        var seguro = new AutenticacionControlador(servicio, sesiones, recuperacion, registro, true);
         Usuario ana = new Usuario(new Rol("VENDEDOR", "Vendedor"), "Ana", "ana@tienda.co", "hash");
         when(servicio.ingresar("ana@tienda.co", "Clave2026xyz", "10.0.0.5", null))
                 .thenReturn(new ServicioAutenticacion.Ingreso(ana, "token-nuevo"));
