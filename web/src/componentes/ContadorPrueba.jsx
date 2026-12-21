@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useEmpresaActual } from '../hooks/useEmpresaActual.js'
 import { apiPrueba } from '../servicios/api/prueba.js'
+import { invalidarEmpresaActual } from '../servicios/empresaActual.js'
 import Icono from './comun/Icono.jsx'
 import '../estilos/contador-prueba.css'
 
@@ -131,10 +132,12 @@ export default function ContadorPrueba({ rol }) {
 
   // Se anuncia el paso de un estado a otro, no la primera carga ni el minuto.
   useEffect(() => {
-    // Efecto 4: anuncia a lectores de pantalla el paso a modo consulta (una sola vez).
+    // Efecto 4: anuncia a lectores de pantalla el paso a modo consulta (una sola vez) y pide otra vez la
+    // empresa: al vencer la prueba o activarse la cuenta, el plan guardado en el navegador ya no es el que rige.
     const anterior = estadoAnterior.current
     estadoAnterior.current = estado
     if (anterior === null || estado === null || anterior === estado) return
+    invalidarEmpresaActual()
     if (estado === 'PRUEBA_VENCIDA' || estado === 'DESACTIVADA') setAnunciado(MODO_CONSULTA)
   }, [estado])
 
