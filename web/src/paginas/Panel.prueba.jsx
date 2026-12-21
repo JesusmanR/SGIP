@@ -64,6 +64,33 @@ beforeEach(() => {
 afterEach(() => vi.clearAllMocks())
 
 
+describe('la bienvenida a quien acaba de crear su cuenta', () => {
+  const MENSAJE = 'Tu cuenta quedó lista. Tienes todo SGIP gratis por 30 días.'
+  const llegar = () => render(
+    <MemoryRouter initialEntries={[{ pathname: '/panel', state: { bienvenida: true } }]}><Panel /></MemoryRouter>,
+  )
+
+  it('se ve desde la carga y sigue cuando llegan los datos', async () => {
+    llegar()
+    expect(screen.getByText('Cargando los indicadores…')).toBeInTheDocument()
+    expect(screen.getByText(MENSAJE)).toBeInTheDocument()
+    await screen.findByRole('region', { name: /indicadores/i })
+    expect(screen.getByText(MENSAJE)).toBeInTheDocument()
+  })
+
+  it('también se ve si el panel no pudo cargar', async () => {
+    api.panel.mockRejectedValue(new Error('No se pudo conectar con el servidor.'))
+    llegar()
+    await screen.findByRole('button', { name: /reintentar/i })
+    expect(screen.getByText(MENSAJE)).toBeInTheDocument()
+  })
+
+  it('no sale al entrar de siempre', async () => {
+    await montarCargado()
+    expect(screen.queryByText(MENSAJE)).not.toBeInTheDocument()
+  })
+})
+
 describe('las cuatro cifras', () => {
   it('muestra las cuatro con su rótulo escrito', async () => {
     montar()
