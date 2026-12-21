@@ -6,6 +6,7 @@
  * equipo. Por eso las pruebas mueven `performance.now()` a mano y comprueban
  * que mover `Date` no cambia nada.
  */
+import { readFileSync } from 'node:fs'
 import { act, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -166,15 +167,6 @@ describe('visibilidad por rol y por estado', () => {
     expect(contador().textContent).not.toMatch(/Plan Plan/)
   })
 
-  it('el texto corto del celular no se lee dos veces y la ayuda sigue en el DOM', async () => {
-    responde('PRUEBA', 12 * DIA)
-    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
-    await esperarPeticion()
-
-    expect(contador().querySelector('.contador-prueba-corto')).toHaveAttribute('aria-hidden', 'true')
-    expect(contador().querySelector('.contador-prueba-ayuda')).toHaveTextContent(ELEGIR)
-  })
-
   it('con la empresa activa y plan en mayúsculas lo escribe legible', async () => {
     empresaConPlan('OPERADOR')
     responde('ACTIVA')
@@ -258,11 +250,29 @@ describe('visibilidad por rol y por estado', () => {
   })
 })
 
+/**
+ * Pone la hoja real de la insignia: qué texto se ve, y por tanto qué nombre tiene el enlace, depende del ancho.
+ * jsdom no evalúa las consultas de ancho: para el celular se añaden sus reglas al final, como hace el navegador.
+ */
+function conEstilos(ancho) {
+  const css = readFileSync('src/estilos/contador-prueba.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const bloque = /@media \(max-width: 48rem\) \{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/
+  const hoja = document.createElement('style')
+  hoja.textContent = css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '') + (ancho === 'celular' ? bloque.exec(css)[1] : '')
+  document.head.append(hoja)
+}
+
 describe('enlace a «Mi plan»', () => {
+  afterEach(() => document.head.querySelectorAll('style').forEach((hoja) => hoja.remove()))
+
+  // El nombre lleva, tal cual, lo que se ve (WCAG 2.5.3): quien maneja la voz dice lo que lee en pantalla.
   it.each([
-    ['PRUEBA', 12 * DIA, 'PRUEBA GRATUITA Quedan 12 días de prueba Elige tu plan'],
-    ['PRUEBA_VENCIDA', 0, `${AVISO_CONSULTA} Elige tu plan`],
-  ])('con %s toda la insignia del administrador lleva a /mi-plan', async (estado, segundos, nombre) => {
+    ['PRUEBA', 'escritorio', 12 * DIA, 'PRUEBA GRATUITA Quedan 12 días de prueba Elige tu plan'],
+    ['PRUEBA', 'celular', 12 * DIA, 'Prueba · 12 días Elige tu plan'],
+    ['PRUEBA_VENCIDA', 'escritorio', 0, `${AVISO_CONSULTA} Elige tu plan`],
+    ['PRUEBA_VENCIDA', 'celular', 0, `Modo consulta ${AVISO_CONSULTA} Elige tu plan`],
+  ])('con %s, en %s, toda la insignia del administrador lleva a /mi-plan y se llama como se lee', async (estado, ancho, segundos, nombre) => {
+    conEstilos(ancho)
     responde(estado, segundos)
     pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
     await esperarPeticion()
@@ -384,6 +394,23 @@ describe('el plan guardado en el navegador', () => {
     expect(api.empresa).toHaveBeenCalledTimes(2)
   })
 
+  it('un fallo pasajero justo antes de vencer no pierde el cambio: se vuelve a pedir la empresa y se anuncia', async () => {
+    responde('PRUEBA', 12 * DIA)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
+    await esperarPeticion()
+    vi.mocked(apiPrueba.estado).mockRejectedValueOnce(new Error('sin red'))
+    pasan(5 * 60)
+    await esperarPeticion()
+    expect(contador()).toBeNull()
+
+    responde('PRUEBA_VENCIDA', 0)
+    pasan(5 * 60)
+    await esperarPeticion()
+
+    expect(api.empresa).toHaveBeenCalledTimes(2)
+    expect(anuncio()).toHaveTextContent(AVISO_CONSULTA)
+  })
+
   it('mientras el estado no cambia no se vuelve a pedir la empresa', async () => {
     responde('PRUEBA', 12 * DIA)
     pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
@@ -423,6 +450,42 @@ describe('el reloj', () => {
     pasan(5 * 60)
     await esperarPeticion()
     expect(apiPrueba.estado).toHaveBeenCalledTimes(2)
+  })
+
+  it('con la prueba vencida sigue preguntando cada 5 minutos: al activarse la cuenta sale del modo consulta', async () => {
+    responde('PRUEBA_VENCIDA', 0)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
+    await esperarPeticion()
+    pasan(5 * 60 - 1)
+    await esperarPeticion()
+    expect(apiPrueba.estado).toHaveBeenCalledTimes(1)
+
+    responde('ACTIVA')
+    pasan(1)
+    await esperarPeticion()
+    expect(contador()).toHaveTextContent('Plan Crece')
+
+    pasan(10 * 60)
+    await esperarPeticion()
+    expect(apiPrueba.estado).toHaveBeenCalledTimes(2)
+  })
+
+  it('al salir del modo consulta la región ya no dice que se está en él', async () => {
+    responde('PRUEBA', 90)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
+    await esperarPeticion()
+    responde('PRUEBA_VENCIDA', 0)
+    pasan(95)
+    pasan(2)
+    await esperarPeticion()
+    expect(anuncio()).toHaveTextContent(AVISO_CONSULTA)
+
+    responde('ACTIVA')
+    pasan(5 * 60)
+    await esperarPeticion()
+    expect(contador()).toHaveTextContent('Plan Crece')
+    expect(anuncio()).toHaveTextContent('')
+    expect(anuncio().textContent).toBe('')
   })
 
   it.each(['ACTIVA', 'DESACTIVADA'])('con %s no vuelve a preguntar a los 5 minutos', async (estado) => {
