@@ -122,6 +122,8 @@ export default function Registro() {
     try {
       const sesion = await api.registrar(solicitud(datos))
       setDatos((d) => ({ ...d, clave: '', repite: '' }))
+      // Sin intentos no hay motivos a la vista: si no, las claves recién vaciadas se reclamarían hasta cambiar de página.
+      setIntentos(0)
       // Primero se olvida lo de quien usó antes el navegador (venta pendiente, logo, empresa): `guardarSesion` no
       // lo limpia. Y solo ahora, con la cuenta creada: un registro que falla no toca nada.
       borrarSesion()
