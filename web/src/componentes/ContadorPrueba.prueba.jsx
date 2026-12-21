@@ -355,6 +355,47 @@ describe('anuncio accesible', () => {
   })
 })
 
+describe('el plan guardado en el navegador', () => {
+  it('si la plataforma activa la cuenta con la página abierta, muestra el plan nuevo y no el de antes', async () => {
+    empresaConMiPlan('EMPRENDE')
+    responde('PRUEBA', 12 * DIA)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
+    await esperarPeticion()
+
+    empresaConMiPlan('CRECE')
+    responde('ACTIVA')
+    pasan(5 * 60)
+    await esperarPeticion()
+
+    expect(contador()).toHaveTextContent('Plan Crece')
+  })
+
+  it('al vencer la prueba se vuelve a pedir la empresa, para que «Mi plan» no diga que sigue vigente', async () => {
+    responde('PRUEBA', 90)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
+    await esperarPeticion()
+    expect(api.empresa).toHaveBeenCalledTimes(1)
+
+    responde('PRUEBA_VENCIDA', 0)
+    pasan(95)
+    pasan(2)
+    await esperarPeticion()
+
+    expect(api.empresa).toHaveBeenCalledTimes(2)
+  })
+
+  it('mientras el estado no cambia no se vuelve a pedir la empresa', async () => {
+    responde('PRUEBA', 12 * DIA)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
+    await esperarPeticion()
+    pasan(5 * 60)
+    await esperarPeticion()
+
+    expect(apiPrueba.estado).toHaveBeenCalledTimes(2)
+    expect(api.empresa).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('el reloj', () => {
   it('descuenta con performance.now() y no con la hora del equipo', async () => {
     const dateNow = vi.spyOn(Date, 'now')
