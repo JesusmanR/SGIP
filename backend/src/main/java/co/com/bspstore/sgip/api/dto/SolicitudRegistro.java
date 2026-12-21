@@ -43,7 +43,9 @@ public record SolicitudRegistro(
          * Dos reglas en una sola anotación, para que un correo malo dé un solo mensaje. {@code @Email} es la misma
          * del ingreso: sin ella, alguien podría registrarse con un correo ({@code ana..b@tienda.co}) con el que
          * después no lo dejaría entrar. La expresión es la del {@code CHECK ck_usuarios_correo}, un poco más
-         * estricta: exige un dominio completo, de modo que {@code juan@gmail} es un 400 y no un error de la base.
+         * estricta: exige un dominio completo, de modo que {@code juan@gmail} es un 400 y no un error de la base, y
+         * no admite espacios duros ni caracteres invisibles, con los que nadie podría volver a escribirlo al entrar.
+         * El vacío lo deja pasar a propósito: de ese ya avisa {@code @NotBlank}.
          */
         @NotBlank(message = "El correo es obligatorio")
         @Email(regexp = CORREO_CON_DOMINIO, message = "Escribe un correo completo, como nombre@dominio.com")
@@ -59,7 +61,8 @@ public record SolicitudRegistro(
 ) {
 
     private static final String CORREO_CON_DOMINIO =
-            "[^\\s@\\p{Cntrl}]+@[^\\s@\\p{Cntrl}]+\\.[^\\s@.\\p{Cntrl}]{2,}";
+            "(?:[^\\s@\\p{Cntrl}\\p{Z}\\p{C}]+@[^\\s@\\p{Cntrl}\\p{Z}\\p{C}]+"
+                    + "\\.[^\\s@.\\p{Cntrl}\\p{Z}\\p{C}]{2,})?";
 
     public SolicitudRegistro {
         razonSocial = recortar(razonSocial);

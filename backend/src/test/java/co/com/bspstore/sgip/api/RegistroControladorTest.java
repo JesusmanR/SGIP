@@ -210,6 +210,12 @@ class RegistroControladorTest {
                 arguments("correo", "juan perez@gmail.com"),
                 // Los que el ingreso no aceptaría: la cuenta nacería sin forma de volver a entrar.
                 arguments("correo", "juan..perez@gmail.com"), arguments("correo", "juan.@gmail.com"),
+                // Espacios duros y caracteres que no se ven, en cada parte del correo: nadie podría volver a escribirlo.
+                arguments("correo", "\u00A0ana@tienda.co"), arguments("correo", "\uFEFFana@tienda.co"),
+                arguments("correo", "an\u200Ba@tienda.co"), arguments("correo", "an\u202Ea@tienda.co"),
+                arguments("correo", "ana@tien\u200Bda.co"), arguments("correo", "ana@tien\u00A0da.co"),
+                arguments("correo", "ana@tienda.co\u00A0"), arguments("correo", "ana@tienda.co\u200B"),
+                arguments("correo", "ana@tienda.co\u202E"), arguments("correo", "ana@tienda.co\uFEFF"),
                 arguments("correo", "a".repeat(60) + "@" + "b".repeat(57) + ".com"),
                 arguments("clave", null), arguments("clave", " ".repeat(10)),
                 arguments("clave", "a".repeat(7)), arguments("clave", "a".repeat(101)),
@@ -225,6 +231,14 @@ class RegistroControladorTest {
                 .andExpect(jsonPath("$.detail").value(startsWith(campo + ": ")));
 
         verifyNoInteractions(registro);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   "})
+    void unCorreoEnBlancoDaSoloElMensajeDeObligatorio(String correo) throws Exception {
+        mvc.perform(registrarCon("correo", correo))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("correo: El correo es obligatorio"));
     }
 
     @Test
