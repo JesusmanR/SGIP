@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Aviso from '../../componentes/comun/Aviso.jsx'
 import { BusquedaAgotada, productoPorCodigo, productosPorTexto } from '../../servicios/api/caja.js'
 import { PESOS } from '../../servicios/formato.js'
@@ -108,7 +108,6 @@ function DialogoCamara({ alLeer, alCerrar }) {
 export default function BuscadorProducto({
   alAgregar, entradaRef, alCambiarPendientes, sePuedeVender = (producto) => producto.vendible, conCuadricula = false,
 }) {
-  const idBase = useId()
   const propia = useRef(null)
   const campo = entradaRef ?? propia
   const [texto, setTexto] = useState('')
@@ -430,21 +429,21 @@ export default function BuscadorProducto({
         <ul className="caja-cuadricula" aria-label="Productos para empezar a vender">
           {inicial.map((p) => {
             const vendible = sePuedeVender(p)
-            const idCodigo = `${idBase}-c${p.id}`
-            const idDetalle = `${idBase}-d${p.id}`
             return (
               <li key={p.id}>
-                {/* aria-disabled y no disabled: la tarjeta sigue en el orden del teclado y su motivo se anuncia. */}
+                {/* aria-disabled y no disabled: la tarjeta sigue en el orden del teclado y su motivo se anuncia.
+                    Sin aria-label: el nombre sale de lo que se ve, más «Agregar» oculto delante. Los espacios separan
+                    las palabras en ese nombre; en pantalla no ocupan sitio. */}
                 <button
                   type="button" className="caja-tarjeta-producto" aria-disabled={!vendible || undefined}
-                  aria-label={`Agregar ${p.nombre}`} aria-describedby={`${idCodigo} ${idDetalle}`}
                   onClick={() => { if (vendible) agregarDeLaLista(p) }}
                 >
-                  <strong className="caja-tarjeta-nombre">{p.nombre}</strong>
-                  <span className="caja-tarjeta-codigo" id={idCodigo}>{p.codigo}</span>
+                  <span className="oculto-visualmente">Agregar</span>{' '}
+                  <strong className="caja-tarjeta-nombre">{p.nombre}</strong>{' '}
+                  <span className="caja-tarjeta-codigo">{p.codigo}</span>{' '}
                   {vendible && typeof p.precio === 'number'
-                    ? <span className="caja-tarjeta-precio cifra" id={idDetalle}>{PESOS.format(p.precio)}</span>
-                    : <span className="caja-tarjeta-motivo" id={idDetalle}>{p.motivoNoVendible || 'No se puede vender'}</span>}
+                    ? <span className="caja-tarjeta-precio cifra">{PESOS.format(p.precio)}</span>
+                    : <span className="caja-tarjeta-motivo">{p.motivoNoVendible || 'No se puede vender'}</span>}
                 </button>
               </li>
             )
