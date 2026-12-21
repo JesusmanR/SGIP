@@ -37,8 +37,9 @@ export const apiPlataformaEmpresas = {
     method: 'PUT',
     body: { tipoDocumento: d.tipoDocumento, numero: d.numero, razonSocial: d.razonSocial, motivo: d.motivo },
   }),
-  activar: (empresaId, motivo) =>
-    pedir(`${RAIZ}/${empresaId}/activar`, { method: 'POST', body: { motivo: opcional(motivo) } }),
+  /** Con `plan`, la empresa queda activa con ese plan; sin él conserva el guardado. */
+  activar: (empresaId, motivo, plan) =>
+    pedir(`${RAIZ}/${empresaId}/activar`, { method: 'POST', body: { motivo: opcional(motivo), plan } }),
   desactivar: (empresaId, motivo) =>
     pedir(`${RAIZ}/${empresaId}/desactivar`, { method: 'POST', body: { motivo: opcional(motivo) } }),
   /**
