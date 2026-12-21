@@ -49,32 +49,39 @@ El usuario quiere que cada administrador cree su propia cuenta, use todo el sist
 
 ### 5.1 Contrato
 
-`POST /api/v1/auth/registro`, pública, solo `POST` y con la ruta exacta. Cuerpo (`SolicitudRegistro`):
+`POST /api/v1/auth/registro`, pública, solo `POST` y con la ruta exacta. Vive en `AutenticacionControlador`, que ya emite la cookie según `sgip.sesion.cookie-segura`. Cuerpo (`SolicitudRegistro`, un `record` cuyo `toString` no imprime la clave):
 
 | Campo | Regla |
 |---|---|
 | `razonSocial` | obligatorio, hasta 160 |
 | `tipoDocumento` | `NIT` o `CC`; obligatorio |
-| `nit` | obligatorio; lo normaliza `DocumentoEmpresa` (5 a 15 dígitos, sin dígito de verificación) |
+| `nit` | obligatorio, hasta 40; lo normaliza `DocumentoEmpresa` (5 a 15 dígitos, sin dígito de verificación) |
 | `ciudad` | opcional, hasta 80 |
 | `telefono` | opcional, hasta 20 |
 | `nombre` | obligatorio, hasta 120 |
-| `correo` | obligatorio, con forma de correo, hasta 120 |
+| `correo` | obligatorio, hasta 120, con dominio completo: `@Pattern` equivalente al `CHECK ck_usuarios_correo` (`juan@gmail` es un 400, no un error de la base) |
 | `clave` | obligatoria, de 8 a 100 |
-| `aceptaTerminos` | tiene que ser `true` |
+| `terminosVersion` | obligatoria: la versión del texto que la persona aceptó. Si no es la vigente, 400 |
 
-No hay campos de plan, estado, rol ni fechas. Un campo desconocido se ignora, como en el resto de la API.
+No hay campos de plan, estado, rol ni fechas. Si llegan se ignoran, igual que en el alta de la plataforma.
 
 Respuestas:
 
-- **201** con el mismo cuerpo del ingreso (`RespuestaLogin`) y la cookie de sesión.
-- **400** si un dato no cumple, con los mensajes de cada campo como en el resto de la API.
-- **409** `urn:sgip:nit-repetido` o `urn:sgip:correo-repetido`. Los textos del registro no repiten lo que escribió la persona: «Ya hay un negocio registrado con ese número de documento.» y «Ese correo ya tiene una cuenta. Inicia sesión o recupera tu contraseña.»
-- **429** `urn:sgip:registro-limite`: «Hiciste muchos intentos de registro. Espera una hora y vuelve a intentarlo.»
+| Código | `type` | Texto |
+|---|---|---|
+| 201 | | el cuerpo del ingreso (`RespuestaLogin`) y la cookie |
+| 400 | sin `type` propio | los mensajes de validación, como en el resto de la API |
+| 400 | `urn:sgip:empresa:documento-invalido` | el que ya existe |
+| 400 | `urn:sgip:registro:terminos` | «Los términos cambiaron. Recarga la página y léelos de nuevo.» |
+| 409 | `urn:sgip:correo-repetido` | «Ese correo ya tiene una cuenta. Inicia sesión o recupera tu contraseña.» |
+| 409 | `urn:sgip:nit-repetido` | «Ya hay un negocio registrado con ese número de documento.» |
+| 429 | `urn:sgip:registro:limite` | «Hiciste muchos intentos de registro. Espera una hora y vuelve a intentarlo.» |
+
+El 429 es nuevo en la API: excepción y manejador propios, con el título «Demasiados intentos».
 
 ### 5.2 Un solo núcleo para el alta
 
-La creación de `darDeAlta` pasa a un núcleo compartido (por ejemplo, `AltaDeEmpresa`), que usan la plataforma y el registro. Lo que cambia entre los dos:
+La creación de `darDeAlta` pasa a `logica/AltaDeEmpresa`, que se une a la transacción de quien la llama y devuelve el identificador de la empresa y el `Usuario` guardado. Lo que cambia entre los dos caminos llega como parámetro:
 
 | | Plataforma | Registro |
 |---|---|---|
@@ -83,36 +90,46 @@ La creación de `darDeAlta` pasa a un núcleo compartido (por ejemplo, `AltaDeEm
 | Cambio de clave al entrar | obligatorio | no: la persona la acaba de elegir |
 | Plan guardado | el que se pida (Emprende por omisión) | Emprende |
 | Correo de contacto | el que se pida | el del administrador; se edita en «Mi empresa» |
-| Aceptación de términos | no se guarda | se guarda |
 
 La acción de la bitácora sigue siendo `EMPRESA_ALTA`: una acción nueva exigiría cambiar el `ENUM` y dos `CHECK`, y no dice más que el motivo.
 
 El correo de contacto se llena con el del administrador para que la plataforma sepa a quién escribir cuando pida un plan *(decisión del orquestador)*.
 
+El núcleo conserva sus comprobaciones y sus textos de hoy. `ServicioRegistro` comprueba antes por su cuenta el correo y **después** el documento, con los textos del registro. El correo va primero porque quien reintenta tras perder la conexión ya tiene su cuenta: debe leer «Inicia sesión», no que alguien usó su documento.
+
 ### 5.3 Orden de la petición
 
-`ServicioRegistro.registrar` hace dos transacciones, una tras otra:
+`ServicioRegistro.registrar` **no** es transaccional. Sus pasos:
 
-1. **El tope.** Anota el intento en `auditoria_accesos` (`REGISTRO_INTENTO`) y después cuenta los intentos de ese origen en la última hora, incluido el que acaba de anotar. Si pasan de **10**, responde 429 sin tocar nada más. Se confirma aparte para que un 409 no borre el intento. Se anota antes de contar para que una ráfaga simultánea no se cuele.
-2. **El alta y la sesión**, todo junto o nada:
-   1. el núcleo del alta;
-   2. la aceptación de los términos;
-   3. `ServicioSesion.abrir`;
-   4. una fila de ingreso correcto en `auditoria_accesos`.
+1. Normaliza el documento y comprueba la versión de los términos. Un 400 de aquí no gasta un intento.
+2. **El tope**, en un componente aparte (`TopeDeRegistro`):
+   - anota el intento en `auditoria_accesos` y lo **confirma**;
+   - después, en otra lectura, cuenta los intentos de ese origen en la última hora, incluido el suyo;
+   - si pasan de **10**, lanza el 429.
 
-La contraseña se deriva solo después del tope y de comprobar los repetidos. No se llama a `ServicioAutenticacion.ingresar`: exige que leer al usuario sea la primera lectura de su transacción y repetiría el cálculo de la clave.
+   Confirmar antes de contar es lo que impide que una ráfaga simultánea se cuele: el que confirma de undécimo ve al menos once filas.
+3. Comprueba los repetidos.
+4. **El alta y la sesión**, en una sola transacción `READ_COMMITTED` (componente aparte o `TransactionTemplate`; una llamada dentro de la misma clase no abre transacción): el núcleo, la aceptación de los términos, `ServicioSesion.abrir` y la fila de ingreso correcto en `auditoria_accesos`.
 
-Los datos que no pasan la validación del cuerpo (400) no llegan al servicio y no cuentan para el tope.
+Detalles del tope:
 
-Dos registros simultáneos con el mismo correo o documento: la clave única de la base rechaza al segundo, su transacción se deshace entera y recibe el 409 genérico que ya existe.
+- La fila es `AuditoriaAcceso.evento(null, correo, false, REGISTRO_INTENTO, origen)`. `REGISTRO_INTENTO` es un valor nuevo de `MotivoRechazo`; la columna es `VARCHAR`, sin migración. Como `RECUPERACION_*`, ningún informe debe leerlo como un ingreso.
+- La ventana es deslizante. El conteo se hace como `RepositorioCodigosRecuperacion.contarSolicitudesDesdeOrigen`.
+- Un intento rechazado también cuenta, así que insistir alarga la espera. El texto pide esperar una hora, y esa espera siempre basta.
+- El origen es `getRemoteAddr()`. Una dirección IPv6 se reduce a su bloque `/64`, porque una sola conexión doméstica dispone de todas las de su bloque. El mismo valor se guarda y se cuenta.
+
+`READ_COMMITTED` porque dos altas a la vez ya son normales: con el nivel por omisión, la siembra de genéricos bloquea huecos del índice y dos negocios distintos se esperarían o se interbloquearían.
+
+No se llama a `ServicioAutenticacion.ingresar`: exige que leer al usuario sea la primera lectura de su transacción y repetiría el cálculo de la clave.
+
+Si dos registros con el mismo correo o documento pasan a la vez las comprobaciones, la clave única rechaza al segundo, su transacción se deshace entera y recibe el 409 genérico que ya existe, sin `type`.
 
 ### 5.4 Filtros y seguridad
 
 - `ConfiguracionSeguridad`: un `requestMatchers(POST, "/api/v1/auth/registro").permitAll()`.
-- `FiltroCambioClave.esRutaDeLaCuenta` incluye la ruta. La usa también `FiltroEmpresaActiva`. Sin eso, un navegador con la cookie de una empresa vencida, o de alguien con el cambio de clave pendiente, recibiría un 403 al registrarse.
+- `FiltroCambioClave.esRutaDeLaCuenta` incluye la ruta, igual que las de recuperación; la usa también `FiltroEmpresaActiva`. El navegador no lo necesita, porque en las rutas públicas no manda `X-SGIP-Usuario` y la cookie sola no autentica. Sí lo necesita un cliente que mande un token viejo o la cookie con esa cabecera.
 - La cookie nueva reemplaza la que hubiera, igual que en el ingreso.
-- Ni el log ni un `toString` llevan la clave.
-- No hay campo trampa oculto *(decisión del orquestador)*: los gestores de contraseñas pueden llenarlo y rechazarían a una persona real. El tope por origen es la protección.
+- No hay campo trampa oculto *(decisión del orquestador)*: los gestores de contraseñas pueden llenarlo y rechazarían a una persona real.
 
 ### 5.5 Migración V58
 
@@ -121,15 +138,23 @@ Dos columnas en `usuarios`, las dos nulas para quien ya existe y para los usuari
 - `terminos_version VARCHAR(20)`;
 - `terminos_aceptados_en DATETIME`, en hora de Bogotá, escrita por la aplicación (ADR-0030).
 
-Un `CHECK` exige que estén las dos o ninguna. La versión vive en una constante del servidor y es la fecha del texto: `2026-12-21`. Una prueba del front compara esa constante con la versión que muestra `/terminos`, para que no se separen.
+Un `CHECK` exige que estén las dos o ninguna. La versión vigente vive en una constante del servidor y es la fecha del texto: `2026-12-21`. Una prueba del front lee esa constante del archivo Java y la compara con la de `/terminos`.
+
+**Regla:** todo cambio del texto cambia la versión, también completar los datos del responsable. Si no, una misma versión señalaría dos textos.
 
 ### 5.6 Elegir plan mientras se está en prueba
 
-`ServicioMiPlan.solicitar` rechaza hoy pedir el plan guardado. Quien se registra solo queda con Emprende guardado y nunca podría elegir Emprende. Cambio:
+`ServicioMiPlan.solicitar` rechaza hoy pedir el plan guardado. Quien se registra solo queda con Emprende guardado y nunca podría elegir Emprende. Cambios:
 
-- Con la empresa en estado `PRUEBA`, vigente o vencida, se puede pedir cualquiera de los tres. Con la empresa `ACTIVA` sigue el 400 «Ya tienes el plan…».
-- `GET /api/v1/empresa` agrega a `miPlan` el campo `porElegir`: `true` si la empresa está en `PRUEBA`.
-- `ServicioPlataforma.activar` limpia la solicitud pendiente cuando el plan pedido es el guardado: activar la cuenta es atenderla. Si pidió otro, la solicitud queda y la plataforma la atiende con «cambiar plan», como hoy. Toma primero la fila de la suscripción y después la de la empresa, el orden que ya usa `cambiarPlan`.
+- **Pedir.** Con la empresa en estado `PRUEBA`, vigente o vencida, se puede pedir cualquiera de los tres. Con la empresa `ACTIVA` sigue el 400 «Ya tienes el plan…». El estado se lee **después** de tomar la fila de la suscripción. Volver a pedir reemplaza la solicitud, como hoy.
+- **Mostrar.** `GET /api/v1/empresa` agrega a `miPlan` el campo `porElegir`: `true` si la empresa está en `PRUEBA`, vigente o vencida.
+- **Activar con el plan a la vista.** Hoy la plataforma puede pulsar «Activar» y dejar la empresa en Emprende aunque haya pedido Crece. `POST /plataforma/empresas/{id}/activar` acepta un `plan` opcional:
+  - con `plan`: en una sola transacción guarda ese plan, anota `CAMBIO_PLAN` si cambió y activa la empresa;
+  - sin `plan`: el guardado no cambia, como hoy;
+  - en los dos casos, la solicitud se limpia solo si coincide con el plan que queda. Si el cliente la cambió a última hora, sigue pendiente a la vista;
+  - toma primero la fila de la suscripción y después la de la empresa, el mismo orden de quien crea usuarios o productos;
+  - con la empresa ya `ACTIVA` no cambia nada, tampoco el plan. `desactivar` no cambia.
+- **Cambiar el plan durante la prueba.** Si la plataforma pone justo el plan que el cliente pidió, distinto del guardado, y la empresa está en `PRUEBA`, la solicitud **no** se limpia: el cliente seguiría viendo «Elige un plan» como si no hubiera elegido. Se limpia al activar. «Descartar solicitud», que manda el plan guardado, sigue limpiándola.
 
 Vale para todas las empresas en prueba, también las que creó la plataforma *(decisión del orquestador)*: en prueba nadie ha contratado nada todavía.
 
@@ -137,7 +162,7 @@ Vale para todas las empresas en prueba, también las que creó la plataforma *(d
 
 ### 6.1 `/registro`
 
-Pantalla pública con el estilo de `/acceso`. Un solo formulario, en dos grupos:
+Pantalla pública con el estilo de `/acceso`, fuera del armazón. Un solo formulario, en dos grupos:
 
 ```
 Crea tu cuenta gratis
@@ -145,7 +170,7 @@ Crea tu cuenta gratis
 
 Tu negocio
   Nombre del negocio
-  Documento  [NIT | CC]   Número (sin dígito de verificación)
+  Documento  [NIT | CC (cédula)]   Número (sin dígito de verificación)
   Ciudad (opcional)       Teléfono (opcional)
 
 Tu cuenta de administrador
@@ -156,21 +181,22 @@ Tu cuenta de administrador
 
 [ ] Acepto los términos de uso y la política de datos   (enlace, pestaña nueva)
 
-[ Crear mi cuenta ]
+[ Crear mi cuenta ]       → «Creando tu cuenta…» mientras envía
 ¿Ya tienes cuenta? Inicia sesión
 ```
 
+- **Patrón:** el de `FormularioEmpresa.jsx`: valida todo en el navegador con los límites de §5.1, muestra cada motivo en su campo y lleva el foco al primero con `aria-invalid`. Textos propios: «Las contraseñas no coinciden.» y «Para crear tu cuenta tienes que aceptar los términos.»
+- **Errores del servidor.** Marcan su campo, por su `type`, el documento (`nit-repetido`, `documento-invalido`) y el correo (`correo-repetido`). Todo lo demás (429, términos, 400 de validación, 409 sin `type`) sale en un aviso arriba, con el foco en él. Sin conexión: «No se pudo conectar con el servidor.» El correo repetido y el 409 sin `type` ofrecen el enlace «Iniciar sesión».
+- Un error no borra lo escrito, tampoco las contraseñas.
+- Dos clics no crean dos cuentas.
 - Quien ya tiene sesión va a su inicio.
-- Los errores se muestran junto a su campo y el foco va al primero. Un 409 marca el documento o el correo según su `type`. El del correo ofrece el enlace a iniciar sesión. El 429 y los fallos de conexión salen en un aviso arriba.
-- Un error no borra lo escrito.
-- El botón se desactiva mientras envía: dos clics no crean dos cuentas.
-- Al terminar guarda la sesión como el ingreso y va al inicio del administrador, con un aviso de bienvenida que se puede cerrar y no vuelve al recargar: «Tu cuenta quedó lista. Tienes todo SGIP gratis por 30 días.», con los enlaces «Agrega tus productos» y «Crea a tus vendedores».
+- **Al terminar** guarda la sesión como el ingreso, borra las contraseñas de la memoria y va a `/panel` con un aviso de bienvenida que llega en el estado de la navegación y se limpia al leerlo, como en `Acceso.jsx`: no vuelve al recargar. Dice «Tu cuenta quedó lista. Tienes todo SGIP gratis por 30 días.», con los enlaces «Agrega tus productos» (`/catalogo`) y «Crea a tus vendedores» (`/usuarios`) y el botón «Cerrar aviso», que devuelve el foco al título.
 - `/auth/registro` entra en `RUTAS_PUBLICAS` de `api.js`.
-- `/acceso` agrega «¿No tienes cuenta? Créala gratis».
+- `/acceso` agrega «¿No tienes cuenta? Créala gratis» y su comentario deja de decir que no hay registro público.
 
 ### 6.2 `/terminos`
 
-Página pública y simple, con el texto en un solo archivo (`web/src/paginas/publico/terminos.js`), su versión y su fecha. Contenido base:
+Página pública y simple, con el texto, la versión y la fecha en un solo archivo (`web/src/paginas/publico/terminos.js`). Contenido base:
 
 - qué es el servicio y la prueba gratuita;
 - qué puede y qué no puede hacer el usuario;
@@ -178,35 +204,63 @@ Página pública y simple, con el texto en un solo archivo (`web/src/paginas/pub
 - los derechos que da la Ley 1581 de 2012 y cómo ejercerlos;
 - que cada negocio responde por los datos de sus propios clientes.
 
-**El nombre, el documento y el correo del responsable no se inventan.** El texto dice «Por completar antes de publicar» en esos sitios y una constante los reúne. El usuario los da y revisa el texto antes de publicar en internet. No impide usarlo en local. La landing enlaza la página en su pie.
+**El nombre, el documento y el correo del responsable no se inventan.** Una constante los reúne y en su lugar se lee «Por completar antes de publicar». El usuario los da y revisa el texto antes de publicar en internet. No impide usarlo en local. La landing enlaza la página en su pie.
 
 ### 6.3 El aviso de la prueba y «Mi plan»
 
-- `ContadorPrueba`, para el administrador: el texto «Para activar tu cuenta, comunícate con el equipo de SGIP.» pasa a ser el enlace «Elige tu plan», que lleva a «Mi plan», con la prueba vigente o vencida. El vendedor no lo ve, igual que hoy. Con la empresa `DESACTIVADA` no hay enlace.
-- En los **últimos 5 días** la insignia toma el color de aviso que hoy usa el último día *(decisión del orquestador)*.
-- «Mi plan» con `porElegir`: ningún plan dice «Tu plan actual» y los tres se pueden pedir, con el botón «Elegir este plan». El aviso dice «Tienes todo el plan Pro hasta el <fecha>. Elige con cuál quieres seguir.» o, vencida, «Tu prueba terminó. Elige un plan para volver a registrar ventas y cambios.»
-- Al elegir: «Elegiste el plan Crece el <fecha>. Te escribiremos para el pago y activarlo.» Los medios de pago siguen en espera y no se promete una fecha.
-- Sin `porElegir`, todo queda como hoy.
+**`ContadorPrueba`.** Para el administrador, con la prueba vigente o vencida, toda la insignia es un enlace a `/mi-plan`, y «Elige tu plan» reemplaza a «Para activar tu cuenta, comunícate con el equipo de SGIP.» Así también funciona en el celular, donde ese texto no se ve pero la insignia sí, y se sigue leyendo en el nombre accesible. El vendedor ve la insignia sin enlace. `DESACTIVADA` sigue sin enlace.
+
+En los **últimos 5 días** la insignia toma el color de aviso que hoy usa el último día *(decisión del orquestador)*. La clase pasa a llamarse `contador-prueba--por-terminar`.
+
+**«Mi plan».**
+
+| | Sin `porElegir` | `porElegir`, prueba vigente (`enPrueba`) | `porElegir`, vencida (`!enPrueba`) |
+|---|---|---|---|
+| Línea del plan | «Tu plan actual es X.» | no sale | no sale |
+| Aviso | como hoy | «Tienes todo el plan Pro hasta el <fecha>. Elige con cuál quieres seguir.» (sin fecha: «…durante tu prueba gratuita. Elige…») | «Tu prueba terminó. Elige un plan para volver a registrar ventas y cambios.» |
+| Tarjeta del plan guardado | «Tu plan actual» | como las demás | como las demás |
+| Botón | «Solicitar este plan» | «Elegir este plan» | «Elegir este plan» |
+| Insignia del pedido | «Plan solicitado» | «Plan elegido» | «Plan elegido» |
+| Tras pedir | el texto de hoy | «Elegiste el plan Crece el <fecha>. Te escribiremos para el pago y activarlo.» | igual |
+| Descripción de «Planes» | la de hoy | «Elige el plan con el que quieres seguir. Puedes cambiarlo hasta que lo activemos.» | igual |
+
+Con un plan ya elegido, el aviso no repite «Elige…». Los medios de pago siguen en espera: no se promete una fecha.
+
+**La ficha de la plataforma.** Al confirmar «Activar» aparece «Plan», con los tres planes y ya elegido el que pidió la empresa o, si no pidió, el que tiene. Se envía ese plan.
 
 ## 7. Pruebas
 
-- **Lógica:** el tope (10 pasan, 11 no; se cuenta por origen y por hora), el orden tope → repetidos → derivar la clave, los dos caminos del núcleo, y elegir plan en prueba vigente, vencida y activa.
-- **Web:** 201 con cookie, cada 400, los dos 409, el 429, un cuerpo con `plan`, `estado` y `rol` que no tiene efecto, y las tres cookies viejas (empresa vencida, desactivada, y cambio de clave pendiente).
+- **Lógica:**
+  - el tope (10 pasan, 11 no; por origen y por hora, con reloj fijo; IPv6 por bloque);
+  - con el tope superado no se consulta ni se escribe nada más;
+  - un documento mal escrito o unos términos viejos no gastan intento;
+  - los dos caminos del núcleo;
+  - pedir plan en prueba vigente, vencida y activa;
+  - activar con plan, sin plan, con una solicitud distinta y ya activa.
+- **Web:** 201 con cookie, cada 400 (incluido `juan@gmail`), los dos 409, el 429, un cuerpo con `plan`, `estado` y `rol` que no tiene efecto, y una sesión vieja que **sí** autentica (cookie con `X-SGIP-Usuario`) de una empresa vencida, de una desactivada y de alguien con el cambio de clave pendiente.
 - **Con base real (conBase):**
   - una empresa registrada queda con los mismos datos sembrados que una creada por la plataforma;
   - la bitácora lleva al administrador nuevo como responsable;
   - un correo o un documento repetido no deja ninguna fila de empresa, y el intento sí queda contado;
-  - el ingreso posterior con la clave elegida no pide cambiarla.
-- **Front:** validación, foco, 409 por campo, doble envío, sesión previa, bienvenida, `/terminos`, contador y «Mi plan» en los tres estados.
-- **E2E** (`14-registro.spec.js`, Chrome, solo en CI): landing → registro → panel → crear un producto → crear un vendedor → elegir plan.
+  - el ingreso posterior con la clave elegida no pide cambiarla;
+  - 15 intentos simultáneos del mismo origen: pasan 10 como máximo;
+  - dos altas distintas a la vez terminan bien las dos.
+- **Front:** validación, foco, cada error en su sitio, doble envío, sesión previa, bienvenida que no vuelve, `/terminos` y su versión, contador y «Mi plan» en los tres estados, y activar con plan.
+- **E2E** (`14-registro.spec.js`, Chrome, solo en CI, con base desechable): landing → registro → panel → crear un vendedor → elegir plan. Hace menos de 10 registros, para no toparse con el límite.
 
 ## 8. Documentos
 
-ADR-0039, `docs/api.md`, diccionario, manual de usuario (crear la cuenta y elegir plan) y casos de uso.
+ADR-0039, `docs/api.md`, diccionario (columnas nuevas y que el responsable de un alta puede ser el propio administrador), `docs/manual-tecnico.md` (rutas públicas y condiciones para publicar), manual de usuario (crear la cuenta y elegir plan), casos de uso y su índice, y los comentarios de código que dicen que solo la plataforma crea empresas.
 
-## 9. Riesgos aceptados
+## 9. Riesgos aceptados y una condición
 
-- **El 409 dice si un correo tiene cuenta.** El ingreso y la recuperación lo ocultan. Aquí no se puede ocultar sin correo saliente: la persona tiene que saber por qué no pudo registrarse. Lo limita el tope de 10 por hora y origen.
-- **Alguien puede registrar el documento de otro negocio.** Sin verificar no se puede impedir. El remedio es el cambio de identidad de la plataforma, que ya existe y queda en la bitácora.
-- **El tope es por la dirección que ve el servidor.** Detrás de un proxy sin configurar sería global; es la misma nota de la ADR-0036. En una red compartida, 10 intentos por hora alcanzan para varias personas.
-- **Un correo mal escrito** crea una cuenta que después no podrá recuperar su contraseña. La plataforma puede ver el contacto. Se resuelve con la verificación, cuando haya SMTP.
+**Condición para publicar en internet: verificar el correo.** Sin eso, alguien puede registrar una empresa con el correo de otra persona, crear dentro un segundo administrador y esperar. Cuando la dueña del correo recupera su contraseña y carga sus datos, el otro sigue teniendo acceso. En producción siempre habrá correo saliente (la ADR-0036 no deja arrancar sin él), así que la razón para no verificar solo vale en local. Queda en la ADR-0039 y en la lista de publicación del manual técnico.
+
+Riesgos aceptados:
+
+- **El 409 dice si un correo tiene cuenta.** El ingreso y la recuperación lo ocultan. Aquí la persona tiene que saber por qué no pudo registrarse. Lo limita el tope.
+- **Alguien puede registrar el documento de otro negocio.** El remedio es el cambio de identidad de la plataforma, que ya existe y queda en la bitácora.
+- **El tope frena, no impide.** Desde un mismo origen caben hasta 240 empresas al día, y más con muchas direcciones.
+- **El tope es por la dirección que ve el servidor.** Detrás de un proxy sin configurar sería global; es la misma nota de la ADR-0036.
+- **Un correo mal escrito** crea una cuenta que después no podrá recuperar su contraseña. Se resuelve con la verificación.
+- **El conteo por origen recorre las filas de la última hora**, porque `auditoria_accesos` no tiene índice por origen. Es el mismo costo de la recuperación de la contraseña.
