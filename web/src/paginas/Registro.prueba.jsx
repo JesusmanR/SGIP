@@ -240,6 +240,7 @@ describe('lo que responde el servidor', () => {
     ['los términos cambiaron', new ErrorApi(400, 'Los términos cambiaron.', 'urn:sgip:registro:terminos'), 'Los términos cambiaron.', false],
     ['un 400 de validación', new ErrorApi(400, 'correo: Escribe un correo completo', 'about:blank'), 'correo: Escribe un correo completo', false],
     ['un 409 sin type', new ErrorApi(409, 'Ese dato ya existe.'), 'Ese dato ya existe.', true],
+    ['un fallo del servidor (500)', new ErrorApi(500, 'No se pudo completar la operación.'), 'No se pudo completar la operación.', false],
     ['sin conexión', new TypeError('Failed to fetch'), 'No se pudo conectar con el servidor.', false],
   ])('%s sale arriba, con el foco en el aviso', async (_, error, texto, ofreceEntrar) => {
     api.registrar.mockRejectedValue(error)
@@ -296,6 +297,35 @@ describe('al terminar', () => {
     expect(await screen.findByText('llegó a /panel con {"bienvenida":true}')).toBeInTheDocument()
     expect(leerSesion()).toEqual({ ...SESION, token: undefined })
     expect(leerSesion()).not.toHaveProperty('token')
+  })
+
+  it('la clave no se guarda en el navegador, ni al terminar bien ni tras un error', async () => {
+    const guardado = () => JSON.stringify([{ ...sessionStorage }, { ...localStorage }])
+    api.registrar.mockRejectedValueOnce(new ErrorApi(500, 'No se pudo completar la operación.'))
+    pintar()
+    await enviar()
+    await screen.findByRole('alert')
+    expect(guardado()).not.toContain('clave-segura')
+    await userEvent.click(boton())
+    await screen.findByText(/llegó a \/panel/)
+    expect(guardado()).toContain('ana@tienda.co')
+    expect(guardado()).not.toContain('clave-segura')
+  })
+
+  it('al terminar bien no pinta ningún motivo de error, ni por un instante', async () => {
+    const { container } = pintar()
+    llenar()
+    // El enrutador cambia de página en una transición: entre vaciar las claves y salir hay una pintada de más.
+    const pintado = []
+    const anotar = (cambios) => cambios.forEach((c) => pintado.push(c.target.textContent, ...[...c.addedNodes].map((n) => n.textContent)))
+    const observador = new MutationObserver(anotar)
+    observador.observe(container, { childList: true, characterData: true, subtree: true })
+    await userEvent.click(boton())
+    await screen.findByText(/llegó a \/panel/)
+    anotar(observador.takeRecords())
+    observador.disconnect()
+    expect(pintado).toContain('Creando tu cuenta…')
+    expect(pintado.filter((t) => /Escribe una contraseña|Escribe otra vez/.test(t))).toEqual([])
   })
 
   it('no queda nada de quien usó antes el navegador: ni venta pendiente, ni logo, ni empresa', async () => {
