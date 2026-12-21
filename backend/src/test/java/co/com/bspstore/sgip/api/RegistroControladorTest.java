@@ -233,6 +233,22 @@ class RegistroControladorTest {
         verifyNoInteractions(registro);
     }
 
+    /** Letras y marcas que Unicode no cuenta como invisibles, pero que en pantalla no se ven. */
+    static Stream<String> correosConUnaLetraQueNoSeVe() {
+        return Stream.of("\u034F", "\u115F", "\u1160", "\u3164", "\uFFA0", "\uFE00", "\uFE0F")
+                .flatMap(x -> Stream.of("an" + x + "a@tienda.co", "ana@tien" + x + "da.co", "ana@tienda.co" + x));
+    }
+
+    @ParameterizedTest
+    @MethodSource("correosConUnaLetraQueNoSeVe")
+    void unCorreoConUnaLetraQueNoSeVeDa400EnCualquierParte(String correo) throws Exception {
+        mvc.perform(registrarCon("correo", correo))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(startsWith("correo: ")));
+
+        verifyNoInteractions(registro);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"", "   "})
     void unCorreoEnBlancoDaSoloElMensajeDeObligatorio(String correo) throws Exception {

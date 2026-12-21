@@ -60,9 +60,15 @@ public record SolicitudRegistro(
         String terminosVersion
 ) {
 
-    private static final String CORREO_CON_DOMINIO =
-            "(?:[^\\s@\\p{Cntrl}\\p{Z}\\p{C}]+@[^\\s@\\p{Cntrl}\\p{Z}\\p{C}]+"
-                    + "\\.[^\\s@.\\p{Cntrl}\\p{Z}\\p{C}]{2,})?";
+    /**
+     * Lo que no puede ir en ninguna parte del correo. Los códigos del final son letras y marcas que Unicode no cuenta
+     * como invisibles, pero que no se ven: rellenos coreanos, el unidor de grafemas y los selectores de variación.
+     */
+    private static final String NO_VA_EN_UN_CORREO = "\\s@\\p{Cntrl}\\p{Z}\\p{C}"
+            + "\\u034F\\u115F\\u1160\\u3164\\uFFA0\\uFE00-\\uFE0F";
+
+    private static final String CORREO_CON_DOMINIO = "(?:[^" + NO_VA_EN_UN_CORREO + "]+@[^" + NO_VA_EN_UN_CORREO
+            + "]+\\.[^." + NO_VA_EN_UN_CORREO + "]{2,})?";
 
     public SolicitudRegistro {
         razonSocial = recortar(razonSocial);
