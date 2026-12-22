@@ -44,7 +44,8 @@ public class ServicioRegistro {
     /**
      * Registra el negocio y devuelve al administrador con el token de su sesión.
      *
-     * @param direccion la de la petición, sin tratar: aquí se reduce al origen con que se cuenta el tope
+     * @param direccion la de la petición, sin tratar. Se reduce al origen solo para contar el tope; la sesión y el
+     *                  ingreso guardan la dirección completa, como cualquier otro ingreso
      */
     public ServicioAutenticacion.Ingreso registrar(SolicitudRegistro s, String direccion, String dispositivo) {
         // 1. Lo que la persona puede corregir en el formulario, antes de contar: un error al escribir no gasta intento.
@@ -69,6 +70,6 @@ public class ServicioRegistro {
 
         // 4. El alta y la sesión, juntas en una transacción.
         return alta.crear(new SolicitudRegistro(s.razonSocial(), s.tipoDocumento(), nit, s.ciudad(), s.telefono(),
-                s.nombre(), correo, s.clave(), s.terminosVersion()), origen, dispositivo);
+                s.nombre(), correo, s.clave(), s.terminosVersion()), direccion, dispositivo);
     }
 }

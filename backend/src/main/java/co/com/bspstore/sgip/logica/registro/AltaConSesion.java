@@ -45,11 +45,12 @@ public class AltaConSesion {
     }
 
     /**
-     * @param s      ya normalizada y comprobada por {@link ServicioRegistro}
-     * @param origen el mismo valor con que se contó el tope
+     * @param s         ya normalizada y comprobada por {@link ServicioRegistro}
+     * @param direccion la de la petición, completa: la sesión y el ingreso la guardan (y la recortan) como en el
+     *                  ingreso normal. El bloque /64 de {@link OrigenDeRegistro} es solo para contar intentos.
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public ServicioAutenticacion.Ingreso crear(SolicitudRegistro s, String origen, String dispositivo) {
+    public ServicioAutenticacion.Ingreso crear(SolicitudRegistro s, String direccion, String dispositivo) {
         // 1. La empresa y su administrador. Sin plan: nace en el de omisión, que es el más pequeño. El correo de
         //    contacto es el suyo, para que la plataforma sepa a quién escribir; lo puede cambiar en «Mi empresa».
         Usuario administrador = nucleo.crear(
@@ -61,8 +62,8 @@ public class AltaConSesion {
         administrador.aceptarTerminos(TerminosDelServicio.VERSION, Hoy.ahora(reloj));
 
         // 3. La sesión abierta y su ingreso en la bitácora, como en cualquier otro ingreso correcto.
-        String token = sesiones.abrir(administrador, origen, dispositivo);
-        auditoria.save(AuditoriaAcceso.exitoso(administrador, origen));
+        String token = sesiones.abrir(administrador, direccion, dispositivo);
+        auditoria.save(AuditoriaAcceso.exitoso(administrador, direccion));
         return new ServicioAutenticacion.Ingreso(administrador, token);
     }
 }
