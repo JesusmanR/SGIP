@@ -78,8 +78,8 @@ exige conexión.
 Los clientes de escritorio y móvil de los que habla esta decisión no se van
 a construir en React Native: la ADR-0040 los reemplaza por la web
 instalable. La web instalable **no** cumple el motivo de esta decisión: no
-guarda nada en el aparato y no vende sin internet; la caja sigue exigiendo
-conexión (CU-15 E6).
+tiene almacén local (su service worker no guarda nada) y no vende sin
+internet; la caja sigue exigiendo conexión (CU-15 E6).
 
 Esta decisión sigue vigente como diseño y sigue **sin construir**. Existen
 la tabla `cola_sincronizacion` y la idempotencia de venta y devolución; no

@@ -505,7 +505,6 @@ y apagar sigue permitido). Migración `V56__catalogo_publico.sql`.
 | Compras automáticas por proveedor (RF-60) | No construido. Sí existen las órdenes de compra y su recepción (`ServicioCompras`). |
 | Retenciones | Existe la tabla `venta_retenciones`; ningún código del back la usa. |
 | Operación sin conexión (ADR-0012) | Existen las tablas `cola_sincronizacion` y `descuadres_existencia`, que ningún código del back usa; no hay servicio de sincronización ni cola en el cliente. La idempotencia de venta y devolución sí está. |
-| Apps de tienda (Google Play, App Store) y notificaciones al celular | No entran: el celular y el computador usan la web instalable (ADR-0040). Las carpetas `escritorio/` y `movil/` solo tienen un README que remite a ella. |
 | Listas de precios por servicio web o portal | Solo el lector de hojas de cálculo (.xlsx y .csv). |
 | Estado «borrador» y prórroga de una cotización | El estado existe en el esquema; la aplicación nunca lo escribe. |
 | Desactivar o reactivar un producto por la API | La entidad lo permite (`Producto.desactivar()`); no hay endpoint. |

@@ -91,7 +91,7 @@ No. Necesita internet, igual que la web: no se puede vender sin conexión. Si la
 La app instalada en este computador necesita la muestra encendida. Enciéndela como siempre y pulsa «Reintentar». Si sigue igual, abre SGIP en el navegador con la dirección que te indica la muestra al encenderse.
 
 **¿La app guarda los datos de mi negocio en el aparato?**
-No. Las ventas, los clientes y los precios se piden a SGIP cada vez. Lo único que el navegador puede guardar unos días son las fotos de los productos, igual que cuando usas SGIP en la web.
+No. Instalarla no guarda nada más de lo que ya guarda la web: las ventas, los clientes y los precios se piden a SGIP cada vez. El navegador puede guardar unos días las fotos de los productos, igual que cuando usas SGIP en la web.
 
 ## Mensajes de error comunes
 

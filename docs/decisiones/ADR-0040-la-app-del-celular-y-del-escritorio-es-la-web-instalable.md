@@ -73,7 +73,7 @@ app que mantener ni que publicar.
 internet: la caja sigue exigiendo conexión (CU-15 E6). La ADR-0012 sigue
 vigente como diseño y sigue **sin construir**. Si algún día se construye,
 tendrá que decidir dónde vive el almacén local, y eso tocará esta decisión,
-que hoy no guarda nada en el aparato.
+cuyo service worker hoy no guarda nada.
 
 **Cada apertura pide iniciar sesión.** La sesión vive en `sessionStorage` y
 muere al cerrar la ventana (ADR-0037). Si la ventana sigue abierta con
