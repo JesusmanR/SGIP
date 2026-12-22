@@ -128,7 +128,8 @@ describe('peticiones', () => {
   })
 
   it('deja pasar las navegaciones a /api', () => {
-    const { manejadores } = cargarSw()
+    const { manejadores, contexto } = cargarSw()
+    contexto.fetch.mockResolvedValue(new Response('ok'))
     for (const ruta of ['/api', '/api/v1/ventas/7/pdf', '/api?x=1']) {
       const evento = eventoFetch(`${ORIGEN}${ruta}`)
       manejadores.fetch(evento)

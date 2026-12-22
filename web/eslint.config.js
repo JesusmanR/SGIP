@@ -22,6 +22,11 @@ export default [
       'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },
+  // El service worker es un script clásico (sin import) que corre en el contexto de un service worker.
+  {
+    files: ['public/sw.js'],
+    languageOptions: { sourceType: 'script', globals: { ...globals.serviceworker } },
+  },
   {
     files: ['**/*.prueba.{js,jsx}', 'src/prueba/**'],
     languageOptions: { globals: { ...globals.vitest } },
