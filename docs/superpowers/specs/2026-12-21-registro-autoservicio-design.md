@@ -75,6 +75,7 @@ Respuestas:
 | 400 | `urn:sgip:registro:terminos` | «Los términos cambiaron. Recarga la página y léelos de nuevo.» |
 | 409 | `urn:sgip:correo-repetido` | «Ese correo ya tiene una cuenta. Inicia sesión o recupera tu contraseña.» |
 | 409 | `urn:sgip:nit-repetido` | «Ya hay un negocio registrado con ese número de documento.» |
+| 409 | `urn:sgip:dato-repetido` | el de la clave única (otro registro igual terminó primero) |
 | 429 | `urn:sgip:registro:limite` | «Hiciste muchos intentos de registro. Espera una hora y vuelve a intentarlo.» |
 
 El 429 es nuevo en la API: excepción y manejador propios, con el título «Demasiados intentos».
@@ -116,13 +117,13 @@ Detalles del tope:
 - La fila es `AuditoriaAcceso.evento(null, correo, false, REGISTRO_INTENTO, origen)`. `REGISTRO_INTENTO` es un valor nuevo de `MotivoRechazo`; la columna es `VARCHAR`, sin migración. Como `RECUPERACION_*`, ningún informe debe leerlo como un ingreso.
 - La ventana es deslizante. El conteo se hace como `RepositorioCodigosRecuperacion.contarSolicitudesDesdeOrigen`.
 - Un intento rechazado también cuenta, así que insistir alarga la espera. El texto pide esperar una hora, y esa espera siempre basta.
-- El origen es `getRemoteAddr()`. Una dirección IPv6 se reduce a su bloque `/64`, porque una sola conexión doméstica dispone de todas las de su bloque. El mismo valor se guarda y se cuenta.
+- El origen es `getRemoteAddr()`. Una dirección IPv6 se reduce a su bloque `/64`, porque una sola conexión doméstica dispone de todas las de su bloque. Ese bloque es lo que guarda y cuenta la fila `REGISTRO_INTENTO`; la sesión y la fila del ingreso guardan la dirección completa, como en el ingreso normal.
 
 `READ_COMMITTED` porque dos altas a la vez ya son normales: con el nivel por omisión, la siembra de genéricos bloquea huecos del índice y dos negocios distintos se esperarían o se interbloquearían.
 
 No se llama a `ServicioAutenticacion.ingresar`: exige que leer al usuario sea la primera lectura de su transacción y repetiría el cálculo de la clave.
 
-Si dos registros con el mismo correo o documento pasan a la vez las comprobaciones, la clave única rechaza al segundo, su transacción se deshace entera y recibe el 409 genérico que ya existe, sin `type`.
+Si dos registros con el mismo correo o documento pasan a la vez las comprobaciones, la clave única rechaza al segundo, su transacción se deshace entera y recibe el 409 de la clave única, con `type` `urn:sgip:dato-repetido`.
 
 ### 5.4 Filtros y seguridad
 

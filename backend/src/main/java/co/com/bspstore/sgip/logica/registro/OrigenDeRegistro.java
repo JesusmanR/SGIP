@@ -10,7 +10,7 @@ import java.net.InetAddress;
  *
  * Una IPv4 se deja igual. Una IPv6 se reduce a su bloque {@code /64}: una sola conexión doméstica dispone de todas
  * las direcciones de su bloque, y contar cada una por separado sería no tener tope. El mismo valor se guarda en la
- * bitácora y se cuenta.
+ * fila {@code REGISTRO_INTENTO} y se cuenta; la sesión y la fila del ingreso guardan la dirección completa.
  */
 public final class OrigenDeRegistro {
 
