@@ -45,6 +45,9 @@ export default defineConfig({
     navigationTimeout: 30_000,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // Sin el service worker de SGIP (web instalable, ADR-0040): las navegaciones pasarían por él y los
+    // specs que interceptan con page.route podrían cambiar de resultado. Solo 15-instalable lo permite.
+    serviceWorkers: 'block',
   },
   projects: [
     { name: 'chromium-escritorio', use: { ...devices['Desktop Chrome'], ...ESCRITORIO } },
