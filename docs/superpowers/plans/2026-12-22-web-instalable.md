@@ -4,7 +4,7 @@
 
 **Goal:** SGIP se puede instalar como app en Windows y Android desde Chrome o Edge, con ícono propio, aviso sin conexión y botón «Instalar SGIP», sin guardar datos de negocio en el aparato.
 
-**Architecture:** Manifiesto y service worker escritos a mano en `web/public/` (los sirve igual Vite en desarrollo y `servidor-entrega.mjs` en producción). El service worker solo atiende navegaciones fuera de `/api/` y solo guarda `/sin-conexion.html`. El evento de instalación se captura en un módulo de `servicios/` cargado desde `main.jsx` antes de pintar.
+**Architecture:** Manifiesto y service worker escritos a mano en `web/public/` (los sirve igual Vite en desarrollo y `servidor-entrega.mjs` en producción). El service worker solo atiende navegaciones fuera de `/api` y no guarda nada: el aviso sin conexión es HTML dentro de `sw.js`. El evento de instalación se captura en un módulo de `servicios/` cargado desde `main.jsx` antes de pintar.
 
 **Tech Stack:** React 18 + Vite 8 (JavaScript), Vitest + jsdom, Playwright en Chrome. Sin dependencias nuevas.
 
@@ -13,11 +13,12 @@
 ## Global Constraints
 
 - Sin dependencias nuevas ni descargas (`npm install` prohibido; `node_modules` es un enlace compartido).
-- Colores: el manifiesto y `sin-conexion.html` no pueden importar `tokens.css`; usan copias exactas de `--sello-fondo` `#6C54DF`, `--sobre-chrome` `#FFFFFF`, `--lienzo` `#F7F7F9` (claro) y `#14121C` (oscuro), `--tinta` `#1E1B2E` (claro) y `#ECEAF5` (oscuro), `--acento` `#6C54DF` (claro) y `#A594FF` (oscuro). Una prueba las compara con `tokens.css`.
+- Colores: el manifiesto y el aviso de `sw.js` no pueden importar `tokens.css`; usan copias exactas de `--sello-fondo` `#6C54DF`, `--sobre-chrome` `#FFFFFF`, `--lienzo` `#F7F7F9` (claro) y `#14121C` (oscuro), `--tinta` `#1E1B2E` (claro) y `#ECEAF5` (oscuro), `--acento` `#6C54DF` (claro) y `#A594FF` (oscuro). Una prueba las compara con `tokens.css`.
 - Ícono = el sello del menú (`.marca-sello` de `armazon.css`): cuadrado redondeado `--sello-fondo` con tres barras `--sobre-chrome` de alto 7, 12 y 16 sobre 31, ancho 4, giradas 30°, alineadas abajo. Nunca los logos `docs/mockups/svg/Logo-*` (no se suben).
-- Textos exactos: botón «Instalar SGIP»; página suelta «No se pudo conectar con SGIP.» + «Revisa tu internet y vuelve a intentarlo.» + botón «Reintentar»; franja «Sin conexión. No se puede guardar nada por ahora; repítelo cuando vuelva.»
+- Textos exactos: botón «Instalar SGIP»; página suelta «No se pudo conectar con SGIP.» + «Revisa tu internet y vuelve a intentarlo.» + botón «Reintentar».
 - Manifiesto: `name` «SGIP · Inventario y ventas», `short_name` «SGIP», `id` «/», `scope` «/», `start_url` «/app», `display` «standalone», `lang` «es-CO», `theme_color` `#6C54DF`, `background_color` `#F7F7F9`.
-- El service worker nunca guarda nada de `/api/`, ni páginas de la app, ni `/assets`. Caché con nombre `sgip-sin-conexion-v1`.
+- El service worker no usa Cache Storage. Filtro de `/api` igual a `servidor-entrega.mjs` (`/api`, `/api/…`, `/api?…`).
+- La franja sin conexión de la app ya existe (`AvisoConexion.jsx`) y no se toca.
 - Pruebas: `*.prueba.js(x)` con Vitest; e2e solo Chrome. Interfaz con la skill `impeccable`, modo Operate.
 - No arrancar Vite ni la muestra desde un implementador; el orquestador corre los e2e.
 
@@ -25,8 +26,8 @@
 
 1. Una descarga o un PDF abierto como navegación a `/api/...` con la red caída: no debe responder el aviso HTML ni guardarse. (Tarea 2: prueba `deja pasar una navegación a /api/`.)
 2. `beforeinstallprompt` llega en «/acceso», antes de montar el menú: el botón debe aparecer igual al entrar. (Tarea 3: prueba `el evento que llegó antes de montar el botón lo muestra`.)
-3. Wifi caído con la muestra en 127.0.0.1: el navegador dice «sin red» pero SGIP responde; no debe salir la franja. (Tarea 3: prueba `no muestra la franja si la comprobación responde`.)
-4. Una versión nueva del service worker deja la caché vieja: debe borrarla al activarse. (Tarea 2: prueba `al activarse borra las cachés de otras versiones`.)
+3. El usuario eligió tema oscuro a mano en un aparato claro: la barra de la ventana y el aviso sin conexión deben salir oscuros. (Tarea 2: `el aviso toma el tema guardado`; Tarea 3: `aplicarTema actualiza theme-color`.)
+4. Una versión nueva del service worker queda esperando y la vieja sigue mandando: `skipWaiting` y `clients.claim`. (Tarea 2: `al instalarse no espera` y `al activarse toma el control`.)
 5. Los specs e2e existentes con `page.route` no deben cambiar de resultado por el service worker. (Tarea 4: `serviceWorkers: 'block'` por omisión; corrida completa.)
 
 ---
@@ -56,37 +57,37 @@
 - [ ] **Step 4:** Las mismas pruebas → PASAN. Abrir un PNG con la herramienta de lectura de imágenes y comprobar a ojo que es el sello.
 - [ ] **Step 5: Commit** `test:` y `feat: SGIP tiene ícono, manifiesto y ruta /app para instalarse`.
 
-### Task 2: Service worker y aviso sin conexión
+### Task 2: Service worker con el aviso sin conexión
 
 **Files:**
-- Create: `web/public/sw.js` (script clásico, sin `import`)
-- Create: `web/public/sin-conexion.html` (autosuficiente: CSS y sello en línea; `prefers-color-scheme` para claro/oscuro; botón «Reintentar» que hace `location.reload()`)
+- Create: `web/public/sw.js` (script clásico, sin `import`; constante `AVISO_SIN_CONEXION` con el HTML autosuficiente: CSS y sello en línea, script mínimo que toma `localStorage['sgip.tema']` o `prefers-color-scheme` como `index.html`, botón «Reintentar» con `location.reload()`)
 - Create: `web/src/servicios/registroSw.js` — `registrarServiceWorker(nav = navigator): Promise<void>`; registra `/sw.js` con `{ scope: '/' }` si `'serviceWorker' in nav`; nunca lanza (captura y `console.warn`).
-- Modify: `web/src/main.jsx` (llama `registrarServiceWorker()` tras `window` `load`)
-- Test: `web/src/servicios/sw.prueba.js`, `web/src/servicios/registroSw.prueba.js`, y en `instalable.prueba.js` los colores de `sin-conexion.html`
+- Modify: `web/src/main.jsx` (llama `registrarServiceWorker()` tras el `load` de `window`), `web/package.json` (`lint`: `eslint src public/sw.js`, y la configuración de ESLint con globals de service worker para ese archivo)
+- Test: `web/src/servicios/sw.prueba.js`, `web/src/servicios/registroSw.prueba.js`
 
 **Interfaces:**
-- Consumes: nada de la Tarea 1 salvo que coexisten en `public/`.
-- Produces: `/sw.js` con `CACHE = 'sgip-sin-conexion-v1'`, `PAGINA_SIN_CONEXION = '/sin-conexion.html'`; `registrarServiceWorker`.
+- Produces: `/sw.js`; `registrarServiceWorker`.
 
-`sw.js` se prueba cargándolo con `fs.readFileSync` y `new Function('self', 'caches', 'fetch', 'Response', codigo)` con dobles: `self.addEventListener` guarda los manejadores; `caches` es un mapa en memoria (`open`, `keys`, `delete`, `match`); `fetch` es un `vi.fn`.
+`sw.prueba.js` lee `public/sw.js` con `fs` y lo ejecuta con `node:vm` en un contexto con `self` simulado (`addEventListener` guarda los manejadores, `skipWaiting`, `clients.claim`, `location.origin`), `fetch` como `vi.fn`, `Response` y `URL` reales de Node, y `caches` como espía que falla si se usa.
 
 - [ ] **Step 1: Pruebas rojas** (`sw.prueba.js`):
-  - `al instalarse guarda solo la página sin conexión` → tras el `install` (con `waitUntil` resuelto) la caché `sgip-sin-conexion-v1` tiene exactamente `/sin-conexion.html`; se llamó `self.skipWaiting()`.
-  - `al activarse borra las cachés de otras versiones` → con `sgip-sin-conexion-v0` y `otra` presentes, tras `activate` solo queda `sgip-sin-conexion-v1` y se llamó `self.clients.claim()`; una caché ajena que no empieza por `sgip-` no se toca.
-  - `una navegación con red responde la red y no guarda nada` → `respondWith` recibe la respuesta de `fetch`; la caché no cambia.
-  - `una navegación sin red responde la página sin conexión` → `fetch` rechaza; la respuesta es la guardada.
-  - `deja pasar una navegación a /api/` → `request.mode === 'navigate'`, URL `/api/v1/ventas/7/pdf`: no se llama `respondWith`.
+  - `al instalarse no espera` → `install` llama `self.skipWaiting()`.
+  - `al activarse toma el control` → `activate` hace `waitUntil(self.clients.claim())`.
+  - `una navegación con red responde la red` → `respondWith` recibe la respuesta de `fetch`.
+  - `una navegación sin red responde el aviso` → `fetch` rechaza; respuesta 200 `text/html; charset=utf-8` cuyo cuerpo trae «No se pudo conectar con SGIP.», «Revisa tu internet y vuelve a intentarlo.» y el botón «Reintentar».
+  - `deja pasar las navegaciones a /api` → `mode: 'navigate'` con `/api`, `/api/v1/ventas/7/pdf` y `/api?x=1`: no se llama `respondWith`. `/apis-externas` sí se atiende.
   - `no atiende lo que no es navegación` → `/assets/x.js` y `/api/v1/productos` con `mode: 'cors'`: no se llama `respondWith`.
   - `no atiende otro origen` → navegación a `https://otro.ejemplo/`: no se llama `respondWith`.
+  - `nunca usa la Cache Storage` → en todos los casos anteriores el espía `caches` no se tocó.
+  - `el aviso no enlaza archivos externos` → el HTML no contiene `<link rel="stylesheet"`, `<script src` ni `<img src`.
+  - `el aviso toma el tema guardado` → el HTML lee `sgip.tema` y usa `prefers-color-scheme`; contiene `#F7F7F9`, `#14121C`, `#6C54DF`, `#1E1B2E` y `#ECEAF5`, y una prueba compara esos valores con `tokens.css`.
   - `registroSw.prueba.js`: `registra /sw.js con alcance /`, `no hace nada sin serviceWorker`, `un fallo al registrar no lanza`.
-  - `instalable.prueba.js`: `la página sin conexión trae los textos y colores` (textos exactos de Global Constraints; contiene `#F7F7F9`, `#14121C`, `#6C54DF`; no enlaza archivos externos: ni `<link rel="stylesheet"`, ni `<script src`, ni `<img src`).
-- [ ] **Step 2:** `npx vitest run src/servicios/sw.prueba.js src/servicios/registroSw.prueba.js src/servicios/instalable.prueba.js` → FALLA.
-- [ ] **Step 3:** Implementar `sw.js`, `sin-conexion.html`, `registroSw.js` y la llamada en `main.jsx`.
-- [ ] **Step 4:** Las mismas pruebas → PASAN; suite completa de Vitest en verde.
+- [ ] **Step 2:** `npx vitest run src/servicios/sw.prueba.js src/servicios/registroSw.prueba.js` → FALLA.
+- [ ] **Step 3:** Implementar `sw.js`, `registroSw.js`, la llamada en `main.jsx` y el lint.
+- [ ] **Step 4:** Las mismas pruebas → PASAN; Vitest completo y `npm run lint` en verde.
 - [ ] **Step 5: Commit** `test:` y `feat: sin conexión, SGIP muestra un aviso en lugar de la página de error`.
 
-### Task 3: Botón «Instalar SGIP» y franja sin conexión
+### Task 3: Botón «Instalar SGIP» y color de la barra
 
 **Files:**
 - Create: `web/src/servicios/instalacion.js`:
@@ -95,24 +96,17 @@
   - `instalar(): Promise<'accepted' | 'dismissed' | null>` — `prompt()`, espera `userChoice`, descarta el evento siempre.
   - `suscribirInstalacion(fn): () => void` — avisa cada cambio.
 - Create: `web/src/servicios/useInstalacion.js` — `useInstalacion(): { puede: boolean, instalar: () => Promise<...> }` con `useSyncExternalStore`.
-- Create: `web/src/servicios/conexion.js` — `comprobarConexion(fetchImpl = fetch): Promise<boolean>` hace `GET /manifest.webmanifest?comprobar=<Date.now()>` con `cache: 'no-store'`; `true` si responde (cualquier estado HTTP), `false` si rechaza.
-- Create: `web/src/componentes/AvisoSinConexion.jsx` (+ estilos en `comun.css` con tokens) — al evento `offline` comprueba; si falla, muestra la franja `role="status"` y repite la comprobación cada 10 s y en `online`; la oculta cuando responde.
-- Modify: `web/src/main.jsx` (`capturarInstalacion()` antes de `createRoot`), `web/src/App.jsx` (monta `<AvisoSinConexion />` una vez, sobre las rutas), `web/src/componentes/MenuLateral.jsx` (botón «Instalar SGIP» en `menu-perfil`, antes de «Salir», con ícono; plegado: solo ícono con `aria-label` y `title`), `armazon.css`.
-- Test: `instalacion.prueba.js`, `conexion.prueba.js`, `AvisoSinConexion.prueba.jsx`, `MenuLateral.prueba.jsx`
-
-**Interfaces:**
-- Consumes: `/manifest.webmanifest` de la Tarea 1 como recurso de comprobación.
-- Produces: las funciones de arriba.
+- Modify: `web/src/main.jsx` (`capturarInstalacion()` antes de `createRoot`), `web/src/componentes/MenuLateral.jsx` (botón «Instalar SGIP» en `menu-perfil`, antes de «Salir», con ícono; plegado: solo ícono con `aria-label` y `title`), `armazon.css`, `web/src/servicios/tema.js` (`aplicarTema` deja los dos `meta[name="theme-color"]` con el `--lienzo` del tema elegido: `#F7F7F9` claro, `#14121C` oscuro).
+- Test: `instalacion.prueba.js`, `MenuLateral.prueba.jsx`, `tema.prueba.js`
 
 - [ ] **Step 1: Pruebas rojas.**
   - `instalacion.prueba.js`: `guarda el evento y evita el aviso del navegador` (se llamó `preventDefault`, `puedeInstalar()` true); `instalar usa el evento una sola vez` (tras `instalar()` → `puedeInstalar()` false y un segundo `instalar()` devuelve null sin llamar `prompt`); `al instalarse descarta el evento` (`appinstalled`); `dentro de la app instalada no se ofrece` (`display-mode: standalone` → false); `avisa a los suscriptores`.
-  - `conexion.prueba.js`: `responde true si el servidor contesta aunque sea un error HTTP`, `false si la petición falla`, `pide sin caché y con marca de tiempo`.
-  - `AvisoSinConexion.prueba.jsx` (temporizadores falsos): `no muestra la franja si la comprobación responde`; `muestra la franja si la comprobación falla` (texto exacto, `role="status"`); `la quita cuando vuelve la conexión`; `limpia el intervalo al desmontarse`.
-  - `MenuLateral.prueba.jsx`: `el evento que llegó antes de montar el botón lo muestra` (dispara `beforeinstallprompt` tras `capturarInstalacion()` y antes de renderizar → botón «Instalar SGIP» visible); `sin evento no hay botón`; `al pulsarlo abre el diálogo del navegador y desaparece`.
+  - `MenuLateral.prueba.jsx`: `el evento que llegó antes de montar el botón lo muestra` (dispara `beforeinstallprompt` tras `capturarInstalacion()` y antes de renderizar → botón «Instalar SGIP» visible); `sin evento no hay botón`; `al pulsarlo abre el diálogo del navegador y desaparece`; `plegado muestra solo el ícono con nombre accesible`.
+  - `tema.prueba.js`: `aplicarTema actualiza theme-color` (con los dos meta en el documento, `aplicarTema('oscuro')` los deja en `#14121C` y `aplicarTema('claro')` en `#F7F7F9`; sin meta no falla).
 - [ ] **Step 2:** Correr esas pruebas → FALLAN.
-- [ ] **Step 3:** Implementar (con `impeccable`, modo Operate; la franja no tapa la barra superior ni el botón «Cobrar»; contraste AA en los dos temas).
-- [ ] **Step 4:** Pruebas → PASAN; Vitest completo, ESLint (`src e2e`) y `npm run build` limpios.
-- [ ] **Step 5: Commit** `test:` y `feat: botón «Instalar SGIP» en el menú y aviso cuando SGIP no responde`.
+- [ ] **Step 3:** Implementar (con `impeccable`, modo Operate; contraste AA en los dos temas).
+- [ ] **Step 4:** Pruebas → PASAN; Vitest completo, ESLint (`src e2e public/sw.js`) y `npm run build` limpios.
+- [ ] **Step 5: Commit** `test:` y `feat: botón «Instalar SGIP» en el menú`.
 
 ### Task 4: e2e en Chrome y documentos
 
@@ -120,13 +114,13 @@
 - Modify: `web/e2e/playwright.config.js` (`serviceWorkers: 'block'` en `use`)
 - Create: `web/e2e/15-instalable.spec.js` (`test.use({ serviceWorkers: 'allow' })`)
 - Create: `docs/decisiones/ADR-0040-la-app-del-celular-y-del-escritorio-es-la-web-instalable.md`
-- Modify: `docs/decisiones/ADR-0010-stack-del-front.md` y `ADR-0012-operacion-sin-conexion.md` (nota posterior fechada 2026-12-22), `docs/decisiones/README.md`, `docs/manual-tecnico.md` (sección PWA, tabla de ADR, conteos de pruebas y specs), `docs/manual-de-usuario/04-preguntas-frecuentes.md` (o el archivo que corresponda: cómo instalar en Windows con Chrome/Edge, Android con Chrome, iPhone con Safari «Compartir → Agregar a inicio»; que la app instalada pide iniciar sesión cada vez y necesita internet), `README.md` raíz, y toda mención vigente de «React Native» en `docs/` y el README (salvo las históricas, que se marcan como reemplazadas).
+- Modify: `docs/decisiones/ADR-0010-stack-del-front.md` y `ADR-0012-operacion-sin-conexion.md` (nota posterior fechada 2026-12-22), `docs/decisiones/README.md`, `docs/manual-tecnico.md` (sección PWA, tabla de ADR, conteos de pruebas y specs), `docs/manual-de-usuario/04-preguntas-frecuentes.md` (o el archivo que corresponda: cómo instalar en Windows con Chrome/Edge, Android con Chrome, iPhone con Safari «Compartir → Agregar a inicio»; que la app instalada pide iniciar sesión cada vez y necesita internet), `README.md` raíz, `web/README.md`, `movil/README.md` y `escritorio/README.md` (quedan como un README que remite a ADR-0040), y toda mención vigente de «React Native» en `docs/` (las históricas se marcan como reemplazadas; ADR-0010 líneas 76-79 incluidas). El manual dice también que una app abierta en segundo plano conserva la sesión: usar «Salir» y el bloqueo del aparato, y que las fotos de productos pueden quedar en la caché del navegador como en la web.
 
 - [ ] **Step 1: e2e** `15-instalable.spec.js`:
   - `el manifiesto es válido y sus íconos cargan` (`request.get` del manifiesto: 200, tipo `application/manifest+json`, cada ícono 200 `image/png`).
   - `el service worker toma el control` (`page.goto('/acceso')`, espera `navigator.serviceWorker.ready` y `navigator.serviceWorker.controller` no nulo tras recargar).
-  - `sin red, recargar muestra el aviso` (`context.setOffline(true)`, `page.reload()`, se ve «No se pudo conectar con SGIP.»; con `setOffline(false)` y «Reintentar» vuelve «/acceso»). Si `setOffline` no afecta al service worker en esta versión de Playwright, documentarlo en el informe y usar `context.route('**/acceso', r => r.abort())` como corte.
-  - `nada de /api queda guardado` (tras iniciar sesión con la cuenta de prueba de la muestra y navegar, `caches.keys()` + `cache.keys()` solo contienen `/sin-conexion.html`).
+  - `sin red, recargar muestra el aviso` (`context.setOffline(true)`, `page.reload()`, se ve «No se pudo conectar con SGIP.»; con `setOffline(false)` y «Reintentar» vuelve «/acceso»). Si `setOffline` no corta el `fetch` del service worker en esta versión de Playwright, documentarlo en el informe y levantar un `iniciarServidorEntrega` propio en la prueba (`servidor-entrega.mjs`) que se apaga antes de recargar.
+  - `nada de /api queda guardado` (tras iniciar sesión con la cuenta de prueba de la muestra y navegar, `caches.keys()` está vacío).
 - [ ] **Step 2:** ESLint de `e2e`. El orquestador corre el spec y la suite completa en la pila aislada.
 - [ ] **Step 3: Documentos** con los puntos del spec §5 «Documentos».
 - [ ] **Step 4: Commit** `test: recorrido de la web instalable en Chrome` y `docs: la app del celular y del escritorio es la web instalable (ADR-0040)`.
