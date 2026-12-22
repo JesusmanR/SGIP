@@ -57,7 +57,8 @@ y la misma versión que la web: no hay una segunda app que mantener ni que publi
 
 ## 5. Diseño
 
-**Ícono.** Un cuadrado con fondo acento y las letras «SGIP» en blanco, con la fuente de la app. Se dibuja en
+**Ícono.** El sello del menú (`.marca-sello`): cuadrado redondeado con fondo acento y tres barras blancas
+inclinadas (decisión del orquestador: ya es la marca visible de SGIP y no depende de fuentes). Se dibuja en
 un SVG fuente y un script con el Chrome de Playwright (ya instalado) lo pasa a PNG: 192, 512, 512 «maskable»
 (con margen seguro), 180 para iPhone y el favicon. Los PNG se suben al repo; el script queda para regenerarlos.
 
