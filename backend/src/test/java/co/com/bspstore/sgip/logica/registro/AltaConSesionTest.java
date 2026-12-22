@@ -41,7 +41,8 @@ import static org.mockito.Mockito.when;
 @MockitoSettings(strictness = Strictness.LENIENT)
 class AltaConSesionTest {
 
-    private static final String ORIGEN = "203.0.113.7";
+    /** La dirección completa, no su bloque /64: la sesión y el ingreso la guardan como en el ingreso normal. */
+    private static final String DIRECCION = "2001:db8:1:2:aaaa::1";
     private static final Clock RELOJ = Clock.fixed(Instant.parse("2026-12-22T03:30:00Z"), ZoneOffset.UTC);
 
     @Mock AltaDeEmpresa nucleo;
@@ -56,13 +57,13 @@ class AltaConSesionTest {
     void preparar() {
         alta = new AltaConSesion(nucleo, sesiones, auditoria, RELOJ);
         when(nucleo.crear(any(), any())).thenReturn(new AltaDeEmpresa.Alta(12, ana));
-        when(sesiones.abrir(ana, ORIGEN, "Chrome")).thenReturn("token-nuevo");
+        when(sesiones.abrir(ana, DIRECCION, "Chrome")).thenReturn("token-nuevo");
     }
 
     private ServicioAutenticacion.Ingreso crear() {
         return alta.crear(new SolicitudRegistro("Tienda Ana S.A.S.", TipoDocumentoEmpresa.CC, "900123456",
                 "Bucaramanga", "3001234567", "Ana Pérez", "ana@tienda.co", "Clave2026xyz", "2026-12-21"),
-                ORIGEN, "Chrome");
+                DIRECCION, "Chrome");
     }
 
     @Test
@@ -96,7 +97,7 @@ class AltaConSesionTest {
         assertTrue(fila.getValue().isExitoso());
         assertNull(fila.getValue().getMotivo());
         assertEquals("ana@tienda.co", fila.getValue().getCorreo());
-        assertEquals(ORIGEN, fila.getValue().getOrigen());
+        assertEquals(DIRECCION, fila.getValue().getOrigen());
     }
 
     /** Con el nivel por omisión de MySQL, la siembra de genéricos bloquea huecos y dos altas a la vez se estorban. */

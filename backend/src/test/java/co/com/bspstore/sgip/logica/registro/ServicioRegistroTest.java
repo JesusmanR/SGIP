@@ -74,7 +74,7 @@ class ServicioRegistroTest {
 
     private SolicitudRegistro loQueLlegaAlAlta() {
         ArgumentCaptor<SolicitudRegistro> enviada = ArgumentCaptor.forClass(SolicitudRegistro.class);
-        verify(alta).crear(enviada.capture(), eq(ORIGEN), eq(DISPOSITIVO));
+        verify(alta).crear(enviada.capture(), eq(DIRECCION), eq(DISPOSITIVO));
         return enviada.getValue();
     }
 
@@ -91,7 +91,19 @@ class ServicioRegistroTest {
         orden.verify(tope).exigir("ana@tienda.co", ORIGEN);
         orden.verify(usuarios).existsByCorreo("ana@tienda.co");
         orden.verify(plataforma).existeNit("900123456");
-        orden.verify(alta).crear(any(), eq(ORIGEN), eq(DISPOSITIVO));
+        orden.verify(alta).crear(any(), eq(DIRECCION), eq(DISPOSITIVO));
+    }
+
+    /**
+     * El bloque /64 es solo para contar intentos (§5.3). La sesión y el ingreso guardan la dirección completa, como
+     * en cualquier otro ingreso: es la que sirve para saber desde dónde se entró.
+     */
+    @Test
+    void elTopeCuentaPorElBloqueYLaSesionGuardaLaDireccionCompleta() {
+        servicio.registrar(valida(), DIRECCION, DISPOSITIVO);
+
+        verify(tope).exigir("ana@tienda.co", ORIGEN);
+        verify(alta).crear(any(), eq(DIRECCION), eq(DISPOSITIVO));
     }
 
     @Test

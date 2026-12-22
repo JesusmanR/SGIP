@@ -10,6 +10,7 @@ import co.com.bspstore.sgip.logica.NitRepetidoException;
 import co.com.bspstore.sgip.logica.ServicioAutenticacion;
 import co.com.bspstore.sgip.logica.ServicioPlataforma;
 import co.com.bspstore.sgip.logica.ServicioSesion;
+import co.com.bspstore.sgip.logica.registro.OrigenDeRegistro;
 import co.com.bspstore.sgip.logica.registro.ServicioRegistro;
 import co.com.bspstore.sgip.logica.registro.TerminosDelServicio;
 import co.com.bspstore.sgip.modelo.TipoDocumentoEmpresa;
@@ -312,6 +313,23 @@ class RegistroConBaseTest {
         assertFalse(despues.usuario().isCambioClaveRequerido());
         // Guardado en minúsculas de verdad: la colación de la columna no distingue, así que se comparan los bytes.
         assertEquals(1, contar("SELECT COUNT(*) FROM usuarios WHERE BINARY correo = :valor", correo(1)));
+    }
+
+    /** En IPv6 el tope cuenta por el bloque /64, pero la sesión y el ingreso guardan la dirección completa. */
+    @Test
+    void laSesionGuardaLaDireccionCompletaYElIntentoSuBloque() {
+        String direccion = "2001:db8:" + marca.substring(0, 4) + ":" + marca.substring(4, 8) + ":1:2:3:4";
+        String bloque = OrigenDeRegistro.de(direccion);
+        origen = bloque;
+
+        Integer id = registro.registrar(solicitud(1), direccion, "Chrome").usuario().getId();
+
+        assertEquals(direccion, jdbc.sql("SELECT origen FROM sesiones WHERE usuario_id = :id")
+                .param("id", id).query(String.class).single());
+        assertEquals(direccion, jdbc.sql(
+                        "SELECT origen FROM auditoria_accesos WHERE usuario_id = :id AND exitoso = 1")
+                .param("id", id).query(String.class).single());
+        assertEquals(1, intentosAnotados());
     }
 
     // ------------------------------------------------------------------ los repetidos
