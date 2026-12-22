@@ -113,6 +113,22 @@ class ManejadorErroresTest {
         sinTextoDelMotor(p, "uq_productos", "productos", "Duplicate", "ABC");
     }
 
+    /**
+     * El duplicado que solo ve la base (dos escrituras a la vez que pasaron las comprobaciones) lleva un tipo propio:
+     * el registro lo distingue así del 409 de un interbloqueo, que también llega sin causa propia.
+     */
+    @Test
+    void unDuplicadoDeLaBaseLlevaSuTipoYUnInterbloqueoNo() {
+        ProblemDetail duplicado = manejador.integridad(delMotor("Duplicate entry 'a' for key 'k'", "23000", 1062));
+        ProblemDetail bloqueo = manejador.bloqueoPerdido(
+                new org.springframework.dao.CannotAcquireLockException("Deadlock found"));
+
+        assertEquals(ManejadorErrores.TIPO_DATO_REPETIDO, duplicado.getType());
+        assertEquals("urn:sgip:dato-repetido", duplicado.getType().toString());
+        assertEquals(409, bloqueo.getStatus());
+        assertTrue(bloqueo.getType() == null || "about:blank".equals(bloqueo.getType().toString()));
+    }
+
     @Test
     void borrarLoQueOtraFilaReferenciaEsUn409SinExponerLaTabla() {
         var e = delMotor("Cannot delete or update a parent row: a foreign key constraint fails "

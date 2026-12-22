@@ -239,7 +239,11 @@ describe('lo que responde el servidor', () => {
     ['429', new ErrorApi(429, 'Hiciste muchos intentos de registro.', 'urn:sgip:registro:limite'), 'Hiciste muchos intentos de registro.', false],
     ['los términos cambiaron', new ErrorApi(400, 'Los términos cambiaron.', 'urn:sgip:registro:terminos'), 'Los términos cambiaron.', false],
     ['un 400 de validación', new ErrorApi(400, 'correo: Escribe un correo completo', 'about:blank'), 'correo: Escribe un correo completo', false],
-    ['un 409 sin type', new ErrorApi(409, 'Ese dato ya existe.'), 'Ese dato ya existe.', true],
+    // El duplicado que solo vio la base: otro registro con el mismo correo o documento terminó primero.
+    ['un 409 de dato repetido', new ErrorApi(409, 'Ya existe un registro con esos datos.', 'urn:sgip:dato-repetido'), 'Ya existe un registro con esos datos.', true],
+    // Un interbloqueo o una espera agotada: no hay ninguna cuenta con la que entrar.
+    ['un 409 sin type', new ErrorApi(409, 'Otra persona estaba guardando estos datos al mismo tiempo. Vuelve a intentarlo.'), 'Vuelve a intentarlo.', false],
+    ['un 409 about:blank', new ErrorApi(409, 'Vuelve a intentarlo.', 'about:blank'), 'Vuelve a intentarlo.', false],
     ['un fallo del servidor (500)', new ErrorApi(500, 'No se pudo completar la operación.'), 'No se pudo completar la operación.', false],
     ['sin conexión', new TypeError('Failed to fetch'), 'No se pudo conectar con el servidor.', false],
   ])('%s sale arriba, con el foco en el aviso', async (_, error, texto, ofreceEntrar) => {
