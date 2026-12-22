@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,6 +10,15 @@ import MenuLateral from './MenuLateral.jsx'
 import { api } from '../servicios/api.js'
 import { obtenerLogo } from '../servicios/logo.js'
 import { vaciarEmpresaActual } from '../servicios/empresaActual.js'
+import { capturarInstalacion } from '../servicios/instalacion.js'
+
+/** Un `beforeinstallprompt` como el de Chrome: cancelable, con `prompt()` y `userChoice`. */
+function eventoInstalar() {
+  const e = new Event('beforeinstallprompt', { cancelable: true })
+  e.prompt = vi.fn().mockResolvedValue(undefined)
+  e.userChoice = Promise.resolve({ outcome: 'accepted', platform: 'web' })
+  return e
+}
 
 function dibujar(props = {}) {
   return render(
@@ -26,6 +35,8 @@ describe('menú lateral', () => {
     api.empresa.mockResolvedValue({ nombreComercial: 'Tornillos del Sur', razonSocial: 'Tornillos del Sur S.A.S.', logoUrl: null, plan: null })
     obtenerLogo.mockReset()
     obtenerLogo.mockResolvedValue(null)
+    capturarInstalacion()
+    window.dispatchEvent(new Event('appinstalled'))
   })
 
   it('cada grupo es un grupo con nombre, con su lista de enlaces', async () => {
@@ -70,6 +81,62 @@ describe('menú lateral', () => {
     await userEvent.click(within(pie).getByRole('button', { name: 'Salir' }))
     expect(alSalir).toHaveBeenCalledTimes(1)
   })
+  describe('botón «Instalar SGIP»', () => {
+    it('sin evento no hay botón', async () => {
+      dibujar()
+      await screen.findByText('Tornillos del Sur')
+      expect(screen.queryByRole('button', { name: 'Instalar SGIP' })).toBeNull()
+    })
+
+    it('el evento que llegó antes de montar el botón lo muestra', async () => {
+      // Llega en «/acceso», antes de que exista el menú: main.jsx ya lo capturó.
+      window.dispatchEvent(eventoInstalar())
+      dibujar()
+      await screen.findByText('Tornillos del Sur')
+      const boton = screen.getByRole('button', { name: 'Instalar SGIP' })
+      expect(boton.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+      // Fila propia justo antes del pie de perfil.
+      expect(boton.nextElementSibling).toHaveClass('menu-perfil')
+    })
+
+    it('aparece si el evento llega con el menú ya montado', async () => {
+      dibujar()
+      await screen.findByText('Tornillos del Sur')
+      act(() => { window.dispatchEvent(eventoInstalar()) })
+      expect(screen.getByRole('button', { name: 'Instalar SGIP' })).toBeInTheDocument()
+    })
+
+    it('al pulsarlo abre el diálogo del navegador y desaparece', async () => {
+      const e = eventoInstalar()
+      window.dispatchEvent(e)
+      dibujar()
+      await screen.findByText('Tornillos del Sur')
+      await userEvent.click(screen.getByRole('button', { name: 'Instalar SGIP' }))
+      expect(e.prompt).toHaveBeenCalledTimes(1)
+      expect(screen.queryByRole('button', { name: 'Instalar SGIP' })).toBeNull()
+    })
+
+    it('desplegado muestra el texto y no lleva title', async () => {
+      window.dispatchEvent(eventoInstalar())
+      dibujar({ plegado: false, alPlegar: () => {} })
+      await screen.findByText('Tornillos del Sur')
+      const boton = screen.getByRole('button', { name: 'Instalar SGIP' })
+      expect(boton.querySelector('.menu-rotulo')).toHaveTextContent('Instalar SGIP')
+      expect(boton).not.toHaveAttribute('title')
+    })
+
+    it('plegado muestra solo el ícono con nombre accesible', async () => {
+      window.dispatchEvent(eventoInstalar())
+      dibujar({ plegado: true, alPlegar: () => {} })
+      await screen.findByText('Tornillos del Sur')
+      const boton = screen.getByRole('button', { name: 'Instalar SGIP' })
+      expect(boton).toHaveAttribute('aria-label', 'Instalar SGIP')
+      expect(boton).toHaveAttribute('title', 'Instalar SGIP')
+      // jsdom no aplica CSS: basta con que el texto vaya en .menu-rotulo, que el plegado oculta a la vista.
+      expect(boton.querySelector('.menu-rotulo')).toHaveTextContent('Instalar SGIP')
+    })
+  })
+
   describe('plegado en escritorio', () => {
     it('el botón junto a la marca dice «Contraer menú» desplegado y controla el nav', async () => {
       dibujar({ plegado: false, alPlegar: () => {} })

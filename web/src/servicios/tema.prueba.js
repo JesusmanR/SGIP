@@ -60,6 +60,28 @@ describe('tema', () => {
     expect(document.documentElement.style.colorScheme).toBe('light')
   })
 
+  it('aplicarTema actualiza theme-color', () => {
+    // Como index.html: uno por cada preferencia del sistema. La elección a mano manda sobre los dos.
+    const metas = ['light', 'dark'].map((esquema) => {
+      const m = document.createElement('meta')
+      m.setAttribute('name', 'theme-color')
+      m.setAttribute('media', `(prefers-color-scheme: ${esquema})`)
+      m.setAttribute('content', esquema === 'light' ? '#F7F7F9' : '#14121C')
+      document.head.appendChild(m)
+      return m
+    })
+    try {
+      aplicarTema('oscuro')
+      for (const m of metas) expect(m.getAttribute('content')).toBe('#14121C')
+      aplicarTema('claro')
+      for (const m of metas) expect(m.getAttribute('content')).toBe('#F7F7F9')
+    } finally {
+      for (const m of metas) m.remove()
+    }
+    expect(document.querySelector('meta[name="theme-color"]')).toBeNull()
+    expect(() => aplicarTema('oscuro')).not.toThrow()
+  })
+
   it('guardarTema recuerda la elección y no falla si el navegador no deja guardar', () => {
     guardarTema('oscuro')
     expect(localStorage.getItem(CLAVE_TEMA)).toBe('oscuro')
