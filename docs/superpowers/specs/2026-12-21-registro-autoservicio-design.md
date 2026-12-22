@@ -246,7 +246,7 @@ Con un plan ya elegido, el aviso no repite «Elige…». Los medios de pago sigu
   - 15 intentos simultáneos del mismo origen: pasan 10 como máximo;
   - dos altas distintas a la vez terminan bien las dos.
 - **Front:** validación, foco, cada error en su sitio, doble envío, sesión previa, bienvenida que no vuelve, `/terminos` y su versión, contador y «Mi plan» en los tres estados, y activar con plan.
-- **E2E** (`14-registro.spec.js`, Chrome, solo en CI, con base desechable): landing → registro → panel → crear un vendedor → elegir plan. Hace menos de 10 registros, para no toparse con el límite.
+- **E2E** (`14-registro.spec.js`): landing → registro → panel → crear un vendedor → elegir plan. Corre en Chrome contra una pila local ya arrancada y con base desechable. La CI no ejecuta los e2e: los lanzan `empaquetar/verificar_paquete.sh` (paso 6b) o una persona. Hace un solo registro por corrida, para no toparse con el límite.
 
 ## 8. Documentos
 
