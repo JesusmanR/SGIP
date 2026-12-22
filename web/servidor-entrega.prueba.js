@@ -61,6 +61,9 @@ beforeAll(async () => {
   writeFileSync(join(dist, 'landing', 'panel-claro.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47]))
   writeFileSync(join(dist, 'media', 'sgip-demo.mp4'), VIDEO)
   writeFileSync(join(dist, 'media', 'sgip-demo.vtt'), 'WEBVTT\n')
+  // Lo de la web instalable, también copiado de public/ a la raíz de dist.
+  writeFileSync(join(dist, 'manifest.webmanifest'), '{"name":"SGIP"}')
+  writeFileSync(join(dist, 'sw.js'), 'self.addEventListener("fetch", () => {})')
 
   // Un back de mentira: guarda lo que recibe y responde según la ruta.
   back = http.createServer((peticion, respuesta) => {
@@ -173,6 +176,21 @@ describe('servidor-entrega: archivos de la pantalla', () => {
       expect(control, ruta).not.toMatch(/immutable/)
       expect(control, ruta).toMatch(/no-cache/)
     }
+  })
+
+  // Un manifiesto o un service worker guardados como inmutables dejarían la app instalada con la versión vieja.
+  it('sirve el manifiesto como application/manifest+json sin caché larga', async () => {
+    const r = await pedir('/manifest.webmanifest')
+    expect(r.estado).toBe(200)
+    expect(r.cabeceras['content-type']).toBe('application/manifest+json')
+    expect(r.cabeceras['cache-control']).toBe('no-cache')
+  })
+
+  it('sirve un archivo .js de la raíz con no-cache', async () => {
+    const r = await pedir('/sw.js')
+    expect(r.estado).toBe(200)
+    expect(r.cabeceras['content-type']).toMatch(/^text\/javascript/)
+    expect(r.cabeceras['cache-control']).toBe('no-cache')
   })
 
   it.each(['/../secreto.txt', '/%2e%2e/secreto.txt', '/assets/..%2f..%2fsecreto.txt', '/..%5csecreto.txt'])(
