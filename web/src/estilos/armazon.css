@@ -54,7 +54,8 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
 }
 .menu-plegar:hover { background: var(--menu-hover); color: var(--tinta); }
 
-/* Los 19 enlaces del administrador caben completos en 900 px de alto. Si la ventana es más baja, el
+/* Los 19 enlaces del administrador caben completos en 900 px de alto (sin «Instalar SGIP», que suma una
+   fila cuando el navegador ofrece instalar). Si la ventana es más baja, el
    menú se desplaza y una sombra arriba o abajo avisa de que hay más (las dos primeras capas
    tapan la sombra cuando ya se llegó al extremo). */
 .menu-lateral nav {
@@ -104,6 +105,18 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
 .menu-negocio small, .menu-negocio strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu-negocio small { color: var(--menu-rotulo); font-size: 10px; font-weight: 700; letter-spacing: .08em; }
 .menu-negocio strong { margin-top: 2px; font-size: 13px; color: var(--tinta); }
+
+/* ── Instalar SGIP ─────────────────────────────────────────────────── */
+/* Una acción, no una sección: la misma fila que los enlaces, con el perímetro de control (3:1) que la
+   separa de la navegación. Solo aparece donde el navegador ofrece instalar. */
+.menu-instalar {
+  flex: none; display: flex; align-items: center; gap: 12px; min-height: var(--toque-minimo);
+  margin: 8px 0 12px; padding: 0 12px; border: 1px solid var(--borde-control); border-radius: 10px;
+  background: transparent; color: var(--menu-texto); font: inherit; font-size: 14px; font-weight: 500;
+  text-align: left; cursor: pointer; transition: background-color .18s ease, color .18s ease;
+}
+.menu-instalar svg { flex: none; }
+.menu-instalar:hover { background: var(--menu-hover); color: var(--tinta); }
 
 /* ── Perfil ────────────────────────────────────────────────────────── */
 .menu-perfil {
@@ -205,6 +218,7 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
   .menu-lateral.plegado .menu-grupo-titulo { margin: 0; }
   .menu-lateral.plegado nav a { justify-content: center; gap: 0; padding: 0; }
   .menu-lateral.plegado .menu-perfil { flex-direction: column; gap: var(--espacio-2); padding: 12px 0 0; }
+  .menu-lateral.plegado .menu-instalar { justify-content: center; gap: 0; padding: 0; }
 }
 
 @media (max-width: 48rem) {
@@ -248,5 +262,5 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .armazon, .menu-lateral, .menu-lateral nav a { transition: none; }
+  .armazon, .menu-lateral, .menu-lateral nav a, .menu-instalar { transition: none; }
 }

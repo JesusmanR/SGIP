@@ -4,6 +4,7 @@ import { iniciales } from './comun/Avatar.jsx'
 import Icono from './comun/Icono.jsx'
 import TarjetaNegocio from './TarjetaNegocio.jsx'
 import { useMiPlan } from '../hooks/useMiPlan.js'
+import { useInstalacion } from '../servicios/useInstalacion.js'
 import { etiquetaDeRol, seccionDe, seccionesDe } from '../secciones.js'
 import { incluye } from '../servicios/plan.js'
 
@@ -19,7 +20,8 @@ function agrupar(lista) {
 }
 
 /**
- * Menú lateral: marca, negocio actual, enlaces del rol agrupados y perfil con «Salir». Los
+ * Menú lateral: marca, negocio actual, enlaces del rol agrupados, «Instalar SGIP» (si el navegador lo
+ * ofrece) y perfil con «Salir». Los
  * mismos elementos sirven a escritorio y al cajón del celular: cambia solo
  * el CSS, así que no hay dos copias que mantener ni leer. En escritorio `plegado` lo reduce a una
  * columna de íconos; los rótulos quedan en el DOM (texto oculto solo a la vista) para el lector.
@@ -28,6 +30,7 @@ export default function MenuLateral({ id, rol, abierto, plegado = false, nombre,
   const raiz = useRef(null)
   const { pathname } = useLocation()
   const miPlan = useMiPlan()
+  const instalacion = useInstalacion()
   // Solo se resalta la sección más específica de la ruta: «Caja» no se enciende en Devoluciones.
   const rutaActiva = seccionDe(pathname)?.ruta
 
@@ -97,6 +100,16 @@ export default function MenuLateral({ id, rol, abierto, plegado = false, nombre,
           </div>
         ))}
       </nav>
+      {/* Solo donde el navegador ofrece instalar (Chrome y Edge); dentro de la app instalada no sale. */}
+      {instalacion.puede && (
+        <button
+          type="button" className="menu-instalar" onClick={instalacion.instalar}
+          aria-label={plegado ? 'Instalar SGIP' : undefined} title={plegado ? 'Instalar SGIP' : undefined}
+        >
+          <Icono nombre="download" tamano={18} />
+          <span className="menu-rotulo">Instalar SGIP</span>
+        </button>
+      )}
       <section className="menu-perfil" aria-label="Tu perfil">
         <span className="menu-avatar">{iniciales(nombre)}</span>
         <span className="menu-perfil-texto menu-rotulo">
