@@ -186,7 +186,7 @@ Tu cuenta de administrador
 ```
 
 - **Patrón:** el de `FormularioEmpresa.jsx`: valida todo en el navegador con los límites de §5.1, muestra cada motivo en su campo y lleva el foco al primero con `aria-invalid`. Textos propios: «Las contraseñas no coinciden.» y «Para crear tu cuenta tienes que aceptar los términos.»
-- **Errores del servidor.** Marcan su campo, por su `type`, el documento (`nit-repetido`, `documento-invalido`) y el correo (`correo-repetido`). Todo lo demás (429, términos, 400 de validación, 409 sin `type`) sale en un aviso arriba, con el foco en él. Sin conexión: «No se pudo conectar con el servidor.» El correo repetido y el 409 sin `type` ofrecen el enlace «Iniciar sesión».
+- **Errores del servidor.** Marcan su campo, por su `type`, el documento (`nit-repetido`, `documento-invalido`) y el correo (`correo-repetido`). Todo lo demás (429, términos, 400 de validación, 409 `dato-repetido` o sin `type`) sale en un aviso arriba, con el foco en él. Sin conexión: «No se pudo conectar con el servidor.» El correo repetido y el 409 `dato-repetido` (otro registro igual terminó primero) ofrecen el enlace «Iniciar sesión»; un 409 sin `type` es un interbloqueo o una espera agotada y no lo ofrece.
 - Un error no borra lo escrito, tampoco las contraseñas.
 - Dos clics no crean dos cuentas.
 - Quien ya tiene sesión va a su inicio.

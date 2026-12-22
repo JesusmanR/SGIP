@@ -115,6 +115,12 @@ public class ManejadorErrores {
      */
     public static final URI TIPO_NIT_REPETIDO = URI.create("urn:sgip:nit-repetido");
     public static final URI TIPO_CORREO_REPETIDO = URI.create("urn:sgip:correo-repetido");
+    /**
+     * Un dato repetido que solo detectó la base (1062): dos escrituras a la vez pasaron las comprobaciones. Con tipo
+     * propio porque un interbloqueo también es un 409 sin causa propia, y el registro no puede tomar ese por «ya
+     * tienes cuenta».
+     */
+    public static final URI TIPO_DATO_REPETIDO = URI.create("urn:sgip:dato-repetido");
     public static final URI TIPO_CAMPO_NO_PERMITIDO = URI.create("urn:sgip:campo-no-permitido");
     public static final URI TIPO_DOCUMENTO_EMPRESA_INVALIDO =
             URI.create("urn:sgip:empresa:documento-invalido");
@@ -836,6 +842,7 @@ public class ManejadorErrores {
                 LOG.info("Operación rechazada por un dato repetido (código {}, restricción {})",
                         motor, restriccion(e));
                 p = ProblemDetail.forStatus(HttpStatus.CONFLICT);
+                p.setType(TIPO_DATO_REPETIDO);
                 p.setTitle("Dato ya registrado");
                 p.setDetail("Ya existe un registro con esos datos.");
             }

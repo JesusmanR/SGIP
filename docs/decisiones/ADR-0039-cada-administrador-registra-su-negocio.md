@@ -61,7 +61,9 @@ transaccional:
    los genéricos las haría esperarse o interbloquearse.
 
 El origen es `getRemoteAddr()`; una dirección IPv6 se reduce a su bloque `/64`,
-porque una sola conexión doméstica dispone de todas las de su bloque.
+porque una sola conexión doméstica dispone de todas las de su bloque. Ese bloque
+es solo para contar los intentos: la sesión y la fila del ingreso guardan la
+dirección completa, como en cualquier otro ingreso.
 
 **La aceptación de los términos se guarda.** La V58 agrega a `usuarios`
 `terminos_version` y `terminos_aceptados_en`, las dos o ninguna. La versión es

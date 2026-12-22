@@ -22,6 +22,9 @@ const CAMPO_POR_TIPO = {
   'urn:sgip:correo-repetido': 'correo',
 }
 
+/** El 409 de un dato repetido que solo vio la base: el único, además del correo repetido, que ofrece entrar. */
+const DATO_REPETIDO = 'urn:sgip:dato-repetido'
+
 /** El documento como lo guarda el servidor: sin los puntos ni los espacios con que se suele escribir. */
 const sinSeparadores = (documento) => documento.replace(/[.\s]/g, '')
 
@@ -141,8 +144,9 @@ export default function Registro() {
         setConflictos((previos) => ({ ...previos, [campo]: err.message }))
         setIntentos((n) => n + 1)
       } else {
-        // Un 409 sin tipo es otro registro con el mismo correo o documento que terminó primero, quizá el propio.
-        setError({ texto: err.message, entrar: err.estado === 409 })
+        // `dato-repetido` es otro registro con el mismo correo o documento que terminó primero, quizá el propio. Un
+        // 409 sin tipo es un interbloqueo o una espera agotada: no hay cuenta con la que entrar, solo reintentar.
+        setError({ texto: err.message, entrar: err.tipo === DATO_REPETIDO })
       }
     }
   }
