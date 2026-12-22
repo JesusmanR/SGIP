@@ -6,31 +6,36 @@ import co.com.bspstore.sgip.api.dto.RespuestaLogin;
 import co.com.bspstore.sgip.api.dto.SolicitudCambioClave;
 import co.com.bspstore.sgip.api.dto.SolicitudLogin;
 import co.com.bspstore.sgip.api.dto.SolicitudRecuperacion;
+import co.com.bspstore.sgip.api.dto.SolicitudRegistro;
 import co.com.bspstore.sgip.config.ContextoEmpresa;
 import co.com.bspstore.sgip.config.CookieDeSesion;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.logica.ServicioAutenticacion;
 import co.com.bspstore.sgip.logica.ServicioSesion;
 import co.com.bspstore.sgip.logica.recuperacion.ServicioRecuperacion;
+import co.com.bspstore.sgip.logica.registro.ServicioRegistro;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Puerta HTTP de la cuenta: ingreso, salida, cambio de clave y recuperación de la contraseña ({@code /api/v1/auth}).
+ * Puerta HTTP de la cuenta: ingreso, registro de un negocio propio, salida, cambio de clave y recuperación de la
+ * contraseña ({@code /api/v1/auth}).
  *
  * Es una capa delgada del paquete {@code api}: recibe la petición, la valida con los DTO y delega en la lógica
- * ({@code ServicioAutenticacion}, {@code ServicioSesion}, {@code ServicioRecuperacion}), que son las que deciden y
- * hablan con los repositorios. Las rutas de ingreso, salida y recuperación son públicas (ver
- * {@code ConfiguracionSeguridad}): salir lo es para poder borrar siempre la cookie de sesión, y solo cierra la sesión
- * de un token que {@code FiltroSesion} haya validado. El cambio de clave sí exige la sesión, y
+ * ({@code ServicioAutenticacion}, {@code ServicioRegistro}, {@code ServicioSesion}, {@code ServicioRecuperacion}), que
+ * son las que deciden y hablan con los repositorios. Las rutas de ingreso, registro, salida y recuperación son públicas
+ * (ver {@code ConfiguracionSeguridad}): salir lo es para poder borrar siempre la cookie de sesión, y solo cierra la
+ * sesión de un token que {@code FiltroSesion} haya validado. El cambio de clave sí exige la sesión, y
  * {@code FiltroCambioClave} deja pasar a ambos aunque la clave inicial esté pendiente de cambiar. Los errores de
  * negocio los convierte en respuestas {@code ManejadorErrores}.
  */
@@ -41,6 +46,7 @@ public class AutenticacionControlador {
     private final ServicioAutenticacion servicio;
     private final ServicioSesion sesiones;
     private final ServicioRecuperacion recuperacion;
+    private final ServicioRegistro registro;
     private final boolean cookieSegura;
 
     /**
@@ -48,11 +54,12 @@ public class AutenticacionControlador {
      *                     omisión porque el paquete local corre en {@code http://localhost}
      */
     public AutenticacionControlador(ServicioAutenticacion servicio, ServicioSesion sesiones,
-                                    ServicioRecuperacion recuperacion,
+                                    ServicioRecuperacion recuperacion, ServicioRegistro registro,
                                     @Value("${sgip.sesion.cookie-segura:false}") boolean cookieSegura) {
         this.servicio = servicio;
         this.sesiones = sesiones;
         this.recuperacion = recuperacion;
+        this.registro = registro;
         this.cookieSegura = cookieSegura;
     }
 
@@ -73,6 +80,22 @@ public class AutenticacionControlador {
         // 3. Poner la cookie. Reemplaza la que hubiera de otro ingreso, que es lo que se quiere: un navegador, una sesión.
         respuesta.addHeader(HttpHeaders.SET_COOKIE, CookieDeSesion.emitir(ingreso.token(), cookieSegura).toString());
         // 4. Responder con el token y los datos del usuario; el token solo se entrega aquí, en la base queda su hash.
+        return RespuestaLogin.de(ingreso.usuario(), ingreso.token());
+    }
+
+    /**
+     * Registra el negocio de quien llega sin cuenta y lo deja con la sesión abierta, igual que el ingreso: el token en
+     * el cuerpo y en la cookie. Pública; el tope por origen y todas las comprobaciones son de {@code ServicioRegistro}.
+     */
+    @PostMapping("/registro")
+    @ResponseStatus(HttpStatus.CREATED)
+    public RespuestaLogin registrar(@Valid @RequestBody SolicitudRegistro solicitud,
+                                    HttpServletRequest peticion, HttpServletResponse respuesta) {
+        // 1. Crear el negocio y abrir la sesión.
+        ServicioAutenticacion.Ingreso ingreso = registro.registrar(solicitud, peticion.getRemoteAddr(),
+                peticion.getHeader(HttpHeaders.USER_AGENT));
+        // 2. La cookie nueva reemplaza la que hubiera quedado de otra persona en este navegador.
+        respuesta.addHeader(HttpHeaders.SET_COOKIE, CookieDeSesion.emitir(ingreso.token(), cookieSegura).toString());
         return RespuestaLogin.de(ingreso.usuario(), ingreso.token());
     }
 

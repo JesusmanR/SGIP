@@ -1,11 +1,12 @@
-// Enrutador principal. Registra las pantallas públicas (landing, acceso, recuperar y cambiar clave) y,
+// Enrutador principal. Registra las pantallas públicas (landing, acceso, registro, términos, recuperar y cambiar clave) y,
 // bajo el armazón con menú, una ruta por cada sección de `secciones.js`. Cada sección se
 // carga bajo demanda (`lazy`) y se protege con `RutaDeSeccion` (comodidad; el backend decide).
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import Armazon from './componentes/Armazon.jsx'
 import EstadoCarga from './componentes/comun/EstadoCarga.jsx'
 import Acceso from './paginas/Acceso.jsx'
+import Registro from './paginas/Registro.jsx'
 import RecuperarClave from './paginas/RecuperarClave.jsx'
 import CambiarClave from './paginas/CambiarClave.jsx'
 import Catalogo from './paginas/Catalogo.jsx'
@@ -21,6 +22,7 @@ import { incluye } from './servicios/plan.js'
 import Landing from './landing/Landing.jsx'
 // La vitrina pública del catálogo QR también va en el paquete principal, por la misma razón que la landing.
 import Vitrina from './paginas/publico/Vitrina.jsx'
+import Terminos from './paginas/publico/Terminos.jsx'
 import { puedeVer, seccionDe, seccionesDe } from './secciones.js'
 import { borrarSesion, debeCambiarClave, haySesion, inicioSegunRol, leerSesion } from './servicios/sesion.js'
 
@@ -152,13 +154,24 @@ function Principal() {
   return haySesion() ? <IrAlInicio /> : <Landing />
 }
 
+/**
+ * El registro, para quien llega sin sesión; con sesión, su inicio. Se decide una sola vez, al llegar: si se mirara en
+ * cada pintada, la sesión que guarda el propio registro lo desviaría al panel antes de tiempo y sin la bienvenida.
+ */
+function RegistroSinSesion() {
+  const [conSesion] = useState(haySesion)
+  return conSesion ? <IrAlInicio /> : <Registro />
+}
+
 /** Árbol de rutas: públicas, de cambio de clave y las secciones protegidas dentro del armazón. */
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Principal />} />
       <Route path="/acceso" element={<Acceso />} />
+      <Route path="/registro" element={<RegistroSinSesion />} />
       <Route path="/recuperar-clave" element={<RecuperarClave />} />
+      <Route path="/terminos" element={<Terminos />} />
       <Route path="/c/:clave" element={<Vitrina />} />
       <Route path="/cambiar-clave" element={<SoloConSesion><CambiarClave /></SoloConSesion>} />
       <Route element={<ArmazonConSesion />}>

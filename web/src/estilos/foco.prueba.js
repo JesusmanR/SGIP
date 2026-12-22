@@ -14,6 +14,8 @@ describe('contorno de foco con el acento donde el borde no cambia', () => {
   it.each([
     ['base', '.casilla input:focus-visible'],
     ['catalogo', '.catalogo-vista-opcion:focus-visible'],
+    // Un campo con error conserva su borde rojo al enfocarse, y el registro lleva el foco justo ahí.
+    ['acceso', '.acceso .campo input[aria-invalid="true"]:focus-visible'],
   ])('%s: %s', (hoja, selector) => {
     const cuerpo = regla(hoja, selector)
     expect(cuerpo, `falta ${selector}`).toBeDefined()

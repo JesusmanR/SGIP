@@ -6,7 +6,8 @@ package co.com.bspstore.sgip.logica;
  * Es una {@link RegistroRepetidoException} con tipo propio: el formulario del
  * alta de empresa marca el campo del correo sin tener que leer el texto.
  *
- * La lanzan {@code ServicioUsuarios} y {@code ServicioPlataforma} al crear o cambiar un usuario.
+ * La lanzan {@code ServicioUsuarios} al crear un usuario, {@code AltaDeEmpresa} al crear el administrador de
+ * una empresa nueva y {@code ServicioRegistro}, antes del alta, con el texto del registro propio.
  */
 public class CorreoRepetidoException extends RegistroRepetidoException {
 

@@ -24,7 +24,7 @@ test('el menú se pliega, navega, recuerda la preferencia al recargar y se despl
   await expect.poll(ancho).toBeLessThan(100)
 
   // Plegado, el enlace sigue teniendo su nombre accesible aunque no se vea el rótulo.
-  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Catálogo' }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Catálogo', exact: true }).click()
   await expect(page).toHaveURL(/\/catalogo/)
   await expect(page.locator('main h1').first()).toBeVisible()
 

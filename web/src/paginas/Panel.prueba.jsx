@@ -9,7 +9,7 @@
  * con separador de miles de punto, y la cifra de agotadas no se apoya
  * solo en el color.
  */
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -63,6 +63,62 @@ beforeEach(() => {
 })
 afterEach(() => vi.clearAllMocks())
 
+
+describe('la bienvenida a quien acaba de crear su cuenta', () => {
+  const MENSAJE = 'Tu cuenta quedó lista. Tienes todo SGIP gratis por 30 días.'
+  const llegar = () => render(
+    <MemoryRouter initialEntries={[{ pathname: '/panel', state: { bienvenida: true } }]}><Panel /></MemoryRouter>,
+  )
+
+  it('se ve desde la carga y sigue cuando llegan los datos', async () => {
+    llegar()
+    expect(screen.getByText('Cargando los indicadores…')).toBeInTheDocument()
+    expect(screen.getByText(MENSAJE)).toBeInTheDocument()
+    await screen.findByRole('region', { name: /indicadores/i })
+    expect(screen.getByText(MENSAJE)).toBeInTheDocument()
+  })
+
+  it('también se ve si el panel no pudo cargar', async () => {
+    api.panel.mockRejectedValue(new Error('No se pudo conectar con el servidor.'))
+    llegar()
+    await screen.findByRole('button', { name: /reintentar/i })
+    expect(screen.getByText(MENSAJE)).toBeInTheDocument()
+  })
+
+  it('cerrarla durante la carga no pierde el foco cuando llegan los datos', async () => {
+    let llegan
+    api.panel.mockReturnValue(new Promise((r) => { llegan = r }))
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/panel', state: { bienvenida: true } }]}>
+        <main id="contenido-principal" tabIndex={-1}><Panel /></main>
+      </MemoryRouter>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }))
+    expect(screen.getByRole('main')).toHaveFocus()
+    await act(async () => { llegan(PANEL) })
+    await screen.findByRole('region', { name: /indicadores/i })
+    expect(screen.getByRole('main')).toHaveFocus()
+  })
+
+  it('con el catálogo vacío no repite el consejo: el aviso de siempre aparece al cerrarla, con el foco en el título', async () => {
+    api.panel.mockResolvedValue(PANEL_VACIO)
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/panel', state: { bienvenida: true } }]}>
+        <main id="contenido-principal" tabIndex={-1}><Panel /></main>
+      </MemoryRouter>,
+    )
+    await screen.findByRole('region', { name: /indicadores/i })
+    expect(screen.queryByText(/Todavía no hay referencias/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }))
+    expect(screen.getByText(/Todavía no hay referencias/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+  })
+
+  it('no sale al entrar de siempre', async () => {
+    await montarCargado()
+    expect(screen.queryByText(MENSAJE)).not.toBeInTheDocument()
+  })
+})
 
 describe('las cuatro cifras', () => {
   it('muestra las cuatro con su rótulo escrito', async () => {

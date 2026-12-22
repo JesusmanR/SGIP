@@ -85,4 +85,11 @@ public record SolicitudAltaEmpresa(
         @NotBlank(message = "La contraseña del administrador es obligatoria")
         @Size(min = 8, max = 100, message = "La contraseña debe tener al menos 8 caracteres")
         String administradorClave
-) {}
+) {
+
+    /** Un registro imprime todos sus campos; la contraseña no debe llegar a un log por accidente. */
+    @Override
+    public String toString() {
+        return "SolicitudAltaEmpresa[***]";
+    }
+}

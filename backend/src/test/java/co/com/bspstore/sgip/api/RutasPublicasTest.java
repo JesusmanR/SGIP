@@ -104,6 +104,25 @@ class RutasPublicasTest {
                         + "a propósito, cámbiala aquí, en ConfiguracionSeguridad y en docs/api.md");
     }
 
+    /** Las de la cuenta: cinco son públicas y cambiar la clave no. Una nueva se decide a propósito, aquí también. */
+    @Test
+    void lasRutasDeLaCuentaSonExactamenteEstasSeis() {
+        Set<String> deLaCuenta = new TreeSet<>();
+        for (String ruta : rutasDeLaAplicacion()) {
+            if (ruta.substring(ruta.indexOf(' ') + 1).startsWith("/api/v1/auth")) {
+                deLaCuenta.add(ruta);
+            }
+        }
+
+        assertEquals(new TreeSet<>(Set.of(
+                "POST /api/v1/auth/login",
+                "POST /api/v1/auth/logout",
+                "POST /api/v1/auth/clave",
+                "POST /api/v1/auth/recuperacion",
+                "POST /api/v1/auth/recuperacion/confirmar",
+                "POST /api/v1/auth/registro")), deLaCuenta);
+    }
+
     @Test
     void ningunaRutaTerminaEnPrefijoNiComodinBajoElPrefijoPublico() {
         for (String ruta : rutasDeLaAplicacion()) {

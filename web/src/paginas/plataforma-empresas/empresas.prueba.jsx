@@ -2,7 +2,7 @@
  * Sección Empresas de la plataforma (pantallas 70, 71, 74 y 75). Se prueba
  * montada en sus rutas, con el módulo de API simulado y el ErrorApi real.
  */
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -178,7 +178,7 @@ describe('ficha de una empresa', () => {
     await userEvent.type(screen.getByLabelText(/motivo/i), 'Falta de pago')
     apiPlataformaEmpresas.ver.mockResolvedValue({ ...BASE, estado: 'DESACTIVADA' })
     await userEvent.click(screen.getByRole('button', { name: 'Sí, desactivar' }))
-    await waitFor(() => expect(apiPlataformaEmpresas.desactivar).toHaveBeenCalledWith(4, 'Falta de pago'))
+    await waitFor(() => expect(apiPlataformaEmpresas.desactivar).toHaveBeenCalledExactlyOnceWith(4, 'Falta de pago'))
     expect(await screen.findByText(/empresa desactivada/i)).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Activar' })).toBeInTheDocument()
   })
@@ -208,8 +208,110 @@ describe('ficha de una empresa', () => {
     expect(apiPlataformaEmpresas.activar).not.toHaveBeenCalled()
     apiPlataformaEmpresas.ver.mockResolvedValue(BASE)
     await userEvent.click(screen.getByRole('button', { name: 'Sí, activar' }))
-    await waitFor(() => expect(apiPlataformaEmpresas.activar).toHaveBeenCalledWith(4, ''))
+    await waitFor(() => expect(apiPlataformaEmpresas.activar).toHaveBeenCalledWith(4, '', 'EMPRENDE'))
     expect(await screen.findByText(/empresa activada/i)).toBeInTheDocument()
+  })
+
+  describe('activar con el plan a la vista', () => {
+    const PIDIO = { ...BASE, estado: 'PRUEBA', plan: 'EMPRENDE', planSolicitado: 'CRECE' }
+    async function abrirConfirmacion(empresa, accion = 'Activar') {
+      apiPlataformaEmpresas.ver.mockResolvedValue(empresa)
+      montar('/plataforma/empresas/4')
+      await userEvent.click(await screen.findByRole('button', { name: accion }))
+      return screen.getByRole('group', { name: new RegExp(`¿${accion} a`) })
+    }
+
+    it('el selector ofrece los tres planes y arranca en el que pidió la empresa', async () => {
+      const caja = await abrirConfirmacion(PIDIO)
+      const selector = within(caja).getByLabelText('Plan')
+      expect(within(selector).getAllByRole('option').map((o) => o.textContent)).toEqual(['Emprende', 'Crece', 'Pro'])
+      expect(selector).toHaveValue('CRECE')
+    })
+
+    it('sin solicitud arranca en el que tiene', async () => {
+      const caja = await abrirConfirmacion({ ...PIDIO, plan: 'PRO', planSolicitado: null })
+      expect(within(caja).getByLabelText('Plan')).toHaveValue('PRO')
+    })
+
+    it('envía el plan elegido con el motivo', async () => {
+      apiPlataformaEmpresas.activar.mockResolvedValue(BASE)
+      const caja = await abrirConfirmacion(PIDIO)
+      await userEvent.selectOptions(within(caja).getByLabelText('Plan'), 'PRO')
+      await userEvent.type(within(caja).getByLabelText(/motivo/i), 'Pagó')
+      await userEvent.click(within(caja).getByRole('button', { name: 'Sí, activar' }))
+      expect(apiPlataformaEmpresas.activar).toHaveBeenCalledExactlyOnceWith(4, 'Pagó', 'PRO')
+    })
+
+    it('el éxito nombra el plan que devolvió el servidor, no el que se pidió', async () => {
+      apiPlataformaEmpresas.activar.mockResolvedValue({ ...BASE, plan: 'EMPRENDE' })
+      const caja = await abrirConfirmacion(PIDIO)
+      await userEvent.click(within(caja).getByRole('button', { name: 'Sí, activar' }))
+      expect(await screen.findByText('Empresa activada. Quedó con el plan Emprende.')).toBeInTheDocument()
+    })
+
+    it('mientras se envía, el plan no se puede cambiar', async () => {
+      let terminar
+      apiPlataformaEmpresas.activar.mockReturnValue(new Promise((r) => { terminar = r }))
+      const caja = await abrirConfirmacion(PIDIO)
+      expect(within(caja).getByLabelText('Plan')).toBeEnabled()
+      await userEvent.click(within(caja).getByRole('button', { name: 'Sí, activar' }))
+      expect(within(caja).getByLabelText('Plan')).toBeDisabled()
+      terminar(BASE)
+      await screen.findByText(/empresa activada/i)
+    })
+
+    // Tras «Cambiar plan» la ficha se vuelve a pedir: «Activar» se puede abrir antes de que llegue lo nuevo.
+    async function abrirConLaFichaRecargando() {
+      let llegar
+      apiPlataformaEmpresas.ver.mockResolvedValueOnce({ ...PIDIO, planSolicitado: null })
+        .mockReturnValueOnce(new Promise((r) => { llegar = r }))
+      apiPlataformaEmpresas.cambiarPlan.mockResolvedValue({ ...PIDIO, plan: 'PRO', planSolicitado: null })
+      apiPlataformaEmpresas.activar.mockResolvedValue({ ...BASE, plan: 'PRO' })
+      montar('/plataforma/empresas/4')
+      await userEvent.selectOptions(await screen.findByLabelText('Plan nuevo'), 'PRO')
+      await userEvent.click(screen.getByRole('button', { name: 'Cambiar plan' }))
+      await screen.findByText('Plan cambiado a Pro.')
+      await userEvent.click(screen.getByRole('button', { name: 'Activar' }))
+      return () => act(async () => llegar({ ...PIDIO, plan: 'PRO', planSolicitado: null }))
+    }
+
+    it('si la ficha llega con otro plan y nadie tocó el selector, muestra y envía el nuevo', async () => {
+      const llega = await abrirConLaFichaRecargando()
+      expect(screen.getByLabelText('Plan')).toHaveValue('EMPRENDE')
+      await llega()
+      expect(screen.getByLabelText('Plan')).toHaveValue('PRO')
+      await userEvent.click(screen.getByRole('button', { name: 'Sí, activar' }))
+      expect(apiPlataformaEmpresas.activar).toHaveBeenCalledExactlyOnceWith(4, '', 'PRO')
+    })
+
+    it('si ya se eligió uno a mano, la recarga no lo cambia', async () => {
+      const llega = await abrirConLaFichaRecargando()
+      await userEvent.selectOptions(screen.getByLabelText('Plan'), 'CRECE')
+      await llega()
+      expect(screen.getByLabelText('Plan')).toHaveValue('CRECE')
+    })
+
+    it('al cancelar y volver a abrir, arranca otra vez en el pedido', async () => {
+      const caja = await abrirConfirmacion(PIDIO)
+      await userEvent.selectOptions(within(caja).getByLabelText('Plan'), 'PRO')
+      await userEvent.click(within(caja).getByRole('button', { name: 'Cancelar' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Activar' }))
+      expect(screen.getByLabelText('Plan')).toHaveValue('CRECE')
+    })
+
+    it('al desactivar no hay selector de plan', async () => {
+      const caja = await abrirConfirmacion(PIDIO, 'Desactivar')
+      expect(within(caja).queryByLabelText('Plan')).not.toBeInTheDocument()
+      expect(within(caja).queryByRole('combobox')).not.toBeInTheDocument()
+    })
+
+    it('una empresa sin plan guardado se activa sin mandar ninguno: el servidor no lo aceptaría', async () => {
+      apiPlataformaEmpresas.activar.mockResolvedValue(BASE)
+      const caja = await abrirConfirmacion({ ...PIDIO, plan: null, planSolicitado: null })
+      expect(within(caja).queryByLabelText('Plan')).not.toBeInTheDocument()
+      await userEvent.click(within(caja).getByRole('button', { name: 'Sí, activar' }))
+      expect(apiPlataformaEmpresas.activar.mock.calls[0][2]).toBeUndefined()
+    })
   })
 
   it('con un solo usuario activo concuerda en singular', async () => {

@@ -41,8 +41,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Consultar el plan, pedir otro y cambiarlo desde la plataforma, contra el esquema real: lo que
- * {@code GET /api/v1/empresa} dice en {@code miPlan}, {@code POST /api/v1/empresa/plan/solicitud} y
- * {@code PUT /api/v1/plataforma/empresas/{id}/plan}, con su bitácora.
+ * {@code GET /api/v1/empresa} dice en {@code miPlan}, {@code POST /api/v1/empresa/plan/solicitud},
+ * {@code PUT /api/v1/plataforma/empresas/{id}/plan} y {@code POST /api/v1/plataforma/empresas/{id}/activar}, con su
+ * bitácora.
  *
  * Crea una empresa en prueba vigente (con su suscripción), un administrador, un vendedor y un super
  * administrador, y lo borra todo al terminar, de las hojas a la raíz.
@@ -133,6 +134,17 @@ class PlanApiConBaseTest {
                 .content("{\"plan\":\"" + plan + "\",\"motivo\":\"" + motivo + "\"}").with(comoSuperAdmin()));
     }
 
+    private ResultActions activar(String plan) throws Exception {
+        return mvc.perform(post("/api/v1/plataforma/empresas/" + empresa + "/activar")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"plan\":\"" + plan + "\"}").with(comoSuperAdmin()));
+    }
+
+    /** La empresa nace en PRUEBA; hay reglas del plan que solo rigen cuando ya está activa. */
+    private void ponerActiva() {
+        jdbc.sql("UPDATE empresas SET estado = 'ACTIVA' WHERE empresa_id = :e").param("e", empresa).update();
+    }
+
     private Suscripcion suscripcion() {
         return jdbc.sql("SELECT plan, plan_solicitado, plan_solicitado_en FROM suscripciones "
                         + "WHERE empresa_id = :empresa")
@@ -161,6 +173,7 @@ class PlanApiConBaseTest {
                 .andExpect(jsonPath("$.miPlan.actual").value("CRECE"))
                 .andExpect(jsonPath("$.miPlan.efectivo").value("PRO"))
                 .andExpect(jsonPath("$.miPlan.enPrueba").value(true))
+                .andExpect(jsonPath("$.miPlan.porElegir").value(true))
                 .andExpect(jsonPath("$.miPlan.funciones", contains("IMPORTAR_PRECIOS", "INFORMES", "DOMICILIOS",
                         "ENCARGOS", "ORDENES_COMPRA", "CATALOGO_QR")))
                 .andExpect(jsonPath("$.miPlan.limites.usuarios").value(15))
@@ -212,11 +225,35 @@ class PlanApiConBaseTest {
     }
 
     @Test
-    void pedirElPlanQueYaSeTieneEs400YNoEscribeNada() throws Exception {
+    void pedirElPlanQueYaSeTieneConLaEmpresaActivaEs400YNoEscribeNada() throws Exception {
+        ponerActiva();
+
         solicitar(comoAdmin(), "EMPRENDE").andExpect(status().isBadRequest());
 
         assertNull(suscripcion().planSolicitado());
         assertEquals(List.of(), auditoria("SOLICITUD_PLAN"));
+    }
+
+    @Test
+    void enPruebaSePuedePedirElPlanGuardadoYAlActivarConElLaSolicitudQuedaAtendida() throws Exception {
+        solicitar(comoAdmin(), "EMPRENDE").andExpect(status().isNoContent());
+
+        assertEquals("EMPRENDE", suscripcion().planSolicitado());
+        mvc.perform(get("/api/v1/empresa").with(comoAdmin()))
+                .andExpect(jsonPath("$.miPlan.solicitado").value("EMPRENDE"))
+                .andExpect(jsonPath("$.miPlan.porElegir").value(true));
+
+        activar("EMPRENDE").andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("ACTIVA"))
+                .andExpect(jsonPath("$.plan").value("EMPRENDE"))
+                .andExpect(jsonPath("$.planSolicitado").value((Object) null));
+
+        assertNull(suscripcion().planSolicitadoEn());
+        assertEquals(List.of(), auditoria("CAMBIO_PLAN"), "el plan no cambió");
+        mvc.perform(get("/api/v1/empresa").with(comoAdmin()))
+                .andExpect(jsonPath("$.miPlan.solicitado").value((Object) null))
+                .andExpect(jsonPath("$.miPlan.porElegir").value(false))
+                .andExpect(jsonPath("$.miPlan.efectivo").value("EMPRENDE"));
     }
 
     @Test
@@ -229,7 +266,8 @@ class PlanApiConBaseTest {
     // ---------------------------------------------------------------- cambio por la plataforma
 
     @Test
-    void laPlataformaCambiaElPlanLimpiaLaSolicitudYLoAnota() throws Exception {
+    void laPlataformaCambiaElPlanDeUnaActivaLimpiaLaSolicitudYLoAnota() throws Exception {
+        ponerActiva();
         solicitar(comoAdmin(), "CRECE").andExpect(status().isNoContent());
 
         cambiar("CRECE", "Pagó la mensualidad")
@@ -244,6 +282,62 @@ class PlanApiConBaseTest {
         assertNull(s.planSolicitadoEn());
         assertEquals(List.of(new Auditoria(superAdmin, empresa, "CAMBIO_PLAN", "plan", "EMPRENDE", "CRECE",
                 "Pagó la mensualidad")), auditoria("CAMBIO_PLAN"));
+    }
+
+    @Test
+    void enPruebaPonerElPlanPedidoConservaLaSolicitudYDescartarlaLaLimpia() throws Exception {
+        solicitar(comoAdmin(), "CRECE").andExpect(status().isNoContent());
+
+        cambiar("CRECE", "Se lo dejamos listo").andExpect(status().isOk())
+                .andExpect(jsonPath("$.plan").value("CRECE"))
+                .andExpect(jsonPath("$.planSolicitado").value("CRECE"));
+        assertNotNull(suscripcion().planSolicitadoEn());
+
+        // «Descartar solicitud» manda el plan guardado.
+        cambiar("CRECE", "").andExpect(status().isOk())
+                .andExpect(jsonPath("$.planSolicitado").value((Object) null));
+        assertNull(suscripcion().planSolicitadoEn());
+        assertEquals(1, auditoria("CAMBIO_PLAN").size());
+    }
+
+    @Test
+    void activarConElPlanPedidoLoGuardaLoAnotaYLimpiaLaSolicitud() throws Exception {
+        solicitar(comoAdmin(), "CRECE").andExpect(status().isNoContent());
+
+        activar("CRECE").andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("ACTIVA"))
+                .andExpect(jsonPath("$.plan").value("CRECE"))
+                .andExpect(jsonPath("$.planSolicitado").value((Object) null));
+
+        assertEquals(new Suscripcion("CRECE", null, null), suscripcion());
+        assertEquals(List.of(new Auditoria(superAdmin, empresa, "CAMBIO_PLAN", "plan", "EMPRENDE", "CRECE", null)),
+                auditoria("CAMBIO_PLAN"));
+        assertEquals(List.of(new Auditoria(superAdmin, empresa, "EMPRESA_ACTIVACION", null, "PRUEBA", "ACTIVA", null)),
+                auditoria("EMPRESA_ACTIVACION"));
+    }
+
+    /** El cliente cambió su elección a última hora: ni se aplica a ciegas ni se pierde. */
+    @Test
+    void activarConUnPlanDistintoDelPedidoDejaLaSolicitudPendiente() throws Exception {
+        solicitar(comoAdmin(), "PRO").andExpect(status().isNoContent());
+
+        activar("CRECE").andExpect(status().isOk())
+                .andExpect(jsonPath("$.plan").value("CRECE"))
+                .andExpect(jsonPath("$.planSolicitado").value("PRO"));
+
+        assertNotNull(suscripcion().planSolicitadoEn());
+    }
+
+    @Test
+    void activarSinCuerpoConservaElPlanGuardadoYElPedidoDeOtro() throws Exception {
+        solicitar(comoAdmin(), "CRECE").andExpect(status().isNoContent());
+
+        mvc.perform(post("/api/v1/plataforma/empresas/" + empresa + "/activar").with(comoSuperAdmin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("ACTIVA"))
+                .andExpect(jsonPath("$.plan").value("EMPRENDE"))
+                .andExpect(jsonPath("$.planSolicitado").value("CRECE"));
+        assertEquals(List.of(), auditoria("CAMBIO_PLAN"));
     }
 
     @Test

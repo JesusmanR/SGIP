@@ -1,4 +1,4 @@
-/* Estilos de las pantallas de acceso y de cambio de clave.
+/* Estilos de las pantallas de acceso, registro, cambio de clave y términos.
    El color sale solo de tokens.css. */
 
 .acceso { min-height: 100vh; display: grid; place-items: center; padding: var(--espacio-4); }
@@ -21,7 +21,9 @@
 
 /* Campos y botones: en celular 44 px de alto como mínimo y 16 px de letra,
    para que tocar acierte y el navegador no haga zoom al enfocar. */
-.acceso .campo input { min-height: var(--toque-minimo); font-size: 1rem; }
+.acceso .campo input, .acceso .campo select { min-height: var(--toque-minimo); font-size: 1rem; }
+/* Con error el borde sigue rojo al enfocar: el contorno lleva todo el peso y tiene que ser del acento. */
+.acceso .campo input[aria-invalid="true"]:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
 .acceso .boton { min-height: var(--toque-minimo); }
 .acceso .acciones-formulario { display: flex; flex-wrap: wrap; gap: var(--espacio-3); margin-top: var(--espacio-5); }
 .acceso .acciones-formulario .boton { flex: 1 1 auto; }
@@ -79,6 +81,32 @@
 .acceso .requisito { display: inline-flex; align-items: center; gap: var(--espacio-1); font-size: .78rem; color: var(--tinta-3); }
 .acceso .requisito.cumplido { color: var(--exito); font-weight: 600; }
 
+/* ── Registro: el mismo ingreso, con un formulario más largo en dos grupos ── */
+.acceso--registro .acceso-formulario { max-width: 34rem; }
+/* `min-width: 0`: un fieldset mide por omisión lo que su contenido más ancho y empujaría la página a 360 px. */
+.acceso .acceso-grupo { min-width: 0; margin: 0 0 var(--espacio-4); padding: 0; border: 0; }
+.acceso .acceso-grupo legend {
+  margin-bottom: var(--espacio-3); padding: 0; font-family: var(--familia-titulo); font-size: 1.05rem; font-weight: 700;
+}
+/* Dos campos por fila si caben; si no, uno debajo del otro. */
+.acceso .acceso-fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0 var(--espacio-4); }
+.acceso .acceso-terminos { margin-bottom: var(--espacio-4); }
+.acceso .acceso-terminos .casilla { min-height: var(--toque-minimo); margin: 0; line-height: 1.4; }
+.acceso .acceso-terminos .casilla input { width: 1.5rem; height: 1.5rem; }
+/* La salida que ofrece un error («Iniciar sesión») va del color del error: el acento no contrasta sobre su fondo. */
+.acceso .aviso-estado a, .acceso .campo-mensaje.error a { color: inherit; font-weight: 600; }
+
+/* ── Términos: texto para leer, en una columna de ancho cómodo ── */
+.acceso--terminos { place-items: start center; padding: var(--espacio-5) var(--espacio-4) calc(2 * var(--espacio-5)); }
+.acceso--terminos article { width: 100%; max-width: 65ch; font-size: 1rem; line-height: 1.6; overflow-wrap: anywhere; }
+.acceso--terminos h2 { margin: calc(1.5 * var(--espacio-5)) 0 var(--espacio-2); font-size: 1.15rem; line-height: 1.3; text-wrap: balance; }
+.acceso--terminos section p { margin: 0 0 var(--espacio-3); text-wrap: pretty; }
+.acceso--terminos .terminos-responsable { margin: 0; }
+.acceso--terminos .terminos-responsable div { display: flex; flex-wrap: wrap; gap: 0 var(--espacio-3); margin-bottom: var(--espacio-1); }
+.acceso--terminos .terminos-responsable dt { flex: 0 0 6rem; color: var(--tinta-3); }
+.acceso--terminos .terminos-responsable dd { margin: 0; }
+.acceso--terminos .terminos-responsable em { font-style: normal; font-weight: 600; color: var(--aviso); }
+
 @media (min-width: 48rem) {
   .acceso--ingreso { grid-template-columns: 1fr 1fr; align-items: stretch; }
   .acceso--ingreso .acceso-formulario { align-self: center; padding: var(--espacio-5); order: 2; }
@@ -93,4 +121,6 @@
   .acceso--ingreso .acceso-lema { margin: 0; max-width: 15ch; font-size: clamp(1.75rem, 3vw, 2.5rem); font-weight: 500; line-height: 1.15; }
   .acceso--ingreso .acceso-lema em { font-style: normal; color: var(--acento-claro); }
   .acceso--ingreso .acceso-descripcion { margin: 0 0 auto; max-width: 28rem; color: var(--sobre-chrome); line-height: 1.5; }
+  /* El formulario es más alto que la ventana: la marca se queda quieta a la vista mientras se baja. */
+  .acceso--registro .acceso-marca { position: sticky; top: 0; height: 100vh; }
 }

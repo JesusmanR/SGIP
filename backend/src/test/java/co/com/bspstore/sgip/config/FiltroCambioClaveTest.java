@@ -201,6 +201,19 @@ class FiltroCambioClaveTest {
     }
 
     @Test
+    void registrarUnNegocioSigueConElCambioPendienteYSoloConElPostExacto() throws Exception {
+        comoUsuario(true);
+
+        filtro.doFilter(peticion("POST", "/api/v1/auth/registro"), respuesta, cadena);
+
+        verify(cadena).doFilter(any(), any());
+        assertEquals(200, respuesta.getStatus());
+        verificarRechazo(peticion("GET", "/api/v1/auth/registro"));
+        verificarRechazo(peticion("POST", "/api/v1/auth/registro/"));
+        verificarRechazo(peticion("POST", "/api/v1/auth/registros"));
+    }
+
+    @Test
     void cerrarSesionSigue() throws Exception {
         comoUsuario(true);
 

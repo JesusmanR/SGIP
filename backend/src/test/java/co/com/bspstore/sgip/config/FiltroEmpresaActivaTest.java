@@ -170,6 +170,22 @@ class FiltroEmpresaActivaTest {
         }
     }
 
+    /** Registrar otro negocio no escribe nada en la empresa de la sesión que haya quedado en el navegador. */
+    @Test
+    void laEmpresaEnConsultaDejaRegistrarUnNegocioNuevoYSoloEnLaRutaExacta() throws Exception {
+        comoUsuarioDe(4);
+        when(plataforma.estadoDe(4)).thenReturn(Optional.of(EstadoEmpresa.DESACTIVADA));
+
+        filtro().doFilter(peticion("POST", "/api/v1/auth/registro"), respuesta, cadena);
+
+        verify(cadena).doFilter(any(), any());
+        assertEquals(200, respuesta.getStatus());
+
+        var r = new MockHttpServletResponse();
+        filtro().doFilter(peticion("POST", "/api/v1/auth/registro/"), r, cadena);
+        assertEquals(403, r.getStatus());
+    }
+
     @Test
     void laExencionDeLaRecuperacionNoSeExtiendeAVariantes() throws Exception {
         for (String ruta : List.of("/api/v1/auth/recuperacion/", "/api/v1/auth/recuperacion/otra",

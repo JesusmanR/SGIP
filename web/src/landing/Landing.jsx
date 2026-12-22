@@ -309,6 +309,7 @@ function Pie() {
               <li><a href="#planes">Planes</a></li>
               <li><a href="#video">Cómo funciona</a></li>
               <li><Link to="/acceso">Iniciar sesión</Link></li>
+              <li><Link to="/terminos">Términos y política de datos</Link></li>
             </ul>
           </nav>
         </div>

@@ -15,7 +15,8 @@ import java.time.LocalDateTime;
  * anteriores a la V48 pueden llevar su dígito de verificación (NNNNNNNNN-D).
  *
  * {@code planSolicitado} es el plan que el administrador de la empresa pidió y la plataforma todavía no atendió;
- * nulo si no hay solicitud pendiente. Cambiar el plan la limpia.
+ * nulo si no hay solicitud pendiente. Cambiar el plan la limpia, salvo que en la prueba se le ponga justo el que pidió;
+ * activar la limpia si pedía el plan con el que la empresa queda.
  *
  * Lo que no trae, y no por olvido: nada operativo. Ni catálogo, ni
  * ventas, ni inventario, ni los correos de los usuarios del comercio. La

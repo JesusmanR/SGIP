@@ -8,6 +8,7 @@ import TablaOTarjetas from '../componentes/comun/TablaOTarjetas.jsx'
 import TarjetaSeccion from '../componentes/comun/TarjetaSeccion.jsx'
 import ActividadReciente from '../componentes/ActividadReciente.jsx'
 import AnilloInventario from '../componentes/AnilloInventario.jsx'
+import Bienvenida, { useBienvenida } from '../componentes/Bienvenida.jsx'
 import GraficoMovimiento from '../componentes/GraficoMovimiento.jsx'
 import GraficoVentas from '../componentes/GraficoVentas.jsx'
 import { useDatos } from '../hooks/useDatos.js'
@@ -67,6 +68,7 @@ const SUBTITULO = 'Esto es lo que está pasando con tu negocio hoy.'
 
 /** Puerta del panel: solo el administrador lo ve; los demás roles reciben «sin permiso» sin pedir nada al servidor. */
 export default function Panel() {
+  const [darBienvenida, ocultarBienvenida] = useBienvenida()
   if (!esAdministrador()) {
     return (
       <div className="contenido panel-pagina">
@@ -75,11 +77,16 @@ export default function Panel() {
       </div>
     )
   }
-  return <PanelAdministrador />
+  return (
+    <>
+      {darBienvenida && <Bienvenida alCerrar={ocultarBienvenida} />}
+      <PanelAdministrador darBienvenida={darBienvenida} />
+    </>
+  )
 }
 
 /** Pide `GET /panel` en una sola llamada y pinta los tres estados: cargando (esqueleto), error/sin permiso y datos (o vacío). */
-function PanelAdministrador() {
+function PanelAdministrador({ darBienvenida }) {
   const { datos: panel, cargando, error, sinPermiso, recargar } = useDatos(() => api.panel())
 
   if (cargando && !panel) return <Esqueleto />
@@ -107,7 +114,8 @@ function PanelAdministrador() {
         subtitulo={SUBTITULO}
       />
 
-      {vacio && (
+      {/* La bienvenida ya invita a agregar productos: los dos avisos a la vez dirían lo mismo. */}
+      {vacio && !darBienvenida && (
         <p className="aviso" role="status">
           Todavía no hay referencias en el catálogo. En cuanto registres la
           primera, aquí verás su existencia, su valor y su movimiento.{' '}

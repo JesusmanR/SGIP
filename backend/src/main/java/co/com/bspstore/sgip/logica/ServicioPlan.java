@@ -63,18 +63,20 @@ public class ServicioPlan {
     }
 
     /**
-     * El plan guardado, si está en prueba y la solicitud pendiente con UNA sola lectura a la base, para lo que se
-     * arma en cada carga de página («Mi plan»). Es la misma decisión que {@link #planGuardado} y
+     * El plan guardado, si está en prueba, si le falta elegir y la solicitud pendiente con UNA sola lectura a la
+     * base, para lo que se arma en cada carga de página («Mi plan»). Es la misma decisión que {@link #planGuardado} y
      * {@link #enPrueba}, que siguen siendo las de quien solo necesita una de las dos respuestas. Sin suscripción:
-     * Emprende, sin prueba y sin solicitud.
+     * Emprende, sin prueba, nada por elegir y sin solicitud.
      */
     public SituacionDePlan situacionDe(Integer empresaId) {
         SuscripcionDePlan s = plataforma.suscripcionDe(empresaId).orElse(null);
         if (s == null) {
-            return new SituacionDePlan(Plan.EMPRENDE, false, null);
+            return new SituacionDePlan(Plan.EMPRENDE, false, false, null);
         }
         boolean enPrueba = enPrueba(s.estadoEmpresa(), s.finPrueba(), reloj.instant());
-        return new SituacionDePlan(Plan.de(s.plan()).orElse(Plan.EMPRENDE), enPrueba, s.solicitud());
+        // Por elegir es el estado solo, sin mirar la fecha: una prueba vencida sigue sin haber contratado nada.
+        boolean porElegir = s.estadoEmpresa() == EstadoEmpresa.PRUEBA;
+        return new SituacionDePlan(Plan.de(s.plan()).orElse(Plan.EMPRENDE), enPrueba, porElegir, s.solicitud());
     }
 
     /**

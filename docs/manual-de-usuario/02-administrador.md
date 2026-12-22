@@ -6,6 +6,27 @@ El menú de la izquierda va agrupado en **Operación**, **Compras**, **Inventari
 
 ![Panel del administrador](img/panel.png)
 
+## Crear tu cuenta
+
+Caso de uso [CU-37](../casos-de-uso/CU-37-registrar-mi-negocio.md). Si tu negocio todavía no está en SGIP, lo registras tú. Son 30 días gratis con todo incluido y no se pide tarjeta.
+
+1. En la página de inicio pulsa «Comenzar gratis». También puedes llegar desde la pantalla de acceso, con «Créala gratis».
+2. En **Tu negocio** escribe el «Nombre del negocio», elige el «Documento» (NIT o cédula) y escribe el «Número», sin el dígito de verificación (el que va después del guion). La ciudad y el teléfono son opcionales.
+3. En **Tu cuenta de administrador** escribe tu nombre, tu correo y una contraseña de al menos 8 caracteres, dos veces. Revisa bien el correo: con él vas a entrar y a recuperar la contraseña si la olvidas.
+4. Lee los términos (se abren en otra pestaña) y marca «Acepto los términos de uso y la política de datos».
+5. Pulsa «Crear mi cuenta».
+
+Quedas dentro de tu Panel, con el aviso «Tu cuenta quedó lista. Tienes todo SGIP gratis por 30 días.» Desde ahí puedes ir a lo primero que hace falta:
+
+- «Agrega tus productos» te lleva al Catálogo.
+- «Crea a tus vendedores» te lleva a Usuarios. Tú creas la cuenta de cada persona que trabaja contigo; ella no tiene que registrarse.
+
+Si algo falta o está mal, el mensaje sale junto al campo y no se borra lo que ya escribiste.
+
+Arriba verás cuántos días de prueba te quedan. Toca ese recuadro («Elige tu plan») cuando quieras escoger con qué plan seguir: mira la sección **Mi plan**, más abajo.
+
+Si la cuenta de tu negocio la creó otra persona, no te registres: entra con la contraseña que te dio.
+
 ## Entrar al sistema
 
 Caso de uso [CU-01](../casos-de-uso/CU-01-iniciar-sesion.md).
@@ -203,9 +224,20 @@ Menú «Mi plan» (grupo Configuración). Aquí ves qué plan tiene tu negocio y
 - **Emprende**: hasta 2 usuarios y 1.000 productos. Incluye la venta, el catálogo y el inventario.
 - **Crece**: hasta 5 usuarios y 5.000 productos. Suma importar precios, informes en Excel, domicilios, encargos y órdenes de compra.
 - **Pro**: hasta 15 usuarios y productos sin límite. Incluye todo, también el catálogo QR.
-- Durante tu prueba gratuita tienes todo el plan Pro.
+- Durante tu prueba gratuita tienes todo el plan Pro, sin importar cuál elijas.
 - Lo que tu plan no incluye aparece en el menú con un candado y dice «Disponible en el plan…». Lo que ya registraste sigue ahí y lo puedes terminar.
-- Para cambiar de plan toca «Solicitar este plan». Verás «Solicitaste el plan…» y quedará activo cuando lo confirmemos. Aquí no se paga nada.
+
+**Mientras estás en la prueba, o si ya se terminó**, eliges con cuál quieres seguir:
+
+1. Toca «Elegir este plan» en el que te sirva. Puede ser cualquiera de los tres.
+2. Esa tarjeta queda marcada como «Plan elegido» y verás «Elegiste el plan… Te escribiremos para el pago y activarlo.» Te escribimos al correo de contacto de «Mi empresa»: revisa que sea el correcto.
+3. Si cambias de idea, elige otro. Puedes hacerlo hasta que lo activemos.
+
+Elegir un plan no te cobra nada ni acorta tu prueba: sigues con todo hasta el último día. Si la prueba ya terminó, solo puedes consultar hasta que lo activemos. Conviene elegir antes de que se acabe: en los últimos 5 días el recuadro de arriba cambia de color para avisarte.
+
+**Cuando la prueba termina** puedes entrar y ver toda tu información, pero no vender ni hacer cambios. «Mi plan» dice «Tu prueba terminó. Elige un plan para volver a registrar ventas y cambios.» Elige uno y, cuando lo activemos, sigues donde ibas. No se borra nada.
+
+**Con tu plan ya activo**, para cambiarte toca «Solicitar este plan». Verás «Solicitaste el plan…» y quedará activo cuando lo confirmemos. Mientras tanto sigues con el actual. Aquí no se paga nada.
 
 ## Catálogo QR
 

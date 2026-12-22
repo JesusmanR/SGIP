@@ -125,11 +125,11 @@ public class FiltroEmpresaActiva extends OncePerRequestFilter {
             return;
         }
 
-        // 2. Las rutas de la cuenta (cambiar clave, salir, recuperar) pasan siempre.
+        // 2. Las rutas de la cuenta (cambiar clave, salir, recuperar, registrar un negocio nuevo) pasan siempre.
         if (FiltroCambioClave.esRutaDeLaCuenta(peticion)) {
             // Cambiar la propia contraseña, salir y recuperarla son del usuario, no del
             // negocio. Bloquearlos atraparía a quien tiene la clave inicial en una empresa
-            // desactivada: el otro filtro le exige cambiarla.
+            // desactivada: el otro filtro le exige cambiarla. Registrar otro negocio tampoco escribe en este.
             cadena.doFilter(peticion, respuesta);
             return;
         }

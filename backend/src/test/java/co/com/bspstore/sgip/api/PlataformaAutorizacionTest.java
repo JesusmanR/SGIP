@@ -193,6 +193,53 @@ class PlataformaAutorizacionTest {
                 .andExpect(jsonPath("$.detail").value("La empresa no existe."));
     }
 
+    // ------------------------------------------- POST de activar una empresa
+
+    private static final String RUTA_ACTIVAR = "/api/v1/plataforma/empresas/4/activar";
+
+    @Test
+    void activarLlevaElPlanYElMotivo() throws Exception {
+        when(servicio.activar(4, "Pagó la mensualidad", Plan.CRECE))
+                .thenReturn(Optional.of(empresaConPlan("CRECE", null)));
+
+        mvc.perform(post(RUTA_ACTIVAR).contentType(MediaType.APPLICATION_JSON).content(CUERPO_PLAN)
+                        .with(como("SUPER_ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("ACTIVA"))
+                .andExpect(jsonPath("$.plan").value("CRECE"));
+    }
+
+    @Test
+    void activarSoloConElPlanNoExigeMotivo() throws Exception {
+        when(servicio.activar(4, null, Plan.CRECE)).thenReturn(Optional.of(empresaConPlan("CRECE", null)));
+
+        mvc.perform(post(RUTA_ACTIVAR).contentType(MediaType.APPLICATION_JSON).content("{\"plan\":\"CRECE\"}")
+                        .with(como("SUPER_ADMIN")))
+                .andExpect(status().isOk());
+
+        verify(servicio).activar(4, null, Plan.CRECE);
+    }
+
+    @Test
+    void activarSinCuerpoNoPideNingunPlan() throws Exception {
+        when(servicio.activar(4, null, null)).thenReturn(Optional.of(empresaConPlan("EMPRENDE", null)));
+
+        mvc.perform(post(RUTA_ACTIVAR).with(como("SUPER_ADMIN"))).andExpect(status().isOk());
+
+        verify(servicio).activar(4, null, null);
+    }
+
+    @Test
+    void activarConUnPlanQueNoExisteOUnMotivoLargoEs400() throws Exception {
+        for (String cuerpo : List.of("{\"plan\":\"BASICO\"}", "{\"motivo\":\"" + "x".repeat(201) + "\"}")) {
+            mvc.perform(post(RUTA_ACTIVAR).contentType(MediaType.APPLICATION_JSON).content(cuerpo)
+                            .with(como("SUPER_ADMIN")))
+                    .andExpect(status().isBadRequest());
+        }
+
+        verifyNoInteractions(servicio);
+    }
+
     // ------------------------------------------- PUT del plan de una empresa
 
     private static final String RUTA_PLAN = "/api/v1/plataforma/empresas/4/plan";

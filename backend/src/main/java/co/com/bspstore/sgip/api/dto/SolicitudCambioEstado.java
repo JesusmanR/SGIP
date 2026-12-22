@@ -3,11 +3,11 @@ package co.com.bspstore.sgip.api.dto;
 import jakarta.validation.constraints.Size;
 
 /**
- * El motivo de una activación o una desactivación (RF-02, RF-03).
+ * El motivo de una desactivación (RF-03). La activación tiene su propio cuerpo, {@link SolicitudActivacion}.
  *
  * Solo lleva el motivo. El estado al que se va no viene en el cuerpo: lo
- * dice la ruta —{@code /activar}, {@code /desactivar}— y así no hay
- * forma de pedir un estado que el esquema no conozca.
+ * dice la ruta —{@code /desactivar}— y así no hay forma de pedir un
+ * estado que el esquema no conozca.
  */
 public record SolicitudCambioEstado(
 
@@ -18,10 +18,8 @@ public record SolicitudCambioEstado(
     /**
      * El motivo de una solicitud que puede no haber llegado.
      *
-     * El cuerpo es opcional en estos dos endpoints, de modo que la
-     * solicitud llega nula cuando el cliente no manda nada. Resolverlo
-     * aquí evita repetir la comprobación en cada método del controlador,
-     * que es donde se olvida.
+     * El cuerpo es opcional, de modo que la solicitud llega nula cuando
+     * el cliente no manda nada.
      */
     public static String motivoDe(SolicitudCambioEstado solicitud) {
         return solicitud == null ? null : solicitud.motivo();

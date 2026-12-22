@@ -16,6 +16,8 @@ import { guardarSesion } from './servicios/sesion.js'
 vi.mock('./servicios/api.js', () => ({ api: { salir: vi.fn(), empresa: vi.fn() }, ErrorApi: class extends Error {} }))
 
 vi.mock('./paginas/Acceso.jsx', () => ({ default: () => <p>pagina:/acceso</p> }))
+vi.mock('./paginas/Registro.jsx', () => ({ default: () => <p>pagina:/registro</p> }))
+vi.mock('./paginas/publico/Terminos.jsx', () => ({ default: () => <p>pagina:/terminos</p> }))
 vi.mock('./landing/Landing.jsx', () => ({ default: () => <p>pagina:/landing</p> }))
 vi.mock('./paginas/CambiarClave.jsx', () => ({ default: () => <p>pagina:/cambiar-clave</p> }))
 vi.mock('./paginas/Panel.jsx', () => ({ default: () => <p>pagina:/panel</p> }))
@@ -191,6 +193,47 @@ describe('la dirección principal', () => {
     guardarSesion({ usuarioId: 1, nombre: 'Luis', rol: 'VENDEDOR' })
     ir('/')
     expect(await screen.findByText('pagina:/caja')).toBeInTheDocument()
+  })
+})
+
+describe('el registro', () => {
+  it('/registro se abre sin sesión, fuera del armazón', async () => {
+    ir('/registro')
+    expect(await screen.findByText('pagina:/registro')).toBeInTheDocument()
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['el administrador', { rol: 'ADMINISTRADOR' }, '/panel'],
+    ['el vendedor', { rol: 'VENDEDOR' }, '/caja'],
+    ['quien tiene la contraseña inicial pendiente', { rol: 'ADMINISTRADOR', debeCambiarClave: true }, '/cambiar-clave'],
+  ])('con sesión, %s va a su inicio y no ve el formulario', async (_, sesion, destino) => {
+    guardarSesion({ usuarioId: 1, nombre: 'N', ...sesion })
+    ir('/registro')
+    expect(await screen.findByText(pagina(destino))).toBeInTheDocument()
+    expect(screen.queryByText('pagina:/registro')).not.toBeInTheDocument()
+  })
+
+  it('la sesión que abre el propio registro no lo desvía: él decide adónde ir, con su bienvenida', () => {
+    const arbol = () => <MemoryRouter initialEntries={['/registro']}><App /></MemoryRouter>
+    const { rerender } = render(arbol())
+    guardarSesion({ usuarioId: 1, nombre: 'Ana', rol: 'ADMINISTRADOR' })
+    rerender(arbol())
+    expect(screen.getByText('pagina:/registro')).toBeInTheDocument()
+  })
+})
+
+describe('los términos', () => {
+  it('/terminos se lee sin sesión, fuera del armazón', async () => {
+    ir('/terminos')
+    expect(await screen.findByText('pagina:/terminos')).toBeInTheDocument()
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+  })
+
+  it('/terminos también se lee con sesión: no desvía a nadie', async () => {
+    guardarSesion({ usuarioId: 1, nombre: 'Luis', rol: 'VENDEDOR', debeCambiarClave: true })
+    ir('/terminos')
+    expect(await screen.findByText('pagina:/terminos')).toBeInTheDocument()
   })
 })
 

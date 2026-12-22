@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { useEmpresaActual } from '../hooks/useEmpresaActual.js'
 import { apiPrueba } from '../servicios/api/prueba.js'
+import { invalidarEmpresaActual } from '../servicios/empresaActual.js'
 import Icono from './comun/Icono.jsx'
 import '../estilos/contador-prueba.css'
 
@@ -12,8 +14,10 @@ const CADA_SEGUNDO = 1000
 // espera un poco antes de volver a preguntar, para no pedir en bucle.
 const MARGEN_AL_LLEGAR_A_CERO = 2000
 
+// En los últimos 5 días la insignia toma el color de aviso: hay tiempo de elegir plan antes de que venza.
+const POR_TERMINAR = 5 * DIA
+
 const ROLES = new Set(['ADMINISTRADOR', 'VENDEDOR'])
-const ACTIVAR = 'Para activar tu cuenta, comunícate con el equipo de SGIP.'
 const MODO_CONSULTA = 'Tu empresa está en modo consulta: puedes ver toda tu información, pero no registrar cambios.'
 
 /** El tiempo restante en palabras: días mientras falte más de uno, después horas y minutos. */
@@ -44,6 +48,18 @@ function textoDePlan(plan) {
   return `Plan ${bonito}`
 }
 
+/** La caja de la insignia: un enlace a «Mi plan» con «Elige tu plan», o solo la caja si no hay nada que elegir. */
+function Insignia({ elegir, className, children }) {
+  if (!elegir) return <div className={className}>{children}</div>
+  return (
+    <Link to="/mi-plan" className={className}>
+      {children}
+      {/* El espacio separa las palabras en el nombre del enlace; en pantalla no ocupa sitio. */}
+      {' '}<span className="contador-prueba-ayuda">Elige tu plan</span>
+    </Link>
+  )
+}
+
 /**
  * Cuánto le queda a la prueba gratuita (RF-73, ADR-0031).
  *
@@ -56,10 +72,14 @@ function textoDePlan(plan) {
  * tiempo, o «PLAN CONTRATADO» con el plan de la empresa activa (el nombre del plan
  * sale de `useEmpresaActual`; si no se conoce, dice «Cuenta activa»).
  *
+ * Para el administrador en prueba, vigente o vencida, toda la insignia es un enlace a «Mi plan»: en el celular
+ * no cabe «Elige tu plan», pero la insignia se toca y el lector sí lo lee. Los textos largo y corto van los dos en
+ * la página y la hoja de estilos deja el que cabe: así el nombre del enlace lleva siempre lo que se ve. El vendedor no puede elegir: la ve sin enlace.
+ *
  * Nunca estorba: con otro rol o si la petición falla, no pinta nada. La escritura la decide el servidor, no esta pantalla.
  *
- * Solo vuelve a preguntar mientras la empresa está en PRUEBA: con ACTIVA o
- * DESACTIVADA no hay nada que contar. Y esas preguntas no alargan la sesión
+ * Solo vuelve a preguntar en PRUEBA y en PRUEBA_VENCIDA (quien eligió plan espera a que lo activen): con
+ * ACTIVA o DESACTIVADA no hay nada que esperar. Y esas preguntas no alargan la sesión
  * (lo decide el servidor), de modo que una pestaña olvidada sigue caducando.
  *
  * El contador visible no es una región viva: el último día cambia cada
@@ -74,7 +94,7 @@ export default function ContadorPrueba({ rol }) {
   const [, setPulso] = useState(0)
   const [anunciado, setAnunciado] = useState('')
   // Si se sigue preguntando. Lo decide la última respuesta buena: un fallo
-  // pasajero en PRUEBA no apaga el sondeo, solo esconde el contador.
+  // pasajero no apaga el sondeo, solo esconde el contador.
   const [sondear, setSondear] = useState(false)
   const estadoAnterior = useRef(null)
 
@@ -83,7 +103,7 @@ export default function ContadorPrueba({ rol }) {
     try {
       const r = await apiPrueba.estado()
       setDatos(r ? { ...r, recibido: performance.now() } : null)
-      setSondear(r?.estado === 'PRUEBA')
+      setSondear(r?.estado === 'PRUEBA' || r?.estado === 'PRUEBA_VENCIDA')
     } catch {
       setDatos(null)
     }
@@ -98,7 +118,7 @@ export default function ContadorPrueba({ rol }) {
 
   useEffect(() => {
     if (!sondear) return undefined
-    // Efecto 2: mientras la empresa esté en prueba, se vuelve a preguntar cada cinco minutos.
+    // Efecto 2: mientras la empresa esté en prueba, vigente o vencida, se vuelve a preguntar cada cinco minutos.
     const periodica = setInterval(cargar, CADA_CINCO_MINUTOS)
     return () => clearInterval(periodica)
   }, [sondear, cargar])
@@ -113,11 +133,15 @@ export default function ContadorPrueba({ rol }) {
 
   // Se anuncia el paso de un estado a otro, no la primera carga ni el minuto.
   useEffect(() => {
-    // Efecto 4: anuncia a lectores de pantalla el paso a modo consulta (una sola vez).
+    // Efecto 4: anuncia a lectores de pantalla el paso a modo consulta (una sola vez) y pide otra vez la
+    // empresa: al vencer la prueba o activarse la cuenta, el plan guardado en el navegador ya no es el que rige.
+    // Una consulta fallida no es un cambio de estado: se compara con el último conocido.
+    if (estado === null) return
     const anterior = estadoAnterior.current
     estadoAnterior.current = estado
-    if (anterior === null || estado === null || anterior === estado) return
-    if (estado === 'PRUEBA_VENCIDA' || estado === 'DESACTIVADA') setAnunciado(MODO_CONSULTA)
+    if (anterior === null || anterior === estado) return
+    invalidarEmpresaActual()
+    setAnunciado(estado === 'PRUEBA_VENCIDA' || estado === 'DESACTIVADA' ? MODO_CONSULTA : '')
   }, [estado])
 
   // Cálculo de lo que queda: lo que dijo el servidor menos los segundos transcurridos desde que llegó.
@@ -139,20 +163,22 @@ export default function ContadorPrueba({ rol }) {
   const region = <p className="oculto-visualmente" role="status">{anunciado}</p>
 
   if (enPrueba) {
-    const ultimoDia = restante < DIA
+    const porTerminar = restante < POR_TERMINAR
     return (
       <>
-        <div className={`contador-prueba account-badge account-badge--prueba${ultimoDia ? ' contador-prueba--ultimo-dia' : ''}`}>
+        <Insignia
+          elegir={administrador}
+          className={`contador-prueba account-badge account-badge--prueba${porTerminar ? ' contador-prueba--por-terminar' : ''}`}
+        >
           <Icono nombre="trend" tamano={16} />
           <span className="account-badge-texto">
-            <small>PRUEBA GRATUITA</small>
+            <small>PRUEBA GRATUITA</small>{' '}
             <strong className="contador-prueba-tiempo">
+              <span className="contador-prueba-corto">{`Prueba · ${tiempoCorto(restante)}`}</span>{' '}
               <span className="contador-prueba-largo">{textoDePrueba(restante)}</span>
-              <span className="contador-prueba-corto" aria-hidden="true">{`Prueba · ${tiempoCorto(restante)}`}</span>
             </strong>
           </span>
-          {administrador && <span className="contador-prueba-ayuda" title={ACTIVAR}>{ACTIVAR}</span>}
-        </div>
+        </Insignia>
         {region}
       </>
     )
@@ -161,18 +187,18 @@ export default function ContadorPrueba({ rol }) {
   if (datos.estado === 'PRUEBA_VENCIDA' || datos.estado === 'DESACTIVADA') {
     return (
       <>
-        <div className="contador-prueba contador-prueba--consulta account-badge account-badge--consulta">
+        <Insignia
+          elegir={administrador && datos.estado === 'PRUEBA_VENCIDA'}
+          className="contador-prueba contador-prueba--consulta account-badge account-badge--consulta"
+        >
           <Icono nombre="clock" tamano={16} />
           <span className="account-badge-texto">
             <strong className="contador-prueba-tiempo">
+              <span className="contador-prueba-corto">Modo consulta</span>{' '}
               <span className="contador-prueba-largo">{MODO_CONSULTA}</span>
-              <span className="contador-prueba-corto" aria-hidden="true">Modo consulta</span>
             </strong>
           </span>
-          {administrador && datos.estado === 'PRUEBA_VENCIDA' && (
-            <span className="contador-prueba-ayuda" title={ACTIVAR}>{ACTIVAR}</span>
-          )}
-        </div>
+        </Insignia>
         {region}
       </>
     )

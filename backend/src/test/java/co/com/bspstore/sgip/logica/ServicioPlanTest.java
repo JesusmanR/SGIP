@@ -168,6 +168,24 @@ class ServicioPlanTest {
         assertEquals(Plan.PRO, s.efectivo());
     }
 
+    /** Por elegir es estar en PRUEBA, también vencida: quien ya se activó o se desactivó no vuelve a elegir. */
+    @Test
+    void porElegirEsEstarEnPruebaVigenteOVencida() {
+        ServicioPlan vigente = servicioEl(FIN_PRUEBA.minusDays(5), 10, 0);
+        suscripcion(EstadoEmpresa.PRUEBA, "EMPRENDE", null);
+        assertTrue(vigente.situacionDe(EMPRESA).porElegir());
+        assertTrue(servicioEl(FIN_PRUEBA.plusDays(1), 0, 0).situacionDe(EMPRESA).porElegir(), "prueba vencida");
+
+        suscripcion(EstadoEmpresa.ACTIVA, "EMPRENDE", null);
+        assertFalse(vigente.situacionDe(EMPRESA).porElegir());
+
+        suscripcion(EstadoEmpresa.DESACTIVADA, "EMPRENDE", null);
+        assertFalse(vigente.situacionDe(EMPRESA).porElegir());
+
+        when(plataforma.suscripcionDe(EMPRESA)).thenReturn(Optional.empty());
+        assertFalse(vigente.situacionDe(EMPRESA).porElegir(), "sin suscripción");
+    }
+
     @Test
     void sinSuscripcionOConTextoDesconocidoLaSituacionEsEmprendeSinPrueba() {
         when(plataforma.suscripcionDe(EMPRESA)).thenReturn(Optional.empty());

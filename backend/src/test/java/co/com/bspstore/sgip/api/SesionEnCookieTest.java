@@ -8,6 +8,7 @@ import co.com.bspstore.sgip.datos.RepositorioPlataforma;
 import co.com.bspstore.sgip.logica.ServicioAutenticacion;
 import co.com.bspstore.sgip.logica.ServicioSesion;
 import co.com.bspstore.sgip.logica.recuperacion.ServicioRecuperacion;
+import co.com.bspstore.sgip.logica.registro.ServicioRegistro;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
 import co.com.bspstore.sgip.modelo.Rol;
 import co.com.bspstore.sgip.modelo.Sesion;
@@ -67,6 +68,7 @@ class SesionEnCookieTest {
 
     @MockitoBean ServicioAutenticacion autenticacion;
     @MockitoBean ServicioRecuperacion recuperacion;
+    @MockitoBean ServicioRegistro registro;
     @MockitoBean ServicioSesion sesiones;
     @MockitoBean RepositorioPlataforma plataforma;
 

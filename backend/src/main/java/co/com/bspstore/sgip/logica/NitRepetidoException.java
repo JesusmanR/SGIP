@@ -6,7 +6,9 @@ package co.com.bspstore.sgip.logica;
  * Es una {@link RegistroRepetidoException} con tipo propio: el formulario del
  * alta marca el campo del NIT sin tener que leer el texto del mensaje.
  *
- * La lanza {@code ServicioPlataforma} al dar de alta una empresa.
+ * La lanzan {@code AltaDeEmpresa}, al dar de alta una empresa por cualquiera de los dos caminos,
+ * {@code ServicioRegistro}, antes del alta, con el texto del registro propio, y {@code ServicioPlataforma}
+ * al cambiar la identidad de una empresa.
  */
 public class NitRepetidoException extends RegistroRepetidoException {
 

@@ -11,7 +11,10 @@ import java.util.List;
  * cuánto lleva usado (spec de planes y límites, §4.5). Solo lo lleva {@code GET /api/v1/empresa}.
  *
  * {@code actual} es el plan guardado en la suscripción y {@code efectivo} el que rige ahora: con la prueba
- * gratuita vigente ({@code enPrueba}) el efectivo es Pro aunque el guardado sea otro. {@code funciones} y
+ * gratuita vigente ({@code enPrueba}) el efectivo es Pro aunque el guardado sea otro. {@code porElegir} dice que
+ * la empresa sigue en estado de prueba, vigente o vencida: todavía no contrató nada y {@code actual} es solo el plan
+ * con el que nació, de modo que la pantalla no lo presenta como suyo y puede pedir cualquiera de los tres.
+ * {@code funciones} y
  * {@code limites} son los del plan EFECTIVO, que es lo que el servidor hace cumplir. Un tope de productos nulo
  * significa «sin límite». {@code solicitado} y {@code solicitadoEn} son nulos mientras no haya una solicitud
  * pendiente.
@@ -23,6 +26,7 @@ public record MiPlan(
         Plan actual,
         Plan efectivo,
         boolean enPrueba,
+        boolean porElegir,
         List<Funcion> funciones,
         Limites limites,
         Uso uso,

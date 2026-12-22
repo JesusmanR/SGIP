@@ -170,9 +170,9 @@ function nombreDe(disposicion) {
  * Rutas que se piden sin sesión: no llevan X-SGIP-Usuario y un 401 o un 400 en
  * ellas no cierra la sesión que la pestaña aún guarde. Con una cookie viva el servidor
  * podría autenticar con ella (y quien tiene el cambio de clave pendiente recibiría
- * un 403), justo cuando la persona intenta entrar o recuperar su acceso.
+ * un 403), justo cuando la persona intenta entrar, registrarse o recuperar su acceso.
  */
-const RUTAS_PUBLICAS = new Set(['/auth/login', '/auth/recuperacion', '/auth/recuperacion/confirmar'])
+const RUTAS_PUBLICAS = new Set(['/auth/login', '/auth/registro', '/auth/recuperacion', '/auth/recuperacion/confirmar'])
 
 /**
  * Llamada JSON al backend: agrega la cabecera del usuario, serializa el cuerpo y traduce los fallos.
@@ -260,6 +260,8 @@ function consulta(parametros) {
  */
 export const api = {
   entrar: (correo, clave) => pedir('/auth/login', { method: 'POST', body: { correo, clave } }),
+  // Registrar el propio negocio (pública). Responde lo mismo que el ingreso: la persona queda dentro.
+  registrar: (datos) => pedir('/auth/registro', { method: 'POST', body: datos }),
 
   // El panel de indicadores (P-02) en una sola llamada. No son cinco,
   // una por tarjeta, para que las cinco cifras vengan del mismo

@@ -5,16 +5,18 @@ import Campo from '../componentes/comun/Campo.jsx'
 import { api, ErrorApi } from '../servicios/api.js'
 import { guardarSesion, inicioSegunRol } from '../servicios/sesion.js'
 import EntradaClave from './acceso/EntradaClave.jsx'
+import PanelDeMarca from './acceso/PanelDeMarca.jsx'
 import '../estilos/acceso.css'
 
 /**
  * Pantalla P-01 · Acceso.
  *
- * El diseño de referencia trae «Crear cuenta», «Continuar con Google»,
- * «Mantener sesión iniciada» y perfiles de demostración. Ninguno existe en
- * el backend (no hay registro público ni otro proveedor, y la sesión muere
- * con la pestaña), así que no se muestran. «¿Olvidaste tu contraseña?» sí:
- * lleva a /recuperar-clave, que al terminar vuelve aquí con un aviso.
+ * El diseño de referencia trae «Continuar con Google», «Mantener sesión
+ * iniciada» y perfiles de demostración. Ninguno existe en el backend (no hay
+ * otro proveedor, y la sesión muere con la pestaña), así que no se muestran.
+ * «¿Olvidaste tu contraseña?» sí: lleva a /recuperar-clave, que al terminar
+ * vuelve aquí con un aviso. Y «Créala gratis» lleva a /registro, donde cada
+ * quien crea la cuenta de su negocio.
  */
 export default function Acceso() {
   useEffect(() => {
@@ -104,17 +106,11 @@ export default function Acceso() {
           <button className="boton" type="submit" disabled={enviando}>
             {enviando ? 'Iniciando sesión…' : 'Iniciar sesión'}
           </button>
+          <p className="acceso-pie">¿No tienes cuenta? <Link className="enlace" to="/registro">Créala gratis</Link></p>
         </form>
       </section>
 
-      <aside className="acceso-marca">
-        <p className="acceso-logo">SGIP</p>
-        <p className="acceso-rotulo">Inventario inteligente</p>
-        <p className="acceso-lema">
-          Control total.<br />Decisiones más <em>claras.</em>
-        </p>
-        <p className="acceso-descripcion">Sistema de gestión de inventario y precios.</p>
-      </aside>
+      <PanelDeMarca />
     </main>
   )
 }

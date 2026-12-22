@@ -77,6 +77,12 @@ describe('landing: adónde lleva cada botón', () => {
     for (const enlace of enlaces) expect(enlace).toHaveAttribute('href', '/registro')
   })
 
+  it('el pie enlaza los términos y la política de datos', () => {
+    pintar()
+    const pie = screen.getByRole('navigation', { name: 'Pie de página' })
+    expect(within(pie).getByRole('link', { name: 'Términos y política de datos' })).toHaveAttribute('href', '/terminos')
+  })
+
   it('«Ver cómo funciona» baja al video', () => {
     pintar()
     expect(screen.getByRole('link', { name: 'Ver cómo funciona' })).toHaveAttribute('href', '#video')

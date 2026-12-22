@@ -1,6 +1,6 @@
 # Catálogo de la API REST de SGIP
 
-Generado leyendo los 29 controladores de `backend/src/main/java/co/com/bspstore/sgip/api/` (131 endpoints). La fuente de verdad es el código: si una ruta cambia, este documento se vuelve a derivar de allí. Todo cuelga de `/api/v1`. El front la consume desde un único punto, `web/src/servicios/api.js` (y `servicios/api/*.js`).
+Generado leyendo los 29 controladores de `backend/src/main/java/co/com/bspstore/sgip/api/` (132 endpoints). La fuente de verdad es el código: si una ruta cambia, este documento se vuelve a derivar de allí. Todo cuelga de `/api/v1`. El front la consume desde un único punto, `web/src/servicios/api.js` (y `servicios/api/*.js`).
 
 ## Cómo leer este catálogo
 
@@ -12,21 +12,22 @@ Generado leyendo los 29 controladores de `backend/src/main/java/co/com/bspstore/
 
 ### Autenticación
 
-- **Cuatro rutas públicas de cuenta**, todas `POST`: `/api/v1/auth/login`, `/api/v1/auth/logout` (para poder borrar siempre la cookie), `/api/v1/auth/recuperacion` y `/api/v1/auth/recuperacion/confirmar`. Y **cuatro rutas públicas de lectura**, todas `GET`, las del [catálogo público](#catálogo-público-sin-sesión) bajo `/api/v1/publico/catalogos`. Todo lo demás exige sesión.
+- **Cinco rutas públicas de cuenta**, todas `POST`: `/api/v1/auth/login`, `/api/v1/auth/registro` (quien registra su propio negocio aún no tiene cuenta), `/api/v1/auth/logout` (para poder borrar siempre la cookie), `/api/v1/auth/recuperacion` y `/api/v1/auth/recuperacion/confirmar`. Y **cuatro rutas públicas de lectura**, todas `GET`, las del [catálogo público](#catálogo-público-sin-sesión) bajo `/api/v1/publico/catalogos`. Todo lo demás exige sesión.
 - **La regla de las rutas públicas.** Una ruta se abre sin sesión solo escribiéndola, exacta y con su verbo, en `ConfiguracionSeguridad` (`RutasPublicasDelCatalogo` para las del catálogo): nada de prefijos ni de `/**`. Una prueba (`RutasPublicasTest`) recorre todos los controladores y falla si bajo `/api/v1/publico/` hay algo que no sea esos cuatro `GET`; un `POST` (o cualquier otro verbo) a esas mismas rutas da 401.
 - La sesión es un **token opaco** (256 bits de azar, sin datos dentro) que se manda en la cabecera `Authorization: Bearer <token>`. El servidor guarda solo su hash SHA-256 en la tabla `sesiones`; vale si está allí, vigente y el usuario sigue activo. No hay JWT. El navegador no manda ese token a mano: lo lleva una cookie `HttpOnly` (ver abajo).
 - **Cookie del navegador** ([ADR-0037](decisiones/ADR-0037-la-sesion-va-en-una-cookie-httponly.md)). `POST /auth/login` además de devolver el token en el JSON emite `Set-Cookie: sgip_sesion=<token>; HttpOnly; SameSite=Strict; Path=/api` (con `Secure` si `sgip.sesion.cookie-segura=true`). Una petición con esa cookie solo se autentica si trae la cabecera **`X-SGIP-Usuario: <usuarioId>`** igual al dueño de la sesión; sin ella, o con otro número (solo dígitos), da 401. Si la petición trae `Authorization: Bearer`, solo se usa esa cabecera y no se cae a la cookie. Los clientes que no son navegador siguen con `Bearer`. No hay CORS: eso, con `SameSite=Strict`, es la defensa contra CSRF.
 - **Salir** (`POST /auth/logout`) es pública, responde siempre 204 y siempre borra la cookie (`Max-Age=0`).
 - La sesión caduca a los **30 minutos de inactividad** (`sgip.seguridad.sesion-minutos`); cada petición corre la expiración. La única excepción es `GET /api/v1/empresa/prueba` (el contador de la prueba): valida la sesión pero **no la renueva**, para que una pestaña olvidada caduque.
 - Tras **5 intentos fallidos** la cuenta se bloquea 15 minutos (423 al cambiar clave; el ingreso sigue respondiendo 401 con un texto que avisa). El bloqueo caduca solo y la plataforma puede levantarlo (ADR-0028).
+- **Límite de registro.** `POST /auth/registro` admite **10 intentos por hora y origen**, salgan bien o mal; el siguiente recibe 429 `urn:sgip:registro:limite`. Cada intento deja una fila `REGISTRO_INTENTO` en `auditoria_accesos`, y es lo que se cuenta. El origen es la dirección de la petición; en IPv6, su bloque `/64`. Ese bloque es solo para contar: la sesión y la fila del ingreso guardan la dirección completa, como cualquier otro ingreso. No cuentan los que no pasan la validación del formulario, ni un documento o una versión de los términos que no valen.
 - Un token faltante, vencido o cerrado da **401**; el front lo trata como «la sesión expiró». Por eso los errores de datos en rutas de cuenta (clave actual incorrecta, PIN) nunca son 401.
 
 ### Los filtros que se aplican antes de los controladores
 
 En este orden (`ConfiguracionSeguridad`): `FiltroSesion` → `FiltroCambioClave` → `FiltroEmpresaActiva`.
 
-1. **Cambio de clave obligatorio** (`FiltroCambioClave`). Un usuario con `cambio_clave_req` solo puede llamar a cuatro rutas `POST`: `/auth/clave`, `/auth/logout`, `/auth/recuperacion` y `/auth/recuperacion/confirmar`, y a los cuatro `GET` del catálogo público, que no son de su cuenta (el administrador que abre el enlace de su catálogo no recibe 403). Cualquier otra responde **403** con `codigo: CAMBIO_CLAVE_REQUERIDO`. Las rutas se comparan exactas, sobre la ruta tal como llegó, sin decodificar.
-2. **Modo consulta** (`FiltroEmpresaActiva`, RN-15). Si la empresa está `DESACTIVADA`, o en `PRUEBA` con la prueba vencida (desde las 00:00 de Bogotá del día siguiente al último, sin tarea programada), **toda petición que no sea de lectura** (`GET`, `HEAD`, `OPTIONS`, `TRACE`) responde **403** con un texto fijo; las lecturas siguen dando 200. No afecta al super administrador ni a las peticiones sin autenticar. **Excepciones**: las cuatro rutas de la cuenta de arriba y `POST /api/v1/caja/turnos/actual/cierre` (cerrar el turno no trae dinero nuevo).
+1. **Cambio de clave obligatorio** (`FiltroCambioClave`). Un usuario con `cambio_clave_req` solo puede llamar a cinco rutas `POST`: `/auth/clave`, `/auth/logout`, `/auth/recuperacion`, `/auth/recuperacion/confirmar` y `/auth/registro`, y a los cuatro `GET` del catálogo público, que no son de su cuenta (el administrador que abre el enlace de su catálogo no recibe 403). Cualquier otra responde **403** con `codigo: CAMBIO_CLAVE_REQUERIDO`. Las rutas se comparan exactas, sobre la ruta tal como llegó, sin decodificar.
+2. **Modo consulta** (`FiltroEmpresaActiva`, RN-15). Si la empresa está `DESACTIVADA`, o en `PRUEBA` con la prueba vencida (desde las 00:00 de Bogotá del día siguiente al último, sin tarea programada), **toda petición que no sea de lectura** (`GET`, `HEAD`, `OPTIONS`, `TRACE`) responde **403** con un texto fijo; las lecturas siguen dando 200. No afecta al super administrador ni a las peticiones sin autenticar. **Excepciones**: las cinco rutas de la cuenta de arriba y `POST /api/v1/caja/turnos/actual/cierre` (cerrar el turno no trae dinero nuevo).
 3. El método HTTP decide, no una lista de rutas: un endpoint nuevo de escritura queda bloqueado en modo consulta sin que nadie lo recuerde.
 
 ### Formato de los errores
@@ -37,7 +38,7 @@ Toda respuesta de error es un `ProblemDetail` (RFC 9457) con `Content-Type: appl
 { "type": "about:blank", "title": "Datos inválidos", "status": 400, "detail": "nombre: El nombre es obligatorio" }
 ```
 
-- `type` es `about:blank` salvo cuando el cliente necesita distinguir una causa sin leer el texto: `urn:sgip:producto-cambio` (409, el producto cambió mientras se editaba), `urn:sgip:nit-repetido`, `urn:sgip:correo-repetido`, `urn:sgip:campo-no-permitido`, `urn:sgip:empresa:documento-invalido`, `urn:sgip:clave-actual-incorrecta`, `urn:sgip:caja:pin-invalido`, `urn:sgip:caja:pin-bloqueado`, `urn:sgip:caja:autorizacion-requerida`, `urn:sgip:caja:clave-en-uso` y `urn:sgip:caja:turno-requerido-para-efectivo`.
+- `type` es `about:blank` salvo cuando el cliente necesita distinguir una causa sin leer el texto: `urn:sgip:producto-cambio` (409, el producto cambió mientras se editaba), `urn:sgip:nit-repetido`, `urn:sgip:correo-repetido`, `urn:sgip:dato-repetido` (409, un dato repetido que solo vio la base: dos escrituras a la vez pasaron las comprobaciones; un interbloqueo o una espera agotada también son 409, pero sin `type`), `urn:sgip:campo-no-permitido`, `urn:sgip:empresa:documento-invalido`, `urn:sgip:registro:limite` (429), `urn:sgip:registro:terminos` (400, la versión aceptada no es la vigente), `urn:sgip:clave-actual-incorrecta`, `urn:sgip:caja:pin-invalido`, `urn:sgip:caja:pin-bloqueado`, `urn:sgip:caja:autorizacion-requerida`, `urn:sgip:caja:clave-en-uso` y `urn:sgip:caja:turno-requerido-para-efectivo`.
 - `codigo` aparece solo en el 403 de cambio de clave obligatorio (`CAMBIO_CLAVE_REQUERIDO`).
 - Los errores de validación de campos llevan en `detail` el prefijo `campo: ` seguido del mensaje.
 
@@ -51,6 +52,7 @@ Toda respuesta de error es un `ProblemDetail` (RFC 9457) con `Content-Type: appl
 | 413 | Archivo demasiado grande |
 | 422 | Referencia a un registro de otra empresa, o impuesto no disponible |
 | 423 | Cuenta bloqueada (cambio de contraseña) |
+| 429 | Demasiados intentos de registro desde el mismo origen en la última hora |
 
 ### Convenciones de las peticiones
 
@@ -92,6 +94,7 @@ Toda respuesta de error es un `ProblemDetail` (RFC 9457) con `Content-Type: appl
 | Método | Ruta | Rol | Qué hace | Entrada | Respuesta |
 |---|---|---|---|---|---|
 | `POST` | `/api/v1/auth/login` | pública (sin sesión) | Inicia sesión con correo y contraseña. Devuelve el token y los datos del usuario (`rol`, `debeCambiarClave`) y pone la cookie `sgip_sesion` (`HttpOnly`). 401 si las credenciales no valen y también si la cuenta está bloqueada (el texto avisa del bloqueo; el ingreso nunca responde 423). Pública. | cuerpo `SolicitudLogin` | `RespuestaLogin` |
+| `POST` | `/api/v1/auth/registro` | pública (sin sesión) | Registra el negocio de quien aún no tiene cuenta y lo deja con la sesión abierta: devuelve el token y pone la cookie, como el ingreso, sin cambio de clave pendiente. La empresa nace en prueba (30 días) con el plan `EMPRENDE`; un `plan`, `estado` o `rol` en el cuerpo se ignora. Responde **201**. 400 por un campo inválido, `urn:sgip:empresa:documento-invalido` o `urn:sgip:registro:terminos`; 409 `urn:sgip:correo-repetido` o `urn:sgip:nit-repetido` (o `urn:sgip:dato-repetido` si otro registro con los mismos datos terminó primero; un 409 sin `type` es un choque de escrituras y se reintenta); 429 `urn:sgip:registro:limite`. | cuerpo `SolicitudRegistro` | `RespuestaLogin` |
 | `POST` | `/api/v1/auth/logout` | pública | Cierra la sesión del `Bearer`, o la de la cookie solo si trae `X-SGIP-Usuario` igual a su dueño, y siempre borra la cookie `sgip_sesion` (`Max-Age=0`). Siempre 204, también sin sesión o con un token que ya no valía (no revela si existe). | — | sin cuerpo |
 | `POST` | `/api/v1/auth/clave` | cualquier usuario de empresa | Cambia la propia contraseña (la de la sesión) y cierra las demás sesiones del usuario, conservando esta. Es lo único, además de salir, que puede hacer quien aún tiene la clave inicial. Los errores de contraseña son 400, no 401; con la cuenta bloqueada responde 423. | cuerpo `SolicitudCambioClave` | sin cuerpo |
 | `POST` | `/api/v1/auth/recuperacion` | pública (sin sesión) | Pide el código de recuperación de la contraseña (RF-65). Pública. Responde siempre 200 y el mismo texto, exista el correo o no; el envío corre en otro hilo (ADR-0036). | cuerpo `SolicitudRecuperacion` | `MensajeRecuperacion` |
@@ -126,12 +129,12 @@ El ciclo de vida de las empresas, para el super administrador (RF-01 a RF-03).
 | `GET` | `/api/v1/plataforma/empresas` | SUPER_ADMIN | Lista las empresas de la plataforma con su estado y su suscripción. | — | `List<EmpresaEnPlataforma>` |
 | `GET` | `/api/v1/plataforma/empresas/{empresaId}` | SUPER_ADMIN | Detalle de una empresa. | ruta `{empresaId}` | `EmpresaEnPlataforma` |
 | `POST` | `/api/v1/plataforma/empresas` | SUPER_ADMIN | Da de alta una empresa (RF-01): crea la empresa, su suscripción de prueba (30 días calendario desde mañana, ADR-0031), su configuración, los medios de pago, el cliente «Consumidor final», el proveedor «Sin proveedor», la categoría «Sin categoría» y su primer administrador (con clave inicial que debe cambiar). 409 si el NIT o el correo ya existen. | cuerpo `SolicitudAltaEmpresa` | `EmpresaEnPlataforma` |
-| `POST` | `/api/v1/plataforma/empresas/{empresaId}/activar` | SUPER_ADMIN | Activa una empresa (RF-02, RF-03). | cuerpo `SolicitudCambioEstado`; ruta `{empresaId}` | `EmpresaEnPlataforma` |
+| `POST` | `/api/v1/plataforma/empresas/{empresaId}/activar` | SUPER_ADMIN | Activa una empresa (RF-02). El cuerpo y sus dos datos son opcionales. Con `plan`, la empresa queda con ese plan en la misma operación (y el cambio va a la bitácora); sin `plan`, conserva el guardado. La solicitud del cliente se limpia solo si pedía el plan con el que queda; si pedía otro, sigue pendiente. Con la empresa ya activa no cambia nada, tampoco el plan. 404 si la empresa no existe, o si no está ya activa, llega un `plan` y no tiene suscripción; 400 si el plan no es uno de los tres. | cuerpo `SolicitudActivacion` (opcional); ruta `{empresaId}` | `EmpresaEnPlataforma` |
 | `PUT` | `/api/v1/plataforma/empresas/{empresaId}/identidad` | SUPER_ADMIN | Cambia el tipo de documento, el NIT o CC y la razón social de una empresa: lo único que el administrador de la empresa no puede cambiar. Cada campo cambiado queda en `auditoria_plataforma`. | cuerpo `SolicitudIdentidad`; ruta `{empresaId}` | `EmpresaEnPlataforma` |
 | `GET` | `/api/v1/plataforma/empresas/{empresaId}/usuarios` | SUPER_ADMIN | Los usuarios de la empresa y cuáles no pueden entrar hoy (bloqueados o inactivos). | ruta `{empresaId}` | `List<UsuarioEnPlataforma>` |
 | `POST` | `/api/v1/plataforma/empresas/{empresaId}/usuarios/{usuarioId}/desbloquear` | SUPER_ADMIN | Levanta el bloqueo por intentos fallidos de un usuario de esa empresa (ADR-0028). | ruta `{empresaId}`; ruta `{usuarioId}` | sin cuerpo |
 | `POST` | `/api/v1/plataforma/empresas/{empresaId}/desactivar` | SUPER_ADMIN | Desactiva una empresa: queda en modo consulta (se lee todo, no se escribe). | cuerpo `SolicitudCambioEstado`; ruta `{empresaId}` | `EmpresaEnPlataforma` |
-| `PUT` | `/api/v1/plataforma/empresas/{empresaId}/plan` | SUPER_ADMIN | Cambia el plan guardado de la empresa y atiende su solicitud (la limpia). El motivo es opcional (hasta 200 caracteres) y va a la bitácora solo si el plan cambió. Vale también durante la prueba. 404 si la empresa no existe, 400 si el plan no es uno de los tres. | cuerpo `SolicitudCambioPlan`; ruta `{empresaId}` | `EmpresaEnPlataforma` |
+| `PUT` | `/api/v1/plataforma/empresas/{empresaId}/plan` | SUPER_ADMIN | Cambia el plan guardado de la empresa y atiende su solicitud (la limpia). El motivo es opcional (hasta 200 caracteres) y va a la bitácora solo si el plan cambió. Vale también durante la prueba; ahí, poner justo el plan que el cliente pidió conserva la solicitud hasta activar, y mandar el plan guardado la descarta. 404 si la empresa no existe, 400 si el plan no es uno de los tres. | cuerpo `SolicitudCambioPlan`; ruta `{empresaId}` | `EmpresaEnPlataforma` |
 
 ### `/api/v1/plataforma/tributario` (TributarioControlador)
 
@@ -175,7 +178,7 @@ Los datos de contacto de la empresa, editados por su administrador.
 | Método | Ruta | Rol | Qué hace | Entrada | Respuesta |
 |---|---|---|---|---|---|
 | `PUT` | `/api/v1/empresa` | ADMINISTRADOR | El administrador edita los cinco datos de contacto de su empresa (`nombreComercial`, `direccion`, `ciudad`, `telefono`, `correoContacto`); es una sustitución completa (lo que no llega queda vacío). Cualquier otro campo (NIT, razón social…) da 400 `urn:sgip:campo-no-permitido`. | cuerpo `SolicitudDatosEmpresa` | `EmpresaResumen` |
-| `POST` | `/api/v1/empresa/plan/solicitud` | ADMINISTRADOR | El administrador pide otro plan para su empresa; no lo cambia, deja la solicitud a la vista de la plataforma. Una segunda solicitud reemplaza la anterior. 204 sin cuerpo; 400 si el plan no existe o ya es el que tiene. Vale también con la prueba vencida (modo consulta). | cuerpo `SolicitudPlan` | sin cuerpo (204) |
+| `POST` | `/api/v1/empresa/plan/solicitud` | ADMINISTRADOR | El administrador pide un plan para su empresa; no lo cambia, deja la solicitud a la vista de la plataforma. Una segunda solicitud reemplaza la anterior. Con la empresa en prueba, vigente o vencida, puede pedir cualquiera de los tres, también el guardado. 204 sin cuerpo; 400 si el plan no existe o si, fuera de la prueba, ya es el que tiene. | cuerpo `SolicitudPlan` | sin cuerpo (204) |
 
 ### `/api/v1/empresa/catalogo-publico` (CatalogoPublicoControlador)
 
@@ -261,7 +264,7 @@ Ningún método recibe la empresa.
 | `GET` | `/api/v1/productos/{productoId}/imagen` | cualquier usuario de empresa | Sirve el archivo de la imagen principal de un producto. Binario; hay que mandar el token (por eso el front la trae con `fetch`). | ruta `{productoId}` | archivo binario |
 | `GET` | `/api/v1/imagenes/{imagenId}` | cualquier usuario de empresa | Sirve el archivo de una imagen. Binario. | ruta `{imagenId}` | archivo binario |
 | `GET` | `/api/v1/imagenes/{imagenId}/miniatura` | cualquier usuario de empresa | La versión pequeña de una imagen, para el catálogo. Binario. | ruta `{imagenId}` | archivo binario |
-| `GET` | `/api/v1/empresa` | cualquier usuario de empresa | Datos de la empresa de la sesión: `id`, `nit`, `razonSocial`, `tipoDocumento`, `nombreComercial`, `direccion`, `ciudad`, `telefono`, `correoContacto`, `logoUrl` y `plan`: el plan contratado, de **solo lectura** (viene de la suscripción de la empresa; `null` si no tiene). Solo esta ruta lo informa: el `PUT`, la subida del logo y los documentos lo dejan en `null`. Cualquier rol de empresa. | — | `EmpresaResumen` |
+| `GET` | `/api/v1/empresa` | cualquier usuario de empresa | Datos de la empresa de la sesión: `id`, `nit`, `razonSocial`, `tipoDocumento`, `nombreComercial`, `direccion`, `ciudad`, `telefono`, `correoContacto`, `logoUrl` y `plan`: el plan contratado, de **solo lectura** (viene de la suscripción de la empresa; `null` si no tiene). Solo esta ruta lo informa: el `PUT`, la subida del logo y los documentos lo dejan en `null`. Trae además `miPlan` (`MiPlan`). Cualquier rol de empresa. | — | `EmpresaResumen` |
 | `POST` | `/api/v1/empresa/logo` | ADMINISTRADOR | Sube el logo de la empresa (multipart, `archivo`), normalizado a 400 px. **El logo se guarda, se sirve y se imprime: `recibo.pdf` y el PDF de la cotización lo llevan arriba cuando la empresa tiene uno (RF-64); sin logo salen como antes.** | multipart `archivo` | `EmpresaResumen` |
 | `GET` | `/api/v1/empresa/logo` | cualquier usuario de empresa | Sirve el logo de la empresa. Binario. | — | archivo binario |
 
@@ -495,6 +498,7 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **LineaSolicitada** — `productoId`: Integer, `productoNuevo`: Object, `cantidad`: int, `descuento`: Descuento, `entregaEstimada`: LocalDate
 - **MedioDePago** — `id`: Integer, `nombre`: String, `tipo`: TipoMedio, `activo`: boolean
 - **MensajeRecuperacion** — `mensaje`: String
+- **MiPlan** — `actual`: Plan (el guardado), `efectivo`: Plan (el que rige; `PRO` con la prueba vigente), `enPrueba`: boolean, `porElegir`: boolean (`true` con la empresa en estado de prueba, vigente o vencida), `funciones`: List<Funcion>, `limites`: `{ usuarios, productos }` (`productos` es `null` sin tope), `uso`: `{ usuarios, productos }`, `solicitado`: Plan (`null` sin solicitud pendiente), `solicitadoEn`: LocalDateTime
 - **MovimientoDeInventario** — `movimientoId`: Long, `productoId`: Integer, `codigo`: String, `producto`: String, `tipo`: String, `cantidad`: Integer, `existenciaAnterior`: Integer, `existenciaPosterior`: Integer, `documento`: String, `motivo`: String, `recepcionId`: Long, `usuarioId`: Integer, `usuario`: String, `fecha`: LocalDateTime
 - **OrdenDeCompra** — `ordenId`: Long, `consecutivo`: String, `proveedorId`: Integer, `proveedor`: String, `usuarioId`: Integer, `usuario`: String, `estado`: String, `fecha`: LocalDateTime, `observacion`: String, `total`: BigDecimal, `items`: List<LineaDeOrden>
 - **PaginaDeClientes** — `elementos`: List<ClienteEnLista>, `pagina`: int, `tamano`: int, `total`: long
@@ -519,6 +523,7 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **SaldoDeCliente** — `saldo`: BigDecimal, `medioId`: Integer
 - **SolicitudActivoMedioPago** — `activo`: Boolean
 - **SolicitudAjuste** — `productoId`: Integer, `existenciaContada`: Integer, `motivo`: String, `documento`: String
+- **SolicitudActivacion** — `motivo`: String, opcional (máx. 200), `plan`: Plan (`EMPRENDE`, `CRECE` o `PRO`), opcional
 - **SolicitudAltaEmpresa** — `tipoDocumento`: TipoDocumentoEmpresa, `nit`: String, `razonSocial`: String, `correoContacto`: String, `telefono`: String, `ciudad`: String, `plan`: String, `administradorNombre`: String, `administradorCorreo`: String, `administradorClave`: String
 - **SolicitudAnulacion** — `motivo`: String
 - **SolicitudApertura** — `baseEfectivo`: BigDecimal
@@ -548,6 +553,7 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **SolicitudProveedor** — `razonSocial`: String, `nit`: String, `contacto`: String, `correo`: String, `telefono`: String, `plazoDias`: Integer
 - **SolicitudRecepcion** — `items`: List<LineaRecepcion>, `observacion`: String, `documento`: String
 - **SolicitudRecuperacion** — `correo`: String
+- **SolicitudRegistro** — `razonSocial`: String, `tipoDocumento`: TipoDocumentoEmpresa, `nit`: String, `ciudad`: String (opcional), `telefono`: String (opcional), `nombre`: String, `correo`: String, `clave`: String, `terminosVersion`: String (la vigente, `2026-12-21`)
 - **SolicitudReglaIva** — `categoriaId`: Integer, `productoId`: Integer, `codigoImpuesto`: String, `vigenteDesde`: LocalDate, `vigenteHasta`: LocalDate, `fundamento`: String
 - **SolicitudReglaMargen** — `categoriaId`: Integer, `proveedorId`: Integer, `formaPago`: String, `formaCalculo`: String, `factor`: BigDecimal, `vigenteDesde`: LocalDate, `vigenteHasta`: LocalDate
 - **SolicitudTipoImpuesto** — `tarifa`: BigDecimal, `umbralUvt`: BigDecimal, `fundamento`: String, `motivo`: String

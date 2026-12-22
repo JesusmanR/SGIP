@@ -30,7 +30,7 @@ nueva. La decisión original se deja tal como se escribió.
 | 0012 | Operación sin conexión con cola e idempotencia | vigente |
 | 0013 | Las cantidades son enteras: la presentación es la unidad | vigente |
 | 0014 | La existencia negativa es la deuda de reposición | vigente · ver nota |
-| 0015 | Suscripción: un mes gratis y tres estados de empresa | vigente · ver nota |
+| 0015 | Suscripción: un mes gratis y tres estados de empresa | vigente · ver notas |
 | 0016 | La tributación se reparte en dos capas | vigente · ver nota |
 | 0017 | Las imágenes se normalizan al subirlas y se sirven por direcciones inmutables | vigente · ver nota |
 | 0018 | Java 25 y Spring Boot 4.1 en el backend | vigente · ver nota |
@@ -46,7 +46,7 @@ nueva. La decisión original se deja tal como se escribió.
 | 0028 | El bloqueo de una cuenta caduca y la plataforma puede levantarlo | vigente |
 | 0029 | El precio se calcula solo para la empresa que pregunta | vigente |
 | 0030 | «Hoy» lo pone la aplicación, en la hora de Bogotá, y se pasa a cada consulta | vigente |
-| 0031 | La prueba son 30 días | vigente |
+| 0031 | La prueba son 30 días | vigente · ver nota |
 | 0032 | El administrador autoriza en la caja con un PIN | vigente |
 | 0033 | El saldo a favor es del cliente identificado y no vence | vigente |
 | 0034 | El marco de la app pasa al diseño nuevo | vigente |
@@ -54,6 +54,7 @@ nueva. La decisión original se deja tal como se escribió.
 | 0036 | El correo saliente tiene dos modos (registro y smtp) y se envía fuera de la petición | vigente |
 | 0037 | La sesión del navegador va en una cookie httpOnly | vigente |
 | 0038 | El impuesto al consumo es un tipo más del catálogo | vigente |
+| 0039 | Cada administrador registra su propio negocio | vigente |
 
 ## Las cuatro que conviene leer antes de escribir código
 

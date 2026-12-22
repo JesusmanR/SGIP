@@ -6,6 +6,7 @@ import co.com.bspstore.sgip.datos.ProductoRepositorio;
 import co.com.bspstore.sgip.datos.RepositorioPlataforma;
 import co.com.bspstore.sgip.datos.UsuarioRepositorio;
 import co.com.bspstore.sgip.modelo.AccionPlataforma;
+import co.com.bspstore.sgip.modelo.EstadoEmpresa;
 import co.com.bspstore.sgip.modelo.Funcion;
 import co.com.bspstore.sgip.modelo.Plan;
 import co.com.bspstore.sgip.modelo.SolicitudDePlan;
@@ -13,6 +14,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -27,6 +30,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -80,7 +84,7 @@ class ServicioMiPlanTest {
 
     private void plan(Plan guardado, Plan efectivo, boolean enPrueba) {
         when(planes.planGuardado(EMPRESA)).thenReturn(guardado);
-        when(planes.situacionDe(EMPRESA)).thenReturn(new SituacionDePlan(guardado, enPrueba, null));
+        when(planes.situacionDe(EMPRESA)).thenReturn(new SituacionDePlan(guardado, enPrueba, enPrueba, null));
     }
 
     // ---------------------------------------------------------------- miPlan
@@ -132,12 +136,24 @@ class ServicioMiPlanTest {
     void laSolicitudPendienteSeInforma() {
         plan(Plan.EMPRENDE, Plan.EMPRENDE, false);
         when(planes.situacionDe(EMPRESA)).thenReturn(
-                new SituacionDePlan(Plan.EMPRENDE, false, new SolicitudDePlan(Plan.PRO, AHORA)));
+                new SituacionDePlan(Plan.EMPRENDE, false, false, new SolicitudDePlan(Plan.PRO, AHORA)));
 
         MiPlan m = servicio.de(EMPRESA);
 
         assertEquals(Plan.PRO, m.solicitado());
         assertEquals(AHORA, m.solicitadoEn());
+    }
+
+    /** Con la prueba vencida ya no está «en prueba», pero sigue por elegir: se copia de la situación, no se deduce. */
+    @Test
+    void porElegirSeCopiaDeLaSituacion() {
+        when(planes.situacionDe(EMPRESA)).thenReturn(new SituacionDePlan(Plan.EMPRENDE, false, true, null));
+        MiPlan vencida = servicio.de(EMPRESA);
+        assertFalse(vencida.enPrueba());
+        assertTrue(vencida.porElegir());
+
+        when(planes.situacionDe(EMPRESA)).thenReturn(new SituacionDePlan(Plan.EMPRENDE, false, false, null));
+        assertFalse(servicio.de(EMPRESA).porElegir());
     }
 
     /**
@@ -187,14 +203,48 @@ class ServicioMiPlanTest {
 
     @Test
     void pedirElPlanActualEs400YNoEscribeNada() {
-        plan(Plan.CRECE, Plan.PRO, true);
+        plan(Plan.EMPRENDE, Plan.EMPRENDE, false);
+        when(plataforma.estadoDe(EMPRESA)).thenReturn(Optional.of(EstadoEmpresa.ACTIVA));
 
-        // El plan actual es el guardado, no el efectivo: en prueba pedir Pro se puede, pedir Crece no.
-        assertThrows(PlanSolicitadoInvalidoException.class, () -> servicio.solicitar(Plan.CRECE));
+        PlanSolicitadoInvalidoException e = assertThrows(PlanSolicitadoInvalidoException.class,
+                () -> servicio.solicitar(Plan.EMPRENDE));
 
+        assertEquals("Ya tienes el plan Emprende.", e.getMessage());
         verify(plataforma, never()).guardarSolicitudDePlan(any(), any(), any());
         verify(plataforma, never()).registrar(any(), any(), any(), anyString(), anyString(), anyString(),
                 any(), any(), any());
+    }
+
+    /** Solo la prueba deja pedir el guardado: desactivada sigue como con la empresa activa. */
+    @Test
+    void unaEmpresaDesactivadaTampocoPuedePedirElPlanQueTiene() {
+        plan(Plan.CRECE, Plan.CRECE, false);
+        when(plataforma.estadoDe(EMPRESA)).thenReturn(Optional.of(EstadoEmpresa.DESACTIVADA));
+
+        assertThrows(PlanSolicitadoInvalidoException.class, () -> servicio.solicitar(Plan.CRECE));
+
+        verify(plataforma, never()).guardarSolicitudDePlan(any(), any(), any());
+    }
+
+    /**
+     * En prueba, vigente o vencida, el plan guardado es solo el de omisión: nadie lo eligió todavía y se puede pedir.
+     * El estado se lee con el turno ya tomado; antes, la plataforma podría activar la empresa entre medio.
+     */
+    @ParameterizedTest(name = "prueba vigente: {0}")
+    @ValueSource(booleans = {true, false})
+    void enPruebaSePuedePedirElPlanGuardado(boolean vigente) {
+        plan(Plan.EMPRENDE, vigente ? Plan.PRO : Plan.EMPRENDE, vigente);
+        when(plataforma.estadoDe(EMPRESA)).thenReturn(Optional.of(EstadoEmpresa.PRUEBA));
+        when(plataforma.guardarSolicitudDePlan(EMPRESA, Plan.EMPRENDE, AHORA)).thenReturn(1);
+
+        servicio.solicitar(Plan.EMPRENDE);
+
+        InOrder orden = inOrder(plataforma);
+        orden.verify(plataforma).bloquearSuscripcion(EMPRESA);
+        orden.verify(plataforma).estadoDe(EMPRESA);
+        orden.verify(plataforma).guardarSolicitudDePlan(EMPRESA, Plan.EMPRENDE, AHORA);
+        orden.verify(plataforma).registrar(ADMIN, EMPRESA, AccionPlataforma.SOLICITUD_PLAN,
+                "suscripciones", "plan", String.valueOf(EMPRESA), null, "EMPRENDE", null);
     }
 
     @Test

@@ -187,6 +187,22 @@ public class RepositorioPlataforma {
     }
 
     /**
+     * El estado actual con la fila de la empresa tomada ({@code SELECT ... FOR UPDATE}) hasta el final de la
+     * transacción de quien llama, que debe tener una abierta. Vacío si la empresa no existe.
+     *
+     * Es para quien va a anotar en la bitácora y después cambiar la empresa: {@code auditoria_plataforma} apunta a
+     * {@code empresas}, de modo que cada fila anotada bloquea la empresa en modo compartido. Dos que llegaran así
+     * al {@code UPDATE} se esperarían la una a la otra. Va después de {@link #bloquearSuscripcion}, nunca antes.
+     */
+    public Optional<EstadoEmpresa> estadoDeConBloqueo(Integer empresaId) {
+        return jdbc.sql("SELECT estado FROM empresas WHERE empresa_id = :empresa FOR UPDATE")
+                .param("empresa", empresaId)
+                .query(String.class)
+                .optional()
+                .map(EstadoEmpresa::valueOf);
+    }
+
+    /**
      * Los días de prueba vigentes hoy (RN-14, RF-04 de la v4, ADR-0031).
      *
      * En días y no en meses: la v4 de los requisitos fija treinta días
@@ -269,8 +285,9 @@ public class RepositorioPlataforma {
      * suscripción no bloquea nada (y rige el plan más restrictivo, como en {@code ServicioPlan}).
      *
      * Orden de bloqueo: la suscripción va SIEMPRE antes que la empresa. Quien crea un usuario o un producto
-     * sostiene la suscripción y después lee la empresa; quien cambia o solicita un plan toma la suscripción
-     * primero y nunca pide la fila de la empresa (p. ej. {@link #identidadDe}) en la misma transacción.
+     * sostiene la suscripción y después lee la empresa; quien activa una empresa toma la suscripción primero y
+     * después la empresa ({@link #estadoDeConBloqueo}); quien cambia o solicita un plan toma la suscripción primero
+     * y nunca pide la fila de la empresa (p. ej. {@link #identidadDe}) en la misma transacción.
      */
     public void bloquearSuscripcion(Integer empresaId) {
         jdbc.sql("SELECT empresa_id FROM suscripciones WHERE empresa_id = :empresa FOR UPDATE")
@@ -507,6 +524,34 @@ public class RepositorioPlataforma {
                         UPDATE suscripciones
                            SET plan = :plan, plan_solicitado = NULL, plan_solicitado_en = NULL
                          WHERE empresa_id = :empresa
+                        """)
+                .param("plan", plan.name())
+                .param("empresa", empresaId)
+                .update();
+    }
+
+    /**
+     * Cambia el plan guardado y deja como está la solicitud pendiente, para quien decide aparte si ya quedó
+     * atendida. Devuelve las filas afectadas: cero si la empresa no tiene suscripción. Quien llama ya tomó la
+     * suscripción.
+     */
+    public int cambiarPlanConservandoSolicitud(Integer empresaId, Plan plan) {
+        return jdbc.sql("UPDATE suscripciones SET plan = :plan WHERE empresa_id = :empresa")
+                .param("plan", plan.name())
+                .param("empresa", empresaId)
+                .update();
+    }
+
+    /**
+     * Limpia la solicitud pendiente solo si pide ese plan. La condición va en la sentencia: si el administrador
+     * cambió su elección a última hora, lo que pidió sigue a la vista. Devuelve las filas afectadas. Quien llama ya
+     * tomó la suscripción.
+     */
+    public int limpiarSolicitudDePlanSiEs(Integer empresaId, Plan plan) {
+        return jdbc.sql("""
+                        UPDATE suscripciones
+                           SET plan_solicitado = NULL, plan_solicitado_en = NULL
+                         WHERE empresa_id = :empresa AND plan_solicitado = :plan
                         """)
                 .param("plan", plan.name())
                 .param("empresa", empresaId)

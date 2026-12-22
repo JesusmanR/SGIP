@@ -6,6 +6,7 @@
  * equipo. Por eso las pruebas mueven `performance.now()` a mano y comprueban
  * que mover `Date` no cambia nada.
  */
+import { readFileSync } from 'node:fs'
 import { act, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -22,7 +23,7 @@ vi.mock('../servicios/api.js', () => ({ api: { salir: vi.fn(), empresa: vi.fn() 
 
 const DIA = 86_400
 const AVISO_CONSULTA = 'Tu empresa está en modo consulta: puedes ver toda tu información, pero no registrar cambios.'
-const ACTIVAR = 'Para activar tu cuenta, comunícate con el equipo de SGIP.'
+const ELEGIR = 'Elige tu plan'
 
 let monotono = 0
 
@@ -41,6 +42,11 @@ function empresaConMiPlan(actual, plan = null) {
     id: 1, nombreComercial: 'Tornillos del Sur', logoUrl: null, plan,
     miPlan: { actual, efectivo: actual, enPrueba: false, funciones: [] },
   })
+}
+
+/** La insignia dentro de un enrutador: para el administrador en prueba es un enlace. */
+function pintar(elemento) {
+  return render(elemento, { wrapper: MemoryRouter })
 }
 
 /** El contador visible. No es una región viva: el anuncio va aparte. */
@@ -105,27 +111,28 @@ describe('formato del tiempo restante', () => {
 })
 
 describe('visibilidad por rol y por estado', () => {
-  it('el administrador ve el tiempo y cómo activar la cuenta', async () => {
+  it('el administrador ve el tiempo y «Elige tu plan»', async () => {
     responde('PRUEBA', 12 * DIA)
-    render(<ContadorPrueba rol="ADMINISTRADOR" />)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
     await esperarPeticion()
 
     expect(contador()).toHaveTextContent('Quedan 12 días de prueba')
-    expect(contador()).toHaveTextContent(ACTIVAR)
+    expect(contador()).toHaveTextContent(ELEGIR)
   })
 
-  it('el vendedor ve el tiempo pero no cómo activar la cuenta', async () => {
+  it('el vendedor ve el tiempo sin «Elige tu plan» y sin enlace', async () => {
     responde('PRUEBA', 12 * DIA)
-    render(<ContadorPrueba rol="VENDEDOR" />)
+    pintar(<ContadorPrueba rol="VENDEDOR" />)
     await esperarPeticion()
 
     expect(contador()).toHaveTextContent('Quedan 12 días de prueba')
-    expect(screen.queryByText(ACTIVAR)).not.toBeInTheDocument()
+    expect(screen.queryByText(ELEGIR)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
   it.each(['CLIENTE', 'SUPER_ADMIN', undefined])('%s no ve nada ni pregunta al servidor', async (rol) => {
     responde('PRUEBA', 12 * DIA)
-    const { container } = render(<ContadorPrueba rol={rol} />)
+    const { container } = pintar(<ContadorPrueba rol={rol} />)
     await esperarPeticion()
 
     expect(container).toBeEmptyDOMElement()
@@ -135,14 +142,14 @@ describe('visibilidad por rol y por estado', () => {
   it('con la empresa activa la insignia toma el plan de miPlan.actual', async () => {
     empresaConMiPlan('PRO', 'CRECE')
     responde('ACTIVA')
-    render(<ContadorPrueba rol="ADMINISTRADOR" />)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
     await esperarPeticion()
     expect(contador()).toHaveTextContent('Plan Pro')
   })
 
   it('con la empresa activa y plan Crece muestra «PLAN CONTRATADO» y «Plan Crece»', async () => {
     responde('ACTIVA')
-    render(<ContadorPrueba rol="ADMINISTRADOR" />)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
     await esperarPeticion()
 
     expect(contador()).toHaveTextContent('PLAN CONTRATADO')
@@ -153,26 +160,17 @@ describe('visibilidad por rol y por estado', () => {
   it('si el plan ya empieza por «Plan» no se repite', async () => {
     empresaConPlan('Plan Crece')
     responde('ACTIVA')
-    render(<ContadorPrueba rol="ADMINISTRADOR" />)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
     await esperarPeticion()
 
     expect(contador().textContent).toMatch(/Plan Crece/)
     expect(contador().textContent).not.toMatch(/Plan Plan/)
   })
 
-  it('el texto corto del celular no se lee dos veces y la ayuda sigue en el DOM', async () => {
-    responde('PRUEBA', 12 * DIA)
-    render(<ContadorPrueba rol="ADMINISTRADOR" />)
-    await esperarPeticion()
-
-    expect(contador().querySelector('.contador-prueba-corto')).toHaveAttribute('aria-hidden', 'true')
-    expect(contador().querySelector('.contador-prueba-ayuda')).toHaveTextContent(ACTIVAR)
-  })
-
   it('con la empresa activa y plan en mayúsculas lo escribe legible', async () => {
     empresaConPlan('OPERADOR')
     responde('ACTIVA')
-    render(<ContadorPrueba rol="VENDEDOR" />)
+    pintar(<ContadorPrueba rol="VENDEDOR" />)
     await esperarPeticion()
 
     expect(contador()).toHaveTextContent('Plan Operador')
@@ -181,7 +179,7 @@ describe('visibilidad por rol y por estado', () => {
   it('con la empresa activa y plan null dice «Cuenta activa» sin repetir ni decir null', async () => {
     empresaConPlan(null)
     responde('ACTIVA')
-    render(<ContadorPrueba rol="ADMINISTRADOR" />)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
     await esperarPeticion()
 
     const texto = contador().textContent
@@ -194,7 +192,7 @@ describe('visibilidad por rol y por estado', () => {
   it('si /empresa falla, la empresa activa dice «Cuenta activa»', async () => {
     vi.mocked(api.empresa).mockRejectedValue(new Error('500'))
     responde('ACTIVA')
-    render(<ContadorPrueba rol="ADMINISTRADOR" />)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
     await esperarPeticion()
 
     expect(contador()).toHaveTextContent('Cuenta activa')
@@ -202,7 +200,7 @@ describe('visibilidad por rol y por estado', () => {
 
   it('con prueba vigente muestra «PRUEBA GRATUITA» y el texto del tiempo', async () => {
     responde('PRUEBA', 12 * DIA)
-    render(<ContadorPrueba rol="ADMINISTRADOR" />)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
     await esperarPeticion()
 
     expect(contador()).toHaveTextContent('PRUEBA GRATUITA')
@@ -212,50 +210,116 @@ describe('visibilidad por rol y por estado', () => {
 
   it('la versión corta para el celular da horas y minutos el último día', async () => {
     responde('PRUEBA', 5 * 3600 + 20 * 60 + 30)
-    render(<ContadorPrueba rol="VENDEDOR" />)
+    pintar(<ContadorPrueba rol="VENDEDOR" />)
     await esperarPeticion()
 
     expect(contador()).toHaveTextContent('Prueba · 5 h 20 min')
   })
 
-  it('con la empresa activa el vendedor no ve cómo activar la cuenta', async () => {
+  it('con la empresa activa el vendedor no ve «Elige tu plan»', async () => {
     responde('ACTIVA')
-    render(<ContadorPrueba rol="VENDEDOR" />)
+    pintar(<ContadorPrueba rol="VENDEDOR" />)
     await esperarPeticion()
 
-    expect(screen.queryByText(ACTIVAR)).not.toBeInTheDocument()
+    expect(screen.queryByText(ELEGIR)).not.toBeInTheDocument()
   })
 
   it.each(['PRUEBA_VENCIDA', 'DESACTIVADA'])('con %s el contador se sustituye por el aviso de modo consulta', async (estado) => {
     responde(estado, estado === 'PRUEBA_VENCIDA' ? 0 : null)
-    render(<ContadorPrueba rol="VENDEDOR" />)
+    pintar(<ContadorPrueba rol="VENDEDOR" />)
     await esperarPeticion()
 
     expect(contador()).toHaveTextContent(AVISO_CONSULTA)
     expect(screen.queryByText(/de prueba$/)).not.toBeInTheDocument()
   })
 
-  it('con la prueba vencida el administrador ve además cómo activar la cuenta', async () => {
+  it('con la prueba vencida el administrador ve además «Elige tu plan»', async () => {
     responde('PRUEBA_VENCIDA', 0)
-    render(<ContadorPrueba rol="ADMINISTRADOR" />)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
     await esperarPeticion()
 
-    expect(contador()).toHaveTextContent(ACTIVAR)
+    expect(contador()).toHaveTextContent(ELEGIR)
   })
 
   it('si el endpoint falla no se muestra nada', async () => {
     vi.mocked(apiPrueba.estado).mockRejectedValue(new Error('sin red'))
-    const { container } = render(<ContadorPrueba rol="ADMINISTRADOR" />)
+    const { container } = pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
     await esperarPeticion()
 
     expect(container).toBeEmptyDOMElement()
   })
 })
 
+/**
+ * Pone la hoja real de la insignia: qué texto se ve, y por tanto qué nombre tiene el enlace, depende del ancho.
+ * jsdom no evalúa las consultas de ancho: para el celular se añaden sus reglas al final, como hace el navegador.
+ */
+function conEstilos(ancho) {
+  const css = readFileSync('src/estilos/contador-prueba.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const bloque = /@media \(max-width: 48rem\) \{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/
+  const hoja = document.createElement('style')
+  hoja.textContent = css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '') + (ancho === 'celular' ? bloque.exec(css)[1] : '')
+  document.head.append(hoja)
+}
+
+describe('enlace a «Mi plan»', () => {
+  afterEach(() => document.head.querySelectorAll('style').forEach((hoja) => hoja.remove()))
+
+  // El nombre lleva, tal cual, lo que se ve (WCAG 2.5.3): quien maneja la voz dice lo que lee en pantalla.
+  it.each([
+    ['PRUEBA', 'escritorio', 12 * DIA, 'PRUEBA GRATUITA Quedan 12 días de prueba Elige tu plan'],
+    ['PRUEBA', 'celular', 12 * DIA, 'Prueba · 12 días Elige tu plan'],
+    ['PRUEBA_VENCIDA', 'escritorio', 0, `${AVISO_CONSULTA} Elige tu plan`],
+    ['PRUEBA_VENCIDA', 'celular', 0, `Modo consulta ${AVISO_CONSULTA} Elige tu plan`],
+  ])('con %s, en %s, toda la insignia del administrador lleva a /mi-plan y se llama como se lee', async (estado, ancho, segundos, nombre) => {
+    conEstilos(ancho)
+    responde(estado, segundos)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
+    await esperarPeticion()
+
+    const enlace = screen.getByRole('link')
+    expect(enlace).toBe(contador())
+    expect(enlace).toHaveAttribute('href', '/mi-plan')
+    expect(enlace).toHaveAccessibleName(nombre)
+  })
+
+  it('la región que anuncia los cambios queda fuera del enlace', async () => {
+    responde('PRUEBA', 12 * DIA)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
+    await esperarPeticion()
+
+    expect(screen.getByRole('link')).not.toContainElement(anuncio())
+  })
+
+  it.each([
+    ['ADMINISTRADOR', 'DESACTIVADA', null],
+    ['ADMINISTRADOR', 'ACTIVA', null],
+    ['VENDEDOR', 'PRUEBA_VENCIDA', 0],
+  ])('%s con %s ve la insignia sin enlace', async (rol, estado, segundos) => {
+    responde(estado, segundos)
+    pintar(<ContadorPrueba rol={rol} />)
+    await esperarPeticion()
+
+    expect(contador()).toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.queryByText(ELEGIR)).not.toBeInTheDocument()
+  })
+})
+
+describe('los últimos 5 días', () => {
+  it.each([[5 * DIA - 1, true], [5 * DIA, false]])('con %i s la insignia toma el color de aviso: %s', async (segundos, avisa) => {
+    responde('PRUEBA', segundos)
+    pintar(<ContadorPrueba rol="VENDEDOR" />)
+    await esperarPeticion()
+
+    expect(contador().classList.contains('contador-prueba--por-terminar')).toBe(avisa)
+  })
+})
+
 describe('anuncio accesible', () => {
   it('el contador visible no es una región viva', async () => {
     responde('PRUEBA', 12 * DIA)
-    render(<ContadorPrueba rol="ADMINISTRADOR" />)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
     await esperarPeticion()
 
     expect(contador()).not.toHaveAttribute('role')
@@ -265,7 +329,7 @@ describe('anuncio accesible', () => {
 
   it('la región de estado está oculta a la vista y no repite el contador al cargar', async () => {
     responde('PRUEBA', 12 * DIA)
-    render(<ContadorPrueba rol="ADMINISTRADOR" />)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
     await esperarPeticion()
 
     expect(anuncio()).toHaveClass('oculto-visualmente')
@@ -275,7 +339,7 @@ describe('anuncio accesible', () => {
 
   it('el último día, pasar un minuto no cambia el texto de la región', async () => {
     responde('PRUEBA', 5 * 3600 + 20 * 60 + 30)
-    render(<ContadorPrueba rol="VENDEDOR" />)
+    pintar(<ContadorPrueba rol="VENDEDOR" />)
     await esperarPeticion()
     const antes = anuncio().textContent
 
@@ -287,7 +351,7 @@ describe('anuncio accesible', () => {
 
   it('cuando la prueba vence, la región anuncia el modo consulta una vez', async () => {
     responde('PRUEBA', 90)
-    render(<ContadorPrueba rol="VENDEDOR" />)
+    pintar(<ContadorPrueba rol="VENDEDOR" />)
     await esperarPeticion()
 
     responde('PRUEBA_VENCIDA', 0)
@@ -301,11 +365,69 @@ describe('anuncio accesible', () => {
   })
 })
 
+describe('el plan guardado en el navegador', () => {
+  it('si la plataforma activa la cuenta con la página abierta, muestra el plan nuevo y no el de antes', async () => {
+    empresaConMiPlan('EMPRENDE')
+    responde('PRUEBA', 12 * DIA)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
+    await esperarPeticion()
+
+    empresaConMiPlan('CRECE')
+    responde('ACTIVA')
+    pasan(5 * 60)
+    await esperarPeticion()
+
+    expect(contador()).toHaveTextContent('Plan Crece')
+  })
+
+  it('al vencer la prueba se vuelve a pedir la empresa, para que «Mi plan» no diga que sigue vigente', async () => {
+    responde('PRUEBA', 90)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
+    await esperarPeticion()
+    expect(api.empresa).toHaveBeenCalledTimes(1)
+
+    responde('PRUEBA_VENCIDA', 0)
+    pasan(95)
+    pasan(2)
+    await esperarPeticion()
+
+    expect(api.empresa).toHaveBeenCalledTimes(2)
+  })
+
+  it('un fallo pasajero justo antes de vencer no pierde el cambio: se vuelve a pedir la empresa y se anuncia', async () => {
+    responde('PRUEBA', 12 * DIA)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
+    await esperarPeticion()
+    vi.mocked(apiPrueba.estado).mockRejectedValueOnce(new Error('sin red'))
+    pasan(5 * 60)
+    await esperarPeticion()
+    expect(contador()).toBeNull()
+
+    responde('PRUEBA_VENCIDA', 0)
+    pasan(5 * 60)
+    await esperarPeticion()
+
+    expect(api.empresa).toHaveBeenCalledTimes(2)
+    expect(anuncio()).toHaveTextContent(AVISO_CONSULTA)
+  })
+
+  it('mientras el estado no cambia no se vuelve a pedir la empresa', async () => {
+    responde('PRUEBA', 12 * DIA)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
+    await esperarPeticion()
+    pasan(5 * 60)
+    await esperarPeticion()
+
+    expect(apiPrueba.estado).toHaveBeenCalledTimes(2)
+    expect(api.empresa).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('el reloj', () => {
   it('descuenta con performance.now() y no con la hora del equipo', async () => {
     const dateNow = vi.spyOn(Date, 'now')
     responde('PRUEBA', 5 * 3600 + 20 * 60 + 30)
-    render(<ContadorPrueba rol="VENDEDOR" />)
+    pintar(<ContadorPrueba rol="VENDEDOR" />)
     await esperarPeticion()
     expect(contador()).toHaveTextContent('Quedan 5 h 20 min de prueba')
 
@@ -321,7 +443,7 @@ describe('el reloj', () => {
 
   it('vuelve a preguntar al servidor cada 5 minutos', async () => {
     responde('PRUEBA', 12 * DIA)
-    render(<ContadorPrueba rol="VENDEDOR" />)
+    pintar(<ContadorPrueba rol="VENDEDOR" />)
     await esperarPeticion()
     expect(apiPrueba.estado).toHaveBeenCalledTimes(1)
 
@@ -330,9 +452,45 @@ describe('el reloj', () => {
     expect(apiPrueba.estado).toHaveBeenCalledTimes(2)
   })
 
+  it('con la prueba vencida sigue preguntando cada 5 minutos: al activarse la cuenta sale del modo consulta', async () => {
+    responde('PRUEBA_VENCIDA', 0)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
+    await esperarPeticion()
+    pasan(5 * 60 - 1)
+    await esperarPeticion()
+    expect(apiPrueba.estado).toHaveBeenCalledTimes(1)
+
+    responde('ACTIVA')
+    pasan(1)
+    await esperarPeticion()
+    expect(contador()).toHaveTextContent('Plan Crece')
+
+    pasan(10 * 60)
+    await esperarPeticion()
+    expect(apiPrueba.estado).toHaveBeenCalledTimes(2)
+  })
+
+  it('al salir del modo consulta la región ya no dice que se está en él', async () => {
+    responde('PRUEBA', 90)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
+    await esperarPeticion()
+    responde('PRUEBA_VENCIDA', 0)
+    pasan(95)
+    pasan(2)
+    await esperarPeticion()
+    expect(anuncio()).toHaveTextContent(AVISO_CONSULTA)
+
+    responde('ACTIVA')
+    pasan(5 * 60)
+    await esperarPeticion()
+    expect(contador()).toHaveTextContent('Plan Crece')
+    expect(anuncio()).toHaveTextContent('')
+    expect(anuncio().textContent).toBe('')
+  })
+
   it.each(['ACTIVA', 'DESACTIVADA'])('con %s no vuelve a preguntar a los 5 minutos', async (estado) => {
     responde(estado)
-    render(<ContadorPrueba rol="ADMINISTRADOR" />)
+    pintar(<ContadorPrueba rol="ADMINISTRADOR" />)
     await esperarPeticion()
 
     pasan(5 * 60)
@@ -345,7 +503,7 @@ describe('el reloj', () => {
 
   it('en PRUEBA, un fallo pasajero esconde el contador pero no apaga el sondeo', async () => {
     responde('PRUEBA', 12 * DIA)
-    render(<ContadorPrueba rol="VENDEDOR" />)
+    pintar(<ContadorPrueba rol="VENDEDOR" />)
     await esperarPeticion()
 
     vi.mocked(apiPrueba.estado).mockRejectedValueOnce(new Error('sin red'))
@@ -361,7 +519,7 @@ describe('el reloj', () => {
 
   it('al llegar a cero vuelve a preguntar y muestra lo que diga el servidor', async () => {
     responde('PRUEBA', 90)
-    render(<ContadorPrueba rol="VENDEDOR" />)
+    pintar(<ContadorPrueba rol="VENDEDOR" />)
     await esperarPeticion()
     expect(contador()).toHaveTextContent('Quedan 1 min de prueba')
 
@@ -379,7 +537,7 @@ describe('el reloj', () => {
 
   it('al desmontarse deja de preguntar', async () => {
     responde('PRUEBA', 12 * DIA)
-    const { unmount } = render(<ContadorPrueba rol="VENDEDOR" />)
+    const { unmount } = pintar(<ContadorPrueba rol="VENDEDOR" />)
     await esperarPeticion()
     unmount()
 

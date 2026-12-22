@@ -1,6 +1,7 @@
 package co.com.bspstore.sgip.api;
 
 import co.com.bspstore.sgip.api.dto.EmpresaEnPlataforma;
+import co.com.bspstore.sgip.api.dto.SolicitudActivacion;
 import co.com.bspstore.sgip.api.dto.SolicitudAltaEmpresa;
 import co.com.bspstore.sgip.api.dto.SolicitudCambioEstado;
 import co.com.bspstore.sgip.api.dto.SolicitudCambioPlan;
@@ -8,6 +9,7 @@ import co.com.bspstore.sgip.api.dto.SolicitudIdentidad;
 import co.com.bspstore.sgip.api.dto.UsuarioEnPlataforma;
 import co.com.bspstore.sgip.logica.RecursoNoEncontradoException;
 import co.com.bspstore.sgip.logica.ServicioPlataforma;
+import co.com.bspstore.sgip.modelo.Plan;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -85,12 +87,17 @@ public class PlataformaControlador {
      * El motivo es opcional en la activación y conviene en la
      * desactivación: es lo que alguien va a leer en la bitácora dentro de
      * seis meses cuando pregunte por qué este comercio dejó de escribir.
+     *
+     * La activación admite además el plan con el que queda la empresa, el que está viendo quien confirma. Sin él,
+     * conserva el guardado.
      */
     @PostMapping("/{empresaId}/activar")
     public ResponseEntity<EmpresaEnPlataforma> activar(
             @PathVariable Integer empresaId,
-            @Valid @RequestBody(required = false) SolicitudCambioEstado solicitud) {
-        return servicio.activar(empresaId, SolicitudCambioEstado.motivoDe(solicitud))
+            @Valid @RequestBody(required = false) SolicitudActivacion solicitud) {
+        String motivo = solicitud == null ? null : solicitud.motivo();
+        Plan plan = solicitud == null ? null : solicitud.plan();
+        return servicio.activar(empresaId, motivo, plan)
                 .map(ResponseEntity::ok)
                 .orElseThrow(() -> new RecursoNoEncontradoException("La empresa no existe."));
     }
@@ -112,7 +119,8 @@ public class PlataformaControlador {
 
     /**
      * Cambia el plan guardado de la empresa y atiende su solicitud (la limpia). Es un PUT porque sustituye el
-     * plan; el motivo es opcional y va a la bitácora. Vale también durante la prueba. 404 si la empresa no
+     * plan; el motivo es opcional y va a la bitácora. Vale también durante la prueba, y ahí, si es justo el plan que
+     * el cliente pidió, la solicitud se conserva hasta activar. 404 si la empresa no
      * existe, 400 si el plan no es uno de los tres.
      */
     @PutMapping("/{empresaId}/plan")

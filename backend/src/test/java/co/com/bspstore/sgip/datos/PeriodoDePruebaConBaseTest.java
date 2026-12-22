@@ -2,6 +2,7 @@ package co.com.bspstore.sgip.datos;
 
 import co.com.bspstore.sgip.api.dto.SolicitudAltaEmpresa;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
+import co.com.bspstore.sgip.logica.AltaDeEmpresa;
 import co.com.bspstore.sgip.logica.PoliticaDeBloqueo;
 import co.com.bspstore.sgip.logica.ServicioPlataforma;
 import org.junit.jupiter.api.AfterEach;
@@ -111,7 +112,9 @@ class PeriodoDePruebaConBaseTest {
     }
 
     private ServicioPlataforma servicioEl(LocalDate dia) {
-        return new ServicioPlataforma(plataforma, usuarios, roles, deNocheEnBogota(dia),
+        Clock reloj = deNocheEnBogota(dia);
+        return new ServicioPlataforma(plataforma, usuarios,
+                new AltaDeEmpresa(plataforma, usuarios, roles, reloj), reloj,
                 new PoliticaDeBloqueo(15));
     }
 

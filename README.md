@@ -38,9 +38,13 @@ electrónica.
 Esto no es un sistema para una empresa. Es un sistema que BSP administra
 y al que cada comercio entra como inquilino.
 
-- **BSP** es el super administrador de la plataforma. Crea, activa y
-  desactiva empresas. Una empresa desactivada conserva acceso de
-  consulta: no se le bloquea su propia información.
+- **BSP** es el super administrador de la plataforma. Activa y
+  desactiva empresas, les asigna el plan y también puede darlas de alta
+  a mano. Una empresa desactivada conserva acceso de consulta: no se le
+  bloquea su propia información.
+- **Cada negocio puede registrarse solo** en `/registro`: tiene 30 días
+  de prueba con todo incluido y después elige un plan. Ver
+  `docs/decisiones/ADR-0039-cada-administrador-registra-su-negocio.md`.
 - **Cada empresa** genera sus propios usuarios y roles, y gestiona su
   catálogo, sus clientes y sus precios sin ver los de ninguna otra.
 - El aislamiento no es por convención: está en el esquema. Ver

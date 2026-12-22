@@ -4,11 +4,11 @@ import Aviso from '../../componentes/comun/Aviso.jsx'
 import EncabezadoPagina from '../../componentes/comun/EncabezadoPagina.jsx'
 import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import { apiPlataformaEmpresas } from '../../servicios/api/plataforma-empresas.js'
+import { FORMA_DE_CORREO } from '../../servicios/correo.js'
 import Campo from '../../componentes/comun/Campo.jsx'
 import '../../estilos/plataforma-empresas.css'
 
 // Alta de una empresa con su primer administrador (el estado inicial «en prueba» lo fija el servidor).
-const FORMA_DE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const VACIO = {
   tipoDocumento: 'NIT', nit: '', razonSocial: '', correoContacto: '', telefono: '', ciudad: '',
   administradorNombre: '', administradorCorreo: '', administradorClave: '', repite: '',

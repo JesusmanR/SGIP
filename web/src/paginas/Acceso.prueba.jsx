@@ -181,10 +181,11 @@ describe('pantalla de acceso', () => {
       expect(campo).toHaveAttribute('type', 'password')
     })
 
-    it('no ofrece registrarse ni otros accesos que no existen; el único enlace es recuperar la contraseña', () => {
-      expect(screen.queryByText(/crear cuenta|google|mantener sesión|demostración/i))
-        .not.toBeInTheDocument()
-      expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/recuperar-clave'])
+    it('ofrece crear la cuenta, y no otros accesos que no existen', () => {
+      expect(screen.queryByText(/google|mantener sesión|demostración/i)).not.toBeInTheDocument()
+      expect(screen.getByText(/¿No tienes cuenta\?/)).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Créala gratis' })).toHaveAttribute('href', '/registro')
+      expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/recuperar-clave', '/registro'])
     })
 
     it('«¿Olvidaste tu contraseña?» va junto al campo de la contraseña, pero tras él para no estorbar al teclear', () => {

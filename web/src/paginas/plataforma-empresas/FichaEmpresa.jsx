@@ -9,6 +9,7 @@ import EstadoSinPermiso from '../../componentes/comun/EstadoSinPermiso.jsx'
 import EstadoVacio from '../../componentes/comun/EstadoVacio.jsx'
 import TarjetaSeccion from '../../componentes/comun/TarjetaSeccion.jsx'
 import { useDatos } from '../../hooks/useDatos.js'
+import { PLANES } from '../../landing/planes.js'
 import { apiPlataformaEmpresas } from '../../servicios/api/plataforma-empresas.js'
 import { fechaCorta, NUMERO } from '../../servicios/formato.js'
 import Campo from '../../componentes/comun/Campo.jsx'
@@ -60,6 +61,11 @@ function confirmacionDe(accion, e, activos) {
 function Ficha({ empresa, usuarios, recargar, avisoInicial }) {
   const [confirmando, setConfirmando] = useState(null)
   const [motivo, setMotivo] = useState('')
+  // El plan elegido a mano al activar; null mientras nadie toque el selector.
+  const [plan, setPlan] = useState(null)
+  // Con qué plan queda: lo elegido, lo que pidió la empresa o lo que tiene. Se deriva para que una recarga de la
+  // ficha no deje a la vista uno viejo. Sin plan guardado (empresa sin suscripción) no se ofrece ni se manda.
+  const planAlActivar = empresa.plan ? plan ?? empresa.planSolicitado ?? empresa.plan : undefined
   const [enviando, setEnviando] = useState(false)
   const [exito, setExito] = useState(avisoInicial ?? null)
   const [error, setError] = useState(null)
@@ -81,7 +87,7 @@ function Ficha({ empresa, usuarios, recargar, avisoInicial }) {
 
   const activos = usuarios.datos ? usuarios.datos.filter((u) => u.activo).length : null
 
-  /** Activa o desactiva la empresa: 1. evita doble envío, 2. manda la acción con el motivo, 3. recarga la ficha y anuncia el resultado. */
+  /** Activa o desactiva la empresa: 1. evita doble envío, 2. manda la acción con el motivo (y el plan, al activar), 3. recarga la ficha y anuncia el resultado. */
   async function cambiarEstado() {
     if (enCurso.current) return
     enCurso.current = true
@@ -89,10 +95,13 @@ function Ficha({ empresa, usuarios, recargar, avisoInicial }) {
     setError(null)
     setExito(null)
     const accion = confirmando
-    const llamar = accion === 'activar' ? apiPlataformaEmpresas.activar : apiPlataformaEmpresas.desactivar
-    const mensaje = confirmacionDe(accion, empresa, activos).exito
+    let mensaje = confirmacionDe(accion, empresa, activos).exito
     try {
-      await llamar(empresa.empresaId, motivo.trim())
+      if (accion === 'activar') {
+        const activada = await apiPlataformaEmpresas.activar(empresa.empresaId, motivo.trim(), planAlActivar)
+        // El plan que quedó lo dice el servidor: si otra persona la activó antes, no es el de este selector.
+        if (activada?.plan) mensaje += ` Quedó con el plan ${nombreDePlan(activada.plan)}.`
+      } else await apiPlataformaEmpresas.desactivar(empresa.empresaId, motivo.trim())
       // El botón que abrió la confirmación cambia con el nuevo estado: el foco va a un lugar estable.
       destino.current = 'estable'
       setConfirmando(null)
@@ -109,11 +118,12 @@ function Ficha({ empresa, usuarios, recargar, avisoInicial }) {
     }
   }
 
-  /** Abre la confirmación de la acción elegida con el motivo en blanco. */
+  /** Abre la confirmación de la acción elegida con el motivo en blanco y sin plan elegido a mano. */
   function abrir(accion) {
     setError(null)
     setExito(null)
     setMotivo('')
+    setPlan(null)
     setConfirmando(accion)
   }
 
@@ -173,6 +183,13 @@ function Ficha({ empresa, usuarios, recargar, avisoInicial }) {
           alConfirmar={cambiarEstado}
           alCancelar={() => setConfirmando(null)}
         >
+          {confirmando === 'activar' && planAlActivar && (
+            <Campo etiqueta="Plan">
+              <select value={planAlActivar} disabled={enviando} onChange={(e) => setPlan(e.target.value)}>
+                {PLANES.map((p) => <option key={p.codigo} value={p.codigo}>{p.nombre}</option>)}
+              </select>
+            </Campo>
+          )}
           <Campo etiqueta="Motivo (opcional)" ayuda="Queda en la bitácora de la plataforma.">
             <input type="text" maxLength={200} autoComplete="off" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
           </Campo>

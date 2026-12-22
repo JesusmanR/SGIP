@@ -30,6 +30,7 @@ La persona escribe su correo y su contraseña y el sistema la lleva a la pantall
 
 - A1. Si el sistema pide cambiar la contraseña inicial, lleva a CU-20 antes de mostrar cualquier otra pantalla.
 - A2. «¿Olvidaste tu contraseña?» lleva a CU-19.
+- A3. «¿No tienes cuenta? Créala gratis» lleva a CU-37.
 
 ## Flujos de excepción
 

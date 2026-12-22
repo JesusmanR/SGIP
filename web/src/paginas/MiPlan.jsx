@@ -22,13 +22,35 @@ import '../estilos/mi-plan.css'
 /** El servidor manda la hora de Bogotá (con o sin desplazamiento): el día son sus diez primeros caracteres. */
 const diaDe = (iso) => fechaDia(typeof iso === 'string' ? iso.slice(0, 10) : null)
 
-const textoDeSolicitud = (plan, solicitadoEn) =>
-  `Solicitaste el plan ${nombreDePlan(plan)} el ${diaDe(solicitadoEn)}. Quedará activo cuando lo confirmemos.`
+// En prueba, vigente o vencida, el negocio aún no ha contratado nada: elige plan. Ya activo, pide otro.
+const SOLICITAR = {
+  boton: 'Solicitar este plan',
+  insignia: 'Plan solicitado',
+  descripcion: 'Pide el plan que necesitas. Lo activamos cuando lo confirmemos; mientras tanto sigues con el actual.',
+  pedido: (plan, en) => `Solicitaste el plan ${nombreDePlan(plan)} el ${diaDe(en)}. Quedará activo cuando lo confirmemos.`,
+}
+const ELEGIR = {
+  boton: 'Elegir este plan',
+  insignia: 'Plan elegido',
+  descripcion: 'Elige el plan con el que quieres seguir. Puedes cambiarlo hasta que lo activemos.',
+  pedido: (plan, en) => `Elegiste el plan ${nombreDePlan(plan)} el ${diaDe(en)}. Te escribiremos para el pago y activarlo.`,
+}
 
-/** Mientras dura la prueba gratuita la empresa tiene todo el plan Pro; la fecha de fin la da el estado de la prueba. */
-function AvisoDePrueba({ actual }) {
+/**
+ * Mientras dura la prueba gratuita la empresa tiene todo el plan Pro; la fecha de fin la da el estado de la prueba.
+ * Invita a elegir solo si falta: con un plan ya elegido no lo repite.
+ */
+function AvisoDePrueba({ actual, porElegir, elegido }) {
   const { datos } = useDatos(() => apiPrueba.estado(), [])
   const hasta = datos?.venceEn ? diaDe(datos.venceEn) : null
+  if (porElegir) {
+    return (
+      <Aviso tipo="info">
+        Tienes todo el plan Pro {hasta ? `hasta el ${hasta}` : 'durante tu prueba gratuita'}.
+        {!elegido && ' Elige con cuál quieres seguir.'}
+      </Aviso>
+    )
+  }
   return (
     <Aviso tipo="info">
       {hasta ? `Tienes todo el plan Pro hasta ${hasta}.` : 'Tienes todo el plan Pro durante tu prueba gratuita.'}
@@ -37,8 +59,8 @@ function AvisoDePrueba({ actual }) {
   )
 }
 
-/** Una de las tres tarjetas: lo que incluye el plan y, si no es el actual, el botón para pedirlo. */
-function TarjetaDePlan({ plan, actual, solicitado, enviando, alSolicitar }) {
+/** Una de las tres tarjetas: lo que incluye el plan y, si no es el actual, el botón para pedirlo o elegirlo. */
+function TarjetaDePlan({ plan, actual, solicitado, textos, enviando, alSolicitar }) {
   const esActual = plan.codigo === actual
   const esSolicitado = plan.codigo === solicitado
   return (
@@ -58,12 +80,12 @@ function TarjetaDePlan({ plan, actual, solicitado, enviando, alSolicitar }) {
       </ul>
       <div className="mi-plan-pie">
         {esActual && <InsigniaEstado tono="exito">Tu plan actual</InsigniaEstado>}
-        {!esActual && esSolicitado && <InsigniaEstado tono="info">Plan solicitado</InsigniaEstado>}
+        {!esActual && esSolicitado && <InsigniaEstado tono="info">{textos.insignia}</InsigniaEstado>}
         {!esActual && !esSolicitado && (
           <button
             type="button" className="boton secundario" disabled={enviando}
             onClick={() => alSolicitar(plan.codigo)}>
-            {enviando ? 'Enviando…' : 'Solicitar este plan'}
+            {enviando ? 'Enviando…' : textos.boton}
             {' '}<span className="oculto-visualmente">(plan {plan.nombre})</span>
           </button>
         )}
@@ -74,6 +96,7 @@ function TarjetaDePlan({ plan, actual, solicitado, enviando, alSolicitar }) {
 
 /**
  * «Mi plan»: el plan de la empresa, lo que lleva usado frente a sus límites y los tres planes para pedir otro.
+ * Con la empresa en prueba (`porElegir`) los tres se eligen, también el guardado: todavía no hay un plan contratado.
  * Solo el administrador llega aquí. Pedir un plan no cobra nada: deja una solicitud que la plataforma atiende;
  * el servidor sigue haciendo cumplir el plan que rige, no el que se pidió.
  */
@@ -99,7 +122,7 @@ export default function MiPlan() {
     try {
       await api.solicitarPlan(codigo)
       // La hora de Bogotá, no la UTC: pasadas las 7 p. m. el día UTC ya es el siguiente.
-      setEnviada({ plan: codigo, en: ahoraISO() })
+      setEnviada({ plan: codigo, en: ahoraISO(), empresa })
     } catch (e) {
       setFallo(e.message || 'No se pudo enviar la solicitud.')
     } finally {
@@ -115,9 +138,14 @@ export default function MiPlan() {
   else if (!miPlan) cuerpo = <EstadoVacio titulo="No pudimos leer tu plan" detalle="Vuelve a intentarlo en un momento." />
   else {
     const { actual, efectivo, enPrueba, limites, uso } = miPlan
-    // Lo que dice el servidor manda; lo enviado hace un momento solo cubre hasta que la empresa se vuelva a pedir.
+    const porElegir = miPlan.porElegir === true
+    const textos = porElegir ? ELEGIR : SOLICITAR
+    // Lo que dice el servidor manda: lo enviado hace un momento solo vale para la empresa con la que se envió. Al
+    // volver a cargarla se olvida; si no, tras activarse el plan seguiría diciendo que está pendiente.
     const delServidor = miPlan.solicitado && { plan: miPlan.solicitado, en: miPlan.solicitadoEn }
-    const pedido = enviada && enviada.plan !== miPlan.solicitado ? enviada : delServidor
+    const pedido = enviada?.empresa === empresa ? enviada : delServidor
+    // Con la prueba vencida no se puede trabajar: los avisos de uso hablan del plan guardado, no de seguir.
+    const vencida = porElegir && !enPrueba
     cuerpo = (
       <>
         {fallo && (
@@ -127,11 +155,16 @@ export default function MiPlan() {
         )}
 
         <TarjetaSeccion titulo="Tu plan">
-          <p className="mi-plan-actual">Tu plan actual es {nombreDePlan(actual)}.</p>
-          {enPrueba && <AvisoDePrueba actual={actual} />}
+          {!porElegir && <p className="mi-plan-actual">Tu plan actual es {nombreDePlan(actual)}.</p>}
+          {enPrueba && <AvisoDePrueba actual={actual} porElegir={porElegir} elegido={Boolean(pedido)} />}
+          {vencida && (
+            <Aviso tipo="aviso">
+              Tu prueba terminó.{!pedido && ' Elige un plan para volver a registrar ventas y cambios.'}
+            </Aviso>
+          )}
           {pedido && (
             <div tabIndex={-1} ref={aviso} className="aviso-foco">
-              <Aviso tipo="info">{textoDeSolicitud(pedido.plan, pedido.en)}</Aviso>
+              <Aviso tipo="info">{textos.pedido(pedido.plan, pedido.en)}</Aviso>
             </div>
           )}
         </TarjetaSeccion>
@@ -150,26 +183,28 @@ export default function MiPlan() {
           </ul>
           {uso.usuarios > limites.usuarios && (
             <Aviso tipo="aviso">
-              Tienes más usuarios activos de los que permite tu plan. Puedes seguir trabajando, pero no crear más hasta desactivar alguno o mejorar tu plan.
+              {vencida
+                ? `Tienes más usuarios activos de los que permite el plan ${nombreDePlan(actual)}. Con ese plan no podrás crear más hasta desactivar alguno.`
+                : 'Tienes más usuarios activos de los que permite tu plan. Puedes seguir trabajando, pero no crear más hasta desactivar alguno o mejorar tu plan.'}
             </Aviso>
           )}
           {limites.productos != null && uso.productos > limites.productos && (
             <Aviso tipo="aviso">
-              Tienes más productos de los que permite tu plan. Puedes seguir trabajando, pero no crear más hasta mejorar tu plan.
+              {vencida
+                ? `Tienes más productos de los que permite el plan ${nombreDePlan(actual)}. Con ese plan no podrás crear más.`
+                : 'Tienes más productos de los que permite tu plan. Puedes seguir trabajando, pero no crear más hasta mejorar tu plan.'}
             </Aviso>
           )}
         </TarjetaSeccion>
 
-        <TarjetaSeccion
-          titulo="Planes"
-          descripcion="Pide el plan que necesitas. Lo activamos cuando lo confirmemos; mientras tanto sigues con el actual."
-        >
+        <TarjetaSeccion titulo="Planes" descripcion={textos.descripcion}>
           <div className="mi-plan-rejilla">
             {PLANES.map((plan) => (
               <TarjetaDePlan
                 key={plan.codigo}
                 plan={plan}
-                actual={actual}
+                actual={porElegir ? null : actual}
+                textos={textos}
                 solicitado={pedido?.plan ?? null}
                 enviando={enviando}
                 alSolicitar={solicitar}

@@ -42,4 +42,12 @@ class TextoTest {
 
         assertEquals("a".repeat(118) + EMOJI, Texto.recortar(texto, 120));
     }
+
+    @Test
+    void oNuloRecortaLosEspaciosYConvierteElVacioEnNulo() {
+        assertEquals("Bucaramanga", Texto.oNulo("  Bucaramanga "));
+        assertNull(Texto.oNulo("   "));
+        assertNull(Texto.oNulo(""));
+        assertNull(Texto.oNulo(null));
+    }
 }

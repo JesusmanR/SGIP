@@ -92,7 +92,7 @@
 }
 .caja-cuadricula li { min-width: 0; display: flex; }
 .caja-tarjeta-producto {
-  flex: 1; min-width: 0; min-height: var(--toque-minimo); display: flex; flex-direction: column; align-items: flex-start;
+  position: relative; flex: 1; min-width: 0; min-height: var(--toque-minimo); display: flex; flex-direction: column; align-items: flex-start;
   gap: var(--espacio-1); padding: var(--espacio-3); text-align: left; font: inherit; color: var(--tinta);
   background: var(--tarjeta); border: 1px solid var(--borde-control); border-radius: var(--radio-tarjeta); cursor: pointer;
 }

@@ -7,6 +7,7 @@ import co.com.bspstore.sgip.logica.CatalogoNoDisponibleException;
 import co.com.bspstore.sgip.logica.PinBloqueadoException;
 import co.com.bspstore.sgip.logica.PlanSolicitadoInvalidoException;
 import co.com.bspstore.sgip.logica.PinInvalidoException;
+import co.com.bspstore.sgip.logica.LimiteDeRegistroException;
 import co.com.bspstore.sgip.logica.LimitePlanException;
 import co.com.bspstore.sgip.logica.PlanNoIncluyeException;
 import co.com.bspstore.sgip.logica.PinNuevoInvalidoException;
@@ -35,6 +36,7 @@ import co.com.bspstore.sgip.logica.DatoDeTurnoInvalidoException;
 import co.com.bspstore.sgip.logica.DescuentoInvalidoException;
 import co.com.bspstore.sgip.logica.EfectivoRecibidoInvalidoException;
 import co.com.bspstore.sgip.logica.SinTurnoAbiertoException;
+import co.com.bspstore.sgip.logica.TerminosDesactualizadosException;
 import co.com.bspstore.sgip.logica.TurnoRequeridoParaEfectivoException;
 import co.com.bspstore.sgip.logica.ClaveDeIdempotenciaEnUsoException;
 import co.com.bspstore.sgip.logica.EstadoNoAdmiteLaOperacionException;
@@ -113,10 +115,20 @@ public class ManejadorErrores {
      */
     public static final URI TIPO_NIT_REPETIDO = URI.create("urn:sgip:nit-repetido");
     public static final URI TIPO_CORREO_REPETIDO = URI.create("urn:sgip:correo-repetido");
+    /**
+     * Un dato repetido que solo detectó la base (1062): dos escrituras a la vez pasaron las comprobaciones. Con tipo
+     * propio porque un interbloqueo también es un 409 sin causa propia, y el registro no puede tomar ese por «ya
+     * tienes cuenta».
+     */
+    public static final URI TIPO_DATO_REPETIDO = URI.create("urn:sgip:dato-repetido");
     public static final URI TIPO_CAMPO_NO_PERMITIDO = URI.create("urn:sgip:campo-no-permitido");
     public static final URI TIPO_DOCUMENTO_EMPRESA_INVALIDO =
             URI.create("urn:sgip:empresa:documento-invalido");
     public static final URI TIPO_CLAVE_ACTUAL_INCORRECTA = URI.create("urn:sgip:clave-actual-incorrecta");
+    /** Demasiados registros desde el mismo origen: el formulario pide esperar y no marca ningún campo. */
+    public static final URI TIPO_REGISTRO_LIMITE = URI.create("urn:sgip:registro:limite");
+    /** La versión aceptada de los términos no es la vigente: el formulario pide recargar la página. */
+    public static final URI TIPO_REGISTRO_TERMINOS = URI.create("urn:sgip:registro:terminos");
     /** El plan de la empresa no incluye lo que quiere crear: la pantalla ofrece «Ver planes» con este tipo. */
     public static final URI TIPO_PLAN_NO_INCLUYE = URI.create("urn:sgip:plan-no-incluye");
     /** El plan ya no deja crear otro usuario activo ni otro producto: la pantalla ofrece el enlace a «Mi plan». */
@@ -366,6 +378,26 @@ public class ManejadorErrores {
         ProblemDetail p = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
         p.setType(TIPO_DOCUMENTO_EMPRESA_INVALIDO);
         p.setTitle("Documento de la empresa inválido");
+        p.setDetail(e.getMessage());
+        return p;
+    }
+
+    /** Traduce {@link LimiteDeRegistroException} a la respuesta HTTP 429 «Demasiados intentos». */
+    @ExceptionHandler(LimiteDeRegistroException.class)
+    public ProblemDetail limiteDeRegistro(LimiteDeRegistroException e) {
+        ProblemDetail p = ProblemDetail.forStatus(HttpStatus.TOO_MANY_REQUESTS);
+        p.setType(TIPO_REGISTRO_LIMITE);
+        p.setTitle("Demasiados intentos");
+        p.setDetail(e.getMessage());
+        return p;
+    }
+
+    /** Traduce {@link TerminosDesactualizadosException} a la respuesta HTTP 400 «Términos desactualizados». */
+    @ExceptionHandler(TerminosDesactualizadosException.class)
+    public ProblemDetail terminosDesactualizados(TerminosDesactualizadosException e) {
+        ProblemDetail p = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        p.setType(TIPO_REGISTRO_TERMINOS);
+        p.setTitle("Términos desactualizados");
         p.setDetail(e.getMessage());
         return p;
     }
@@ -810,6 +842,7 @@ public class ManejadorErrores {
                 LOG.info("Operación rechazada por un dato repetido (código {}, restricción {})",
                         motor, restriccion(e));
                 p = ProblemDetail.forStatus(HttpStatus.CONFLICT);
+                p.setType(TIPO_DATO_REPETIDO);
                 p.setTitle("Dato ya registrado");
                 p.setDetail("Ya existe un registro con esos datos.");
             }
