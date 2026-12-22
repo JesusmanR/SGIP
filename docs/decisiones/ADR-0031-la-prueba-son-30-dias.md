@@ -111,3 +111,11 @@ estado (por ejemplo, de PRUEBA a PRUEBA_VENCIDA anuncia el modo consulta).
 - El informe de inicio queda desactualizado en lo que la ADR-0022 cambió; con
   esta vuelve a coincidir la columna del parámetro de la RN-14
   (`sgip.plataforma.prueba.dias · 30 días`).
+
+## Nota posterior: la insignia sigue preguntando con la prueba vencida (2026-12-21)
+
+Con la ADR-0039, quien tiene la prueba vencida elige un plan y espera a que la
+plataforma lo active. Por eso `ContadorPrueba` sigue preguntando cada 5
+minutos también con PRUEBA_VENCIDA, no solo con PRUEBA, y así se entera de la
+activación sin recargar. Con ACTIVA y DESACTIVADA sigue sin volver a
+preguntar. Las preguntas siguen sin alargar la sesión.

@@ -102,8 +102,9 @@ la limpia; se limpia al activar.
 Sin eso, alguien puede registrar una empresa con el correo de otra persona,
 crear dentro un segundo administrador y esperar. Cuando la dueña del correo
 recupera su contraseña y carga sus datos, el otro sigue teniendo acceso. En
-producción siempre habrá correo saliente (la ADR-0036 no deja arrancar sin él),
-así que la razón para no verificar solo vale en local.
+producción siempre habrá correo saliente: con el perfil `prod`, la ADR-0036 no
+deja arrancar sin él. Sin ese perfil el back arranca en el modo «registro», y
+la razón para no verificar solo vale ahí, en local.
 
 La lista completa de lo que falta está en el manual técnico, §9, «Antes de
 publicar en internet».
@@ -140,6 +141,8 @@ publicar en internet».
   aceptación en nulo: nadie les mostró el texto.
 - `/terminos` dice «Por completar antes de publicar» donde van el nombre, el
   documento y el correo del responsable. No se inventan: los da el usuario.
+- **Ningún abogado ha revisado `/terminos`.** El texto es una base escrita por
+  el equipo; revisarlo es otro punto de la lista para publicar.
 - `/terminos` reconoce el derecho a pedir que se borren los datos y pide a cada
   negocio atender a sus clientes, pero **el sistema no tiene una operación para
   borrar un cliente**: hoy solo se pueden editar algunos de sus datos.
