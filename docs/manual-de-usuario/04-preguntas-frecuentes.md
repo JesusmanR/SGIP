@@ -63,7 +63,7 @@ No se pueden cambiar desde la tienda: los cambia la plataforma. El resto de los 
 | El correo o la contraseña no son correctos. Si te equivocas varias veces, la cuenta se bloquea durante N minutos. | Datos de acceso mal escritos | Revisa mayúsculas y correo; espera si se bloqueó, o recupera la contraseña |
 | No se pudo conectar con el servidor. | Sin conexión o sistema apagado | Revisa la conexión y vuelve a intentar |
 | Ese correo ya tiene una cuenta. Inicia sesión o recupera tu contraseña. | Al crear la cuenta: ese correo ya está registrado, quizá por ti mismo en un intento anterior | Entra con él. Si no recuerdas la contraseña, usa «¿Olvidaste tu contraseña?» |
-| Ya hay un negocio registrado con ese número de documento. | Al crear la cuenta: el NIT o la cédula ya está en SGIP | Revisa el número. Si es el tuyo, pregunta en tu negocio quién tiene la cuenta o avísale a la plataforma |
+| Ya hay un negocio registrado con ese número de documento. | Al crear la cuenta: el NIT o la cédula ya está en SGIP | Revisa el número. Si es el tuyo, pregunta en tu negocio quién creó la cuenta. Si nadie la tiene, escribe al correo que aparece en los términos (el enlace está en el formulario) |
 | Escribe solo el número, sin el dígito de verificación. | Escribiste el NIT con el guion y el último dígito | Borra el guion y lo que sigue |
 | Para crear tu cuenta tienes que aceptar los términos. | Falta marcar la casilla | Lee los términos y márcala |
 | Los términos cambiaron. Recarga la página y léelos de nuevo. | El texto se actualizó mientras llenabas el formulario | Recarga la página y vuelve a llenarlo |

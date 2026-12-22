@@ -57,14 +57,14 @@ Las fuentes están en `docs/diagramas/fuente/01*_cu_*.puml` y los PNG en `docs/d
 | CU-27 | [Configurar medios de pago](CU-27-configurar-medios-de-pago.md) | Administrador de empresa | Configuración | RF-35 | Construido |
 | CU-28 | [Configurar impuestos](CU-28-configurar-impuestos.md) | Administrador de empresa | Configuración | RF-17 | Construido |
 | CU-29 | [Administrar los datos de Mi empresa](CU-29-administrar-los-datos-de-mi-empresa.md) | Administrador de empresa (el vendedor solo lee) | Configuración | RF-03 | Construido |
-| CU-30 | [Gestionar empresas de la plataforma](CU-30-gestionar-empresas-de-la-plataforma.md) | Super administrador de plataforma (BSP) | Plataforma | RF-36 | Construido |
+| CU-30 | [Gestionar empresas de la plataforma](CU-30-gestionar-empresas-de-la-plataforma.md) | Super administrador de plataforma (BSP) | Plataforma | RF-01, RF-02, RF-03 | Construido |
 | CU-31 | [Mantener los datos tributarios nacionales](CU-31-mantener-los-datos-tributarios-nacionales.md) | Super administrador de plataforma (BSP) | Plataforma | RF-17 | Construido |
 | CU-32 | [Consultar movimientos de inventario](CU-32-consultar-movimientos-de-inventario.md) | Administrador de empresa | Inventario | RF-27 | Construido |
 | CU-33 | [Administrar categorías](CU-33-administrar-categorias.md) | Administrador de empresa | Catálogo | RF-19 | Construido |
 | CU-34 | [Gestionar órdenes de compra](CU-34-gestionar-ordenes-de-compra.md) | Administrador de empresa | Abastecimiento | RF-26 | Construido |
 | CU-35 | [Consultar el panel](CU-35-consultar-el-panel.md) | Administrador de empresa | Panel | RF-29 | Construido |
 | CU-36 | [Autorizar con PIN](CU-36-autorizar-con-pin.md) | Administrador de empresa (autoriza), vendedor (pide) | Caja | ADR-0032 | Construido |
-| CU-37 | [Registrar mi negocio](CU-37-registrar-mi-negocio.md) | Dueño de un negocio, sin cuenta todavía | Seguridad / Plataforma | RF-36 (ampliado, ADR-0039) | Construido |
+| CU-37 | [Registrar mi negocio](CU-37-registrar-mi-negocio.md) | Dueño de un negocio, sin cuenta todavía | Seguridad / Plataforma | RF-01 (ampliado, ADR-0039) | Construido |
 
 ## Casos no construidos
 

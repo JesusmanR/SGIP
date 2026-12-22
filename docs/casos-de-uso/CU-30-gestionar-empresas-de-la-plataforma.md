@@ -5,7 +5,7 @@
 | Identificador | CU-30 |
 | Actor principal | Super administrador de plataforma (BSP) |
 | Módulo | Plataforma |
-| Requisitos relacionados | RF-36 |
+| Requisitos relacionados | RF-01, RF-02, RF-03 |
 | Estado | Construido |
 | Manual de usuario | [Plataforma](../manual-de-usuario/01-plataforma.md) |
 

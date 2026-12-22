@@ -30,13 +30,13 @@ Abre una empresa de la lista para ver su ficha y los usuarios que tiene.
 ![Ficha de una empresa](img/plataforma-ficha-empresa.png)
 
 - **Desactivar:** pulsa «Desactivar», escribe un «Motivo (opcional)» que queda en la bitácora y confirma con «Sí, desactivar». Una empresa desactivada conserva consulta pero no se puede escribir en ella. Nada se borra.
-- **Activar:** pulsa «Activar», revisa el **Plan** y confirma con «Sí, activar». El plan ya viene puesto: es el que pidió la empresa o, si no pidió ninguno, el que tiene. Si acordaron otro, cámbialo ahí mismo. Al activar se acaba la prueba gratis y empieza a regir ese plan.
+- **Activar:** pulsa «Activar», revisa el **Plan** y confirma con «Sí, activar». El plan ya viene puesto: es el que pidió la empresa o, si no pidió ninguno, el que tiene. Si acordaron otro, cámbialo ahí mismo. Verás «Empresa activada. Quedó con el plan …» con el plan que quedó. Al activar se acaba la prueba gratis y empieza a regir ese plan.
 
 ### Los planes
 
 Cuando una empresa elige un plan, en la lista y en su ficha sale «Solicitó …» con el nombre del plan. SGIP no cobra: acuerda el pago con el dueño (en la ficha están su correo y su teléfono) y después activa la empresa.
 
-- **Cambiar el plan** de una empresa que ya está activa: en la ficha, sección **Plan**, elige el «Plan nuevo» y pulsa «Cambiar plan».
+- **Cambiar el plan** sin activar ni desactivar: en la ficha, sección **Plan**, elige el «Plan nuevo» y pulsa «Cambiar plan». Sirve con la empresa en cualquier estado.
 - **Si no vas a aceptar lo que pidió:** pulsa «Descartar solicitud». La empresa sigue con el plan que tenía.
 - **Durante la prueba** la empresa usa todo el plan Pro, sea cual sea el plan de su ficha. Si le pones desde aquí justo el plan que pidió, la marca «Solicitó …» sigue ahí hasta que la actives.
 

@@ -233,7 +233,7 @@ Menú «Mi plan» (grupo Configuración). Aquí ves qué plan tiene tu negocio y
 2. Esa tarjeta queda marcada como «Plan elegido» y verás «Elegiste el plan… Te escribiremos para el pago y activarlo.» Te escribimos al correo de contacto de «Mi empresa»: revisa que sea el correcto.
 3. Si cambias de idea, elige otro. Puedes hacerlo hasta que lo activemos.
 
-Elegir un plan no te cobra nada, y sigues con la prueba hasta que lo activemos. Conviene hacerlo antes de que se acabe: en los últimos 5 días el recuadro de arriba cambia de color para avisarte.
+Elegir un plan no te cobra nada ni acorta tu prueba: sigues con todo hasta el último día. Si la prueba ya terminó, solo puedes consultar hasta que lo activemos. Conviene elegir antes de que se acabe: en los últimos 5 días el recuadro de arriba cambia de color para avisarte.
 
 **Cuando la prueba termina** puedes entrar y ver toda tu información, pero no vender ni hacer cambios. «Mi plan» dice «Tu prueba terminó. Elige un plan para volver a registrar ventas y cambios.» Elige uno y, cuando lo activemos, sigues donde ibas. No se borra nada.
 

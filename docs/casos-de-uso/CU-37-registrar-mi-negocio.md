@@ -5,7 +5,7 @@
 | Identificador | CU-37 |
 | Actor principal | Dueño o responsable de un negocio que todavía no tiene cuenta |
 | Módulo | Seguridad / Plataforma |
-| Requisitos relacionados | RF-36 (ampliado, ADR-0039) |
+| Requisitos relacionados | RF-01 (ampliado, ADR-0039) |
 | Estado | Construido |
 | Manual de usuario | [Administrador de empresa](../manual-de-usuario/02-administrador.md) |
 
