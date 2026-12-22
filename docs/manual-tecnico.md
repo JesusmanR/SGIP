@@ -186,7 +186,7 @@ aislamiento va por columna.
 | Cambio de clave | Una cuenta nueva o repuesta debe cambiar la clave: `FiltroCambioClave` rechaza todo lo demás con el código `CAMBIO_CLAVE_REQUERIDO`. | `FiltroCambioClave` |
 | PIN del administrador | De 4 a 6 dígitos, guardado como hash, con su propio contador de fallos. Autoriza en la caja descuentos, encargos (venta sin existencia) y devoluciones ([ADR-0032](decisiones/ADR-0032-autorizacion-con-pin.md)). | `ServicioAutorizacion`, `RepositorioPin` |
 | Recuperación de clave | Código de 6 dígitos enviado por correo, de un solo uso, con límite de intentos y de solicitudes ([ADR-0036](decisiones/ADR-0036-correo-saliente-y-recuperacion.md)). El correo tiene dos modos: SMTP real o «en registro» (el código se escribe en el log). | `ServicioRecuperacion`, `EnviadorDeCorreo` |
-| Registro propio | `POST /auth/registro` crea la empresa con su administrador y abre la sesión ([ADR-0039](decisiones/ADR-0039-cada-administrador-registra-su-negocio.md)). Tope de 10 intentos por hora y origen (429), aceptación de los términos guardada en `usuarios` y todo en una transacción. El correo **no** se verifica: ver «Antes de publicar en internet» (§9). | `logica/registro`, `AltaDeEmpresa` |
+| Registro propio | `POST /auth/registro` crea la empresa con su administrador y abre la sesión ([ADR-0039](decisiones/ADR-0039-cada-administrador-registra-su-negocio.md)). Tope de 10 intentos por hora y origen (429): el intento se anota y se confirma antes, aparte, y después se cuenta. El alta, la aceptación de los términos (en `usuarios`) y la sesión van juntas en una transacción. El correo **no** se verifica: ver «Antes de publicar en internet» (§9). | `logica/registro`, `AltaDeEmpresa` |
 | Roles | `SUPER_ADMIN`, `ADMINISTRADOR`, `VENDEDOR`, `CLIENTE`. Cada endpoint declara su rol; el front solo esconde lo que no corresponde. | [`api.md`](api.md) |
 | Cookie de sesión | `sgip_sesion`: `HttpOnly; SameSite=Strict; Path=/api`, sin `Max-Age`. Solo vale con `X-SGIP-Usuario` igual al dueño; `Bearer` tiene prioridad y no cae a la cookie ([ADR-0037](decisiones/ADR-0037-la-sesion-va-en-una-cookie-httponly.md)). **Propiedad `sgip.sesion.cookie-segura`:** `false` por omisión (el paquete local corre en `http://localhost`); **en producción con HTTPS debe ir en `true`** para que la cookie lleve `Secure`. Los puertos del mismo host comparten cookies: dos instancias en `localhost` comparten sesión. | `config/CookieDeSesion`, `FiltroSesion` |
 | Enlaces a la API | **Regla:** ningún `<a href>`, `<img src>` ni `window.open` apunta a `/api`: no llevarían `X-SGIP-Usuario` y darían 401. Imágenes y descargas van por `fetch` (`imagenAutenticada`, `descargar`). | `web/src/servicios/api.js` |
@@ -251,8 +251,8 @@ Es una sola fuente de verdad: el volcado sale de la cadena de migraciones verdad
 
 | Capa | Herramienta | Qué cubre | Cómo se corre |
 |---|---|---|---|
-| Back | JUnit 5 con Spring Boot Test | 196 archivos de prueba en `backend/src/test/java/.../{api,config,datos,logica,modelo,util}`. Las `*ConBaseTest` (69) prueban contra el esquema real; las demás son unitarias. | `cd backend && ./mvnw test` (`./mvnw verify` también empaqueta) |
-| Front, unitarias | Vitest y Testing Library | 104 archivos `*.prueba.js(x)` junto al código que prueban: componentes, servicios, cálculos y reglas de estilo. | `cd web && npm test` |
+| Back | JUnit 5 con Spring Boot Test | 234 archivos de prueba (`*Test.java`) en `backend/src/test/java/.../{api,config,datos,logica,modelo,util}`. Las `*ConBaseTest` (82) prueban contra el esquema real; las demás son unitarias. | `cd backend && ./mvnw test` (`./mvnw verify` también empaqueta) |
+| Front, unitarias | Vitest y Testing Library | 151 archivos `*.prueba.js(x)` junto al código que prueban: componentes, servicios, cálculos y reglas de estilo. | `cd web && npm test` |
 | Front, calidad | ESLint y comprobación de orden de estilos | Estilo del código y orden de las hojas CSS. | `npm run lint` y `npm run build` |
 | Front, navegador | Playwright (Chromium, escritorio y móvil) | 13 especificaciones en `web/e2e`: acceso, administrador, caja, informes, plataforma, permisos, robustez, accesibilidad, landing, menú plegable, planes, catálogo QR y registro propio. | `cd web && SGIP_E2E_URL=http://127.0.0.1:5173 npm run e2e` |
 | Base | Scripts `bash` | Aislamiento entre empresas, caja de punta a punta desde el JAR, kardex, panel, precios, importación, tributación y codificación. | `bash database/verificar_<nombre>.sh -u root -p` |
@@ -266,7 +266,9 @@ Notas para correrlas:
   ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) hace exactamente eso y además comprueba que Flyway
   tomó la V31 como línea base.
 - Las pruebas e2e necesitan la aplicación ya en marcha (por ejemplo la muestra) y no deben apuntarse a datos que se
-  quieran conservar.
+  quieran conservar. La CI no las ejecuta: las lanzan `empaquetar/verificar_paquete.sh` (paso 6b) o una persona. Cada
+  corrida de `14-registro.spec.js` gasta uno de los 10 registros por hora de esa dirección: más de 10 corridas en una
+  hora reciben 429.
 - La muestra y las pruebas `bash` requieren Git Bash en Windows. El paquete de entrega, en el PC del instructor,
   usa solo PowerShell 5.1 y archivos `.cmd` (Git Bash solo hace falta para armarlo y probarlo).
 
@@ -324,7 +326,7 @@ SGIP/
   backend/            Servidor: Spring Boot (pom.xml, mvnw)
     src/main/java/co/com/bspstore/sgip/{api,config,datos,logica,modelo,util}
     src/main/resources/{application.yml.ejemplo, db/migration}   migraciones V32 en adelante
-    src/test/java/...                                            196 archivos de prueba
+    src/test/java/...                                            234 archivos de prueba
   web/                Pantalla: React + Vite
     src/{paginas,componentes,servicios,hooks,estilos}
     e2e/              Pruebas de navegador (Playwright)
@@ -419,7 +421,7 @@ hace cumplir lo que incluye. La fuente de verdad es el `enum Plan` del back (una
   `ServicioUsuarios` y `ServicioProducto`. Solo impide **crear**: lo ya registrado se sigue viendo y terminando. Las
   consultas JSON de informes quedan abiertas (el Panel las usa).
 - **API:** `GET /api/v1/empresa` trae `miPlan`; `POST /api/v1/empresa/plan/solicitud` (el administrador pide un plan);
-  `PUT /api/v1/plataforma/empresas/{id}/plan` (solo SUPER_ADMIN; deja bitácora y limpia la solicitud, salvo que la empresa esté
+  `PUT /api/v1/plataforma/empresas/{id}/plan` (solo SUPER_ADMIN; deja bitácora solo si el plan cambió y limpia la solicitud, salvo que la empresa esté
   en prueba y sea justo el plan que pidió) y `POST /api/v1/plataforma/empresas/{id}/activar` con un `plan` opcional (la deja activa con
   ese plan en la misma transacción y limpia la solicitud solo si coincide).
 - **Pantalla:** el menú muestra con candado lo no incluido, `/importar` e `/informes` dicen «Disponible en el plan X» y
