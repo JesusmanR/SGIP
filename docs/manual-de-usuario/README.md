@@ -11,7 +11,7 @@ Cada persona entra con su correo y su contraseña y ve solo lo que su rol permit
 | [1. Plataforma (BSP)](01-plataforma.md) | Super administrador de plataforma | Empresas, activar y desactivar, planes, identidad, datos tributarios |
 | [2. Administrador de empresa](02-administrador.md) | Dueño o responsable de la tienda | Crear tu cuenta, entrar, recuperar contraseña, catálogo, importar precios, reglas de ganancia, impuestos, proveedores, compras, inventario, informes, usuarios, medios de pago, Mi empresa, Mi plan, turnos |
 | [3. Vendedor](03-vendedor.md) | Quien atiende en el mostrador | Turno, vender, cobrar, descuento, recibo, cierre, devoluciones, cotizaciones, clientes, domicilios |
-| [4. Preguntas frecuentes y mensajes](04-preguntas-frecuentes.md) | Todos | Qué hacer ante los mensajes de error más comunes |
+| [4. Preguntas frecuentes y mensajes](04-preguntas-frecuentes.md) | Todos | Instalar SGIP como app en el computador o el celular, y qué hacer ante los mensajes de error más comunes |
 
 El administrador también puede hacer todo lo del vendedor (vender, devolver, cotizar); por eso el capítulo 3 le sirve igual.
 

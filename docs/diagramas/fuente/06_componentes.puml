@@ -4,7 +4,7 @@
 title Componentes del sistema construido
 
 package "Navegador (Chrome)" {
-  component "Front web\nReact 18 + Vite\n(web/src)" as WEB
+  component "Front web\nReact 18 + Vite\n(web/src)\ninstalable como app (ADR-0040)" as WEB
 }
 
 package "Servidor web del front" {
@@ -54,8 +54,7 @@ note bottom of BD
 end note
 
 note as NC
-  No construido (fase siguiente): clientes de escritorio y móvil
-  en React Native, cola de sincronización sin conexión
+  No construido (fase siguiente): cola de sincronización sin conexión
   (existe la tabla, no el servicio), proveedor de factura
   electrónica (la tabla facturas_electronicas está prevista, sin código)
   y consulta de listas de precios por servicio web.

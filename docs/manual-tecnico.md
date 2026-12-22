@@ -51,7 +51,7 @@ empresa).
 |---|---|---|
 | Base de datos | MySQL 9.7 LTS ([ADR-0008](decisiones/ADR-0008-version-del-motor-de-base-de-datos.md)) | [`database/`](../database/README.md) y [`backend/src/main/resources/db/migration`](../backend/src/main/resources/db/migration) |
 | Back | Java 25 y Spring Boot 4.1 ([ADR-0018](decisiones/ADR-0018-versiones-de-java-y-spring-boot.md), [ADR-0027](decisiones/ADR-0027-versiones-seguras.md)) | [`backend/`](../backend) |
-| Front | React 18.3, React Router 7 y Vite ([ADR-0010](decisiones/ADR-0010-stack-del-front.md)) | [`web/`](../web/README.md) |
+| Front | React 18.3, React Router 7 y Vite ([ADR-0010](decisiones/ADR-0010-stack-del-front.md)); instalable como app en el computador y el celular ([ADR-0040](decisiones/ADR-0040-la-app-del-celular-y-del-escritorio-es-la-web-instalable.md), §4) | [`web/`](../web/README.md) |
 
 ### Cómo se comunican
 
@@ -155,6 +155,44 @@ El diseño visual sigue el diseño nuevo de Figma ([ADR-0026](decisiones/ADR-002
 [ADR-0034](decisiones/ADR-0034-el-marco-de-la-app-pasa-al-diseno-nuevo.md)); una prueba (`estilos/*.prueba.js`)
 vigila que las hojas usen los tokens.
 
+### La web instalable (PWA)
+
+La app del celular y la del computador son este mismo front, instalado
+([ADR-0040](decisiones/ADR-0040-la-app-del-celular-y-del-escritorio-es-la-web-instalable.md)). No hay otra app ni
+dependencias para esto: el manifiesto y el service worker están escritos a mano.
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| Manifiesto | `web/public/manifest.webmanifest` | «SGIP · Inventario y ventas», `id` y `scope` «/», `start_url` «/app», `display` «standalone», `lang` «es-CO», `theme_color` `#6C54DF`, `background_color` `#F7F7F9`, íconos 192, 512 y 512 «maskable». `index.html` lo enlaza junto con dos `theme-color` (claro `#F7F7F9`, oscuro `#14121C`), el ícono de iPhone y el favicon. |
+| Íconos | `web/public/iconos/*.png`, `web/public/favicon.png` | El sello del menú, dibujado en `web/public/icono.svg`. Se regeneran con `node scripts/generar-iconos.mjs` (usa el Chrome de Playwright). |
+| Ruta `/app` | `web/src/App.jsx` | Entrada de la app instalada: sin sesión va a «/acceso», con sesión al inicio del rol. |
+| Service worker | `web/public/sw.js` (script clásico) | No usa la Cache Storage. `install` llama `skipWaiting()` y `activate` hace `clients.claim()`. Solo atiende navegaciones del mismo origen fuera de `/api` (`/api`, `/api/…`, `/api?…`, la regla de `servidor-entrega.mjs`): va a la red y, si falla, responde el aviso «No se pudo conectar con SGIP.» con «Reintentar», escrito dentro del propio archivo. |
+| Registro | `web/src/servicios/registroSw.js`, llamado desde `main.jsx` tras el `load` | Registra `/sw.js` con alcance «/», también en el servidor de Vite (la muestra). Nunca lanza: si falla, la web sigue igual. |
+| Botón «Instalar SGIP» | `web/src/servicios/instalacion.js`, `useInstalacion.js`, `MenuLateral.jsx` | `main.jsx` captura `beforeinstallprompt` antes de pintar; el botón aparece en el menú junto a «Salir» solo si hay evento guardado y se oculta al instalar o dentro de la app instalada. |
+| Color de la barra | `web/src/servicios/tema.js` | `aplicarTema` pone los `theme-color` en el `--lienzo` del tema elegido. |
+
+Cosas que conviene saber:
+
+- **Nada del negocio queda en el aparato por la instalación.** El service worker no guarda `/api`, ni páginas, ni el
+  código. Las fotos de productos sí pueden quedar en la caché HTTP del navegador (`Cache-Control: private, max-age` de
+  7 días, `ImagenControlador`), igual que en la web normal.
+- **Sin venta sin conexión.** La web instalable no cumple el motivo de la
+  [ADR-0012](decisiones/ADR-0012-operacion-sin-conexion.md); la caja sigue exigiendo conexión.
+- **Sesión.** Vive en `sessionStorage`: cada apertura de la app pide iniciar sesión. Una app que quedó abierta en
+  segundo plano la conserva; el manual de usuario pide usar «Salir» y el bloqueo del aparato.
+- **El celular necesita HTTPS.** Hoy solo se instala en el computador donde corre SGIP (`127.0.0.1` cuenta como origen
+  seguro). En el celular, cuando SGIP esté publicado con HTTPS (§9).
+- **El service worker queda registrado por origen**, no por proyecto. Si después otro proyecto usa
+  `127.0.0.1:5173` y su servidor está caído, se vería el aviso de SGIP. No guarda nada, así que basta con quitarlo desde
+  las herramientas del navegador: F12 → **Application** → **Service workers** → **Unregister**.
+- **La app instalada queda atada a su dirección exacta.** La muestra usa el 5173 solo si está libre; si arrancó en otro
+  puerto, la app instalada desde el 5173 muestra el aviso aunque la muestra esté encendida.
+- **Versiones.** Como no hay caché propia, cada apertura usa lo último. `servidor-entrega.mjs` sirve `sw.js` y el
+  manifiesto con `no-cache` y el tipo `application/manifest+json`.
+- **Pruebas.** `src/servicios/sw.prueba.js` ejecuta `sw.js` con `node:vm` y un `self` simulado; las demás son
+  `registroSw.prueba.js`, `instalacion.prueba.js`, `instalable.prueba.js` (manifiesto, colores contra `tokens.css`,
+  `index.html`) y `servidor-entrega.prueba.js`. En el navegador, `web/e2e/15-instalable.spec.js` (§8).
+
 ## 5. Aislamiento multiempresa
 
 ([ADR-0011](decisiones/ADR-0011-aislamiento-multiempresa.md)) Todas las empresas comparten una base de datos; el
@@ -252,9 +290,9 @@ Es una sola fuente de verdad: el volcado sale de la cadena de migraciones verdad
 | Capa | Herramienta | Qué cubre | Cómo se corre |
 |---|---|---|---|
 | Back | JUnit 5 con Spring Boot Test | 234 archivos de prueba (`*Test.java`) en `backend/src/test/java/.../{api,config,datos,logica,modelo,util}`. Las `*ConBaseTest` (82) prueban contra el esquema real; las demás son unitarias. | `cd backend && ./mvnw test` (`./mvnw verify` también empaqueta) |
-| Front, unitarias | Vitest y Testing Library | 151 archivos `*.prueba.js(x)` junto al código que prueban: componentes, servicios, cálculos y reglas de estilo. | `cd web && npm test` |
+| Front, unitarias | Vitest y Testing Library | 155 archivos `*.prueba.js(x)` junto al código que prueban: componentes, servicios, cálculos y reglas de estilo. | `cd web && npm test` |
 | Front, calidad | ESLint y comprobación de orden de estilos | Estilo del código y orden de las hojas CSS. | `npm run lint` y `npm run build` |
-| Front, navegador | Playwright (Chromium, escritorio y móvil) | 13 especificaciones en `web/e2e`: acceso, administrador, caja, informes, plataforma, permisos, robustez, accesibilidad, landing, menú plegable, planes, catálogo QR y registro propio. | `cd web && SGIP_E2E_URL=http://127.0.0.1:5173 npm run e2e` |
+| Front, navegador | Playwright (Chromium, escritorio y móvil) | 14 especificaciones en `web/e2e`: acceso, administrador, caja, informes, plataforma, permisos, robustez, accesibilidad, landing, menú plegable, planes, catálogo QR, registro propio y web instalable. | `cd web && SGIP_E2E_URL=http://127.0.0.1:5173 npm run e2e` |
 | Base | Scripts `bash` | Aislamiento entre empresas, caja de punta a punta desde el JAR, kardex, panel, precios, importación, tributación y codificación. | `bash database/verificar_<nombre>.sh -u root -p` |
 | Arranque | `muestra/verificar_muestra.sh` | Arranca la muestra, entra como administrador y vendedor, pide el catálogo, detiene todo y comprueba que los datos no se dupliquen. | `bash muestra/verificar_muestra.sh` |
 | Paquete de entrega | `empaquetar/verificar_paquete.sh` | Genera el zip, revisa su contenido (lista blanca y secretos), lo descomprime en una ruta con tildes, lo enciende con `INICIAR-SGIP.cmd`, corre la suite e2e, sube una imagen, descarga Excel y PDF, apaga y vuelve a encender. Exige libres 3307, 8080 y 5173. | `bash empaquetar/verificar_paquete.sh [--informe-desde C:/dev/SGIP]` |
@@ -269,6 +307,10 @@ Notas para correrlas:
   quieran conservar. La CI no las ejecuta: las lanzan `empaquetar/verificar_paquete.sh` (paso 6b) o una persona. Cada
   corrida de `14-registro.spec.js` gasta uno de los 10 registros por hora de esa dirección: más de 10 corridas en una
   hora reciben 429.
+- Los e2e corren con los service workers bloqueados (`serviceWorkers: 'block'` en `web/e2e/playwright.config.js`), para
+  que el de SGIP no cambie el resultado de los specs que interceptan con `page.route`. Solo `15-instalable.spec.js` los
+  permite: comprueba el manifiesto y sus íconos, que el service worker toma el control, el aviso sin red y que la Cache
+  Storage queda vacía.
 - La muestra y las pruebas `bash` requieren Git Bash en Windows. El paquete de entrega, en el PC del instructor,
   usa solo PowerShell 5.1 y archivos `.cmd` (Git Bash solo hace falta para armarlo y probarlo).
 
@@ -317,7 +359,7 @@ Hoy SGIP corre en local. Esto es lo que falta para abrirlo a internet. Mientras 
 6. **Límite de peticiones por dirección para el resto de las rutas públicas.** Solo lo tienen el registro y la solicitud
    de recuperación; el catálogo público (§13) y el ingreso, no.
 7. **Configuración de producción:** `SPRING_PROFILES_ACTIVE=prod`, `sgip.correo.modo=smtp` con sus variables (sin ellos los
-   códigos de recuperación quedan en el log o el back no arranca) y HTTPS con `sgip.sesion.cookie-segura=true` (§6).
+   códigos de recuperación quedan en el log o el back no arranca) y HTTPS con `sgip.sesion.cookie-segura=true` (§6). Con HTTPS, SGIP también se puede instalar en el celular (§4, ADR-0040).
 
 ## 10. Estructura de carpetas
 
@@ -330,7 +372,7 @@ SGIP/
   web/                Pantalla: React + Vite
     src/{paginas,componentes,servicios,hooks,estilos}
     e2e/              Pruebas de navegador (Playwright)
-    publico/          Archivos estáticos
+    public/           Archivos estáticos: manifiesto, íconos y sw.js (web instalable)
   database/           Esquema y verificación
     migrations/       V1 a V31
     aplicar.sh        Aplica V1 a V31
@@ -344,13 +386,13 @@ SGIP/
   empaquetar/         empaquetar.sh (arma el zip) y verificar_paquete.sh (su prueba de punta a punta)
   web/servidor-entrega.mjs  Servidor del front en el paquete (sirve web/dist y reenvía /api)
   docs/
-    decisiones/       Los 39 ADR
+    decisiones/       Los 40 ADR
     diagramas/        Fuentes PlantUML y PNG
     api.md  diccionario-de-datos.md  manual-tecnico.md
     informe/          Informes del proyecto
     mockups/          Pantallas diseñadas
     superpowers/      Diseños y planes de cada entrega
-  escritorio/ movil/  Clientes React Native: solo un README (no construidos)
+  escritorio/ movil/  Solo un README que remite a la ADR-0040 (la app es la web instalable)
   .github/workflows/  Integración continua
 ```
 
@@ -360,7 +402,7 @@ Cada decisión de arquitectura tiene su archivo en [`decisiones/`](decisiones/RE
 
 | ADR | Decisión | Estado en el código |
 |---|---|---|
-| [0001](decisiones/ADR-0001-arquitectura-de-tres-componentes.md) | Tres componentes (base, back, front) sobre una API REST. | Construido (clientes de escritorio y móvil: no construidos). |
+| [0001](decisiones/ADR-0001-arquitectura-de-tres-componentes.md) | Tres componentes (base, back, front) sobre una API REST. | Construido (el celular y el computador usan la web instalable, ADR-0040). |
 | [0002](decisiones/ADR-0002-derivacion-de-contrasenas.md) | Claves con PBKDF2 (no bcrypt). | Construido. |
 | [0003](decisiones/ADR-0003-precios-en-vista.md) | Los precios de venta se calculan en la vista `v_precios_producto`. | Construido. |
 | [0004](decisiones/ADR-0004-umbrales-en-uvt.md) | Los umbrales tributarios se guardan en UVT. | Construido. |
@@ -369,9 +411,9 @@ Cada decisión de arquitectura tiene su archivo en [`decisiones/`](decisiones/RE
 | [0007](decisiones/ADR-0007-lector-de-listas-de-precios.md) | La lectura de listas de precios va tras la interfaz `LectorListaPrecios`. | Construido (lector de hojas de cálculo; servicios web: no construido). |
 | [0008](decisiones/ADR-0008-version-del-motor-de-base-de-datos.md) | MySQL 9.7 LTS. | Construido. |
 | [0009](decisiones/ADR-0009-sistema-de-diseno.md) | Sistema de diseño de la interfaz (tipografía y menú reemplazados por la 0034). | Construido, parcialmente reemplazado. |
-| [0010](decisiones/ADR-0010-stack-del-front.md) | React y React Native en lugar de Kotlin y Swing. | Web construido; React Native: no construido. |
+| [0010](decisiones/ADR-0010-stack-del-front.md) | React y React Native en lugar de Kotlin y Swing (la parte de React Native la reemplaza la 0040). | Web construido; React Native: reemplazado por la 0040, no se construye. |
 | [0011](decisiones/ADR-0011-aislamiento-multiempresa.md) | Aislamiento por columna `empresa_id` en una sola base. | Construido. |
-| [0012](decisiones/ADR-0012-operacion-sin-conexion.md) | Operación sin conexión con cola e idempotencia. | **No construido** (existe la tabla `cola_sincronizacion`, no el servicio; la idempotencia sí). |
+| [0012](decisiones/ADR-0012-operacion-sin-conexion.md) | Operación sin conexión con cola e idempotencia. | **No construido** (existe la tabla `cola_sincronizacion`, no el servicio; la idempotencia sí). La web instalable (0040) no la cumple. |
 | [0013](decisiones/ADR-0013-cantidades-enteras.md) | Las cantidades son enteras. | Construido. |
 | [0014](decisiones/ADR-0014-venta-sin-existencia.md) | La existencia negativa es la deuda de reposición. | Construido. |
 | [0015](decisiones/ADR-0015-suscripcion-y-estados-de-empresa.md) | Un mes gratis y tres estados de empresa. | Construido. |
@@ -399,6 +441,7 @@ Cada decisión de arquitectura tiene su archivo en [`decisiones/`](decisiones/RE
 | [0037](decisiones/ADR-0037-la-sesion-va-en-una-cookie-httponly.md) | La sesión del navegador va en una cookie httpOnly. | Construido. |
 | [0038](decisiones/ADR-0038-el-impuesto-al-consumo-es-un-tipo-mas.md) | El impuesto al consumo (INC 8 %) es un tipo más del catálogo; `iva` es todo el impuesto e `inc` su parte. | Construido. |
 | [0039](decisiones/ADR-0039-cada-administrador-registra-su-negocio.md) | Cada administrador registra su propio negocio, con tope por origen y aceptación de términos guardada. | Construido; la verificación del correo, condición para publicar, no. |
+| [0040](decisiones/ADR-0040-la-app-del-celular-y-del-escritorio-es-la-web-instalable.md) | La app del celular y del escritorio es la web instalable: manifiesto y service worker a mano, sin Cache Storage. | Construido; en el celular, cuando SGIP esté publicado con HTTPS. |
 
 ## 12. Planes y límites
 
@@ -462,7 +505,7 @@ y apagar sigue permitido). Migración `V56__catalogo_publico.sql`.
 | Compras automáticas por proveedor (RF-60) | No construido. Sí existen las órdenes de compra y su recepción (`ServicioCompras`). |
 | Retenciones | Existe la tabla `venta_retenciones`; ningún código del back la usa. |
 | Operación sin conexión (ADR-0012) | Existen las tablas `cola_sincronizacion` y `descuadres_existencia`, que ningún código del back usa; no hay servicio de sincronización ni cola en el cliente. La idempotencia de venta y devolución sí está. |
-| Clientes de escritorio y móvil (React Native) | Solo una carpeta con un README. |
+| Apps de tienda (Google Play, App Store) y notificaciones al celular | No entran: el celular y el computador usan la web instalable (ADR-0040). Las carpetas `escritorio/` y `movil/` solo tienen un README que remite a ella. |
 | Listas de precios por servicio web o portal | Solo el lector de hojas de cálculo (.xlsx y .csv). |
 | Estado «borrador» y prórroga de una cotización | El estado existe en el esquema; la aplicación nunca lo escribe. |
 | Desactivar o reactivar un producto por la API | La entidad lo permite (`Producto.desactivar()`); no hay endpoint. |

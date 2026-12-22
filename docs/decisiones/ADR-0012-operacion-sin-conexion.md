@@ -72,3 +72,16 @@ ventas, que son hechos acumulativos, eso no importa; para datos
 editables, sí. Por eso la cola admite solo tres tipos de operación:
 venta, cierre de caja y ajuste de existencia. La edición de catálogo
 exige conexión.
+
+## Nota posterior: la web instalable (2026-12-22)
+
+Los clientes de escritorio y móvil de los que habla esta decisión no se van
+a construir en React Native: la ADR-0040 los reemplaza por la web
+instalable. La web instalable **no** cumple el motivo de esta decisión: no
+guarda nada en el aparato y no vende sin internet; la caja sigue exigiendo
+conexión (CU-15 E6).
+
+Esta decisión sigue vigente como diseño y sigue **sin construir**. Existen
+la tabla `cola_sincronizacion` y la idempotencia de venta y devolución; no
+hay almacén local ni cola en ningún cliente. Si se construye, tendrá que
+decidir en qué cliente vive el almacén local.
