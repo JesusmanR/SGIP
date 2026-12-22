@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 31 31">
+  <!-- El sello del menú (.marca-sello en src/estilos/armazon.css) en sus medidas CSS: caja de 31 con
+       radio 9; tres barras de ancho 4 separadas 2, centradas y apoyadas 8 por encima del borde inferior,
+       cada una girada 30° sobre su propio centro. Fuente de los PNG: scripts/generar-iconos.mjs. -->
+  <rect width="31" height="31" rx="9" fill="#6C54DF"/>
+  <g fill="#FFFFFF">
+    <rect x="7.5" y="16" width="4" height="7" rx="2" transform="rotate(30 9.5 19.5)"/>
+    <rect x="13.5" y="11" width="4" height="12" rx="2" transform="rotate(30 15.5 17)"/>
+    <rect x="19.5" y="7" width="4" height="16" rx="2" transform="rotate(30 21.5 15)"/>
+  </g>
+</svg>
