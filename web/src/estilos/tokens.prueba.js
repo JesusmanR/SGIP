@@ -73,10 +73,11 @@ const texto = [
   ['tinta-3', 'peligro-fondo'], ['tinta-3', 'info-fondo'], ['tinta-3', 'borde'],
 ]
 
-describe('sello del menú', () => {
-  it.each([['claro', CLARO], ['oscuro', OSCURO]])('el sello es el mismo morado en el tema %s y sus barras llegan a 3:1', (_, bloque) => {
-    expect(token('sello-fondo', bloque)).toBe('#6C54DF')
-    expect(contraste(token('sobre-chrome', bloque), token('sello-fondo', bloque))).toBeGreaterThanOrEqual(3)
+describe('marca', () => {
+  // La marca es una imagen (public/marca/sgip-s.svg) con los colores --marca-*: el sello de tres barras y su
+  // fondo morado se fueron, y un token sin uso invitaría a pintar con él.
+  it('ya no existe --sello-fondo', () => {
+    expect(css).not.toMatch(/--sello-fondo:/)
   })
 })
 

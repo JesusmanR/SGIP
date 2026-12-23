@@ -247,6 +247,27 @@ describe('pantalla de acceso', () => {
       expect(campo).toHaveAttribute('autocorrect', 'off')
     })
 
+    it('el formulario lleva la «S» de SGIP y el panel oscuro el ícono de la app, ambos decorativos', () => {
+      const formulario = document.querySelector('.acceso-formulario')
+      const enFormulario = formulario.querySelector('.acceso-logo img[src="/marca/sgip-s.svg"]')
+      expect(enFormulario).toHaveAttribute('alt', '')
+      expect(formulario.querySelector('.acceso-logo')).toHaveTextContent('SGIP')
+      const panel = document.querySelector('.acceso-marca')
+      // Sobre --chrome el morado de la «S» contrasta poco: ahí va la «S» clara sobre su cuadrado.
+      expect(panel.querySelector('img[src="/marca/sgip-s.svg"]')).toBeNull()
+      expect(panel.querySelector('.acceso-logo img[src="/icono.svg"]')).toHaveAttribute('alt', '')
+      expect(panel.querySelector('.acceso-logo')).toHaveTextContent('SGIP')
+    })
+
+    it('el logo del acceso fija el tamaño de la «S» y sigue oculto en el formulario de pantalla ancha', () => {
+      const css = readFileSync('src/estilos/acceso.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+      const s = css.match(/\.acceso \.acceso-logo \.marca-sgip__s\s*\{([^}]*)\}/)?.[1] ?? ''
+      expect(s).toMatch(/width:\s*40px/)
+      expect(s).toMatch(/height:\s*40px/)
+      expect(css).toMatch(/\.acceso \.acceso-logo\s*\{[^}]*gap:\s*var\(--espacio-2\)/)
+      expect(css).toMatch(/\.acceso--ingreso \.acceso-formulario \.acceso-logo\s*\{\s*display:\s*none/)
+    })
+
     it('el texto del panel de marca usa un token de texto sobre fondo oscuro, con contraste AA', () => {
       const css = readFileSync('src/estilos/acceso.css', 'utf8')
       const tokens = readFileSync('src/estilos/tokens.css', 'utf8')

@@ -3,6 +3,7 @@
  * estructura que importa para entrar (un solo h1, adónde lleva cada botón),
  * los planes leídos de `planes.js` y que el video nunca rompe la página.
  */
+import { readFileSync } from 'node:fs'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -175,6 +176,29 @@ describe('landing: video', () => {
     document.documentElement.setAttribute('data-tema', 'oscuro')
     const oscuro = pintar()
     expect(oscuro.container.querySelector('video')).toHaveAttribute('poster', '/landing/panel-oscuro.png')
+  })
+})
+
+describe('landing: marca', () => {
+  it('la cabecera y el pie llevan la «S» de SGIP, decorativa, junto al nombre', () => {
+    const { container } = pintar()
+    const enlace = screen.getByRole('link', { name: 'SGIP, ir al inicio' })
+    for (const sitio of [enlace, container.querySelector('.landing-pie-marca')]) {
+      const s = sitio.querySelector('.landing-marca img[src="/marca/sgip-s.svg"]')
+      expect(s).not.toBeNull()
+      expect(s).toHaveAttribute('alt', '')
+      expect(within(sitio).getByText('SGIP')).toBeVisible()
+    }
+    expect(container.querySelector('.landing-marca-sello')).toBeNull()
+  })
+
+  it('la «S» tiene ancho y alto fijos de 32 px, que ganan al height:auto de las imágenes', () => {
+    const css = readFileSync('src/estilos/landing.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const s = css.match(/\.landing-marca \.marca-sgip__s\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(s).toMatch(/width:\s*32px/)
+    expect(s).toMatch(/height:\s*32px/)
+    expect(css).toMatch(/\.landing-marca\s*\{[^}]*gap:\s*var\(--espacio-2\)/)
+    expect(css).not.toMatch(/landing-marca-sello/)
   })
 })
 

@@ -79,10 +79,18 @@ describe('insignia de la prueba que enlaza a «Mi plan»', () => {
   })
 })
 
-describe('sello y avatar del menú', () => {
-  it('el sello usa su propio fondo y barras de --sobre-chrome, iguales en ambos temas', () => {
-    expect(cuerpoDe(armazon, '.marca-sello')).toMatch(/background:\s*var\(--sello-fondo\)/)
-    expect(cuerpoDe(armazon, '.marca-sello i')).toMatch(/background:\s*var\(--sobre-chrome\)/)
+describe('marca y avatar del menú', () => {
+  it('la «S» de la marca mide 31 px y no se encoge; es una imagen, así que no pinta fondo propio', () => {
+    const s = cuerpoDe(armazon, '.marca .marca-sgip__s')
+    expect(s).toMatch(/width:\s*31px/)
+    expect(s).toMatch(/height:\s*31px/)
+    expect(s).toMatch(/flex:\s*none/)
+    expect(s).not.toMatch(/background/)
+    expect(cuerpoDe(armazon, '.marca')).toMatch(/gap:\s*var\(--espacio-2\)/)
+  })
+  it('ya no queda el sello de tres barras ni su token', () => {
+    expect(armazon).not.toMatch(/marca-sello/)
+    expect(armazon).not.toMatch(/--sello-fondo/)
   })
   it('el avatar usa --avatar-fondo con texto --sobre-chrome', () => {
     const c = cuerpoDe(armazon, '.menu-avatar')

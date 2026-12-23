@@ -211,7 +211,7 @@ describe('el aviso sin conexión', () => {
     const html = await avisoSinConexion()
     expect(html).toContain('sgip.tema')
     expect(html).toContain('prefers-color-scheme')
-    for (const color of ['#F7F7F9', '#14121C', '#6C54DF', '#A594FF', '#1E1B2E', '#ECEAF5', '#FFFFFF', '#F2F0FA']) {
+    for (const color of ['#F7F7F9', '#14121C', '#6C54DF', '#A594FF', '#1E1B2E', '#ECEAF5', '#FFFFFF']) {
       expect(html).toContain(color)
     }
     expect(correrScriptTema(html, { guardado: 'oscuro', aparatoOscuro: false }).tema).toBe('oscuro')
@@ -225,10 +225,23 @@ describe('el aviso sin conexión', () => {
   it('los colores del aviso coinciden con tokens.css, tema por tema', async () => {
     const html = await avisoSinConexion()
     const css = html.match(/<style>([\s\S]*?)<\/style>/)[1]
-    const nombres = ['lienzo', 'tinta', 'acento', 'sobre-acento', 'sobre-chrome', 'sello-fondo']
+    const nombres = ['lienzo', 'tinta', 'acento', 'sobre-acento']
     for (const nombre of nombres) {
       expect(token(bloqueClaro(css), nombre), `claro --${nombre}`).toBe(token(bloqueClaro(tokens), nombre))
       expect(token(bloqueOscuro(css), nombre), `oscuro --${nombre}`).toBe(token(bloqueOscuro(tokens), nombre))
+    }
+  })
+
+  it('el CSS del aviso no arrastra restos: cada clase está en su marcado y cada variable se usa', async () => {
+    const html = await avisoSinConexion()
+    const css = html.match(/<style>([\s\S]*?)<\/style>/)[1]
+    const cuerpo = html.slice(html.indexOf('<body>'))
+    const clases = new Set([...cuerpo.matchAll(/\sclass="([^"]+)"/g)].flatMap((m) => m[1].split(/\s+/)))
+    for (const [, clase] of css.matchAll(/\.([a-z][\w-]*)\s*[{,:\s]/gi)) {
+      expect(clases.has(clase), `.${clase} no aparece en el aviso`).toBe(true)
+    }
+    for (const [, variable] of css.matchAll(/(--[\w-]+):/g)) {
+      expect(css, `${variable} se define y no se usa`).toContain(`var(${variable})`)
     }
   })
 
