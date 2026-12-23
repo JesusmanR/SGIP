@@ -16,7 +16,7 @@
 - Colores: el manifiesto y el aviso de `sw.js` no pueden importar `tokens.css`; usan copias exactas de `--sello-fondo` `#6C54DF`, `--sobre-chrome` `#FFFFFF`, `--lienzo` `#F7F7F9` (claro) y `#14121C` (oscuro), `--tinta` `#1E1B2E` (claro) y `#ECEAF5` (oscuro), `--acento` `#6C54DF` (claro) y `#A594FF` (oscuro), `--sobre-acento` `#FFFFFF` (claro) y `#14121C` (oscuro), `--sobre-chrome` `#FFFFFF` (claro) y `#F2F0FA` (oscuro). Una prueba las compara con `tokens.css`, leyendo el bloque `:root` claro aparte del oscuro.
 - Ícono = el sello del menú (`.marca-sello` de `armazon.css`): cuadrado redondeado `--sello-fondo` con tres barras `--sobre-chrome` de alto 7, 12 y 16 sobre 31, ancho 4, giradas 30°, alineadas abajo. Nunca los logos `docs/mockups/svg/Logo-*` (no se suben).
 - Textos exactos: botón «Instalar SGIP»; página suelta «No se pudo conectar con SGIP.» + «Revisa tu internet y vuelve a intentarlo.» + botón «Reintentar».
-- Manifiesto: `name` «SGIP · Inventario y ventas», `short_name` «SGIP», `id` «/», `scope` «/», `start_url` «/app», `display` «standalone», `lang` «es-CO», `theme_color` `#6C54DF`, `background_color` `#F7F7F9`.
+- Manifiesto: `name` «SGIP · Inventario y ventas», `short_name` «SGIP», `id` «/», `scope` «/», `start_url` «/app», `display` «standalone», `lang` «es-CO», `theme_color` `#F7F7F9`, `background_color` `#F7F7F9`.
 - El service worker no usa Cache Storage. Filtro de `/api` igual a `servidor-entrega.mjs` (`/api`, `/api/…`, `/api?…`).
 - La franja sin conexión de la app ya existe (`AvisoConexion.jsx`) y no se toca.
 - Pruebas: `*.prueba.js(x)` con Vitest; e2e solo Chrome. Interfaz con la skill `impeccable`, modo Operate.
