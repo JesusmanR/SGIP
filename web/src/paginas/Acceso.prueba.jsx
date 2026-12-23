@@ -249,23 +249,22 @@ describe('pantalla de acceso', () => {
 
     it('el formulario lleva la «S» de SGIP y el panel oscuro el ícono de la app, ambos decorativos', () => {
       const formulario = document.querySelector('.acceso-formulario')
-      const enFormulario = formulario.querySelector('.acceso-logo img[src="/marca/sgip-s.svg"]')
+      const enFormulario = formulario.querySelector('.marca-sgip img[src="/marca/sgip-s.svg"]')
       expect(enFormulario).toHaveAttribute('alt', '')
-      expect(formulario.querySelector('.acceso-logo')).toHaveTextContent('SGIP')
+      expect(formulario.querySelector('.marca-sgip')).toHaveTextContent('SGIP')
       const panel = document.querySelector('.acceso-marca')
       // Sobre --chrome el morado de la «S» contrasta poco: ahí va la «S» clara sobre su cuadrado.
       expect(panel.querySelector('img[src="/marca/sgip-s.svg"]')).toBeNull()
-      expect(panel.querySelector('.acceso-logo img[src="/icono.svg"]')).toHaveAttribute('alt', '')
-      expect(panel.querySelector('.acceso-logo')).toHaveTextContent('SGIP')
+      expect(panel.querySelector('.marca-sgip img[src="/icono.svg"]')).toHaveAttribute('alt', '')
+      expect(panel.querySelector('.marca-sgip')).toHaveTextContent('SGIP')
     })
 
-    it('el logo del acceso fija el tamaño de la «S» y sigue oculto en el formulario de pantalla ancha', () => {
+    it('la marca del acceso conserva su sitio: margen propio y oculta en el formulario de pantalla ancha', () => {
       const css = readFileSync('src/estilos/acceso.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-      const s = css.match(/\.acceso \.acceso-logo \.marca-sgip__s\s*\{([^}]*)\}/)?.[1] ?? ''
-      expect(s).toMatch(/width:\s*40px/)
-      expect(s).toMatch(/height:\s*40px/)
-      expect(css).toMatch(/\.acceso \.acceso-logo\s*\{[^}]*gap:\s*var\(--espacio-2\)/)
-      expect(css).toMatch(/\.acceso--ingreso \.acceso-formulario \.acceso-logo\s*\{\s*display:\s*none/)
+      expect(css).not.toMatch(/acceso-logo/)
+      expect(css).toMatch(/\.acceso \.marca-sgip--acceso\s*\{[^}]*margin:\s*0 0 var\(--espacio-5\)/)
+      expect(css).toMatch(/\.acceso--ingreso \.acceso-formulario \.marca-sgip--acceso\s*\{\s*display:\s*none/)
+      expect(css).toMatch(/\.acceso--ingreso \.acceso-marca \.marca-sgip--acceso\s*\{[^}]*color:\s*var\(--sobre-chrome\)/)
     })
 
     it('el texto del panel de marca usa un token de texto sobre fondo oscuro, con contraste AA', () => {

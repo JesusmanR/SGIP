@@ -80,17 +80,15 @@ describe('insignia de la prueba que enlaza a «Mi plan»', () => {
 })
 
 describe('marca y avatar del menú', () => {
-  it('la «S» de la marca mide 31 px y no se encoge; es una imagen, así que no pinta fondo propio', () => {
-    const s = cuerpoDe(armazon, '.marca .marca-sgip__s')
+  it('la «S» de la marca mide 31 px (comun.css, con la pieza MarcaSgip)', () => {
+    const s = cuerpoDe(leer('comun'), '.marca-sgip--menu .marca-sgip__s')
     expect(s).toMatch(/width:\s*31px/)
     expect(s).toMatch(/height:\s*31px/)
-    expect(s).toMatch(/flex:\s*none/)
-    expect(s).not.toMatch(/background/)
-    expect(cuerpoDe(armazon, '.marca')).toMatch(/gap:\s*var\(--espacio-2\)/)
   })
   it('ya no queda el sello de tres barras ni su token', () => {
     expect(armazon).not.toMatch(/marca-sello/)
     expect(armazon).not.toMatch(/--sello-fondo/)
+    expect(cuerpoDe(armazon, '.marca-sgip--menu')).toMatch(/font:\s*800 20px/)
   })
   it('el avatar usa --avatar-fondo con texto --sobre-chrome', () => {
     const c = cuerpoDe(armazon, '.menu-avatar')

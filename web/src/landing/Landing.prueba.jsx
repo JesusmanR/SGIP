@@ -184,7 +184,7 @@ describe('landing: marca', () => {
     const { container } = pintar()
     const enlace = screen.getByRole('link', { name: 'SGIP, ir al inicio' })
     for (const sitio of [enlace, container.querySelector('.landing-pie-marca')]) {
-      const s = sitio.querySelector('.landing-marca img[src="/marca/sgip-s.svg"]')
+      const s = sitio.querySelector('.marca-sgip--landing img[src="/marca/sgip-s.svg"]')
       expect(s).not.toBeNull()
       expect(s).toHaveAttribute('alt', '')
       expect(within(sitio).getByText('SGIP')).toBeVisible()
@@ -192,13 +192,10 @@ describe('landing: marca', () => {
     expect(container.querySelector('.landing-marca-sello')).toBeNull()
   })
 
-  it('la «S» tiene ancho y alto fijos de 32 px, que ganan al height:auto de las imágenes', () => {
+  it('landing.css ya no dibuja el sello: solo da la letra del nombre', () => {
     const css = readFileSync('src/estilos/landing.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-    const s = css.match(/\.landing-marca \.marca-sgip__s\s*\{([^}]*)\}/)?.[1] ?? ''
-    expect(s).toMatch(/width:\s*32px/)
-    expect(s).toMatch(/height:\s*32px/)
-    expect(css).toMatch(/\.landing-marca\s*\{[^}]*gap:\s*var\(--espacio-2\)/)
-    expect(css).not.toMatch(/landing-marca-sello/)
+    expect(css).not.toMatch(/landing-marca/)
+    expect(css).toMatch(/\.marca-sgip--landing\s*\{[^}]*font:\s*800 21px/)
   })
 })
 
