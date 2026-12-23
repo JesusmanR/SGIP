@@ -21,13 +21,13 @@ function agrupar(lista) {
 
 /**
  * Menú lateral: marca, negocio actual, enlaces del rol agrupados, «Instalar SGIP» (si el navegador lo
- * ofrece) y perfil con «Salir». Los
- * mismos elementos sirven a escritorio y al cajón del celular: cambia solo
- * el CSS, así que no hay dos copias que mantener ni leer. En escritorio `plegado` lo reduce a una
+ * ofrece) y perfil con «Salir». Los mismos elementos sirven a escritorio y al cajón del celular: cambia
+ * solo el CSS, así que no hay dos copias que mantener ni leer. En escritorio `plegado` lo reduce a una
  * columna de íconos; los rótulos quedan en el DOM (texto oculto solo a la vista) para el lector.
  */
 export default function MenuLateral({ id, rol, abierto, plegado = false, nombre, alSalir, alCerrar, alPlegar }) {
   const raiz = useRef(null)
+  const salir = useRef(null)
   const { pathname } = useLocation()
   const miPlan = useMiPlan()
   const instalacion = useInstalacion()
@@ -52,6 +52,15 @@ export default function MenuLateral({ id, rol, abierto, plegado = false, nombre,
     const ultimo = dentro[dentro.length - 1]
     if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus() }
     else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus() }
+  }
+
+  /**
+   * El botón de instalar desaparece en cuanto se pulsa (el aviso del navegador sirve una sola vez): antes
+   * de que se vaya, el foco pasa a «Salir», su vecino, para que el teclado no vuelva al principio de la página.
+   */
+  function alInstalar() {
+    salir.current?.focus()
+    instalacion.instalar()
   }
 
   return (
@@ -103,7 +112,7 @@ export default function MenuLateral({ id, rol, abierto, plegado = false, nombre,
       {/* Solo donde el navegador ofrece instalar (Chrome y Edge); dentro de la app instalada no sale. */}
       {instalacion.puede && (
         <button
-          type="button" className="menu-instalar" onClick={instalacion.instalar}
+          type="button" className="menu-instalar" onClick={alInstalar}
           aria-label={plegado ? 'Instalar SGIP' : undefined} title={plegado ? 'Instalar SGIP' : undefined}
         >
           <Icono nombre="download" tamano={18} />
@@ -116,7 +125,7 @@ export default function MenuLateral({ id, rol, abierto, plegado = false, nombre,
           <strong className="menu-nombre">{nombre}</strong>
           <small>{etiquetaDeRol(rol)}</small>
         </span>
-        <button type="button" className="menu-salir" aria-label="Salir" title={plegado ? 'Salir' : undefined} onClick={alSalir}>
+        <button ref={salir} type="button" className="menu-salir" aria-label="Salir" title={plegado ? 'Salir' : undefined} onClick={alSalir}>
           <Icono nombre="logout" tamano={17} />
         </button>
       </section>
