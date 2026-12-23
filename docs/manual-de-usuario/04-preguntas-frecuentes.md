@@ -85,10 +85,12 @@ Por seguridad: al cerrar la ventana de SGIP, la sesión se cierra. Cada vez que 
 Sí. Mientras la app siga abierta, aunque esté en segundo plano, tu sesión sigue activa. Al terminar, pulsa «Salir» y usa el bloqueo de tu computador o celular (clave, huella o patrón).
 
 **¿La app funciona sin internet?**
-No. Necesita internet, igual que la web: no se puede vender sin conexión. Si la abres sin conexión verás «No se pudo conectar con SGIP. Revisa tu internet y vuelve a intentarlo.» Cuando vuelva la conexión, pulsa «Reintentar».
+No. Necesita conexión con SGIP, igual que la web: en internet cuando SGIP esté publicado y, en este computador, la muestra encendida. No se puede vender sin conexión. Si la abres sin conexión verás «No se pudo conectar con SGIP. Revisa tu internet y vuelve a intentarlo.» Cuando vuelva la conexión, pulsa «Reintentar».
 
 **En este computador, la app dice «No se pudo conectar con SGIP.»**
-La app instalada en este computador necesita la muestra encendida. Enciéndela como siempre y pulsa «Reintentar». Si sigue igual, abre SGIP en el navegador con la dirección que te indica la muestra al encenderse.
+La app instalada en este computador necesita la muestra encendida. Enciéndela como siempre y pulsa «Reintentar».
+
+Si sigue igual, puede que la muestra haya arrancado en otra dirección. La app instalada solo funciona en la dirección desde la que la instalaste (por ejemplo, `http://127.0.0.1:5173`). Abre SGIP en el navegador con la dirección que te indica la muestra al encenderse y vuelve a instalarla desde ahí, con «Instalar SGIP» en el menú.
 
 **¿La app guarda los datos de mi negocio en el aparato?**
 No. Instalarla no guarda nada más de lo que ya guarda la web: las ventas, los clientes y los precios se piden a SGIP cada vez. El navegador puede guardar unos días las fotos de los productos, igual que cuando usas SGIP en la web.

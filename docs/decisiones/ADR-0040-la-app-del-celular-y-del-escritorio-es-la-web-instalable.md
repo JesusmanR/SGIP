@@ -112,4 +112,13 @@ lleva `serviceWorkers: 'block'` para que los specs con `page.route` no
 cambien de resultado. Solo `15-instalable.spec.js` los permite.
 
 **Lo que no entra.** Tiendas de apps, notificaciones al celular y trabajar sin
-internet.
+internet. Tampoco dos cosas que traía el plan anterior y que quedan como
+trabajo futuro posible, no como pendiente de esta entrega:
+
+- **El reparto por canal.** La tabla del README raíz y el antiguo
+  `movil/README.md` dejaban al super administrador y al administrador sin
+  acceso desde el teléfono (pantallas densas). La web instalable es la misma
+  web: cada rol entra igual desde el computador y desde el celular.
+- **Leer códigos de barras o QR con la cámara.** Lo prometían el antiguo
+  `movil/README.md` y el mockup P-10 «Lectura de código de barras»
+  (`docs/mockups/README.txt`, línea 52). La web instalable no usa la cámara.
