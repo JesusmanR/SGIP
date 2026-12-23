@@ -36,18 +36,8 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
    no ayuda, como en .armazon-contenido. El siguiente Tab ya cae en un control con su anillo. */
 .menu-lateral:focus { outline: none; }
 .menu-cabeza { display: flex; align-items: center; justify-content: space-between; padding: 0 10px 16px; }
-.marca {
-  display: flex; align-items: center; gap: 10px;
-  font: 800 20px/1 var(--familia-titulo); letter-spacing: -.035em; color: var(--tinta);
-}
-.marca-sello {
-  width: 31px; height: 31px; border-radius: 9px; background: var(--sello-fondo);
-  display: flex; justify-content: center; align-items: flex-end; gap: 2px; padding-bottom: 8px;
-}
-.marca-sello i { display: block; width: 4px; border-radius: 4px; background: var(--sobre-chrome); transform: rotate(30deg); }
-.marca-sello i:nth-child(1) { height: 7px; }
-.marca-sello i:nth-child(2) { height: 12px; }
-.marca-sello i:nth-child(3) { height: 16px; }
+/* La letra del nombre junto a la «S» (MarcaSgip; la «S» y su tamaño, en comun.css). Plegado queda solo la «S». */
+.marca-sgip--menu { font: 800 20px/1 var(--familia-titulo); letter-spacing: -.035em; color: var(--tinta); }
 .menu-cerrar { display: none; }
 /* «Contraer/Expandir menú»: solo en escritorio (ver más abajo); en el celular manda el botón «Menú». */
 .menu-plegar {
@@ -207,7 +197,7 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
     clip-path: inset(50%); white-space: nowrap; border: 0;
   }
   .menu-lateral.plegado .menu-cabeza { flex-direction: column; gap: var(--espacio-3); padding: 0 0 16px; }
-  .menu-lateral.plegado .marca { gap: 0; }
+  .menu-lateral.plegado .marca-sgip--menu { gap: 0; }
   .menu-lateral.plegado .menu-negocio { display: none; }
   /* Plegado no hay fila: el candado, pequeño, se posa en la esquina superior derecha del ícono. */
   .menu-lateral.plegado nav a { position: relative; }

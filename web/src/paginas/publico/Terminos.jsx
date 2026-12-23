@@ -1,5 +1,6 @@
 import { useEffect, useId } from 'react'
 import { Link } from 'react-router'
+import MarcaSgip from '../../componentes/comun/MarcaSgip.jsx'
 import { TERMINOS } from './terminos.js'
 import '../../estilos/acceso.css'
 
@@ -37,7 +38,7 @@ export default function Terminos() {
   return (
     <main className="acceso acceso--terminos">
       <article>
-        <p className="acceso-logo">SGIP</p>
+        <MarcaSgip variante="acceso" />
         <h1>Términos de uso y política de datos</h1>
         <p className="sub">Versión {version}, del {fecha}.</p>
 

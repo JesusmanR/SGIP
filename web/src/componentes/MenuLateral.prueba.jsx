@@ -62,6 +62,23 @@ describe('menú lateral', () => {
     }
   })
 
+  it('la marca es la «S» de SGIP, decorativa, con el nombre a la vista', async () => {
+    const { container } = dibujar()
+    await screen.findByText('Tornillos del Sur')
+    const s = container.querySelector('.menu-cabeza img[src="/marca/sgip-s.svg"]')
+    expect(s).not.toBeNull()
+    expect(s).toHaveAttribute('alt', '')
+    expect(within(container.querySelector('.menu-cabeza')).getByText('SGIP')).toBeVisible()
+    expect(container.querySelector('.marca-sello')).toBeNull()
+  })
+
+  it('plegado conserva la «S» y deja el nombre para el lector de pantalla', async () => {
+    const { container } = dibujar({ plegado: true })
+    await screen.findByText('Tornillos del Sur')
+    expect(container.querySelector('.menu-cabeza img[src="/marca/sgip-s.svg"]')).not.toBeNull()
+    expect(within(container.querySelector('.menu-cabeza')).getByText('SGIP')).toHaveClass('menu-rotulo')
+  })
+
   it('muestra la tarjeta del negocio, salvo para SUPER_ADMIN', async () => {
     const { unmount } = dibujar()
     expect(await screen.findByText('NEGOCIO ACTUAL')).toBeInTheDocument()

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import Aviso from '../componentes/comun/Aviso.jsx'
 import Campo from '../componentes/comun/Campo.jsx'
+import MarcaSgip from '../componentes/comun/MarcaSgip.jsx'
 import { api, ErrorApi } from '../servicios/api.js'
 import { guardarSesion, inicioSegunRol } from '../servicios/sesion.js'
 import EntradaClave from './acceso/EntradaClave.jsx'
@@ -68,7 +69,7 @@ export default function Acceso() {
   return (
     <main className="acceso acceso--ingreso">
       <section className="acceso-formulario">
-        <p className="acceso-logo">SGIP</p>
+        <MarcaSgip variante="acceso" />
         <form onSubmit={enviar}>
           <p className="acceso-rotulo">Bienvenido de nuevo</p>
           <h1>Inicia sesión en tu cuenta</h1>

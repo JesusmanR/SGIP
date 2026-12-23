@@ -203,14 +203,15 @@ describe('el aviso sin conexión', () => {
     expect(html).not.toMatch(/<script[^>]*\ssrc/)
     expect(html).not.toMatch(/<img[^>]*\ssrc/)
     expect(html).not.toContain('@font-face')
-    expect(html).not.toMatch(/url\(/)
+    // url(#id) apunta a un degradado de la misma página; cualquier otra url() sería un recurso externo.
+    expect(html).not.toMatch(/url\((?!#)/)
   })
 
   it('el aviso toma el tema guardado', async () => {
     const html = await avisoSinConexion()
     expect(html).toContain('sgip.tema')
     expect(html).toContain('prefers-color-scheme')
-    for (const color of ['#F7F7F9', '#14121C', '#6C54DF', '#A594FF', '#1E1B2E', '#ECEAF5', '#FFFFFF', '#F2F0FA']) {
+    for (const color of ['#F7F7F9', '#14121C', '#6C54DF', '#A594FF', '#1E1B2E', '#ECEAF5', '#FFFFFF']) {
       expect(html).toContain(color)
     }
     expect(correrScriptTema(html, { guardado: 'oscuro', aparatoOscuro: false }).tema).toBe('oscuro')
@@ -224,10 +225,23 @@ describe('el aviso sin conexión', () => {
   it('los colores del aviso coinciden con tokens.css, tema por tema', async () => {
     const html = await avisoSinConexion()
     const css = html.match(/<style>([\s\S]*?)<\/style>/)[1]
-    const nombres = ['lienzo', 'tinta', 'acento', 'sobre-acento', 'sobre-chrome', 'sello-fondo']
+    const nombres = ['lienzo', 'tinta', 'acento', 'sobre-acento']
     for (const nombre of nombres) {
       expect(token(bloqueClaro(css), nombre), `claro --${nombre}`).toBe(token(bloqueClaro(tokens), nombre))
       expect(token(bloqueOscuro(css), nombre), `oscuro --${nombre}`).toBe(token(bloqueOscuro(tokens), nombre))
+    }
+  })
+
+  it('el CSS del aviso no arrastra restos: cada clase está en su marcado y cada variable se usa', async () => {
+    const html = await avisoSinConexion()
+    const css = html.match(/<style>([\s\S]*?)<\/style>/)[1]
+    const cuerpo = html.slice(html.indexOf('<body>'))
+    const clases = new Set([...cuerpo.matchAll(/\sclass="([^"]+)"/g)].flatMap((m) => m[1].split(/\s+/)))
+    for (const [, clase] of css.matchAll(/\.([a-z][\w-]*)\s*[{,:\s]/gi)) {
+      expect(clases.has(clase), `.${clase} no aparece en el aviso`).toBe(true)
+    }
+    for (const [, variable] of css.matchAll(/(--[\w-]+):/g)) {
+      expect(css, `${variable} se define y no se usa`).toContain(`var(${variable})`)
     }
   })
 
@@ -243,14 +257,19 @@ describe('el aviso sin conexión', () => {
     expect(correrScriptTema(html, { guardado: 'claro' }).barra).toBe('#F7F7F9')
   })
 
-  it('el sello del aviso es el del ícono y no se lee en voz alta', async () => {
+  it('la «S» del aviso es copia de marca/sgip-s.svg y no se lee en voz alta', async () => {
     const html = await avisoSinConexion()
-    const sello = html.match(/<svg[\s\S]*?<\/svg>/)?.[0] ?? ''
-    expect(sello).toContain('aria-hidden="true"')
-    expect(sello).toContain('viewBox="0 0 31 31"')
-    const icono = readFileSync('public/icono.svg', 'utf8')
-    const barras = (svg) => [...svg.matchAll(/<rect x="[^"]+" y="[^"]+" width="4" height="(\d+)"[^>]*transform="rotate\(30 [^)]+\)"/g)].map((m) => m[1])
-    expect(barras(sello)).toEqual(['7', '12', '16'])
-    expect(barras(sello)).toEqual(barras(icono))
+    const enLinea = html.match(/<svg\b[^>]*>[\s\S]*?<\/svg>/)?.[0] ?? ''
+    const etiqueta = (svg) => svg.match(/<svg\b[^>]*>/)?.[0] ?? ''
+    const viewBox = (svg) => etiqueta(svg).match(/\sviewBox="([^"]+)"/)?.[1]
+    // Lo de adentro, sin comentarios y con los espacios normalizados.
+    const interior = (svg) => svg.replace(/<!--[\s\S]*?-->/g, '').replace(/^[\s\S]*?<svg\b[^>]*>|<\/svg>[\s\S]*$/g, '')
+      .replace(/\s+/g, ' ').replace(/>\s+</g, '><').trim()
+    const marca = readFileSync('public/marca/sgip-s.svg', 'utf8')
+    expect(etiqueta(enLinea)).toContain('aria-hidden="true"')
+    expect(etiqueta(enLinea)).toContain('focusable="false"')
+    expect(viewBox(enLinea)).toBe(viewBox(marca))
+    expect(interior(enLinea).length).toBeGreaterThan(0)
+    expect(interior(enLinea)).toBe(interior(marca))
   })
 })

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import Aviso from '../componentes/comun/Aviso.jsx'
 import Campo from '../componentes/comun/Campo.jsx'
+import MarcaSgip from '../componentes/comun/MarcaSgip.jsx'
 import { api, ErrorApi } from '../servicios/api.js'
 import EntradaClave from './acceso/EntradaClave.jsx'
 import '../estilos/acceso.css'
@@ -114,7 +115,7 @@ export default function RecuperarClave() {
 
   return (
     <main className="acceso acceso--clave">
-      <p className="acceso-logo">SGIP</p>
+      <MarcaSgip variante="acceso" />
       {paso === 1 ? (
         <form className="tarjeta" onSubmit={enviarCorreo}>
           <h1>Recupera tu contraseña</h1>

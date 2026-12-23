@@ -63,3 +63,13 @@ Qué pasa con los logos de Black Steel Parts en Aurora (versiones
 `Logo-Black-Steel-Parts-Aurora-Mist*`, nacidas con la paleta anterior):
 si se redibujan en morado, se conservan como marca de la empresa o se
 retiran. Queda abierto; este ADR no toca esos archivos.
+
+## Nota posterior: el naranja del logo (2026-12-23)
+
+SGIP tiene logo propio, la «S» con toldo
+([diseño](../superpowers/specs/2026-12-22-logo-sgip-design.md)), y trae un
+naranja que esta decisión no tenía. Vive solo dentro del logo: `tokens.css`
+lo guarda como referencia de marca (`--marca-morado`, `--marca-morado-claro`,
+`--marca-naranja`, `--marca-naranja-claro`, iguales en los dos temas), no
+como color de interfaz. El acento sigue siendo el morado de esta decisión,
+y el pendiente sobre los logos de Black Steel Parts sigue abierto.
