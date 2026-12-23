@@ -38,17 +38,18 @@
   --sobre-acento:    #FFFFFF;   /* texto sobre acento y peligro */
   --sobre-chrome:    #FFFFFF;   /* texto claro sobre el panel oscuro (--chrome) del acceso y de la landing, y sobre el avatar */
 
+  --avatar-fondo:    #252431;   /* avatar del pie del menú */
+  --velo:            rgba(30, 27, 46, .45);   /* fondo tras un diálogo */
+
   /* ── Colores del logo ───────────────────────────────────────────── */
   /* La «S» con toldo (public/marca/sgip-s.svg, icono.svg y favicon.svg)
      usa solo estos y el blanco; lo exige servicios/instalable.prueba.js.
      Iguales en los dos temas. Son referencia de marca, no colores de
      interfaz: el naranja vive solo dentro del logo. */
-  --marca-morado:       #6C54DF;
-  --marca-morado-claro: #A996FC;
-  --marca-naranja:      #FF9D2C;
+  --marca-morado:        #6C54DF;
+  --marca-morado-claro:  #A996FC;
+  --marca-naranja:       #FF9D2C;
   --marca-naranja-claro: #FFB662;
-  --avatar-fondo:    #252431;   /* avatar del pie del menú */
-  --velo:            rgba(30, 27, 46, .45);   /* fondo tras un diálogo */
 
   /* ── Texto ──────────────────────────────────────────────────────── */
   --tinta:           #1E1B2E;   /* texto principal */

@@ -74,8 +74,8 @@ const texto = [
 ]
 
 describe('marca', () => {
-  // La marca es una imagen (public/marca/sgip-s.svg) con los colores --marca-*: el sello de tres barras y su
-  // fondo morado se fueron, y un token sin uso invitaría a pintar con él.
+  // El sello de tres barras se fue con su fondo --sello-fondo. La marca es ahora una imagen
+  // (public/marca/sgip-s.svg); sus colores --marca-* son referencia del SVG y los vigila instalable.prueba.js.
   it('ya no existe --sello-fondo', () => {
     expect(css).not.toMatch(/--sello-fondo:/)
   })

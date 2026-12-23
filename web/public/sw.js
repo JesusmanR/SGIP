@@ -51,7 +51,7 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 main { width: 100%; max-width: 26rem; text-align: center; }
-.sello { display: block; width: 48px; height: 48px; margin: 0 auto 1.75rem; }
+.marca { display: block; width: 48px; height: 48px; margin: 0 auto 1.75rem; }
 h1 { margin: 0 0 .5rem; font-size: 1.375rem; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
 p { margin: 0 0 1.75rem; text-wrap: pretty; }
 button {
@@ -69,7 +69,7 @@ button:focus-visible { outline: 3px solid var(--acento); outline-offset: 3px; }
 </head>
 <body>
 <main>
-<svg class="sello" viewBox="0 0 640 640" aria-hidden="true" focusable="false">
+<svg class="marca" viewBox="0 0 640 640" aria-hidden="true" focusable="false">
 <defs>
   <linearGradient id="sgip-s-cara" gradientUnits="userSpaceOnUse" x1="60" y1="280" x2="400" y2="480">
     <stop offset="0" stop-color="#A996FC"/>
