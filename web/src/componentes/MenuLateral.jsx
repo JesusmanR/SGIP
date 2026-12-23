@@ -27,7 +27,6 @@ function agrupar(lista) {
  */
 export default function MenuLateral({ id, rol, abierto, plegado = false, nombre, alSalir, alCerrar, alPlegar }) {
   const raiz = useRef(null)
-  const salir = useRef(null)
   const { pathname } = useLocation()
   const miPlan = useMiPlan()
   const instalacion = useInstalacion()
@@ -50,21 +49,25 @@ export default function MenuLateral({ id, rol, abierto, plegado = false, nombre,
       .filter((el) => getComputedStyle(el).display !== 'none')
     const primero = dentro[0]
     const ultimo = dentro[dentro.length - 1]
-    if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus() }
+    // Con el foco en el propio menú (lo deja ahí «Instalar SGIP»), Tab entra por un extremo u otro.
+    if (document.activeElement === raiz.current) { e.preventDefault(); (e.shiftKey ? ultimo : primero).focus() }
+    else if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus() }
     else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus() }
   }
 
   /**
    * El botón de instalar desaparece en cuanto se pulsa (el aviso del navegador sirve una sola vez): antes
-   * de que se vaya, el foco pasa a «Salir», su vecino, para que el teclado no vuelva al principio de la página.
+   * de que se vaya, el foco pasa al propio menú, para que el teclado no vuelva al principio de la página.
+   * No a «Salir», su vecino: cierra la sesión sin confirmar, y un Enter mantenido o el Enter o Espacio
+   * que siguen a cancelar el diálogo la cerrarían. El menú no hace nada al pulsarlo.
    */
   function alInstalar() {
-    salir.current?.focus()
+    raiz.current?.focus()
     instalacion.instalar()
   }
 
   return (
-    <aside ref={raiz} id={id} className={`menu-lateral${abierto ? ' abierto' : ''}${plegado ? ' plegado' : ''}`} onKeyDown={alTeclear}>
+    <aside ref={raiz} id={id} tabIndex={-1} className={`menu-lateral${abierto ? ' abierto' : ''}${plegado ? ' plegado' : ''}`} onKeyDown={alTeclear}>
       <div className="menu-cabeza">
         <span className="marca"><span className="marca-sello" aria-hidden="true"><i /><i /><i /></span><span className="menu-rotulo">SGIP</span></span>
         <button
@@ -125,7 +128,7 @@ export default function MenuLateral({ id, rol, abierto, plegado = false, nombre,
           <strong className="menu-nombre">{nombre}</strong>
           <small>{etiquetaDeRol(rol)}</small>
         </span>
-        <button ref={salir} type="button" className="menu-salir" aria-label="Salir" title={plegado ? 'Salir' : undefined} onClick={alSalir}>
+        <button type="button" className="menu-salir" aria-label="Salir" title={plegado ? 'Salir' : undefined} onClick={alSalir}>
           <Icono nombre="logout" tamano={17} />
         </button>
       </section>

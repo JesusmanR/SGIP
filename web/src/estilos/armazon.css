@@ -32,6 +32,9 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
   display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;
   padding: 20px 18px 16px;
 }
+/* Tras «Instalar SGIP» el foco pasa al propio menú (tabindex -1): un anillo alrededor de toda la columna
+   no ayuda, como en .armazon-contenido. El siguiente Tab ya cae en un control con su anillo. */
+.menu-lateral:focus { outline: none; }
 .menu-cabeza { display: flex; align-items: center; justify-content: space-between; padding: 0 10px 16px; }
 .marca {
   display: flex; align-items: center; gap: 10px;
