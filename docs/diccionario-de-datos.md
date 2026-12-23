@@ -1646,7 +1646,7 @@ Cada abono (de una devolución) y cada uso (en una venta) del saldo a favor, par
 
 ### cola_sincronizacion
 
-Cola de operaciones hechas sin conexión, con clave de idempotencia (ADR-0012). Parte del diseño de los clientes de escritorio y móvil; **el back construido no la usa**.
+Cola de operaciones hechas sin conexión, con clave de idempotencia (ADR-0012). Parte del diseño de los clientes de escritorio y móvil, que no se construyeron: la app del celular y del computador es la web instalable (ADR-0040), que no vende sin conexión, así que la ADR-0012 sigue sin construir. **El back construido no la usa**.
 
 *Uso en el back construido:* esquema previsto, sin uso en el back.
 

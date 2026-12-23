@@ -3,6 +3,8 @@
 // primera pintura ya sale con el tema correcto y no hay destello claro al cargar.
 export const CLAVE_TEMA = 'sgip.tema'
 const TEMAS = ['claro', 'oscuro']
+// Color de la barra de la ventana (theme-color) = --lienzo de cada tema en tokens.css; index.html usa los mismos.
+const COLOR_BARRA = { claro: '#F7F7F9', oscuro: '#14121C' }
 
 /** Tema guardado y válido, o null (el almacenamiento puede estar bloqueado). */
 function temaGuardado() {
@@ -22,11 +24,17 @@ export function temaInicial() {
   return oscuro ? 'oscuro' : 'claro'
 }
 
-/** Pone el tema en la raíz del documento: `data-tema` para los tokens y `color-scheme` para los controles del navegador. */
+/**
+ * Pone el tema en la raíz del documento: `data-tema` para los tokens, `color-scheme` para los controles del
+ * navegador y `theme-color` para la barra de la ventana. index.html trae un theme-color por cada preferencia
+ * del sistema; los dos toman el tema elegido, así la elección a mano manda sobre la del aparato.
+ */
 export function aplicarTema(tema) {
   const raiz = document.documentElement
   raiz.setAttribute('data-tema', tema)
   raiz.style.colorScheme = tema === 'oscuro' ? 'dark' : 'light'
+  const color = tema === 'oscuro' ? COLOR_BARRA.oscuro : COLOR_BARRA.claro
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.setAttribute('content', color)
 }
 
 /** Recuerda la elección. Si el navegador no deja guardar, el tema vale solo en esta visita. */

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,6 +10,15 @@ import MenuLateral from './MenuLateral.jsx'
 import { api } from '../servicios/api.js'
 import { obtenerLogo } from '../servicios/logo.js'
 import { vaciarEmpresaActual } from '../servicios/empresaActual.js'
+import { capturarInstalacion } from '../servicios/instalacion.js'
+
+/** Un `beforeinstallprompt` como el de Chrome: cancelable, con `prompt()` y `userChoice`. */
+function eventoInstalar() {
+  const e = new Event('beforeinstallprompt', { cancelable: true })
+  e.prompt = vi.fn().mockResolvedValue(undefined)
+  e.userChoice = Promise.resolve({ outcome: 'accepted', platform: 'web' })
+  return e
+}
 
 function dibujar(props = {}) {
   return render(
@@ -26,6 +35,8 @@ describe('menú lateral', () => {
     api.empresa.mockResolvedValue({ nombreComercial: 'Tornillos del Sur', razonSocial: 'Tornillos del Sur S.A.S.', logoUrl: null, plan: null })
     obtenerLogo.mockReset()
     obtenerLogo.mockResolvedValue(null)
+    capturarInstalacion()
+    window.dispatchEvent(new Event('appinstalled'))
   })
 
   it('cada grupo es un grupo con nombre, con su lista de enlaces', async () => {
@@ -70,6 +81,84 @@ describe('menú lateral', () => {
     await userEvent.click(within(pie).getByRole('button', { name: 'Salir' }))
     expect(alSalir).toHaveBeenCalledTimes(1)
   })
+  describe('botón «Instalar SGIP»', () => {
+    it('sin evento no hay botón', async () => {
+      dibujar()
+      await screen.findByText('Tornillos del Sur')
+      expect(screen.queryByRole('button', { name: 'Instalar SGIP' })).toBeNull()
+    })
+
+    it('el evento que llegó antes de montar el botón lo muestra', async () => {
+      // Llega en «/acceso», antes de que exista el menú: main.jsx ya lo capturó.
+      window.dispatchEvent(eventoInstalar())
+      dibujar()
+      await screen.findByText('Tornillos del Sur')
+      const boton = screen.getByRole('button', { name: 'Instalar SGIP' })
+      expect(boton.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+      // Fila propia justo antes del pie de perfil.
+      expect(boton.nextElementSibling).toHaveClass('menu-perfil')
+    })
+
+    it('aparece si el evento llega con el menú ya montado', async () => {
+      dibujar()
+      await screen.findByText('Tornillos del Sur')
+      act(() => { window.dispatchEvent(eventoInstalar()) })
+      expect(screen.getByRole('button', { name: 'Instalar SGIP' })).toBeInTheDocument()
+    })
+
+    it('al pulsarlo abre el diálogo del navegador y desaparece', async () => {
+      const e = eventoInstalar()
+      window.dispatchEvent(e)
+      dibujar()
+      await screen.findByText('Tornillos del Sur')
+      await userEvent.click(screen.getByRole('button', { name: 'Instalar SGIP' }))
+      expect(e.prompt).toHaveBeenCalledTimes(1)
+      expect(screen.queryByRole('button', { name: 'Instalar SGIP' })).toBeNull()
+    })
+
+    it('al desaparecer tras pulsarlo, el foco pasa al menú, que no hace nada al pulsarlo (con el ratón o con el teclado)', async () => {
+      // Sin esto el foco quedaría en un botón que ya no existe y el teclado volvería al principio de la página.
+      // No va a «Salir»: cierra la sesión sin confirmar, y un Enter mantenido o el Enter o Espacio que siguen
+      // a cancelar el diálogo de instalación la cerrarían.
+      for (const pulsar of [(b) => userEvent.click(b), async (b) => { b.focus(); await userEvent.keyboard('{Enter}') }]) {
+        const alSalir = vi.fn()
+        window.dispatchEvent(eventoInstalar())
+        const { container, unmount } = dibujar({ alSalir })
+        await screen.findByText('Tornillos del Sur')
+        await pulsar(screen.getByRole('button', { name: 'Instalar SGIP' }))
+        expect(screen.queryByRole('button', { name: 'Instalar SGIP' })).toBeNull()
+        const menu = container.querySelector('aside.menu-lateral')
+        expect(document.activeElement).toBe(menu)
+        expect(menu).toHaveAttribute('tabindex', '-1')
+        // Otro Enter y otro Espacio con el foco ahí no hacen nada.
+        await userEvent.keyboard('{Enter}')
+        await userEvent.keyboard(' ')
+        expect(alSalir).not.toHaveBeenCalled()
+        unmount()
+      }
+    })
+
+    it('desplegado muestra el texto y no lleva title', async () => {
+      window.dispatchEvent(eventoInstalar())
+      dibujar({ plegado: false, alPlegar: () => {} })
+      await screen.findByText('Tornillos del Sur')
+      const boton = screen.getByRole('button', { name: 'Instalar SGIP' })
+      expect(boton.querySelector('.menu-rotulo')).toHaveTextContent('Instalar SGIP')
+      expect(boton).not.toHaveAttribute('title')
+    })
+
+    it('plegado muestra solo el ícono con nombre accesible', async () => {
+      window.dispatchEvent(eventoInstalar())
+      dibujar({ plegado: true, alPlegar: () => {} })
+      await screen.findByText('Tornillos del Sur')
+      const boton = screen.getByRole('button', { name: 'Instalar SGIP' })
+      expect(boton).toHaveAttribute('aria-label', 'Instalar SGIP')
+      expect(boton).toHaveAttribute('title', 'Instalar SGIP')
+      // jsdom no aplica CSS: basta con que el texto vaya en .menu-rotulo, que el plegado oculta a la vista.
+      expect(boton.querySelector('.menu-rotulo')).toHaveTextContent('Instalar SGIP')
+    })
+  })
+
   describe('plegado en escritorio', () => {
     it('el botón junto a la marca dice «Contraer menú» desplegado y controla el nav', async () => {
       dibujar({ plegado: false, alPlegar: () => {} })
@@ -131,6 +220,20 @@ describe('menú lateral', () => {
 
     describe('trampa de foco del cajón en el celular', () => {
       afterEach(() => vi.restoreAllMocks())
+
+      it('con el foco en el propio menú (tras instalar), Tab va al primero y Shift+Tab al último', async () => {
+        const { container } = dibujar()
+        await screen.findByText('Tornillos del Sur')
+        const menu = container.querySelector('aside.menu-lateral')
+        const primero = screen.getByRole('button', { name: 'Contraer menú' })
+        const salir = screen.getByRole('button', { name: 'Salir' })
+        menu.focus()
+        fireEvent.keyDown(menu, { key: 'Tab', shiftKey: true })
+        expect(salir).toHaveFocus()
+        menu.focus()
+        fireEvent.keyDown(menu, { key: 'Tab' })
+        expect(primero).toHaveFocus()
+      })
 
       it('el botón de plegar oculto (display:none) no cuenta: Shift+Tab en «Cerrar» salta al último y Tab desde él vuelve a «Cerrar»', async () => {
         const real = window.getComputedStyle

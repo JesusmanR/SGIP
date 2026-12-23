@@ -56,13 +56,12 @@ y al que cada comercio entra como inquilino.
 |---|---|---|
 | `backend/` | Java 25 · Spring Boot 4.1.2 · API REST | En construcción: seguridad, catálogo, proveedores, imágenes y caja |
 | `web/` | React 18 sobre HTML, CSS y JavaScript · Vite · Node 24 en local, 26 en la CI | En construcción; el diseño nuevo ya cubre todas sus pantallas (lista en `web/src/secciones.js`) |
-| `escritorio/` | React Native · cliente con respaldo sin conexión | Sin iniciar |
-| `movil/` | React Native · vendedor y cliente | Sin iniciar |
+| `escritorio/`, `movil/` | La app del computador y la del celular son la web instalable (ADR-0040); estas carpetas solo tienen un README | No se construyen aparte |
 | `database/` | MySQL 9.7 LTS · 39 tablas en tercera forma normal | Esquema verificado en cada entrega |
 
 El backend concentra el dominio, las reglas y el acceso a datos.
-**Ningún cliente implementa lógica de negocio propia**: web, escritorio
-y móvil consumen la misma API. Duplicar una regla en cada canal produce
+**Ningún cliente implementa lógica de negocio propia**: la web, también
+instalada como app en el computador o el celular, consume la API. Duplicar una regla en cada canal produce
 dos implementaciones que divergen con el tiempo, y la divergencia se ve
 como comportamientos distintos según por dónde entró el usuario.
 
@@ -74,16 +73,15 @@ justificación, en `docs/decisiones/`.
 
 ### Qué canal usa cada rol
 
-| Rol | Web | Escritorio | Móvil |
-|---|---|---|---|
-| Super administrador (BSP) | sí | sí | no |
-| Administrador de empresa | sí | sí | no |
-| Vendedor | sí | sí | sí |
-| Cliente | sí | sí | sí |
+Todos los roles entran por la web. La misma web se instala como app
+(«Instalar SGIP» en el menú): en el computador ya, y en el celular
+cuando SGIP esté publicado en internet con HTTPS. No hay apps aparte ni
+tiendas. Ver
+`docs/decisiones/ADR-0040-la-app-del-celular-y-del-escritorio-es-la-web-instalable.md`.
 
-El reparto no es arbitrario. Configurar la plataforma y administrar un
-inventario exige pantallas densas —tablas de muchas columnas,
-formularios largos— que un teléfono no presenta bien.
+Configurar la plataforma y administrar un inventario exige pantallas
+densas —tablas de muchas columnas, formularios largos— que se usan mejor
+en el computador, aunque también se adaptan al celular.
 
 ### La caja
 
@@ -170,8 +168,8 @@ pasar por el login.
 ```
 backend/      Servicio Java: dominio, lógica, datos, API REST
 web/          Front web en React
-escritorio/   Cliente de escritorio en React Native, con respaldo sin conexión
-movil/        Cliente móvil en React Native
+escritorio/   Solo un README: la app del computador es la web instalable (ADR-0040)
+movil/        Solo un README: la app del celular es la web instalable (ADR-0040)
 database/     Migraciones, datos iniciales y de demostración
 docs/
   informe/    Informe de inicio del proyecto y anexos

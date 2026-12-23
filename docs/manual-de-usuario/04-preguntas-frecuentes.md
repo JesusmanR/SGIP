@@ -56,12 +56,52 @@ No. El recibo lo dice: «Este recibo no es una factura electrónica.»
 **¿Dónde cambio el NIT o la razón social de mi empresa?**
 No se pueden cambiar desde la tienda: los cambia la plataforma. El resto de los datos del recibo se edita en «Mi empresa».
 
+## SGIP como app en el computador o el celular
+
+SGIP se puede instalar como una app: se abre desde su propio ícono, en su propia ventana, sin la barra del navegador. Es la misma SGIP de la web, con los mismos datos. No se descarga de ninguna tienda.
+
+**¿Dónde la puedo instalar hoy?**
+En el computador donde está encendida la muestra de SGIP. En el celular solo se podrá cuando SGIP esté publicado en internet con una dirección segura (las que empiezan por `https`). Mientras tanto, el celular no ofrece instalarla.
+
+**¿Cómo la instalo en Windows (Chrome o Edge)?**
+1. Abre SGIP en Chrome o en Edge e inicia sesión.
+2. En el menú de la izquierda, abajo, junto a «Salir», pulsa «Instalar SGIP». Si no lo ves, busca el ícono de instalar al final de la barra de direcciones del navegador.
+3. Confirma con «Instalar».
+
+SGIP queda en el menú Inicio, con su ícono. Puedes anclarla a la barra de tareas.
+
+**¿Cómo la instalo en Android (Chrome)?** (cuando SGIP esté publicado)
+1. Abre SGIP en Chrome e inicia sesión.
+2. Pulsa «Menú» y luego «Instalar SGIP». Si no aparece, abre el menú de Chrome (los tres puntos) y elige «Instalar aplicación» o «Agregar a la pantalla principal».
+3. Confirma. El ícono queda junto a tus otras apps.
+
+**¿Cómo la instalo en iPhone (Safari)?** (cuando SGIP esté publicado)
+En el iPhone no aparece el botón «Instalar SGIP». Abre SGIP en Safari, pulsa el botón **Compartir** (el cuadro con una flecha hacia arriba) y elige **Agregar a inicio**. Confirma con «Agregar».
+
+**¿Por qué la app me pide iniciar sesión cada vez que la abro?**
+Por seguridad: al cerrar la ventana de SGIP, la sesión se cierra. Cada vez que la abras, escribe tu correo y tu contraseña.
+
+**Si dejo la app abierta, ¿alguien más puede usarla?**
+Sí. Mientras la app siga abierta, aunque esté en segundo plano, tu sesión sigue activa. Al terminar, pulsa «Salir» y usa el bloqueo de tu computador o celular (clave, huella o patrón).
+
+**¿La app funciona sin internet?**
+No. Necesita conexión con SGIP, igual que la web: en internet cuando SGIP esté publicado y, en este computador, la muestra encendida. No se puede vender sin conexión. Si la abres sin conexión verás «No se pudo conectar con SGIP. Revisa tu internet y vuelve a intentarlo.» Cuando vuelva la conexión, pulsa «Reintentar».
+
+**En este computador, la app dice «No se pudo conectar con SGIP.»**
+La app instalada en este computador necesita la muestra encendida. Enciéndela como siempre y pulsa «Reintentar».
+
+Si sigue igual, puede que la muestra haya arrancado en otra dirección. La app instalada solo funciona en la dirección desde la que la instalaste (por ejemplo, `http://127.0.0.1:5173`). Abre SGIP en el navegador con la dirección que te indica la muestra al encenderse y vuelve a instalarla desde ahí, con «Instalar SGIP» en el menú.
+
+**¿La app guarda los datos de mi negocio en el aparato?**
+No. Instalarla no guarda nada más de lo que ya guarda la web: las ventas, los clientes y los precios se piden a SGIP cada vez. El navegador puede guardar unos días las fotos de los productos, igual que cuando usas SGIP en la web.
+
 ## Mensajes de error comunes
 
 | Mensaje | Qué significa | Qué hacer |
 |---|---|---|
 | El correo o la contraseña no son correctos. Si te equivocas varias veces, la cuenta se bloquea durante N minutos. | Datos de acceso mal escritos | Revisa mayúsculas y correo; espera si se bloqueó, o recupera la contraseña |
 | No se pudo conectar con el servidor. | Sin conexión o sistema apagado | Revisa la conexión y vuelve a intentar |
+| No se pudo conectar con SGIP. Revisa tu internet y vuelve a intentarlo. | La página no pudo abrir: no hay internet o SGIP está apagado | Revisa la conexión (en este computador, que la muestra esté encendida) y pulsa «Reintentar» |
 | Ese correo ya tiene una cuenta. Inicia sesión o recupera tu contraseña. | Al crear la cuenta: ese correo ya está registrado, quizá por ti mismo en un intento anterior | Entra con él. Si no recuerdas la contraseña, usa «¿Olvidaste tu contraseña?» |
 | Ya hay un negocio registrado con ese número de documento. | Al crear la cuenta: el NIT o la cédula ya está en SGIP | Revisa el número. Si es el tuyo, pregunta en tu negocio quién creó la cuenta. Si nadie la tiene, escribe al correo que aparece en los términos (el enlace está en el formulario) |
 | Escribe solo el número, sin el dígito de verificación. | Escribiste el NIT con el guion y el último dígito | Borra el guion y lo que sigue |

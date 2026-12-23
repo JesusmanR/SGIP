@@ -168,6 +168,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Principal />} />
+      {/* Entrada de la app instalada (start_url del manifiesto). El comodín ya la cubre; queda explícita para que no se pierda. */}
+      <Route path="/app" element={<IrAlInicio />} />
       <Route path="/acceso" element={<Acceso />} />
       <Route path="/registro" element={<RegistroSinSesion />} />
       <Route path="/recuperar-clave" element={<RecuperarClave />} />

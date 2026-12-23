@@ -4,7 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SGIP</title>
-    <!-- Tema antes de la primera pintura, para que no destelle claro. Misma regla que servicios/tema.js. -->
+    <meta name="description" content="SGIP: inventario, caja y ventas para tu negocio." />
+    <!-- Web instalable: manifiesto e íconos (public/). Los theme-color son --lienzo claro y oscuro de tokens.css. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F7F9" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14121C" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/iconos/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="SGIP" />
+    <!-- Tema antes de la primera pintura, para que no destelle claro, y los dos theme-color del tema elegido
+         (lo elegido a mano manda sobre el aparato). Misma regla que aplicarTema en servicios/tema.js. -->
     <script>
       (function () {
         var t = null, r = document.documentElement;
@@ -12,6 +21,8 @@
         if (t !== 'claro' && t !== 'oscuro') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
         r.setAttribute('data-tema', t);
         r.style.colorScheme = t === 'oscuro' ? 'dark' : 'light';
+        var barra = t === 'oscuro' ? '#14121C' : '#F7F7F9';
+        document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.setAttribute('content', barra); });
       })();
     </script>
   </head>

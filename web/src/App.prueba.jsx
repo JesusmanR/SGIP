@@ -196,6 +196,21 @@ describe('la dirección principal', () => {
   })
 })
 
+// /app es la dirección con que abre la app instalada (start_url del manifiesto).
+describe('la entrada de la app instalada', () => {
+  it('/app sin sesión lleva a /acceso', async () => {
+    ir('/app')
+    expect(await screen.findByText('pagina:/acceso')).toBeInTheDocument()
+    expect(screen.queryByText('pagina:/landing')).not.toBeInTheDocument()
+  })
+
+  it('/app con sesión de administrador lleva a su inicio', async () => {
+    guardarSesion({ usuarioId: 1, nombre: 'Ana', rol: 'ADMINISTRADOR' })
+    ir('/app')
+    expect(await screen.findByText('pagina:/panel')).toBeInTheDocument()
+  })
+})
+
 describe('el registro', () => {
   it('/registro se abre sin sesión, fuera del armazón', async () => {
     ir('/registro')

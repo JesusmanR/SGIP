@@ -24,7 +24,7 @@ Todo se lee en VS Code con la vista previa de Markdown (`Ctrl+Mayús+V`): solo h
 | [`api.md`](api.md) | Los 132 endpoints de `/api/v1`: método, ruta, rol, qué hace, entrada y respuesta; reglas comunes, formato de errores y campos de los DTO. |
 | [`diccionario-de-datos.md`](diccionario-de-datos.md) | Las 50 tablas, 6 vistas y 4 funciones: columnas, tipos, llaves, índices y restricciones, agrupadas por módulo. |
 | [`diagramas/README.md`](diagramas/README.md) | Los diagramas UML con su fuente PlantUML y su imagen PNG. |
-| [`decisiones/`](decisiones/README.md) | Los 39 ADR (decisiones de arquitectura), uno por archivo. |
+| [`decisiones/`](decisiones/README.md) | Los 40 ADR (decisiones de arquitectura), uno por archivo. |
 
 ## Documentación de usuario
 

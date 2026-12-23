@@ -8,6 +8,10 @@ administrativo en Java Swing de la fase previa **no se migra**; su
 función la asume este front. Ver
 `../docs/decisiones/ADR-0010-stack-del-front.md`.
 
+También es la app del computador y del celular: se instala desde el navegador (web instalable, con
+`public/manifest.webmanifest` y `public/sw.js`, que no guarda nada). Ver
+`../docs/decisiones/ADR-0040-la-app-del-celular-y-del-escritorio-es-la-web-instalable.md`.
+
 ## Alcance
 
 | Área | Rol | Pantallas diseñadas |
@@ -32,7 +36,7 @@ src/
   hooks/         useDatos y demás estado compartido
   estilos/       tokens, base, comun, armazon y una hoja por pantalla
   secciones.js   Tabla única de secciones: de aquí salen el menú y las guardas de ruta
-publico/
+public/          Archivos estáticos: manifiesto, íconos y sw.js de la web instalable
 ```
 
 ### Hojas de estilo

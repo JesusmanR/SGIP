@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build && node scripts/comprobar-orden-estilos.js",
     "preview": "vite preview",
-    "lint": "eslint src",
+    "lint": "eslint src public/sw.js",
     "test": "vitest run",
     "e2e": "playwright test -c e2e/playwright.config.js"
   },

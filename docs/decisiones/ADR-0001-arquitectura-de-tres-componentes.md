@@ -45,3 +45,11 @@ Ver ADR-0010.
 
 Los «eventuales clientes adicionales» que menciona el contexto se
 concretaron: son el front web, que pasó a ser el canal principal.
+
+## Nota posterior: la web instalable (2026-12-22)
+
+La frase de la nota anterior sobre React Native ya no vale: la ADR-0040
+decidió que la app del celular y la del computador son el mismo front web,
+instalable. Los tres frentes son hoy uno solo, construido en React. El
+reparto de esta decisión no cambia: el backend concentra la lógica y el
+cliente la consume.

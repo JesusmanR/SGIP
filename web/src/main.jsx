@@ -18,9 +18,14 @@ import './estilos/base.css'
 import './estilos/comun.css'
 import App from './App.jsx'
 import { iniciarTema } from './servicios/tema.js'
+import { registrarServiceWorker } from './servicios/registroSw.js'
+import { capturarInstalacion } from './servicios/instalacion.js'
 
 // Tema claro u oscuro antes de pintar nada (index.html ya lo hizo con un script mínimo; esto cubre el modo de desarrollo).
 iniciarTema()
+
+// El aviso de «se puede instalar» llega una sola vez y puede llegar antes de que exista el menú: se guarda ya.
+capturarInstalacion()
 
 // StrictMode ayuda a detectar efectos mal limpiados en desarrollo; BrowserRouter da las rutas a toda la app.
 createRoot(document.getElementById('raiz')).render(
@@ -30,3 +35,7 @@ createRoot(document.getElementById('raiz')).render(
     </BrowserRouter>
   </React.StrictMode>,
 )
+
+// El service worker (aviso sin conexión) se registra cuando la página ya cargó, para no competir con ella.
+if (document.readyState === 'complete') registrarServiceWorker()
+else window.addEventListener('load', () => registrarServiceWorker(), { once: true })

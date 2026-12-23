@@ -16,7 +16,7 @@ nueva. La decisión original se deja tal como se escribió.
 
 | | Decisión | Estado |
 |---|---|---|
-| 0001 | Arquitectura de tres componentes sobre una API REST | vigente · ver nota |
+| 0001 | Arquitectura de tres componentes sobre una API REST | vigente · ver notas |
 | 0002 | PBKDF2 para derivación de contraseñas | vigente |
 | 0003 | Los precios de venta se calculan en una vista | vigente · ver nota |
 | 0004 | Los umbrales tributarios se almacenan en UVT | vigente · ver nota |
@@ -25,15 +25,15 @@ nueva. La decisión original se deja tal como se escribió.
 | 0007 | La lectura de listas de precios se abstrae tras una interfaz | vigente |
 | 0008 | MySQL 9.7 LTS como motor | vigente · ver nota |
 | 0009 | Sistema de diseño de la interfaz | vigente · ver nota; en parte reemplazada por 0034 (tipografía y marco) |
-| 0010 | React y React Native en lugar de Kotlin y Swing | vigente · ver nota |
+| 0010 | React y React Native en lugar de Kotlin y Swing | vigente · ver notas; la parte de React Native la reemplaza la 0040 |
 | 0011 | Aislamiento multiempresa por columna, en una sola base | vigente |
-| 0012 | Operación sin conexión con cola e idempotencia | vigente |
+| 0012 | Operación sin conexión con cola e idempotencia | vigente · ver nota (sin construir; la 0040 no la cumple) |
 | 0013 | Las cantidades son enteras: la presentación es la unidad | vigente |
 | 0014 | La existencia negativa es la deuda de reposición | vigente · ver nota |
 | 0015 | Suscripción: un mes gratis y tres estados de empresa | vigente · ver notas |
 | 0016 | La tributación se reparte en dos capas | vigente · ver nota |
 | 0017 | Las imágenes se normalizan al subirlas y se sirven por direcciones inmutables | vigente · ver nota |
-| 0018 | Java 25 y Spring Boot 4.1 en el backend | vigente · ver nota |
+| 0018 | Java 25 y Spring Boot 4.1 en el backend | vigente · ver notas |
 | 0019 | La deuda de reposición se declara aparte, no se resta del inventario | vigente |
 | 0020 | La plataforma administra las empresas desde fuera, y no entra en ellas | vigente |
 | 0021 | La simulación del umbral repite la fórmula de la vista, y una prueba la sostiene | vigente |
@@ -55,6 +55,7 @@ nueva. La decisión original se deja tal como se escribió.
 | 0037 | La sesión del navegador va en una cookie httpOnly | vigente |
 | 0038 | El impuesto al consumo es un tipo más del catálogo | vigente |
 | 0039 | Cada administrador registra su propio negocio | vigente |
+| 0040 | La app del celular y del escritorio es la web instalable | vigente |
 
 ## Las cuatro que conviene leer antes de escribir código
 

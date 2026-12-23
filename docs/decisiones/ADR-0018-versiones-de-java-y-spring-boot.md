@@ -83,3 +83,10 @@ seguridad, y la integración continua de Node 22 a Node 26. La decisión
 de fondo (Java 25, Spring Boot 4.1) sigue vigente. Lo que la última
 sección dejaba sin decidir, la política de actualización, lo resuelve
 el ADR-0027.
+
+## Nota posterior: la web instalable (2026-12-22)
+
+Esta entrada dice que el ADR-0010 «sigue vigente íntegra». Eso dejó de ser
+así en una parte: la ADR-0040 reemplaza React Native por la web instalable
+para el celular y el computador. Lo que aquí se decide, las versiones del
+backend, no cambia.
