@@ -2,7 +2,7 @@
  * Pantalla de recuperar la contraseña, en dos pasos: el correo y después
  * el código con la contraseña nueva.
  */
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -43,6 +43,14 @@ describe('recuperar la contraseña', () => {
     render(<MemoryRouter><RecuperarClave /></MemoryRouter>)
   })
   afterEach(() => { cleanup(); vi.clearAllMocks(); vi.useRealTimers() })
+
+  it('lleva la marca: la «S» de SGIP, decorativa, con el nombre a la vista', () => {
+    cleanup() // beforeEach ya la pintó, pero sin dar su container
+    const { container } = render(<MemoryRouter><RecuperarClave /></MemoryRouter>)
+    const s = container.querySelector('img[src="/marca/sgip-s.svg"]')
+    expect(s).toHaveAttribute('alt', '')
+    expect(within(s.closest('.marca-sgip')).getByText('SGIP')).toBeVisible()
+  })
 
   it('el paso 1 envía el correo, muestra el mensaje del servidor y pasa al paso 2', async () => {
     const teclado = userEvent.setup()

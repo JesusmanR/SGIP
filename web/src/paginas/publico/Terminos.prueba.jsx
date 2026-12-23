@@ -13,6 +13,15 @@ import { TERMINOS } from './terminos.js'
 const pintar = () => render(<MemoryRouter><Terminos /></MemoryRouter>)
 const todoElTexto = () => TERMINOS.secciones.flatMap((s) => [s.titulo, ...s.parrafos]).join('\n')
 
+describe('la marca', () => {
+  it('lleva la marca: la «S» de SGIP, decorativa, con el nombre a la vista', () => {
+    const { container } = pintar()
+    const s = container.querySelector('img[src="/marca/sgip-s.svg"]')
+    expect(s).toHaveAttribute('alt', '')
+    expect(within(s.closest('.marca-sgip')).getByText('SGIP')).toBeVisible()
+  })
+})
+
 describe('la versión', () => {
   it('es la misma que el servidor guarda al aceptar', () => {
     const java = readFileSync(

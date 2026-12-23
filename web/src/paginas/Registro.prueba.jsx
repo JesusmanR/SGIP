@@ -99,6 +99,13 @@ describe('la pantalla', () => {
     expect(document.title).toBe('SGIP')
   })
 
+  it('lleva la marca: la «S» de SGIP, decorativa, con el nombre a la vista', () => {
+    const { container } = pintar()
+    const s = container.querySelector('img[src="/marca/sgip-s.svg"]')
+    expect(s).toHaveAttribute('alt', '')
+    expect(within(s.closest('.marca-sgip')).getByText('SGIP')).toBeVisible()
+  })
+
   it('los términos se abren en otra pestaña, y el enlace lo dice', () => {
     pintar()
     const enlace = screen.getByRole('link', { name: 'términos de uso y la política de datos (se abre en otra pestaña)' })

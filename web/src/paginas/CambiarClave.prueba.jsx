@@ -57,6 +57,13 @@ describe('cambio de contraseña obligatorio', () => {
     expect(document.title).toBe('Cambiar contraseña · SGIP')
   })
 
+  it('lleva la marca: la «S» de SGIP, decorativa, con el nombre a la vista', () => {
+    const { container } = montar()
+    const s = container.querySelector('img[src="/marca/sgip-s.svg"]')
+    expect(s).toHaveAttribute('alt', '')
+    expect(within(s.closest('.marca-sgip')).getByText('SGIP')).toBeVisible()
+  })
+
   it('al salir de la pantalla devuelve el título de la aplicación', () => {
     montar()
     cleanup()
