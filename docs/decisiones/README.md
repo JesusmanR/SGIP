@@ -41,7 +41,7 @@ nueva. La decisión original se deja tal como se escribió.
 | 0023 | Flyway gobierna las migraciones desde la V32 | vigente |
 | 0024 | Los impuestos son opcionales: una empresa vende sin configurarlos | vigente |
 | 0025 | El precio de venta y el porcentaje se escriben por producto | vigente |
-| 0026 | El acento del producto pasa a morado; reemplaza la paleta de la 0009 | vigente |
+| 0026 | El acento del producto pasa a morado; reemplaza la paleta de la 0009 | vigente · ver nota |
 | 0027 | Versiones seguras: LTS en Java y Node, último parche estable en las librerías | vigente |
 | 0028 | El bloqueo de una cuenta caduca y la plataforma puede levantarlo | vigente |
 | 0029 | El precio se calcula solo para la empresa que pregunta | vigente |
@@ -55,7 +55,7 @@ nueva. La decisión original se deja tal como se escribió.
 | 0037 | La sesión del navegador va en una cookie httpOnly | vigente |
 | 0038 | El impuesto al consumo es un tipo más del catálogo | vigente |
 | 0039 | Cada administrador registra su propio negocio | vigente |
-| 0040 | La app del celular y del escritorio es la web instalable | vigente |
+| 0040 | La app del celular y del escritorio es la web instalable | vigente · ver nota |
 
 ## Las cuatro que conviene leer antes de escribir código
 

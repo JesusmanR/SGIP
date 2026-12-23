@@ -126,3 +126,14 @@ trabajo futuro posible, no como pendiente de esta entrega:
 - **Leer códigos de barras o QR con la cámara.** Lo prometían el antiguo
   `movil/README.md` y el mockup P-10 «Lectura de código de barras»
   (`docs/mockups/README.txt`, línea 52). La web instalable no lee códigos con la cámara.
+
+## Nota posterior: el logo de SGIP (2026-12-23)
+
+El ícono ya no es el sello de tres barras del menú: SGIP tiene logo propio,
+la «S» con toldo ([diseño](../superpowers/specs/2026-12-22-logo-sgip-design.md)).
+`web/public/icono.svg` es esa «S» en claro sobre el cuadrado morado de marca
+y de él salen los PNG de la app; `favicon.png` sale de `web/public/favicon.svg`.
+`web/scripts/generar-iconos.mjs` usa el Chrome del sistema. El sello
+`.marca-sello` y su token `--sello-fondo` ya no existen: la marca de la
+interfaz es la pieza `MarcaSgip` y el aviso sin conexión de `sw.js` lleva una
+copia en línea de `web/public/marca/sgip-s.svg`. La decisión no cambia.
