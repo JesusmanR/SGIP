@@ -121,4 +121,4 @@ trabajo futuro posible, no como pendiente de esta entrega:
   web: cada rol entra igual desde el computador y desde el celular.
 - **Leer códigos de barras o QR con la cámara.** Lo prometían el antiguo
   `movil/README.md` y el mockup P-10 «Lectura de código de barras»
-  (`docs/mockups/README.txt`, línea 52). La web instalable no usa la cámara.
+  (`docs/mockups/README.txt`, línea 52). La web instalable no lee códigos con la cámara.
