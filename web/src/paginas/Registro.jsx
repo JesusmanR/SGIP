@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import Aviso from '../componentes/comun/Aviso.jsx'
 import Campo from '../componentes/comun/Campo.jsx'
+import MarcaSgip from '../componentes/comun/MarcaSgip.jsx'
 import { api, ErrorApi } from '../servicios/api.js'
 import { FORMA_DE_CORREO_DE_CUENTA } from '../servicios/correo.js'
 import { borrarSesion, guardarSesion } from '../servicios/sesion.js'
@@ -158,7 +159,7 @@ export default function Registro() {
   return (
     <main className="acceso acceso--ingreso acceso--registro">
       <section className="acceso-formulario">
-        <p className="acceso-logo">SGIP</p>
+        <MarcaSgip variante="acceso" />
         <form onSubmit={enviar} noValidate ref={formulario}>
           <h1>Crea tu cuenta gratis</h1>
           <p className="sub">30 días con todo incluido. Sin tarjeta.</p>

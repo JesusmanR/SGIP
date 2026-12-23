@@ -36,8 +36,7 @@
   --acento-claro:    #9B88F5;
   --acento-sutil:    #F2EFFF;   /* halo de foco y fondo de la zona de arrastre */
   --sobre-acento:    #FFFFFF;   /* texto sobre acento y peligro */
-  --sobre-chrome:    #FFFFFF;   /* texto claro sobre el panel oscuro de la pantalla de acceso y sobre el avatar */
-  --sello-fondo:     #6C54DF;   /* morado que no cambia con el tema (el aviso sin conexión de sw.js); igual a --marca-morado */
+  --sobre-chrome:    #FFFFFF;   /* texto claro sobre el panel oscuro (--chrome) del acceso y de la landing, y sobre el avatar */
 
   /* ── Colores del logo ───────────────────────────────────────────── */
   /* La «S» con toldo (public/marca/sgip-s.svg, icono.svg y favicon.svg)
@@ -204,7 +203,6 @@ input[type="number"] {
   --acento-sutil: #2A2450;
   --sobre-acento: #14121C;
   --sobre-chrome: #F2F0FA;
-  --sello-fondo: #6C54DF;
   --marca-morado: #6C54DF;
   --marca-morado-claro: #A996FC;
   --marca-naranja: #FF9D2C;
@@ -265,7 +263,6 @@ input[type="number"] {
     --acento-sutil: #F2EFFF;
     --sobre-acento: #FFFFFF;
     --sobre-chrome: #FFFFFF;
-    --sello-fondo: #6C54DF;
     --marca-morado: #6C54DF;
     --marca-morado-claro: #A996FC;
     --marca-naranja: #FF9D2C;

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router'
 import { iniciales } from './comun/Avatar.jsx'
 import Icono from './comun/Icono.jsx'
+import MarcaSgip from './comun/MarcaSgip.jsx'
 import TarjetaNegocio from './TarjetaNegocio.jsx'
 import { useMiPlan } from '../hooks/useMiPlan.js'
 import { useInstalacion } from '../servicios/useInstalacion.js'
@@ -69,7 +70,7 @@ export default function MenuLateral({ id, rol, abierto, plegado = false, nombre,
   return (
     <aside ref={raiz} id={id} tabIndex={-1} className={`menu-lateral${abierto ? ' abierto' : ''}${plegado ? ' plegado' : ''}`} onKeyDown={alTeclear}>
       <div className="menu-cabeza">
-        <span className="marca"><span className="marca-sello" aria-hidden="true"><i /><i /><i /></span><span className="menu-rotulo">SGIP</span></span>
+        <MarcaSgip variante="menu" />
         <button
           type="button" className="menu-plegar" aria-controls={`${id}-nav`} aria-expanded={!plegado}
           aria-label={plegado ? 'Expandir menú' : 'Contraer menú'} onClick={alPlegar}

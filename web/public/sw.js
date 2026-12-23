@@ -31,8 +31,6 @@ const AVISO_SIN_CONEXION = `<!doctype html>
   --tinta: #1E1B2E;
   --acento: #6C54DF;
   --sobre-acento: #FFFFFF;
-  --sobre-chrome: #FFFFFF;
-  --sello-fondo: #6C54DF;
   color-scheme: light;
 }
 :root[data-tema="oscuro"] {
@@ -40,8 +38,6 @@ const AVISO_SIN_CONEXION = `<!doctype html>
   --tinta: #ECEAF5;
   --acento: #A594FF;
   --sobre-acento: #14121C;
-  --sobre-chrome: #F2F0FA;
-  --sello-fondo: #6C54DF;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -56,8 +52,6 @@ body {
 }
 main { width: 100%; max-width: 26rem; text-align: center; }
 .sello { display: block; width: 48px; height: 48px; margin: 0 auto 1.75rem; }
-.sello-fondo { fill: var(--sello-fondo); }
-.sello-barras { fill: var(--sobre-chrome); }
 h1 { margin: 0 0 .5rem; font-size: 1.375rem; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
 p { margin: 0 0 1.75rem; text-wrap: pretty; }
 button {

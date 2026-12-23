@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import Aviso from '../componentes/comun/Aviso.jsx'
 import { iniciales } from '../componentes/comun/Avatar.jsx'
 import Campo from '../componentes/comun/Campo.jsx'
+import MarcaSgip from '../componentes/comun/MarcaSgip.jsx'
 import { api, ErrorApi } from '../servicios/api.js'
 import '../estilos/acceso.css'
 import {
@@ -130,7 +131,7 @@ export default function CambiarClave() {
 
   return (
     <main className="acceso acceso--clave">
-      <p className="acceso-logo">SGIP</p>
+      <MarcaSgip variante="acceso" />
       <form className="tarjeta" onSubmit={enviar}>
         <h1>Cambia tu contraseña</h1>
         <p className="sub">

@@ -1,5 +1,5 @@
 /* Piezas compartidas: encabezado de página, tabla o tarjetas, estados y aviso, insignia de estado,
-   barra de filtros, paginación, tarjeta de sección, pestañas, tarjetas de cifra y avatar.
+   barra de filtros, paginación, tarjeta de sección, pestañas, tarjetas de cifra, avatar y marca de SGIP.
    El color sale solo de tokens.css. */
 
 .encabezado-pagina {
@@ -345,3 +345,13 @@ a.boton.enlace-boton.secundario { color: var(--tinta); }
 
 /* ── Uso del plan: la línea «3 de 5 usuarios de tu plan» de Usuarios y Catálogo ── */
 .uso-plan { margin: 0 0 var(--espacio-3); color: var(--tinta-2); font-size: var(--t-etiqueta); }
+
+/* ── Marca de SGIP: la «S» con toldo y el nombre (componentes/comun/MarcaSgip.jsx) ──
+   Aquí solo la «S» y su hueco; la letra del nombre la pone cada sitio en su hoja (armazon, acceso, landing).
+   Ancho y alto fijos: landing.css pone height:auto a sus imágenes, y esta clase gana. */
+.marca-sgip__s { display: block; flex: none; }
+.marca-sgip { display: flex; align-items: center; gap: var(--espacio-2); }
+.marca-sgip--menu .marca-sgip__s { width: 31px; height: 31px; }
+.marca-sgip--acceso .marca-sgip__s { width: 40px; height: 40px; }
+.marca-sgip--landing { display: inline-flex; }
+.marca-sgip--landing .marca-sgip__s { width: 32px; height: 32px; }

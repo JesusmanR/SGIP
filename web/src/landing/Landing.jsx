@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import Icono from '../componentes/comun/Icono.jsx'
+import MarcaSgip from '../componentes/comun/MarcaSgip.jsx'
 import { PESOS, pesosAbreviados } from '../servicios/formato.js'
 import { BENEFICIOS, MODULOS } from './contenido.js'
 import { PLANES } from './planes.js'
@@ -12,14 +13,9 @@ import '../estilos/landing.css'
 const VIDEO = '/media/sgip-demo.mp4'
 const SUBTITULOS = '/media/sgip-demo.vtt'
 
-/** El sello y el nombre de SGIP, como en el menú de la aplicación. */
+/** La «S» y el nombre de SGIP: la misma marca del menú de la aplicación, a la medida de la landing. */
 function Marca() {
-  return (
-    <span className="landing-marca">
-      <span className="landing-marca-sello" aria-hidden="true"><i /><i /><i /></span>
-      SGIP
-    </span>
-  )
+  return <MarcaSgip variante="landing" />
 }
 
 /** El llamado principal: siempre lleva al registro. */

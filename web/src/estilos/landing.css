@@ -35,18 +35,8 @@ html:has(.landing-pagina) { scroll-padding-top: 84px; }
 .landing-saltar:focus-visible { top: 12px; }
 
 /* ── Marca ─────────────────────────────────────────────────────────── */
-.landing-marca {
-  display: inline-flex; align-items: center; gap: 10px;
-  font: 800 21px/1 var(--familia-titulo); letter-spacing: -.035em; color: var(--tinta);
-}
-.landing-marca-sello {
-  width: 32px; height: 32px; border-radius: 9px; background: var(--sello-fondo);
-  display: flex; justify-content: center; align-items: flex-end; gap: 2px; padding-bottom: 8px;
-}
-.landing-marca-sello i { display: block; width: 4px; border-radius: 4px; background: var(--sobre-chrome); transform: rotate(30deg); }
-.landing-marca-sello i:nth-child(1) { height: 7px; }
-.landing-marca-sello i:nth-child(2) { height: 12px; }
-.landing-marca-sello i:nth-child(3) { height: 16px; }
+/* La letra del nombre junto a la «S» (MarcaSgip; la «S» y su tamaño, en comun.css). */
+.marca-sgip--landing { font: 800 21px/1 var(--familia-titulo); letter-spacing: -.035em; color: var(--tinta); }
 .landing-enlace-marca { display: inline-flex; border-radius: var(--radio-control); text-decoration: none; }
 
 /* ── Botones ───────────────────────────────────────────────────────── */

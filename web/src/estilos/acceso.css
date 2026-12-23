@@ -10,7 +10,8 @@
   letter-spacing: .12em; text-transform: uppercase;
 }
 
-.acceso .acceso-logo { margin: 0 0 var(--espacio-5); font-size: 1.25rem; font-weight: 700; letter-spacing: .02em; color: var(--tinta); }
+/* La marca (MarcaSgip; la «S» y su tamaño, en comun.css). En el panel oscuro la «S» es el ícono de la app. */
+.acceso .marca-sgip--acceso { margin: 0 0 var(--espacio-5); font-size: 1.25rem; font-weight: 700; letter-spacing: .02em; color: var(--tinta); }
 
 /* El texto que solo lee el lector de pantalla. Va con selector largo porque
    `.campo span` de base daría tamaño y bloque al rótulo dentro de un campo. */
@@ -55,7 +56,7 @@
 /* ── Cambio de clave: tarjeta centrada bajo la marca ── */
 .acceso--clave { align-content: center; justify-items: center; gap: 0; }
 .acceso--clave .tarjeta { width: 100%; max-width: 28rem; padding: var(--espacio-5); }
-.acceso--clave .acceso-logo { margin-bottom: var(--espacio-4); }
+.acceso--clave .marca-sgip--acceso { margin-bottom: var(--espacio-4); }
 
 .acceso .acceso-cuenta {
   display: flex; align-items: center; gap: var(--espacio-3); margin-bottom: var(--espacio-5);
@@ -110,12 +111,12 @@
 @media (min-width: 48rem) {
   .acceso--ingreso { grid-template-columns: 1fr 1fr; align-items: stretch; }
   .acceso--ingreso .acceso-formulario { align-self: center; padding: var(--espacio-5); order: 2; }
-  .acceso--ingreso .acceso-formulario .acceso-logo { display: none; }
+  .acceso--ingreso .acceso-formulario .marca-sgip--acceso { display: none; }
   .acceso--ingreso .acceso-marca {
     order: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--espacio-4);
     padding: 3rem; background: var(--chrome); color: var(--sobre-chrome);
   }
-  .acceso--ingreso .acceso-marca .acceso-logo { color: var(--sobre-chrome); margin: 0 0 auto; }
+  .acceso--ingreso .acceso-marca .marca-sgip--acceso { color: var(--sobre-chrome); margin: 0 0 auto; }
   .acceso--ingreso .acceso-marca .acceso-rotulo { margin: 0 0 calc(-1 * var(--espacio-2)); color: var(--acento-claro); }
   /* Tres líneas: «Control total. / Decisiones más / claras.» */
   .acceso--ingreso .acceso-lema { margin: 0; max-width: 15ch; font-size: clamp(1.75rem, 3vw, 2.5rem); font-weight: 500; line-height: 1.15; }
