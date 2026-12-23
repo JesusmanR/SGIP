@@ -50,7 +50,7 @@ describe('el manifiesto', () => {
       start_url: '/app',
       display: 'standalone',
       lang: 'es-CO',
-      theme_color: '#6C54DF',
+      theme_color: '#F7F7F9',
       background_color: '#F7F7F9',
     })
     const iconos = m.icons ?? []
@@ -83,7 +83,8 @@ describe('el manifiesto', () => {
 
   it('los colores copiados coinciden con tokens.css', () => {
     const m = leerManifiesto()
-    expect(m.theme_color).toBe(token(bloqueClaro, 'sello-fondo'))
+    // Al abrir, la barra y la pantalla de arranque son del mismo color, el lienzo claro.
+    expect(m.theme_color).toBe(token(bloqueClaro, 'lienzo'))
     expect(m.background_color).toBe(token(bloqueClaro, 'lienzo'))
   })
 })

@@ -63,6 +63,12 @@ describe('un solo anillo para el foco que se pone por código', () => {
     expect(leer('cotizaciones')).not.toMatch(/\.seccion-cotizaciones:focus-visible/)
   })
 
+  // Tras «Instalar SGIP» el foco pasa al propio menú lateral (MenuLateral.jsx): un anillo alrededor de toda
+  // la columna no ayuda, como en .armazon-contenido.
+  it('el menú lateral recibe el foco sin anillo', () => {
+    expect(regla('armazon', '.menu-lateral:focus')).toMatch(/outline:\s*none/)
+  })
+
   it('el aviso enfocable no repite el anillo común; solo da la forma redondeada del contorno', () => {
     expect(leer('comun')).not.toMatch(/\.aviso-foco:focus-visible/)
     expect(regla('comun', '.aviso-foco')).toMatch(/border-radius/)

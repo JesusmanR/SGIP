@@ -116,16 +116,23 @@ describe('menú lateral', () => {
       expect(screen.queryByRole('button', { name: 'Instalar SGIP' })).toBeNull()
     })
 
-    it('al desaparecer tras pulsarlo, el foco pasa a «Salir» (con el ratón o con el teclado)', async () => {
+    it('al desaparecer tras pulsarlo, el foco pasa al menú, que no hace nada al pulsarlo (con el ratón o con el teclado)', async () => {
       // Sin esto el foco quedaría en un botón que ya no existe y el teclado volvería al principio de la página.
+      // No va a «Salir»: cierra la sesión sin confirmar, y un Enter mantenido o el Enter o Espacio que siguen
+      // a cancelar el diálogo de instalación la cerrarían.
       for (const pulsar of [(b) => userEvent.click(b), async (b) => { b.focus(); await userEvent.keyboard('{Enter}') }]) {
         const alSalir = vi.fn()
         window.dispatchEvent(eventoInstalar())
-        const { unmount } = dibujar({ alSalir })
+        const { container, unmount } = dibujar({ alSalir })
         await screen.findByText('Tornillos del Sur')
         await pulsar(screen.getByRole('button', { name: 'Instalar SGIP' }))
         expect(screen.queryByRole('button', { name: 'Instalar SGIP' })).toBeNull()
-        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Salir' }))
+        const menu = container.querySelector('aside.menu-lateral')
+        expect(document.activeElement).toBe(menu)
+        expect(menu).toHaveAttribute('tabindex', '-1')
+        // Otro Enter y otro Espacio con el foco ahí no hacen nada.
+        await userEvent.keyboard('{Enter}')
+        await userEvent.keyboard(' ')
         expect(alSalir).not.toHaveBeenCalled()
         unmount()
       }
@@ -213,6 +220,20 @@ describe('menú lateral', () => {
 
     describe('trampa de foco del cajón en el celular', () => {
       afterEach(() => vi.restoreAllMocks())
+
+      it('con el foco en el propio menú (tras instalar), Tab va al primero y Shift+Tab al último', async () => {
+        const { container } = dibujar()
+        await screen.findByText('Tornillos del Sur')
+        const menu = container.querySelector('aside.menu-lateral')
+        const primero = screen.getByRole('button', { name: 'Contraer menú' })
+        const salir = screen.getByRole('button', { name: 'Salir' })
+        menu.focus()
+        fireEvent.keyDown(menu, { key: 'Tab', shiftKey: true })
+        expect(salir).toHaveFocus()
+        menu.focus()
+        fireEvent.keyDown(menu, { key: 'Tab' })
+        expect(primero).toHaveFocus()
+      })
 
       it('el botón de plegar oculto (display:none) no cuenta: Shift+Tab en «Cerrar» salta al último y Tab desde él vuelve a «Cerrar»', async () => {
         const real = window.getComputedStyle
