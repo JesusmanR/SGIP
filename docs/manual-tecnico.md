@@ -163,13 +163,13 @@ dependencias para esto: el manifiesto y el service worker están escritos a mano
 
 | Pieza | Dónde | Qué hace |
 |---|---|---|
-| Manifiesto | `web/public/manifest.webmanifest` | «SGIP · Inventario y ventas», `id` y `scope` «/», `start_url` «/app», `display` «standalone», `lang` «es-CO», `theme_color` `#6C54DF`, `background_color` `#F7F7F9`, íconos 192, 512 y 512 «maskable». `index.html` lo enlaza junto con dos `theme-color` (claro `#F7F7F9`, oscuro `#14121C`), el ícono de iPhone y el favicon. |
+| Manifiesto | `web/public/manifest.webmanifest` | «SGIP · Inventario y ventas», `id` y `scope` «/», `start_url` «/app», `display` «standalone», `lang` «es-CO», `theme_color` y `background_color` `#F7F7F9` (`--lienzo` claro), íconos 192, 512 y 512 «maskable». `index.html` lo enlaza junto con dos `theme-color` (claro `#F7F7F9`, oscuro `#14121C`), el ícono de iPhone y el favicon. |
 | Íconos | `web/public/iconos/*.png`, `web/public/favicon.png` | El sello del menú, dibujado en `web/public/icono.svg`. Se regeneran con `node scripts/generar-iconos.mjs` (usa el Chrome de Playwright). |
 | Ruta `/app` | `web/src/App.jsx` | Entrada de la app instalada: sin sesión va a «/acceso», con sesión al inicio del rol. |
 | Service worker | `web/public/sw.js` (script clásico) | No usa la Cache Storage. `install` llama `skipWaiting()` y `activate` hace `clients.claim()`. Solo atiende navegaciones del mismo origen fuera de `/api` (`/api`, `/api/…`, `/api?…`, la regla de `servidor-entrega.mjs`): va a la red y, si falla, responde el aviso «No se pudo conectar con SGIP.» con «Reintentar», escrito dentro del propio archivo. |
 | Registro | `web/src/servicios/registroSw.js`, llamado desde `main.jsx` tras el `load` | Registra `/sw.js` con alcance «/», también en el servidor de Vite (la muestra). Nunca lanza: si falla, la web sigue igual. |
 | Botón «Instalar SGIP» | `web/src/servicios/instalacion.js`, `useInstalacion.js`, `MenuLateral.jsx` | `main.jsx` captura `beforeinstallprompt` antes de pintar; el botón aparece en el menú junto a «Salir» solo si hay evento guardado y se oculta al instalar o dentro de la app instalada. |
-| Color de la barra | `web/src/servicios/tema.js` | `aplicarTema` pone los `theme-color` en el `--lienzo` del tema elegido. |
+| Color de la barra | `web/src/servicios/tema.js`, `web/index.html` | El script de `index.html` fija los dos `theme-color` en el `--lienzo` del tema guardado antes de pintar; `aplicarTema` los cambia cuando el usuario elige claro u oscuro. |
 
 Cosas que conviene saber:
 

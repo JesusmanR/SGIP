@@ -34,7 +34,7 @@ app que mantener ni que publicar.
   `web/public/icono.svg` con `web/scripts/generar-iconos.mjs` y se guardan
   en el repositorio.
 - `/app` lleva sin sesión a «Iniciar sesión» y con sesión al inicio del rol.
-  La app instalada nunca abre la landing.
+  Al abrirse, la app instalada nunca entra por la landing.
 - `web/public/sw.js` (alcance «/») **no usa la Cache Storage**: no guarda
   `/api`, ni páginas, ni el código de la app. Solo atiende las navegaciones
   (abrir o recargar una página) del mismo origen y fuera de `/api` (`/api`,
@@ -56,7 +56,11 @@ app que mantener ni que publicar.
   puede llegar en «/acceso», antes de que exista el menú. El botón se oculta
   al instalar o dentro de la app instalada.
 - `theme-color` sigue el tema: `index.html` trae uno por preferencia del
-  aparato y `aplicarTema` los cambia cuando el usuario elige claro u oscuro.
+  aparato; su script previo a la pintura fija los dos en el color del tema
+  guardado, y `aplicarTema` los cambia cuando el usuario elige claro u oscuro.
+- El manifiesto usa el lienzo claro (`#F7F7F9`) en `theme_color` y en
+  `background_color`: al abrir, la barra y la pantalla de arranque son del
+  mismo color.
 
 ## Alternativas
 
