@@ -116,6 +116,21 @@ describe('menú lateral', () => {
       expect(screen.queryByRole('button', { name: 'Instalar SGIP' })).toBeNull()
     })
 
+    it('al desaparecer tras pulsarlo, el foco pasa a «Salir» (con el ratón o con el teclado)', async () => {
+      // Sin esto el foco quedaría en un botón que ya no existe y el teclado volvería al principio de la página.
+      for (const pulsar of [(b) => userEvent.click(b), async (b) => { b.focus(); await userEvent.keyboard('{Enter}') }]) {
+        const alSalir = vi.fn()
+        window.dispatchEvent(eventoInstalar())
+        const { unmount } = dibujar({ alSalir })
+        await screen.findByText('Tornillos del Sur')
+        await pulsar(screen.getByRole('button', { name: 'Instalar SGIP' }))
+        expect(screen.queryByRole('button', { name: 'Instalar SGIP' })).toBeNull()
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Salir' }))
+        expect(alSalir).not.toHaveBeenCalled()
+        unmount()
+      }
+    })
+
     it('desplegado muestra el texto y no lleva title', async () => {
       window.dispatchEvent(eventoInstalar())
       dibujar({ plegado: false, alPlegar: () => {} })

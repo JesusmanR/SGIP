@@ -112,6 +112,24 @@ describe('peticiones', () => {
     await expect(evento.respondWith.mock.calls[0][0]).resolves.toBe(deLaRed)
   })
 
+  it('una respuesta de error o una redirección de la red sale tal cual, nunca el aviso', async () => {
+    // El aviso es solo para la red caída: un 404, un 500 o una redirección son respuestas del servidor.
+    // Una redirección de navegación llega como `opaqueredirect` (status 0), que `new Response` no puede crear.
+    const respuestas = [
+      new Response('no existe', { status: 404 }),
+      new Response('falló', { status: 500 }),
+      new Response(null, { status: 302, headers: { Location: `${ORIGEN}/acceso` } }),
+      { type: 'opaqueredirect', status: 0, ok: false },
+    ]
+    for (const deLaRed of respuestas) {
+      const { manejadores, contexto } = cargarSw()
+      contexto.fetch.mockResolvedValue(deLaRed)
+      const evento = eventoFetch(`${ORIGEN}/ventas`)
+      manejadores.fetch(evento)
+      await expect(evento.respondWith.mock.calls[0][0], `status ${deLaRed.status}`).resolves.toBe(deLaRed)
+    }
+  })
+
   it('una navegación sin red responde el aviso', async () => {
     const { manejadores, contexto } = cargarSw()
     contexto.fetch.mockRejectedValue(new TypeError('Failed to fetch'))

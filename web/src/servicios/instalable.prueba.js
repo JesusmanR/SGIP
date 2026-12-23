@@ -4,6 +4,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { FONDO_SELLO, pagina } from '../../scripts/iconos.mjs'
 
 const leerManifiesto = () => JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'))
 const html = () => readFileSync('index.html', 'utf8')
@@ -20,6 +21,22 @@ function medidaPng(ruta) {
   const bytes = readFileSync(ruta)
   expect(bytes.subarray(1, 4).toString('latin1'), ruta).toBe('PNG')
   return `${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`
+}
+
+/** Los nombres de los bloques (chunks) de un PNG, en orden. */
+function bloquesPng(bytes) {
+  const nombres = []
+  for (let i = 8; i < bytes.length; i += 12 + bytes.readUInt32BE(i)) nombres.push(bytes.subarray(i + 4, i + 8).toString('latin1'))
+  return nombres
+}
+
+/**
+ * Un PNG es opaco si su tipo de color (byte 25 de la cabecera) es 2, RGB sin canal alfa, y no trae un
+ * bloque tRNS que vuelva transparente algún color. Así se sabe sin decodificar los píxeles.
+ */
+function esOpaco(ruta) {
+  const bytes = readFileSync(ruta)
+  return bytes[25] === 2 && !bloquesPng(bytes).includes('tRNS')
 }
 
 describe('el manifiesto', () => {
@@ -52,6 +69,18 @@ describe('el manifiesto', () => {
     }
   })
 
+  it('el ícono maskable es otro archivo, a sangre y sin transparencia', () => {
+    const iconos = leerManifiesto().icons
+    const any512 = iconos.find((i) => i.sizes === '512x512' && i.purpose === 'any')
+    const maskable = iconos.find((i) => i.sizes === '512x512' && i.purpose === 'maskable')
+    expect(maskable.src).not.toBe(any512.src)
+    expect(readFileSync(`public${maskable.src}`).equals(readFileSync(`public${any512.src}`))).toBe(false)
+    // Android recorta el maskable en círculo o gota: una esquina transparente se vería como un hueco.
+    expect(esOpaco(`public${maskable.src}`)).toBe(true)
+    // El 512 «any» sí lleva las esquinas transparentes (RGBA): por eso no sirve como maskable.
+    expect(esOpaco(`public${any512.src}`)).toBe(false)
+  })
+
   it('los colores copiados coinciden con tokens.css', () => {
     const m = leerManifiesto()
     expect(m.theme_color).toBe(token(bloqueClaro, 'sello-fondo'))
@@ -80,5 +109,38 @@ describe('index.html', () => {
   it('el ícono de iPhone mide 180 y el favicon 32', () => {
     expect(medidaPng('public/iconos/apple-touch-icon.png')).toBe('180x180')
     expect(medidaPng('public/favicon.png')).toBe('32x32')
+  })
+
+  it('el ícono de iPhone es opaco (iOS pinta de negro la transparencia)', () => {
+    expect(esOpaco('public/iconos/apple-touch-icon.png')).toBe(true)
+  })
+})
+
+describe('el sello fuente y su generador', () => {
+  const svg = readFileSync('public/icono.svg', 'utf8')
+
+  it('los colores del sello son --sello-fondo y --sobre-chrome del tema claro', () => {
+    const selloFondo = token(bloqueClaro, 'sello-fondo')
+    const sobreChrome = token(bloqueClaro, 'sobre-chrome')
+    expect(selloFondo).toMatch(/^#[0-9A-F]{6}$/i)
+    expect(sobreChrome).toMatch(/^#[0-9A-F]{6}$/i)
+    expect(svg.match(/<rect width="31" height="31" rx="9" fill="(#[0-9A-Fa-f]{6})"/)?.[1]).toBe(selloFondo)
+    expect(svg.match(/<g fill="(#[0-9A-Fa-f]{6})">/)?.[1]).toBe(sobreChrome)
+    expect(FONDO_SELLO).toBe(selloFondo)
+  })
+
+  it('la página del generador pone el sello a la medida pedida', () => {
+    const html = pagina(svg, { lado: 512, escala: 0.8, aSangre: true })
+    expect(html).toContain('width="409.6" height="409.6"')
+    expect(html).not.toContain('width="512" height="512"')
+    expect(html).toContain(`background:${FONDO_SELLO}`)
+    expect(pagina(svg, { lado: 192, escala: 1, aSangre: false })).toContain('background:transparent')
+    // Al 100 % del 512 la medida no cambia, y no por eso es un error.
+    expect(() => pagina(svg, { lado: 512, escala: 1, aSangre: false })).not.toThrow()
+  })
+
+  it('el generador falla claro si el SVG ya no trae width="512" height="512"', () => {
+    const otro = svg.replace('width="512" height="512"', 'width="100%" height="100%"')
+    expect(() => pagina(otro, { lado: 192, escala: 1, aSangre: false })).toThrow(/width="512" height="512"/)
   })
 })
