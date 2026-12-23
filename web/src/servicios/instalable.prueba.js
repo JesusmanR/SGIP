@@ -175,6 +175,14 @@ describe('el logo: la «S» con toldo', () => {
     expect(funciones, ruta).toEqual([])
   })
 
+  // Como archivo (favicon, <img>) el SVG se lee como XML estricto: un «--» dentro de un comentario, que el
+  // HTML perdona, lo deja sin dibujar.
+  it.each(SVG_DEL_LOGO)('%s es XML bien formado', (ruta) => {
+    const doc = new DOMParser().parseFromString(readFileSync(ruta, 'utf8'), 'image/svg+xml')
+    expect(doc.getElementsByTagName('parsererror').length, ruta).toBe(0)
+    expect(doc.documentElement.nodeName, ruta).toBe('svg')
+  })
+
   it.each(['public/marca/sgip-s.svg', 'public/favicon.svg'])('%s es cuadrado y de fondo transparente', (ruta) => {
     const svg = readFileSync(ruta, 'utf8')
     const [, , w, h] = svg.match(/<svg\b[^>]*\sviewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/).slice(1).map(Number)
