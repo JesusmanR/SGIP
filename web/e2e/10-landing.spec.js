@@ -40,8 +40,38 @@ test('«Iniciar sesión» lleva al acceso', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Inicia sesión en tu cuenta' })).toBeVisible()
 })
 
+test('el botón de tema de la landing cambia a oscuro y se recuerda', async ({ page }) => {
+  await page.goto('/')
+  const captura = page.getByRole('img', { name: /panel de SGIP/i })
+  await page.getByRole('button', { name: 'Activar modo oscuro' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-tema', 'oscuro')
+  await expect(captura).toHaveAttribute('src', '/landing/panel-oscuro.png')
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-tema', 'oscuro')
+  await expect(page.getByRole('button', { name: 'Activar modo claro' })).toBeVisible()
+})
+
+test('la marca de las pantallas de acceso lleva a la landing', async ({ page }) => {
+  await page.goto('/acceso')
+  await page.getByRole('link', { name: 'SGIP, ir a la página principal' }).locator('visible=true').click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByRole('heading', { level: 1, name: TITULO })).toBeVisible()
+})
+
 test.describe('en el celular (390 px)', () => {
   test.use({ viewport: { width: 390, height: 844 } })
+
+  test('el botón de tema se ve sin abrir «Menú», a su izquierda, y sin desbordar', async ({ page }) => {
+    await page.goto('/')
+    const menu = page.getByRole('button', { name: 'Menú', exact: true })
+    const tema = page.getByRole('button', { name: /^Activar modo/ })
+    await expect(menu).toHaveAttribute('aria-expanded', 'false')
+    await expect(tema).toBeInViewport()
+    await expect(menu).toBeInViewport()
+    const [a, b] = [await tema.boundingBox(), await menu.boundingBox()]
+    expect(a.x + a.width).toBeLessThanOrEqual(b.x)
+    await sinDesbordeHorizontal(page)
+  })
 
   test('el menú superior se abre con «Menú» y lleva a los planes', async ({ page }) => {
     await page.goto('/')

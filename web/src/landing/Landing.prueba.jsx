@@ -4,7 +4,7 @@
  * los planes leídos de `planes.js` y que el video nunca rompe la página.
  */
 import { readFileSync } from 'node:fs'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -15,7 +15,11 @@ function pintar() {
   return render(<MemoryRouter><Landing /></MemoryRouter>)
 }
 
-afterEach(() => document.documentElement.removeAttribute('data-tema'))
+afterEach(() => {
+  document.documentElement.removeAttribute('data-tema')
+  document.documentElement.style.colorScheme = ''
+  localStorage.removeItem('sgip.tema')
+})
 
 describe('landing: estructura', () => {
   it('tiene un solo h1, el de la portada', () => {
@@ -180,15 +184,18 @@ describe('landing: video', () => {
 })
 
 describe('landing: marca', () => {
-  it('la cabecera y el pie llevan la «S» de SGIP, decorativa, junto al nombre', () => {
+  it('la cabecera y el pie llevan la «S» de SGIP, decorativa, junto al nombre, y suben al inicio', () => {
     const { container } = pintar()
-    const enlace = screen.getByRole('link', { name: 'SGIP, ir al inicio' })
-    for (const sitio of [enlace, container.querySelector('.landing-pie-marca')]) {
-      const s = sitio.querySelector('.marca-sgip--landing img[src="/marca/sgip-s.svg"]')
-      expect(s).not.toBeNull()
+    for (const sitio of [screen.getByRole('banner'), screen.getByRole('contentinfo')]) {
+      const enlace = within(sitio).getByRole('link', { name: 'SGIP, ir a la página principal' })
+      expect(enlace).toHaveAttribute('href', '#inicio')
+      expect(enlace).toHaveClass('marca-sgip', 'marca-sgip--landing')
+      const s = enlace.querySelector('img[src="/marca/sgip-s.svg"]')
       expect(s).toHaveAttribute('alt', '')
-      expect(within(sitio).getByText('SGIP')).toBeVisible()
+      expect(within(enlace).getByText('SGIP')).toBeVisible()
     }
+    expect(container.querySelector('#inicio')).not.toBeNull()
+    expect(container.querySelector('a a')).toBeNull()
     expect(container.querySelector('.landing-marca-sello')).toBeNull()
   })
 
@@ -212,5 +219,44 @@ describe('landing: captura de la portada', () => {
     document.documentElement.setAttribute('data-tema', 'oscuro')
     pintar()
     expect(screen.getByRole('img', { name: /panel de SGIP/i })).toHaveAttribute('src', '/landing/panel-oscuro.png')
+  })
+})
+
+describe('landing: botón de tema', () => {
+  const css = () => readFileSync('src/estilos/landing.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+
+  it('la cabecera tiene el botón de tema y alterna el modo; las capturas cambian al momento', async () => {
+    const { container } = pintar()
+    const captura = screen.getByRole('img', { name: /panel de SGIP/i })
+    const video = container.querySelector('video')
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Activar modo oscuro' }))
+    expect(document.documentElement).toHaveAttribute('data-tema', 'oscuro')
+    expect(localStorage.getItem('sgip.tema')).toBe('oscuro')
+    await waitFor(() => expect(captura).toHaveAttribute('src', '/landing/panel-oscuro.png'))
+    expect(video).toHaveAttribute('poster', '/landing/panel-oscuro.png')
+    fireEvent.click(screen.getByRole('button', { name: 'Activar modo claro' }))
+    await waitFor(() => expect(captura).toHaveAttribute('src', '/landing/panel-claro.png'))
+    expect(video).toHaveAttribute('poster', '/landing/panel-claro.png')
+  })
+
+  it('hay un solo botón, fuera del menú plegable (se ve sin abrirlo) y después de él', () => {
+    const { container } = pintar()
+    const botones = screen.getAllByRole('button', { name: /^Activar modo/ })
+    expect(botones).toHaveLength(1)
+    const menu = container.querySelector('#landing-menu')
+    expect(menu).not.toContainElement(botones[0])
+    expect(menu.compareDocumentPosition(botones[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('la landing importa la hoja del botón sin depender de la aplicación', () => {
+    expect(readFileSync('src/landing/Landing.jsx', 'utf8')).toMatch(/import '\.\.\/estilos\/armazon\.css'/)
+  })
+
+  it('en el celular el botón de tema va antes de «Menú», y los dos quedan a la derecha', () => {
+    const hoja = css()
+    const movil = hoja.slice(hoja.indexOf('@media (max-width: 60rem)'), hoja.indexOf('@media (max-width: 48rem)'))
+    expect(movil).toMatch(/\.landing-cabecera \.boton-tema\s*\{[^}]*margin-left:\s*auto/)
+    expect(movil).toMatch(/\.landing-boton-menu\s*\{[^}]*order:\s*1/)
+    expect(movil).not.toMatch(/\.landing-boton-menu\s*\{[^}]*margin-left:\s*auto/)
   })
 })

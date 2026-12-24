@@ -1,8 +1,12 @@
 import { readFileSync } from 'node:fs'
-import { render, screen } from '@testing-library/react'
+import { render as pintar, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
 import MarcaSgip from './MarcaSgip.jsx'
+
+const NOMBRE = 'SGIP, ir a la página principal'
+const render = (ui) => pintar(ui, { wrapper: MemoryRouter })
 
 describe('MarcaSgip', () => {
   it.each(['menu', 'acceso', 'landing'])('en %s pinta la «S» decorativa y el nombre «SGIP» a la vista', (variante) => {
@@ -19,10 +23,27 @@ describe('MarcaSgip', () => {
     expect(raiz).toHaveClass('marca-sgip', `marca-sgip--${variante}`)
   })
 
-  it('en el acceso es un párrafo, como el rótulo que reemplaza; en el menú y la landing va en línea', () => {
-    expect(render(<MarcaSgip variante="acceso" />).container.firstChild.tagName).toBe('P')
-    expect(render(<MarcaSgip variante="menu" />).container.firstChild.tagName).toBe('SPAN')
-    expect(render(<MarcaSgip variante="landing" />).container.firstChild.tagName).toBe('SPAN')
+  it.each(['menu', 'acceso', 'landing'])('en %s la raíz es el propio enlace, sin envoltorios', (variante) => {
+    const { container } = render(<MarcaSgip variante={variante} />)
+    expect(container.firstChild.tagName).toBe('A')
+    expect(container.firstChild).toBe(screen.getByRole('link', { name: NOMBRE }))
+  })
+
+  it('por defecto es un enlace a la página principal', () => {
+    render(<MarcaSgip variante="acceso" />)
+    expect(screen.getByRole('link', { name: NOMBRE })).toHaveAttribute('href', '/')
+  })
+
+  it('con destino #inicio es un ancla de la misma página', () => {
+    render(<MarcaSgip variante="landing" destino="#inicio" />)
+    expect(screen.getByRole('link', { name: NOMBRE })).toHaveAttribute('href', '#inicio')
+  })
+
+  it('solo lleva title cuando se lo dan', () => {
+    render(<MarcaSgip variante="menu" />)
+    expect(screen.getByRole('link', { name: NOMBRE })).not.toHaveAttribute('title')
+    render(<MarcaSgip variante="menu" titulo={NOMBRE} />)
+    expect(screen.getAllByRole('link', { name: NOMBRE })[1]).toHaveAttribute('title', NOMBRE)
   })
 
   it('en el menú el nombre es un rótulo más: se oculta a la vista con el menú plegado', () => {
@@ -32,6 +53,7 @@ describe('MarcaSgip', () => {
 
   it('sobre el fondo oscuro usa el ícono de la app, la «S» clara sobre el cuadrado morado', () => {
     const { container } = render(<MarcaSgip variante="acceso" sobreOscuro />)
+    expect(container.firstChild).toHaveClass('marca-sgip--sobre-oscuro')
     expect(container.querySelector('img[src="/marca/sgip-s.svg"]')).toBeNull()
     const s = container.querySelector('img[src="/icono.svg"]')
     expect(s).toHaveAttribute('alt', '')
@@ -55,5 +77,32 @@ describe('MarcaSgip en comun.css', () => {
     expect(cuerpo('.marca-sgip__s')).toMatch(/flex:\s*none/)
     expect(comun).not.toMatch(/marca-sgip[^{]*\{[^}]*background/)
     expect(cuerpo('.marca-sgip')).toMatch(/gap:\s*var\(--espacio-2\)/)
+  })
+
+  it('como enlace no se subraya, hereda el color y tiene las esquinas de un control', () => {
+    const c = cuerpo('.marca-sgip')
+    expect(c).toMatch(/text-decoration:\s*none/)
+    expect(c).toMatch(/color:\s*inherit/)
+    expect(c).toMatch(/border-radius:\s*var\(--radio-control\)/)
+  })
+
+  it('en el acceso ocupa su renglón, como el párrafo de antes, sin que toda la fila sea enlace', () => {
+    const c = cuerpo('.marca-sgip--acceso')
+    expect(c).toMatch(/width:\s*fit-content/)
+  })
+
+  it('al pasar el puntero cambia el color del nombre, con un token', () => {
+    expect(cuerpo('.marca-sgip:hover .marca-sgip__nombre')).toMatch(/color:\s*var\(--acento\)/)
+    expect(cuerpo('.marca-sgip--sobre-oscuro:hover .marca-sgip__nombre')).toMatch(/color:\s*var\(--acento-claro\)/)
+  })
+
+  it('sobre el fondo oscuro el anillo de foco es del color que va sobre --chrome, sin el halo claro', () => {
+    const c = cuerpo('.marca-sgip--sobre-oscuro:focus-visible')
+    expect(c).toMatch(/outline-color:\s*var\(--sobre-chrome\)/)
+    expect(c).toMatch(/box-shadow:\s*none/)
+  })
+
+  it('en el celular o con puntero táctil el enlace mide al menos 44 px', () => {
+    expect(comun).toMatch(/@media \(max-width: 48rem\), \(pointer: coarse\)\s*\{[\s\S]*?\.marca-sgip\s*\{\s*min-height:\s*var\(--toque-minimo\)/)
   })
 })
