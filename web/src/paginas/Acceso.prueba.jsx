@@ -185,7 +185,9 @@ describe('pantalla de acceso', () => {
       expect(screen.queryByText(/google|mantener sesión|demostración/i)).not.toBeInTheDocument()
       expect(screen.getByText(/¿No tienes cuenta\?/)).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'Créala gratis' })).toHaveAttribute('href', '/registro')
-      expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/recuperar-clave', '/registro'])
+      // Aparte de la marca (una en el panel y otra en el formulario), que lleva a la página principal.
+      const enlaces = screen.getAllByRole('link').filter((a) => !a.classList.contains('marca-sgip'))
+      expect(enlaces.map((a) => a.getAttribute('href'))).toEqual(['/recuperar-clave', '/registro'])
     })
 
     it('«¿Olvidaste tu contraseña?» va junto al campo de la contraseña, pero tras él para no estorbar al teclear', () => {

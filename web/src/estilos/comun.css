@@ -350,8 +350,21 @@ a.boton.enlace-boton.secundario { color: var(--tinta); }
    Aquí solo la «S» y su hueco; la letra del nombre la pone cada sitio en su hoja (armazon, acceso, landing).
    Ancho y alto fijos: landing.css pone height:auto a sus imágenes, y esta clase gana. */
 .marca-sgip__s { display: block; flex: none; }
-.marca-sgip { display: flex; align-items: center; gap: var(--espacio-2); }
+.marca-sgip {
+  display: flex; align-items: center; gap: var(--espacio-2);
+  border-radius: var(--radio-control); color: inherit; text-decoration: none;
+}
+.marca-sgip__nombre { transition: color .15s ease; }
+.marca-sgip:hover .marca-sgip__nombre { color: var(--acento); }
+/* Sobre --chrome ni el acento ni su halo se ven: el nombre se aclara y el anillo es el del texto del panel. */
+.marca-sgip--sobre-oscuro:hover .marca-sgip__nombre { color: var(--acento-claro); }
+.marca-sgip--sobre-oscuro:focus-visible { outline-color: var(--sobre-chrome); box-shadow: none; }
+/* En su renglón, pero solo la marca es pulsable, no toda la fila. */
+.marca-sgip--acceso { width: fit-content; }
 .marca-sgip--menu .marca-sgip__s { width: 31px; height: 31px; }
 .marca-sgip--acceso .marca-sgip__s { width: 40px; height: 40px; }
 .marca-sgip--landing { display: inline-flex; }
 .marca-sgip--landing .marca-sgip__s { width: 32px; height: 32px; }
+@media (max-width: 48rem), (pointer: coarse) {
+  .marca-sgip { min-height: var(--toque-minimo); }
+}

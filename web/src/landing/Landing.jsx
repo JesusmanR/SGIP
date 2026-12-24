@@ -3,19 +3,23 @@
 // (/registro) o a «Iniciar sesión» (/acceso). Va fuera del armazón: sin menú lateral ni sesión.
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import BotonTema from '../componentes/BotonTema.jsx'
 import Icono from '../componentes/comun/Icono.jsx'
 import MarcaSgip from '../componentes/comun/MarcaSgip.jsx'
+import { useTemaOscuro } from '../hooks/useTemaOscuro.js'
 import { PESOS, pesosAbreviados } from '../servicios/formato.js'
 import { BENEFICIOS, MODULOS } from './contenido.js'
 import { PLANES } from './planes.js'
+// El estilo de `.boton-tema` vive en el armazón: se importa aquí para no depender de que App lo cargue antes.
+import '../estilos/armazon.css'
 import '../estilos/landing.css'
 
 const VIDEO = '/media/sgip-demo.mp4'
 const SUBTITULOS = '/media/sgip-demo.vtt'
 
-/** La «S» y el nombre de SGIP: la misma marca del menú de la aplicación, a la medida de la landing. */
+/** La marca de la aplicación a la medida de la landing; ya es la página principal, así que solo sube al inicio. */
 function Marca() {
-  return <MarcaSgip variante="landing" />
+  return <MarcaSgip variante="landing" destino="#inicio" />
 }
 
 /** El llamado principal: siempre lleva al registro. */
@@ -28,14 +32,9 @@ function ComenzarGratis({ className = '' }) {
 }
 
 /**
- * El tema lo pone `servicios/tema.js` en <html> antes de pintar (lo guardado manda sobre el
- * sistema), así que la captura de la portada sigue a `data-tema` y no a prefers-color-scheme.
+ * La captura del panel en el tema de la página: la portada y el póster del video la comparten. Sigue a
+ * `data-tema` (`useTemaOscuro`) y no a prefers-color-scheme, porque lo elegido a mano manda sobre el sistema.
  */
-function temaOscuro() {
-  return document.documentElement.getAttribute('data-tema') === 'oscuro'
-}
-
-/** La captura del panel en el tema de la página: la portada y el póster del video la comparten. */
 function capturaDelPanel(oscuro) {
   return oscuro ? '/landing/panel-oscuro.png' : '/landing/panel-claro.png'
 }
@@ -63,7 +62,7 @@ function Cabecera() {
   return (
     <header className="landing-cabecera">
       <div className="landing-ancho landing-cabecera-fila">
-        <a href="#inicio" className="landing-enlace-marca" aria-label="SGIP, ir al inicio"><Marca /></a>
+        <Marca />
         <button
           ref={botonMenu}
           type="button"
@@ -88,13 +87,15 @@ function Cabecera() {
             <ComenzarGratis className="landing-boton-compacto" />
           </div>
         </div>
+        {/* Fuera del menú plegable: se ve en el celular sin abrir «Menú». */}
+        <BotonTema />
       </div>
     </header>
   )
 }
 
 function Portada() {
-  const [oscuro] = useState(temaOscuro)
+  const oscuro = useTemaOscuro()
   return (
     <section className="landing-portada" id="inicio" aria-labelledby="landing-titulo">
       <div className="landing-ancho landing-portada-rejilla">
@@ -182,7 +183,7 @@ function Beneficios() {
 }
 
 function Video() {
-  const [oscuro] = useState(temaOscuro)
+  const oscuro = useTemaOscuro()
   const [falla, setFalla] = useState(false)
   const [focoAlAviso, setFocoAlAviso] = useState(false)
   const aviso = useRef(null)

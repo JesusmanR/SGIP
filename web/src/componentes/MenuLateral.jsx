@@ -70,7 +70,8 @@ export default function MenuLateral({ id, rol, abierto, plegado = false, nombre,
   return (
     <aside ref={raiz} id={id} tabIndex={-1} className={`menu-lateral${abierto ? ' abierto' : ''}${plegado ? ' plegado' : ''}`} onKeyDown={alTeclear}>
       <div className="menu-cabeza">
-        <MarcaSgip variante="menu" />
+        {/* Plegado solo se ve la «S»: el title dice adónde lleva, como en los demás enlaces del riel. */}
+        <MarcaSgip variante="menu" titulo={plegado ? 'SGIP, ir a la página principal' : undefined} />
         <button
           type="button" className="menu-plegar" aria-controls={`${id}-nav`} aria-expanded={!plegado}
           aria-label={plegado ? 'Expandir menú' : 'Contraer menú'} onClick={alPlegar}
