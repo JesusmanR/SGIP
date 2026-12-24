@@ -249,6 +249,12 @@ describe('pantalla de acceso', () => {
       expect(campo).toHaveAttribute('autocorrect', 'off')
     })
 
+    it('en el HTML el panel va antes que el formulario: el teclado encuentra la marca donde se ve, al principio', () => {
+      const panel = document.querySelector('.acceso-marca')
+      const formulario = document.querySelector('.acceso-formulario')
+      expect(panel.compareDocumentPosition(formulario) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
     it('el formulario lleva la «S» de SGIP y el panel oscuro el ícono de la app, ambos decorativos', () => {
       const formulario = document.querySelector('.acceso-formulario')
       const enFormulario = formulario.querySelector('.marca-sgip img[src="/marca/sgip-s.svg"]')

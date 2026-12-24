@@ -68,6 +68,9 @@ export default function Acceso() {
 
   return (
     <main className="acceso acceso--ingreso">
+      {/* Antes que el formulario: se ve a la izquierda y su marca es un enlace, así el teclado sigue ese orden. */}
+      <PanelDeMarca />
+
       <section className="acceso-formulario">
         <MarcaSgip variante="acceso" />
         <form onSubmit={enviar}>
@@ -110,8 +113,6 @@ export default function Acceso() {
           <p className="acceso-pie">¿No tienes cuenta? <Link className="enlace" to="/registro">Créala gratis</Link></p>
         </form>
       </section>
-
-      <PanelDeMarca />
     </main>
   )
 }
