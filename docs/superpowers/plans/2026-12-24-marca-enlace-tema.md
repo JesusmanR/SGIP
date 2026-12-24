@@ -66,3 +66,31 @@
 - [ ] **Step 3:** Implementar según la interfaz y el spec. Verificar a ojo en claro y en oscuro: landing a 1440 y 390 px, menú expandido y plegado, y acceso en pantalla ancha (`PanelDeMarca`).
 - [ ] **Step 4:** Suite completa de Vitest, `npm run lint` y `npm run build` en verde.
 - [ ] **Step 5:** Commits `test:` → `feat:`, con `git add` y rutas explícitas.
+
+## Decisiones tras la revisión EGM (2026-12-24)
+
+1. **El enlace es la raíz de `MarcaSgip`.**
+   - El `<a>` o `<Link>` reemplaza al `p`/`span` y lleva las clases `marca-sgip marca-sgip--<variante>`. Así el `gap`
+     y los tamaños siguen aplicando sin trasladar nada.
+   - Se actualizan las pruebas existentes de `MarcaSgip.prueba.jsx`: la raíz pasa a ser `A` y todos los `render` se
+     envuelven en `MemoryRouter`.
+   - En la variante `acceso` el enlace se muestra en bloque (`display: flex`), como el `p` de hoy.
+2. **Menú lateral.**
+   - `MarcaSgip` recibe `titulo` (opcional). `MenuLateral` le pasa `titulo="SGIP, ir a la página principal"` cuando
+     está plegado, para que coincidan el nombre accesible y el `title`, como en los demás enlaces plegados.
+   - Las pruebas de `MenuLateral.prueba.jsx` que recorren «cada enlace» (líneas ~56-61 y ~216-222) se acotan a los
+     enlaces de secciones, dentro de la `nav`. Se agrega una prueba propia para el enlace de la marca.
+   - El foco inicial al abrir el menú en el celular sigue en el mismo botón de hoy. Si la trampa de foco enfoca «el
+     primer elemento», se ajusta para que siga enfocando ese botón.
+   - La marca entra al ciclo de Tab. Se actualizan las pruebas de la trampa (~241-269) para reflejarlo.
+3. **`.boton-tema` se queda en `armazon.css`.** `Landing.jsx` importa `../estilos/armazon.css` de forma explícita, para
+   no depender de que `App` lo cargue antes. No se toca `barra.prueba.js`.
+4. **Foco sobre fondo oscuro.** Con `sobreOscuro`, el anillo de foco del enlace usa `var(--sobre-chrome)`, igual que
+   `landing.css:261`. Una prueba de CSS lo fija.
+5. **Lugar del botón de tema en la landing.**
+   - Va fuera de `#landing-menu`, porque ese menú se oculta hasta 60rem.
+   - En escritorio queda a la derecha de «Comenzar gratis».
+   - En celular queda junto a «Menú», a su izquierda, y se ve sin abrir el menú.
+   - Se verifica a 390 px y a 1440 px.
+6. **Prueba de marca de la landing.** Se busca dentro de `banner` (cabecera) y `contentinfo` (pie) con `within`, para
+   evitar la coincidencia doble del nombre nuevo.
