@@ -221,3 +221,36 @@ EGM», manda sobre todo lo demás.
 - [ ] **Step 1:** Prueba e2e en rojo y, si aplica, la prueba del script.
 - [ ] **Step 2:** Implementar el script y escribir los documentos.
 - [ ] **Step 3:** Commits `test:`, `feat:` y `docs:`.
+
+## Decisiones tras la revisión EGM del plan (2026-12-24). Mandan sobre las tareas.
+
+1. **Correo repetido en `/registro/google`.**
+   - `ServicioRegistro` extrae su cuerpo a un método interno que recibe `googleSub` (puede ser null) y el tipo de
+     rechazo por correo repetido.
+   - `registrar(s, dir, disp)` delega con `googleSub=null` y `CorreoRepetidoException`, igual que hoy.
+   - `registrarConGoogle` delega con el `sub` y `CuentaConClaveException`.
+   - El orden se mantiene: términos, luego tope, luego correo, luego documento, luego alta.
+   - `AltaConSesion.crear` recibe `googleSub` (puede ser null) y lo vincula en su transacción.
+2. **Errores.**
+   - Se agrega `CuentaNoUsableGoogleException`, que es la del `noRollbackFor`.
+   - `detail` de `SIN_CUENTA`: «Aún no tienes un negocio creado con esta cuenta de Google.»
+   - **No hay `Validator` programático.** El correo del token lo valida el verificador (`CORREO_CON_DOMINIO` y
+     máximo 120). El resto lo valida `@Valid` sobre `SolicitudRegistroGoogle`. La clave aleatoria siempre cumple.
+   - La propiedad `codigo` solo es obligatoria en los errores nuevos. Los 400, 409 de documento y 429 reutilizados
+     quedan como están.
+3. **`FiltroCambioClave`:** se agrega una rama que deja pasar `GET /api/v1/auth/google`, además de las dos POST nuevas
+   en su lista.
+4. **Pruebas existentes.**
+   - Se actualizan los slices que construyen el controlador o el contexto: `AutenticacionControladorTest`,
+     `RegistroControladorTest`, `RecuperacionControladorTest`, `SesionEnCookieTest` y `AutorizacionPorRolTest`.
+     Agregan `@MockitoBean VerificadorGoogle` o lo que pida su forma actual.
+   - En el front, `Acceso.prueba.jsx` y `Registro.prueba.jsx` simulan el módulo `BotonGoogle`, con un botón de prueba
+     que llama `alRecibir('cred-prueba')`. Así no dependen de `clienteGoogle` ni de `window.google`. `BotonGoogle` se
+     prueba en su propio archivo.
+5. **E2e.** Es una prueba de regresión, no un paso en rojo. Se escribe y debe pasar.
+6. **Origen en la muestra.**
+   - Si existe `.muestra-datos/google-cliente-id.txt`, `muestra.sh` abre `http://localhost:<puerto>` en lugar de
+     `http://127.0.0.1:<puerto>`.
+   - El LEEME dice que el origen autorizado es `http://localhost:5173` y que con otro puerto el botón de Google no
+     funcionará.
+   - Es un riesgo aceptado y documentado: el botón falla si la muestra no consigue el 5173.
