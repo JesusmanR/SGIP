@@ -169,3 +169,67 @@ dejado Google «en espera», sin mostrar un botón que no funciona.
   exacto del divisor «o».
 - El estilo del botón, con `impeccable`, siempre que respete la guía de marca de Google: su botón oficial, sin
   recolorearlo.
+
+## Decisiones tras la revisión EGM (2026-12-24). Mandan sobre lo anterior.
+
+1. **Vínculo por `sub`, nunca solo por correo. Evita la toma anticipada de cuentas.**
+   - Columna nueva `usuarios.google_sub VARCHAR(255) NULL UNIQUE`, con migración Flyway y entrada en
+     `docs/diccionario-de-datos.md`.
+   - Solo la llenan las cuentas creadas con `POST /auth/registro/google`. No se vinculan cuentas existentes.
+   - **`/google/ingreso`:**
+     - busca por `google_sub`. Si lo encuentra, aplica las reglas de cuenta usable (punto 2) y entra;
+     - si no, y el correo ya existe: 409, ProblemDetail con `codigo: "CUENTA_CON_CLAVE"` y el mensaje «Ese correo ya
+       tiene una cuenta con contraseña. Entra con tu correo y tu contraseña.»;
+     - si tampoco: 404 con `codigo: "SIN_CUENTA"`.
+   - **`/registro/google`** con un correo que ya existe: el mismo 409 `CUENTA_CON_CLAVE`.
+   - Con esto, la meta 3 queda así: en `/registro` entra directo solo si la cuenta de Google ya tiene su negocio
+     creado con Google. Si el correo tiene cuenta con clave, se muestra el aviso.
+   - `SUPER_ADMIN` y las cuentas que crea el administrador (VENDEDOR) nunca tienen `google_sub`, así que no pueden
+     entrar con Google.
+2. **Reglas de cuenta usable, extraídas.**
+   - Se extrae de `autenticar` (`ServicioAutenticacion.java:125-151`) un método común, por ejemplo
+     `exigirCuentaUsable`, para inactiva, bloqueada y el vencimiento del bloqueo. Lo usan `autenticar` y el nuevo
+     `ingresarConGoogle`.
+   - Para Google, el rechazo:
+     - no deriva ninguna clave;
+     - anota la bitácora con su `MotivoRechazo`;
+     - lanza una excepción propia que se responde 401 con «No pudimos iniciar sesión con esa cuenta de Google.»
+   - `ingresarConGoogle` lleva `@Transactional(isolation = READ_COMMITTED, noRollbackFor = <la excepción del
+     rechazo>)` y lee primero la fila bloqueada (`FOR UPDATE`), como `autenticar`.
+   - `registrarIngresoExitoso()` limpia el contador, como en cualquier ingreso correcto. Esto corrige la frase de
+     arriba que decía que no se tocaba.
+   - **La credencial se verifica antes, fuera de esa transacción:** primero la llamada a Google o la caché de llaves,
+     y después el bloqueo de la fila.
+3. **Solo cuentas de las que Google es autoridad.**
+   - El correo debe terminar en `@gmail.com` o `@googlemail.com`, o el token debe traer `hd` igual al dominio del
+     correo (Workspace).
+   - Si no: 401 con «Usa una cuenta de Gmail o de Google Workspace.».
+   - El verificador valida además el correo con la misma regla `CORREO_CON_DOMINIO` y el tope de 120 caracteres.
+   - La `SolicitudRegistro` armada en el back pasa por el `Validator` de Jakarta. Si hay violaciones, responde el mismo
+     400 que el registro normal.
+4. **Rutas públicas en las listas que faltaban.**
+   - Front: `RUTAS_PUBLICAS` (`web/src/servicios/api.js:175`).
+   - Back: la lista exacta de `FiltroCambioClave` (también la usa `FiltroEmpresaActiva`).
+   - Así, un 401 de Google no borra la sesión ni muestra «La sesión expiró».
+5. **El front conserva los datos del ProblemDetail.**
+   - `ErrorApi` guarda el cuerpo completo, en un campo nuevo como `cuerpo`. De ahí salen `correo` y `nombre` del 404
+     `SIN_CUENTA`.
+   - En el back, los 404 y 409 nuevos salen por `ManejadorErrores` como ProblemDetail, con propiedades `codigo`,
+     `correo` y `nombre`.
+6. **`Registro.jsx` en modo Google.**
+   - `motivos()` no exige correo ni clave.
+   - Un 409 `CUENTA_CON_CLAVE`, o cualquier error sin campo visible, va al `Aviso` general. No queda bloqueado en
+     silencio.
+   - Si `/google/ingreso` entra a una cuenta existente: `borrarSesion()`, luego `guardarSesion` y luego
+     `inicioSegunRol`, sin bienvenida.
+   - Tras `/registro/google`: lo mismo que el registro normal (`/panel` con bienvenida).
+   - `location.state.google` se lee una vez y se limpia con `navigate(…, { replace: true, state: null })`.
+7. **Verificación del token.**
+   - El `RestOperations` del JWKS tiene tiempos de espera de 5 s (conexión y lectura).
+   - Sin `nonce`: un token robado sirve durante su hora de vida, pero está atado a nuestra audiencia, viaja por HTTPS
+     en producción y no se guarda. Es un riesgo aceptado y queda escrito en el ADR.
+   - Una cadena vacía o en blanco en el ID de cliente equivale a «sin ID».
+   - Basta `@Value("${sgip.google.cliente-id:}")`: Spring ya convierte la propiedad en la variable de entorno
+     `SGIP_GOOGLE_CLIENTE_ID`.
+8. **Textos.** Ciudad y teléfono son opcionales, como hoy. Las cuentas creadas con Google nacen sin `debeCambiarClave`
+   (`RegistroPropio`).
