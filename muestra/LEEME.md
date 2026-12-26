@@ -37,6 +37,61 @@ si un administrador queda bloqueado, lo desbloquea la cuenta de plataforma.
 Para volver a la muestra de fábrica, apaga la muestra y borra la carpeta
 `.muestra-datos` (se pierde lo que se haya escrito).
 
+## Activar «Iniciar sesión con Google» (opcional)
+
+Sin estos pasos la muestra funciona igual, solo que no aparece el botón de
+Google. Para que aparezca, Google tiene que darte un «ID de cliente»: es como
+la placa de tu aplicación. **No es secreto.** Google también te muestra un
+«secreto del cliente»: **SGIP no lo usa; no lo copies ni lo compartas.**
+
+### 1. Crear el ID de cliente (una sola vez)
+
+Entra a <https://console.cloud.google.com> con tu cuenta de Gmail. Los nombres
+de los menús pueden cambiar un poco.
+
+1. Arriba, en el selector de proyectos, elige **Proyecto nuevo**, ponle un
+   nombre (por ejemplo «SGIP») y créalo. Déjalo seleccionado.
+2. Abre el menú **Google Auth Platform** (la pantalla de consentimiento, lo que
+   Google le muestra a quien entra). Pulsa **Comenzar** y llena: nombre de la
+   aplicación («SGIP»), tu correo de asistencia, público **Externo** y tu
+   correo de contacto. Acepta las condiciones y guarda.
+3. En **Clientes**, pulsa **Crear cliente** y elige el tipo **Aplicación web**.
+4. En **Orígenes autorizados de JavaScript** agrega estas dos direcciones, tal
+   cual, sin barra al final:
+   - `http://localhost`
+   - `http://localhost:5173`
+5. No llenes «URI de redireccionamiento». Pulsa **Crear**.
+6. Copia el **ID de cliente**: termina en `.apps.googleusercontent.com`.
+
+Si tu aplicación queda en estado «Prueba» (en **Público**), igual debería dejar
+entrar con cualquier Gmail, porque SGIP solo pide el nombre y el correo. Si
+Google lo impide, agrega tu correo en **Usuarios de prueba**.
+
+### 2. Ponerlo en la muestra
+
+1. Si nunca la has encendido, enciéndela una vez para que se cree la carpeta
+   `.muestra-datos`.
+2. Con el Bloc de notas, crea dentro de esa carpeta un archivo llamado
+   `google-cliente-id.txt` y pega el ID de cliente en la primera línea. Cuida
+   que no quede como `google-cliente-id.txt.txt`.
+3. Apaga la muestra (`detener-muestra.cmd`) y vuelve a encenderla. Abrirla dos
+   veces no basta.
+
+Desde ese momento la muestra se abre en `http://localhost:5173` (y no en
+`127.0.0.1`). Ten en cuenta:
+
+- El botón solo funciona en esa dirección. Si otro programa está usando el
+  puerto 5173, la muestra toma otro número y **el botón de Google no
+  funcionará**: cierra ese programa y vuelve a encender.
+- Si habías instalado SGIP como aplicación (botón «Instalar SGIP»), ese ícono
+  abre la dirección vieja. Instálalo de nuevo desde `localhost`.
+- Hace falta internet.
+- Con Google se entra a los negocios **creados con Google**. Un correo que ya
+  tiene cuenta con contraseña sigue entrando con su contraseña, y los
+  vendedores también.
+- Si borras `.muestra-datos` para empezar de cero, se borra también este
+  archivo.
+
 ## Para quien mantiene esto
 
 - Lógica: `lib/muestra.sh`. Usuarios: `datos/usuarios_muestra.sql`.

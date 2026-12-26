@@ -56,6 +56,7 @@ nueva. La decisión original se deja tal como se escribió.
 | 0038 | El impuesto al consumo es un tipo más del catálogo | vigente |
 | 0039 | Cada administrador registra su propio negocio | vigente |
 | 0040 | La app del celular y del escritorio es la web instalable | vigente · ver nota |
+| 0041 | Crear la cuenta e iniciar sesión con Google: botón oficial y verificación del ID token en el back; el vínculo es el `sub` | vigente |
 
 ## Las cuatro que conviene leer antes de escribir código
 

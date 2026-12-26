@@ -10,7 +10,7 @@ La fuente de verdad es el código de la rama `develop` y las decisiones de arqui
 
 Documentos hermanos:
 
-- [`api.md`](api.md): los 132 endpoints, rol por rol, con entradas y respuestas.
+- [`api.md`](api.md): los 135 endpoints, rol por rol, con entradas y respuestas.
 - [`diccionario-de-datos.md`](diccionario-de-datos.md): las 50 tablas, 6 vistas y 4 funciones de la base.
 - [`diagramas/README.md`](diagramas/README.md): clases, secuencias, estados, componentes, despliegue y entidad-relación.
 - [`README.md`](README.md): índice de toda la documentación (técnica y de usuario).
@@ -23,7 +23,7 @@ ciclo de vida de las empresas sin entrar en sus datos. Lo construido cubre:
 
 | Área | Qué hace |
 |---|---|
-| Acceso | Registro del propio negocio, ingreso con correo y clave, cambio de clave, recuperación por correo, PIN de autorización. |
+| Acceso | Registro del propio negocio, ingreso con correo y clave o con Google, cambio de clave, recuperación por correo, PIN de autorización. |
 | Catálogo | Productos, categorías, proveedores, imágenes, precios y reglas de margen, impuestos. |
 | Abastecimiento | Importación de listas de precios (.xlsx y .csv), órdenes de compra y su recepción, inventario con kardex. |
 | Caja | Turnos, venta, descuentos y encargos con PIN, domicilios, devoluciones, saldo a favor, recibo en PDF. |
@@ -63,7 +63,8 @@ empresa).
   Los clientes que no son navegador usan `Authorization: Bearer <token>`. La política es `STATELESS`; CSRF de Spring
   está desactivado y la defensa es no habilitar CORS más `SameSite=Strict` ([ADR-0037](decisiones/ADR-0037-la-sesion-va-en-una-cookie-httponly.md),
   `config/ConfiguracionSeguridad`). Sin sesión solo se puede llamar a `login`, `registro`, `logout` (para poder borrar
-  siempre la cookie), `recuperacion` y `recuperacion/confirmar`, y a las lecturas del catálogo público (§13).
+  siempre la cookie), `recuperacion`, `recuperacion/confirmar` y las tres de Google (ADR-0041), y a las lecturas del
+  catálogo público (§13).
 - **Errores:** el back responde en formato RFC 9457 (`ProblemDetail`, clase `api/ManejadorErrores`) con un `type` del
   tipo `urn:sgip:...`. El front los convierte en `ErrorApi`. Un 401 borra la sesión y devuelve a la pantalla de acceso.
 - **Proxy en desarrollo:** el front corre en `localhost:5173` y el back en `localhost:8080`. Vite reenvía `/api/*` al
@@ -225,6 +226,7 @@ aislamiento va por columna.
 | PIN del administrador | De 4 a 6 dígitos, guardado como hash, con su propio contador de fallos. Autoriza en la caja descuentos, encargos (venta sin existencia) y devoluciones ([ADR-0032](decisiones/ADR-0032-autorizacion-con-pin.md)). | `ServicioAutorizacion`, `RepositorioPin` |
 | Recuperación de clave | Código de 6 dígitos enviado por correo, de un solo uso, con límite de intentos y de solicitudes ([ADR-0036](decisiones/ADR-0036-correo-saliente-y-recuperacion.md)). El correo tiene dos modos: SMTP real o «en registro» (el código se escribe en el log). | `ServicioRecuperacion`, `EnviadorDeCorreo` |
 | Registro propio | `POST /auth/registro` crea la empresa con su administrador y abre la sesión ([ADR-0039](decisiones/ADR-0039-cada-administrador-registra-su-negocio.md)). Tope de 10 intentos por hora y origen (429): el intento se anota y se confirma antes, aparte, y después se cuenta. El alta, la aceptación de los términos (en `usuarios`) y la sesión van juntas en una transacción. El correo **no** se verifica: ver «Antes de publicar en internet» (§9). | `logica/registro`, `AltaDeEmpresa` |
+| Entrada con Google | El back verifica el ID token de Google (firma, emisor, audiencia, vencimiento y correo verificado de Gmail o Workspace) y abre su propia sesión. El vínculo es el `sub` (`usuarios.google_sub`), nunca solo el correo; no se guarda ningún token ([ADR-0041](decisiones/ADR-0041-entrada-con-google.md)). | `logica/google` |
 | Roles | `SUPER_ADMIN`, `ADMINISTRADOR`, `VENDEDOR`, `CLIENTE`. Cada endpoint declara su rol; el front solo esconde lo que no corresponde. | [`api.md`](api.md) |
 | Cookie de sesión | `sgip_sesion`: `HttpOnly; SameSite=Strict; Path=/api`, sin `Max-Age`. Solo vale con `X-SGIP-Usuario` igual al dueño; `Bearer` tiene prioridad y no cae a la cookie ([ADR-0037](decisiones/ADR-0037-la-sesion-va-en-una-cookie-httponly.md)). **Propiedad `sgip.sesion.cookie-segura`:** `false` por omisión (el paquete local corre en `http://localhost`); **en producción con HTTPS debe ir en `true`** para que la cookie lleve `Secure`. Los puertos del mismo host comparten cookies: dos instancias en `localhost` comparten sesión. | `config/CookieDeSesion`, `FiltroSesion` |
 | Enlaces a la API | **Regla:** ningún `<a href>`, `<img src>` ni `window.open` apunta a `/api`: no llevarían `X-SGIP-Usuario` y darían 401. Imágenes y descargas van por `fetch` (`imagenAutenticada`, `descargar`). | `web/src/servicios/api.js` |
@@ -292,7 +294,7 @@ Es una sola fuente de verdad: el volcado sale de la cadena de migraciones verdad
 | Back | JUnit 5 con Spring Boot Test | 234 archivos de prueba (`*Test.java`) en `backend/src/test/java/.../{api,config,datos,logica,modelo,util}`. Las `*ConBaseTest` (82) prueban contra el esquema real; las demás son unitarias. | `cd backend && ./mvnw test` (`./mvnw verify` también empaqueta) |
 | Front, unitarias | Vitest y Testing Library | 155 archivos `*.prueba.js(x)` junto al código que prueban: componentes, servicios, cálculos y reglas de estilo. | `cd web && npm test` |
 | Front, calidad | ESLint y comprobación de orden de estilos | Estilo del código y orden de las hojas CSS. | `npm run lint` y `npm run build` |
-| Front, navegador | Playwright (Chromium, escritorio y móvil) | 14 especificaciones en `web/e2e`: acceso, administrador, caja, informes, plataforma, permisos, robustez, accesibilidad, landing, menú plegable, planes, catálogo QR, registro propio y web instalable. | `cd web && SGIP_E2E_URL=http://127.0.0.1:5173 npm run e2e` |
+| Front, navegador | Playwright (Chromium, escritorio y móvil) | 15 especificaciones en `web/e2e`: acceso, administrador, caja, informes, plataforma, permisos, robustez, accesibilidad, landing, menú plegable, planes, catálogo QR, registro propio, web instalable y entrada con Google sin ID de cliente. | `cd web && SGIP_E2E_URL=http://127.0.0.1:5173 npm run e2e` |
 | Base | Scripts `bash` | Aislamiento entre empresas, caja de punta a punta desde el JAR, kardex, panel, precios, importación, tributación y codificación. | `bash database/verificar_<nombre>.sh -u root -p` |
 | Arranque | `muestra/verificar_muestra.sh` | Arranca la muestra, entra como administrador y vendedor, pide el catálogo, detiene todo y comprueba que los datos no se dupliquen. | `bash muestra/verificar_muestra.sh` |
 | Paquete de entrega | `empaquetar/verificar_paquete.sh` | Genera el zip, revisa su contenido (lista blanca y secretos), lo descomprime en una ruta con tildes, lo enciende con `INICIAR-SGIP.cmd`, corre la suite e2e, sube una imagen, descarga Excel y PDF, apaga y vuelve a encender. Exige libres 3307, 8080 y 5173. | `bash empaquetar/verificar_paquete.sh [--informe-desde C:/dev/SGIP]` |
@@ -335,6 +337,22 @@ desde una copia limpia `git archive HEAD`) y lo enciende `herramientas/sgip.ps1`
 proceso); sin compilar ni descargar nada en el PC del instructor. Datos en `datos-sgip/` (base, imágenes, registros y
 `estado.json`). La guía para el instructor está en `LEEME-INSTRUCTOR.md`.
 
+### Entrar con Google: el ID de cliente
+
+Es opcional ([ADR-0041](decisiones/ADR-0041-entrada-con-google.md)). Sin ID de cliente no aparece ningún botón de
+Google y el resto funciona igual.
+
+1. En Google Cloud Console se crea un cliente OAuth de tipo «Aplicación web» (los pasos están en
+   [`muestra/LEEME.md`](../muestra/LEEME.md)).
+2. En «Orígenes autorizados de JavaScript» va la dirección exacta desde la que se abre SGIP, por ejemplo
+   `https://sgip.midominio.com`. Para probar en local, `http://localhost` y `http://localhost:5173`. No hay URI de
+   redirección.
+3. El back lo recibe en la variable de entorno `SGIP_GOOGLE_CLIENTE_ID` (propiedad `sgip.google.cliente-id`) y hay
+   que reiniciarlo. En la muestra se escribe en un archivo (ver el LEEME).
+
+El ID de cliente no es secreto. El «secreto del cliente» que también muestra Google no se usa: no se copia a ningún
+archivo. El back necesita salida a internet hacia `www.googleapis.com` para leer las llaves de Google.
+
 ### Antes de publicar en internet
 
 Hoy SGIP corre en local. Esto es lo que falta para abrirlo a internet. Mientras un punto siga pendiente, no se publica.
@@ -357,7 +375,8 @@ Hoy SGIP corre en local. Esto es lo que falta para abrirlo a internet. Mientras 
 5. **Decidir cómo se atiende un pedido de borrado de datos.** `/terminos` reconoce el derecho a pedirlo, y no hay operación
    para borrar un cliente: `PUT /api/v1/caja/clientes/{id}` solo edita, y un usuario solo se desactiva. **No construido.**
 6. **Límite de peticiones por dirección para el resto de las rutas públicas.** Solo lo tienen el registro y la solicitud
-   de recuperación; el catálogo público (§13) y el ingreso, no.
+   de recuperación; el catálogo público (§13) y el ingreso, no. El ingreso con Google tampoco, y una credencial con un
+   identificador de llave (`kid`) inventado obliga a volver a pedir las llaves a Google.
 7. **Configuración de producción:** `SPRING_PROFILES_ACTIVE=prod`, `sgip.correo.modo=smtp` con sus variables (sin ellos los
    códigos de recuperación quedan en el log o el back no arranca) y HTTPS con `sgip.sesion.cookie-segura=true` (§6). Con HTTPS, SGIP también se puede instalar en el celular (§4, ADR-0040).
 
@@ -386,7 +405,7 @@ SGIP/
   empaquetar/         empaquetar.sh (arma el zip) y verificar_paquete.sh (su prueba de punta a punta)
   web/servidor-entrega.mjs  Servidor del front en el paquete (sirve web/dist y reenvía /api)
   docs/
-    decisiones/       Los 40 ADR
+    decisiones/       Los 41 ADR
     diagramas/        Fuentes PlantUML y PNG
     api.md  diccionario-de-datos.md  manual-tecnico.md
     informe/          Informes del proyecto
@@ -442,6 +461,7 @@ Cada decisión de arquitectura tiene su archivo en [`decisiones/`](decisiones/RE
 | [0038](decisiones/ADR-0038-el-impuesto-al-consumo-es-un-tipo-mas.md) | El impuesto al consumo (INC 8 %) es un tipo más del catálogo; `iva` es todo el impuesto e `inc` su parte. | Construido. |
 | [0039](decisiones/ADR-0039-cada-administrador-registra-su-negocio.md) | Cada administrador registra su propio negocio, con tope por origen y aceptación de términos guardada. | Construido; la verificación del correo, condición para publicar, no. |
 | [0040](decisiones/ADR-0040-la-app-del-celular-y-del-escritorio-es-la-web-instalable.md) | La app del celular y del escritorio es la web instalable: manifiesto y service worker a mano, sin Cache Storage. | Construido; en el celular, cuando SGIP esté publicado con HTTPS. |
+| [0041](decisiones/ADR-0041-entrada-con-google.md) | Crear la cuenta e iniciar sesión con Google: se verifica el ID token en el back y se vincula por `sub`. | Construido; funciona cuando se configura el ID de cliente. |
 
 ## 12. Planes y límites
 
