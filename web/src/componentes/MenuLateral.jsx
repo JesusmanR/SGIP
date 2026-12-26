@@ -8,6 +8,7 @@ import { useMiPlan } from '../hooks/useMiPlan.js'
 import { useInstalacion } from '../servicios/useInstalacion.js'
 import { etiquetaDeRol, seccionDe, seccionesDe } from '../secciones.js'
 import { incluye } from '../servicios/plan.js'
+import { inicioSegunRol, leerSesion } from '../servicios/sesion.js'
 
 /** Agrupa conservando el orden de la tabla: el grupo aparece donde aparece su primera sección. */
 function agrupar(lista) {
@@ -33,6 +34,9 @@ export default function MenuLateral({ id, rol, abierto, plegado = false, nombre,
   const instalacion = useInstalacion()
   // Solo se resalta la sección más específica de la ruta: «Caja» no se enciende en Devoluciones.
   const rutaActiva = seccionDe(pathname)?.ruta
+  // La marca va directo al inicio del rol, no a «/»: pasar por «/» desmonta el armazón, y la venta sin cobrar
+  // de la Caja vive en memoria.
+  const inicio = inicioSegunRol(leerSesion())
 
   // Con el menú más alto que la ventana, el enlace activo no se queda fuera de la vista.
   useEffect(() => {
@@ -71,7 +75,11 @@ export default function MenuLateral({ id, rol, abierto, plegado = false, nombre,
     <aside ref={raiz} id={id} tabIndex={-1} className={`menu-lateral${abierto ? ' abierto' : ''}${plegado ? ' plegado' : ''}`} onKeyDown={alTeclear}>
       <div className="menu-cabeza">
         {/* Plegado solo se ve la «S»: el title dice adónde lleva, como en los demás enlaces del riel. */}
-        <MarcaSgip variante="menu" titulo={plegado ? 'SGIP, ir a la página principal' : undefined} />
+        <MarcaSgip
+          variante="menu" destino={inicio} titulo={plegado ? 'SGIP, ir a la página principal' : undefined}
+          // Si ya se está en el inicio no hay cambio de ruta que cierre el cajón del celular.
+          alPulsar={abierto && pathname === inicio ? alCerrar : undefined}
+        />
         <button
           type="button" className="menu-plegar" aria-controls={`${id}-nav`} aria-expanded={!plegado}
           aria-label={plegado ? 'Expandir menú' : 'Contraer menú'} onClick={alPlegar}
