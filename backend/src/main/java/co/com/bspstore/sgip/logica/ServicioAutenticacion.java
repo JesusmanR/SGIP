@@ -126,18 +126,8 @@ public class ServicioAutenticacion {
         if (usuario == null) {
             rechazarSinClave(null, normalizado, MotivoRechazo.USUARIO_INEXISTENTE, clave, origen);
         }
-        if (!usuario.isActivo()) {
-            rechazarSinClave(usuario, normalizado, MotivoRechazo.CUENTA_INACTIVA, clave, origen);
-        }
-        // 3. Se aplica el vencimiento del bloqueo y se rechaza si la cuenta sigue bloqueada.
-        // Al vencer el plazo la cuenta se limpia antes de mirar la clave: los
-        // intentos vuelven a cero y un error no la bloquea de inmediato otra vez.
-        if (bloqueo.vencido(usuario, ahora())) {
-            usuario.desbloquear();
-        }
-        if (usuario.isBloqueado()) {
-            rechazarSinClave(usuario, normalizado, MotivoRechazo.CUENTA_BLOQUEADA, clave, origen);
-        }
+        // 3. Inactiva, vencimiento del bloqueo y bloqueada: las reglas que comparte con la entrada con Google.
+        exigirCuentaUsable(usuario, motivo -> rechazarSinClave(usuario, normalizado, motivo, clave, origen));
         // 4. Se comprueba la clave; un fallo suma un intento y puede bloquear la cuenta.
         if (!comprobarClave(clave, usuario.getClaveHash())) {
             usuario.registrarIntentoFallido(intentosMaximos, ahora());
@@ -148,6 +138,32 @@ public class ServicioAutenticacion {
         usuario.registrarIngresoExitoso();
         auditoria.save(AuditoriaAcceso.exitoso(usuario, origen));
         return usuario;
+    }
+
+    /**
+     * Cómo rechaza cada puerta de ingreso una cuenta que no se puede usar. Siempre lanza: la del ingreso con clave
+     * gasta antes el tiempo de derivar una clave ficticia; la de Google no tiene clave que derivar.
+     */
+    @FunctionalInterface
+    interface Rechazo {
+        void rechazar(MotivoRechazo motivo);
+    }
+
+    /**
+     * Las reglas de cuenta usable, en un solo lugar para el ingreso con clave y la entrada con Google: inactiva,
+     * vencimiento del bloqueo y bloqueada, en ese orden. Al vencer el plazo la cuenta se limpia antes de seguir: los
+     * intentos vuelven a cero y un error no la bloquea de inmediato otra vez.
+     */
+    private void exigirCuentaUsable(Usuario usuario, Rechazo rechazo) {
+        if (!usuario.isActivo()) {
+            rechazo.rechazar(MotivoRechazo.CUENTA_INACTIVA);
+        }
+        if (bloqueo.vencido(usuario, ahora())) {
+            usuario.desbloquear();
+        }
+        if (usuario.isBloqueado()) {
+            rechazo.rechazar(MotivoRechazo.CUENTA_BLOQUEADA);
+        }
     }
 
     /**
