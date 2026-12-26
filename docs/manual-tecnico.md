@@ -379,8 +379,8 @@ Hoy SGIP corre en local. Esto es lo que falta para abrirlo a internet. Mientras 
    identificador de llave (`kid`) inventado obliga a volver a pedir las llaves a Google.
 7. **Configuración de producción:** `SPRING_PROFILES_ACTIVE=prod`, `sgip.correo.modo=smtp` con sus variables (sin ellos los
    códigos de recuperación quedan en el log o el back no arranca) y HTTPS con `sgip.sesion.cookie-segura=true` (§6). Con HTTPS, SGIP también se puede instalar en el celular (§4, ADR-0040).
-8. **Contar en `/terminos` los datos que llegan de Google.** La página no los menciona: con el ingreso de Google llegan el
-   correo, el nombre y el identificador de la cuenta
+8. **Contar en `/terminos` los datos que llegan de Google.** La página habla del nombre y del correo, pero no dice que
+   lleguen de Google ni menciona el identificador de la cuenta
    ([ADR-0041](decisiones/ADR-0041-entrada-con-google.md)). Cambiar el texto exige una nueva versión de los términos (ver
    el punto 3).
 9. **La contraseña de una cuenta creada con Google.** Nadie la conoce, y «Cambiar contraseña» pide la actual. La única
