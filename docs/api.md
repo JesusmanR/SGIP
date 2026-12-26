@@ -1,6 +1,6 @@
 # Catálogo de la API REST de SGIP
 
-Generado leyendo los 29 controladores de `backend/src/main/java/co/com/bspstore/sgip/api/` (132 endpoints). La fuente de verdad es el código: si una ruta cambia, este documento se vuelve a derivar de allí. Todo cuelga de `/api/v1`. El front la consume desde un único punto, `web/src/servicios/api.js` (y `servicios/api/*.js`).
+Generado leyendo los 29 controladores de `backend/src/main/java/co/com/bspstore/sgip/api/` (135 endpoints). La fuente de verdad es el código: si una ruta cambia, este documento se vuelve a derivar de allí. Todo cuelga de `/api/v1`. El front la consume desde un único punto, `web/src/servicios/api.js` (y `servicios/api/*.js`).
 
 ## Cómo leer este catálogo
 
@@ -12,22 +12,22 @@ Generado leyendo los 29 controladores de `backend/src/main/java/co/com/bspstore/
 
 ### Autenticación
 
-- **Cinco rutas públicas de cuenta**, todas `POST`: `/api/v1/auth/login`, `/api/v1/auth/registro` (quien registra su propio negocio aún no tiene cuenta), `/api/v1/auth/logout` (para poder borrar siempre la cookie), `/api/v1/auth/recuperacion` y `/api/v1/auth/recuperacion/confirmar`. Y **cuatro rutas públicas de lectura**, todas `GET`, las del [catálogo público](#catálogo-público-sin-sesión) bajo `/api/v1/publico/catalogos`. Todo lo demás exige sesión.
+- **Ocho rutas públicas de cuenta.** Siete `POST`: `/api/v1/auth/login`, `/api/v1/auth/registro` (quien registra su propio negocio aún no tiene cuenta), `/api/v1/auth/logout` (para poder borrar siempre la cookie), `/api/v1/auth/recuperacion`, `/api/v1/auth/recuperacion/confirmar` y las dos de Google, `/api/v1/auth/google/ingreso` y `/api/v1/auth/registro/google` ([ADR-0041](decisiones/ADR-0041-entrada-con-google.md)); y un `GET`, `/api/v1/auth/google`. Y **cuatro rutas públicas de lectura**, todas `GET`, las del [catálogo público](#catálogo-público-sin-sesión) bajo `/api/v1/publico/catalogos`. Todo lo demás exige sesión.
 - **La regla de las rutas públicas.** Una ruta se abre sin sesión solo escribiéndola, exacta y con su verbo, en `ConfiguracionSeguridad` (`RutasPublicasDelCatalogo` para las del catálogo): nada de prefijos ni de `/**`. Una prueba (`RutasPublicasTest`) recorre todos los controladores y falla si bajo `/api/v1/publico/` hay algo que no sea esos cuatro `GET`; un `POST` (o cualquier otro verbo) a esas mismas rutas da 401.
-- La sesión es un **token opaco** (256 bits de azar, sin datos dentro) que se manda en la cabecera `Authorization: Bearer <token>`. El servidor guarda solo su hash SHA-256 en la tabla `sesiones`; vale si está allí, vigente y el usuario sigue activo. No hay JWT. El navegador no manda ese token a mano: lo lleva una cookie `HttpOnly` (ver abajo).
+- La sesión es un **token opaco** (256 bits de azar, sin datos dentro) que se manda en la cabecera `Authorization: Bearer <token>`. El servidor guarda solo su hash SHA-256 en la tabla `sesiones`; vale si está allí, vigente y el usuario sigue activo. La sesión no es un JWT (el único JWT que llega es la credencial de Google, que se verifica y se descarta). El navegador no manda ese token a mano: lo lleva una cookie `HttpOnly` (ver abajo).
 - **Cookie del navegador** ([ADR-0037](decisiones/ADR-0037-la-sesion-va-en-una-cookie-httponly.md)). `POST /auth/login` además de devolver el token en el JSON emite `Set-Cookie: sgip_sesion=<token>; HttpOnly; SameSite=Strict; Path=/api` (con `Secure` si `sgip.sesion.cookie-segura=true`). Una petición con esa cookie solo se autentica si trae la cabecera **`X-SGIP-Usuario: <usuarioId>`** igual al dueño de la sesión; sin ella, o con otro número (solo dígitos), da 401. Si la petición trae `Authorization: Bearer`, solo se usa esa cabecera y no se cae a la cookie. Los clientes que no son navegador siguen con `Bearer`. No hay CORS: eso, con `SameSite=Strict`, es la defensa contra CSRF.
 - **Salir** (`POST /auth/logout`) es pública, responde siempre 204 y siempre borra la cookie (`Max-Age=0`).
 - La sesión caduca a los **30 minutos de inactividad** (`sgip.seguridad.sesion-minutos`); cada petición corre la expiración. La única excepción es `GET /api/v1/empresa/prueba` (el contador de la prueba): valida la sesión pero **no la renueva**, para que una pestaña olvidada caduque.
 - Tras **5 intentos fallidos** la cuenta se bloquea 15 minutos (423 al cambiar clave; el ingreso sigue respondiendo 401 con un texto que avisa). El bloqueo caduca solo y la plataforma puede levantarlo (ADR-0028).
-- **Límite de registro.** `POST /auth/registro` admite **10 intentos por hora y origen**, salgan bien o mal; el siguiente recibe 429 `urn:sgip:registro:limite`. Cada intento deja una fila `REGISTRO_INTENTO` en `auditoria_accesos`, y es lo que se cuenta. El origen es la dirección de la petición; en IPv6, su bloque `/64`. Ese bloque es solo para contar: la sesión y la fila del ingreso guardan la dirección completa, como cualquier otro ingreso. No cuentan los que no pasan la validación del formulario, ni un documento o una versión de los términos que no valen.
-- Un token faltante, vencido o cerrado da **401**; el front lo trata como «la sesión expiró». Por eso los errores de datos en rutas de cuenta (clave actual incorrecta, PIN) nunca son 401.
+- **Límite de registro.** `POST /auth/registro` y `POST /auth/registro/google` comparten un tope de **10 intentos por hora y origen**, salgan bien o mal (en el de Google, una credencial que no sirve se rechaza antes de contar); el siguiente recibe 429 `urn:sgip:registro:limite`. Cada intento deja una fila `REGISTRO_INTENTO` en `auditoria_accesos`, y es lo que se cuenta. El origen es la dirección de la petición; en IPv6, su bloque `/64`. Ese bloque es solo para contar: la sesión y la fila del ingreso guardan la dirección completa, como cualquier otro ingreso. No cuentan los que no pasan la validación del formulario, ni un documento o una versión de los términos que no valen.
+- Un token faltante, vencido o cerrado da **401**; el front lo trata como «la sesión expiró». Por eso los errores de datos en rutas de cuenta (clave actual incorrecta, PIN) nunca son 401. La excepción son los 401 de las rutas de Google: no dicen nada de la sesión y el front no la borra.
 
 ### Los filtros que se aplican antes de los controladores
 
 En este orden (`ConfiguracionSeguridad`): `FiltroSesion` → `FiltroCambioClave` → `FiltroEmpresaActiva`.
 
-1. **Cambio de clave obligatorio** (`FiltroCambioClave`). Un usuario con `cambio_clave_req` solo puede llamar a cinco rutas `POST`: `/auth/clave`, `/auth/logout`, `/auth/recuperacion`, `/auth/recuperacion/confirmar` y `/auth/registro`, y a los cuatro `GET` del catálogo público, que no son de su cuenta (el administrador que abre el enlace de su catálogo no recibe 403). Cualquier otra responde **403** con `codigo: CAMBIO_CLAVE_REQUERIDO`. Las rutas se comparan exactas, sobre la ruta tal como llegó, sin decodificar.
-2. **Modo consulta** (`FiltroEmpresaActiva`, RN-15). Si la empresa está `DESACTIVADA`, o en `PRUEBA` con la prueba vencida (desde las 00:00 de Bogotá del día siguiente al último, sin tarea programada), **toda petición que no sea de lectura** (`GET`, `HEAD`, `OPTIONS`, `TRACE`) responde **403** con un texto fijo; las lecturas siguen dando 200. No afecta al super administrador ni a las peticiones sin autenticar. **Excepciones**: las cinco rutas de la cuenta de arriba y `POST /api/v1/caja/turnos/actual/cierre` (cerrar el turno no trae dinero nuevo).
+1. **Cambio de clave obligatorio** (`FiltroCambioClave`). Un usuario con `cambio_clave_req` solo puede llamar a siete rutas `POST`: `/auth/clave`, `/auth/logout`, `/auth/recuperacion`, `/auth/recuperacion/confirmar`, `/auth/registro`, `/auth/google/ingreso` y `/auth/registro/google`, a `GET /auth/google`, y a los cuatro `GET` del catálogo público, que no son de su cuenta (el administrador que abre el enlace de su catálogo no recibe 403). Cualquier otra responde **403** con `codigo: CAMBIO_CLAVE_REQUERIDO`. Las rutas se comparan exactas, sobre la ruta tal como llegó, sin decodificar.
+2. **Modo consulta** (`FiltroEmpresaActiva`, RN-15). Si la empresa está `DESACTIVADA`, o en `PRUEBA` con la prueba vencida (desde las 00:00 de Bogotá del día siguiente al último, sin tarea programada), **toda petición que no sea de lectura** (`GET`, `HEAD`, `OPTIONS`, `TRACE`) responde **403** con un texto fijo; las lecturas siguen dando 200. No afecta al super administrador ni a las peticiones sin autenticar. **Excepciones**: las siete rutas `POST` de la cuenta de arriba y `POST /api/v1/caja/turnos/actual/cierre` (cerrar el turno no trae dinero nuevo).
 3. El método HTTP decide, no una lista de rutas: un endpoint nuevo de escritura queda bloqueado en modo consulta sin que nadie lo recuerde.
 
 ### Formato de los errores
@@ -99,6 +99,11 @@ Toda respuesta de error es un `ProblemDetail` (RFC 9457) con `Content-Type: appl
 | `POST` | `/api/v1/auth/clave` | cualquier usuario de empresa | Cambia la propia contraseña (la de la sesión) y cierra las demás sesiones del usuario, conservando esta. Es lo único, además de salir, que puede hacer quien aún tiene la clave inicial. Los errores de contraseña son 400, no 401; con la cuenta bloqueada responde 423. | cuerpo `SolicitudCambioClave` | sin cuerpo |
 | `POST` | `/api/v1/auth/recuperacion` | pública (sin sesión) | Pide el código de recuperación de la contraseña (RF-65). Pública. Responde siempre 200 y el mismo texto, exista el correo o no; el envío corre en otro hilo (ADR-0036). | cuerpo `SolicitudRecuperacion` | `MensajeRecuperacion` |
 | `POST` | `/api/v1/auth/recuperacion/confirmar` | pública (sin sesión) | Confirma el código y fija la contraseña nueva (RF-65). Pública. No inicia sesión. Un código que no sirve da siempre el mismo 400. | cuerpo `ConfirmacionRecuperacion` | `MensajeRecuperacion` |
+| `GET` | `/api/v1/auth/google` | pública (sin sesión) | Lo que el front necesita para mostrar el botón de Google: el ID de cliente, o `null` si el servidor no tiene ([ADR-0041](decisiones/ADR-0041-entrada-con-google.md)). | — | `ConfiguracionGooglePublica` |
+| `POST` | `/api/v1/auth/google/ingreso` | pública (sin sesión) | Entra con la cuenta de Google con que se creó el negocio. Responde como `login` (token y cookie). 400 si la credencial llega vacía o pasa de 4096 caracteres (sin `codigo`); 401 `CREDENCIAL_GOOGLE` (credencial que no sirve, o sin ID de cliente), 401 `SIN_AUTORIDAD_GOOGLE` (el correo no es de Gmail ni de Workspace), 401 `CUENTA_NO_USABLE` (inactiva o bloqueada, sin decir cuál); 404 `SIN_CUENTA` con `correo` y `nombre`; 409 `CUENTA_CON_CLAVE` (el correo tiene una cuenta que no se creó con Google). | cuerpo `SolicitudIngresoGoogle` | `RespuestaLogin` |
+| `POST` | `/api/v1/auth/registro/google` | pública (sin sesión) | Registra el negocio con Google: el correo sale de la credencial y no hay contraseña. Responde **201** como `registro` y vincula la cuenta de Google. Los mismos 400, 429 y 409 de documento que `registro`, y además 400 si la credencial llega vacía o pasa de 4096 caracteres; 401 `CREDENCIAL_GOOGLE` o `SIN_AUTORIDAD_GOOGLE`; si el correo ya tiene cuenta, 409 `CUENTA_CON_CLAVE`. | cuerpo `SolicitudRegistroGoogle` | `RespuestaLogin` |
+
+Los errores propios de Google no se distinguen por `type` sino por la propiedad `codigo` del `ProblemDetail`.
 
 ### `/api/v1` (PinControlador)
 
@@ -460,6 +465,7 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **Cliente** — `id`: Integer, `nombre`: String, `tipoDocumento`: TipoDocumento, `identificacion`: String, `correo`: String, `telefono`: String, `direccion`: String, `ciudad`: String, `consumidorFinal`: boolean
 - **ClienteEnLista** — `id`: Integer, `tipoDocumento`: TipoDocumento, `identificacion`: String, `nombre`: String, `telefono`: String, `correo`: String, `direccion`: String, `ciudad`: String, `autorizoDatos`: boolean, `saldoAFavor`: BigDecimal, `editable`: boolean
 - **CobroRegistrado** — `ventaId`: Long, `consecutivo`: String, `cobrado`: BigDecimal, `cambio`: BigDecimal
+- **ConfiguracionGooglePublica** — `clienteId`: String (o `null`)
 - **ConfiguracionTributaria** — `responsableIva`: boolean, `aplicaExclusionUmbral`: boolean, `practicaRetenciones`: boolean, `tarifaIca`: BigDecimal, `manejaEnvios`: boolean, `cotizacionVigenciaDias`: int, `configuracionCompleta`: boolean, `responsableInc`: boolean
 - **ConfirmacionRecuperacion** — `correo`: String, `codigo`: String, `nueva`: String
 - **CopiaDeEmpresa** — `nombre`: String, `tipoDocumento`: String, `nit`: String, `direccion`: String, `telefono`: String
@@ -543,6 +549,7 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **SolicitudEdicionUsuario** — `nombre`: String, `rol`: String
 - **SolicitudIdentidad** — `tipoDocumento`: TipoDocumentoEmpresa, `numero`: String, `razonSocial`: String, `motivo`: String
 - **SolicitudIngreso** — `productoId`: Integer, `cantidad`: Integer, `documento`: String, `motivo`: String
+- **SolicitudIngresoGoogle** — `credencial`: String (el ID token de Google)
 - **SolicitudLogin** — `correo`: String, `clave`: String
 - **SolicitudMedioPago** — `nombre`: String, `tipo`: TipoMedio
 - **SolicitudOrdenCompra** — `proveedorId`: Integer, `consecutivo`: String, `observacion`: String, `items`: List<LineaOrden>
@@ -554,6 +561,7 @@ Campos de cada tipo que aparece en las tablas (y de los tipos anidados), tal com
 - **SolicitudRecepcion** — `items`: List<LineaRecepcion>, `observacion`: String, `documento`: String
 - **SolicitudRecuperacion** — `correo`: String
 - **SolicitudRegistro** — `razonSocial`: String, `tipoDocumento`: TipoDocumentoEmpresa, `nit`: String, `ciudad`: String (opcional), `telefono`: String (opcional), `nombre`: String, `correo`: String, `clave`: String, `terminosVersion`: String (la vigente, `2026-12-21`)
+- **SolicitudRegistroGoogle** — `credencial`: String, `razonSocial`: String, `tipoDocumento`: TipoDocumentoEmpresa, `nit`: String, `ciudad`: String (opcional), `telefono`: String (opcional), `nombre`: String, `terminosVersion`: String
 - **SolicitudReglaIva** — `categoriaId`: Integer, `productoId`: Integer, `codigoImpuesto`: String, `vigenteDesde`: LocalDate, `vigenteHasta`: LocalDate, `fundamento`: String
 - **SolicitudReglaMargen** — `categoriaId`: Integer, `proveedorId`: Integer, `formaPago`: String, `formaCalculo`: String, `factor`: BigDecimal, `vigenteDesde`: LocalDate, `vigenteHasta`: LocalDate
 - **SolicitudTipoImpuesto** — `tarifa`: BigDecimal, `umbralUvt`: BigDecimal, `fundamento`: String, `motivo`: String

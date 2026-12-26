@@ -14,6 +14,7 @@ import co.com.bspstore.sgip.logica.ServicioSesion;
 import co.com.bspstore.sgip.logica.correo.EnviadorDeCorreo;
 import co.com.bspstore.sgip.logica.recuperacion.ServicioRecuperacion;
 import co.com.bspstore.sgip.logica.recuperacion.TareaDeRecuperacion;
+import co.com.bspstore.sgip.logica.google.VerificadorGoogle;
 import co.com.bspstore.sgip.logica.registro.ServicioRegistro;
 import co.com.bspstore.sgip.modelo.AuditoriaAcceso;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
@@ -79,6 +80,7 @@ class RecuperacionControladorTest {
     @MockitoBean RepositorioCodigosRecuperacion codigos;
     @MockitoBean EnviadorDeCorreo enviador;
     @MockitoBean ServicioRegistro registro;
+    @MockitoBean VerificadorGoogle google;
 
     @BeforeEach
     void empresaActiva() {

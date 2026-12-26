@@ -24,17 +24,21 @@ import java.io.IOException;
  *
  * ## La lista de excepciones
  *
- * Son cinco pares de método y ruta, comparados de forma exacta:
+ * Son siete pares de método y ruta, comparados de forma exacta:
  * {@code POST /api/v1/auth/clave}, {@code POST /api/v1/auth/logout}, las dos de
  * la recuperación de la contraseña, {@code POST /api/v1/auth/recuperacion} y
- * {@code POST /api/v1/auth/recuperacion/confirmar}, y la de registrar un negocio
- * nuevo, {@code POST /api/v1/auth/registro}.
+ * {@code POST /api/v1/auth/recuperacion/confirmar}, la de registrar un negocio
+ * nuevo, {@code POST /api/v1/auth/registro}, y las dos de Google (ADR-0041),
+ * {@code POST /api/v1/auth/google/ingreso} y {@code POST /api/v1/auth/registro/google}.
  * Nada de prefijos ni de «empieza por»: cualquier variante de la ruta
  * —barra final, doble barra, un carácter codificado, un parámetro de
  * ruta— no coincide y cae del lado que rechaza. Se compara contra la
  * ruta sin el contexto de la aplicación, porque {@code getRequestURI()}
  * lo incluye; sin quitarlo, la excepción dejaría de aplicar si algún día
  * la aplicación se sirve bajo un prefijo.
+ *
+ * Aparte va una lectura, {@code GET /api/v1/auth/google}: la configuración pública del botón de Google, que la
+ * pantalla de ingreso pide aunque el navegador guarde la sesión de alguien con el cambio pendiente.
  *
  * Y una más, que no es de la cuenta: las cuatro lecturas {@code GET} del catálogo público, que cualquiera abre
  * sin sesión ({@link RutasPublicasDelCatalogo}). Se comparan igual de exactas.
@@ -59,6 +63,9 @@ public class FiltroCambioClave extends OncePerRequestFilter {
     private static final String RUTA_RECUPERACION = "/api/v1/auth/recuperacion";
     private static final String RUTA_CONFIRMACION = "/api/v1/auth/recuperacion/confirmar";
     private static final String RUTA_REGISTRO = "/api/v1/auth/registro";
+    private static final String RUTA_INGRESO_GOOGLE = "/api/v1/auth/google/ingreso";
+    private static final String RUTA_REGISTRO_GOOGLE = "/api/v1/auth/registro/google";
+    private static final String RUTA_CONFIGURACION_GOOGLE = "/api/v1/auth/google";
 
     /**
      * Deja pasar la petición salvo que el usuario tenga el cambio de clave pendiente y pida otra cosa que las rutas de
@@ -77,7 +84,8 @@ public class FiltroCambioClave extends OncePerRequestFilter {
 
         // 2. Sin cambio pendiente, o si pide cambiar clave / salir / recuperar / registrarse, o es una lectura del catálogo público,
         //    la petición sigue su camino.
-        if (!pendiente || esRutaDeLaCuenta(peticion) || esLecturaDelCatalogoPublico(peticion)) {
+        if (!pendiente || esRutaDeLaCuenta(peticion) || esLecturaDeLaConfiguracionGoogle(peticion)
+                || esLecturaDelCatalogoPublico(peticion)) {
             cadena.doFilter(peticion, respuesta);
             return;
         }
@@ -88,8 +96,8 @@ public class FiltroCambioClave extends OncePerRequestFilter {
 
     /**
      * Si la petición es exactamente un POST a cambiar la clave, a salir, a
-     * recuperar la contraseña (pedir el código y confirmarlo, RF-65) o a
-     * registrar un negocio nuevo.
+     * recuperar la contraseña (pedir el código y confirmarlo, RF-65), a
+     * registrar un negocio nuevo o a entrar o registrarse con Google.
      * Lo comparte {@link FiltroEmpresaActiva}: son cosas del usuario y no
      * del negocio, y una empresa en modo de consulta no debe impedirlas.
      * Las dos de la recuperación y la del registro son públicas y las puede
@@ -100,17 +108,28 @@ public class FiltroCambioClave extends OncePerRequestFilter {
         if (!"POST".equals(peticion.getMethod())) {
             return false;
         }
+        String ruta = rutaSinContexto(peticion);
+        return RUTA_CLAVE.equals(ruta) || RUTA_SALIDA.equals(ruta)
+                || RUTA_RECUPERACION.equals(ruta) || RUTA_CONFIRMACION.equals(ruta)
+                || RUTA_REGISTRO.equals(ruta)
+                || RUTA_INGRESO_GOOGLE.equals(ruta) || RUTA_REGISTRO_GOOGLE.equals(ruta);
+    }
+
+    /** Si la petición es exactamente un GET a la configuración pública del botón de Google. */
+    static boolean esLecturaDeLaConfiguracionGoogle(HttpServletRequest peticion) {
+        return "GET".equals(peticion.getMethod()) && RUTA_CONFIGURACION_GOOGLE.equals(rutaSinContexto(peticion));
+    }
+
+    /** La ruta sin el contexto de la aplicación, o nula si la petición no trae ruta. */
+    private static String rutaSinContexto(HttpServletRequest peticion) {
         String uri = peticion.getRequestURI();
         String contexto = peticion.getContextPath();
         if (uri == null) {
-            return false;
+            return null;
         }
-        String ruta = (contexto != null && !contexto.isEmpty() && uri.startsWith(contexto))
+        return (contexto != null && !contexto.isEmpty() && uri.startsWith(contexto))
                 ? uri.substring(contexto.length())
                 : uri;
-        return RUTA_CLAVE.equals(ruta) || RUTA_SALIDA.equals(ruta)
-                || RUTA_RECUPERACION.equals(ruta) || RUTA_CONFIRMACION.equals(ruta)
-                || RUTA_REGISTRO.equals(ruta);
     }
 
     /**

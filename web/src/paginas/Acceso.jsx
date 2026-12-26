@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import Aviso from '../componentes/comun/Aviso.jsx'
+import BotonGoogle from '../componentes/comun/BotonGoogle.jsx'
 import Campo from '../componentes/comun/Campo.jsx'
 import MarcaSgip from '../componentes/comun/MarcaSgip.jsx'
 import { api, ErrorApi } from '../servicios/api.js'
+import { correoDeSinCuenta, GOOGLE_SIN_CONFIRMAR } from '../servicios/google.js'
 import { guardarSesion, inicioSegunRol } from '../servicios/sesion.js'
 import EntradaClave from './acceso/EntradaClave.jsx'
 import PanelDeMarca from './acceso/PanelDeMarca.jsx'
@@ -13,8 +15,9 @@ import '../estilos/acceso.css'
  * Pantalla P-01 · Acceso.
  *
  * El diseño de referencia trae «Continuar con Google», «Mantener sesión
- * iniciada» y perfiles de demostración. Ninguno existe en el backend (no hay
- * otro proveedor, y la sesión muere con la pestaña), así que no se muestran.
+ * iniciada» y perfiles de demostración. Google sí existe (ADR-0041) y va bajo
+ * el formulario, solo si el servidor tiene ID de cliente. Los otros dos no
+ * existen en el backend (la sesión muere con la pestaña), así que no se muestran.
  * «¿Olvidaste tu contraseña?» sí: lleva a /recuperar-clave, que al terminar
  * vuelve aquí con un aviso. Y «Créala gratis» lleva a /registro, donde cada
  * quien crea la cuenta de su negocio.
@@ -31,6 +34,8 @@ export default function Acceso() {
   const [error, setError] = useState(null)
   const [enviando, setEnviando] = useState(false)
   const [envios, setEnvios] = useState(0)
+  // El estado `enviando` llega con la siguiente pintada; esta marca frena un segundo ingreso en el mismo instante.
+  const enCurso = useRef(false)
   const navegar = useNavigate()
   const location = useLocation()
   // El aviso viaja en el estado de la navegación; se guarda y se limpia para que no reaparezca al recargar.
@@ -45,11 +50,33 @@ export default function Acceso() {
   /** Inicia sesión: 1. manda correo y clave a la API, 2. guarda la sesión que responde, 3. navega al inicio según el rol. */
   async function enviar(evento) {
     evento.preventDefault()
-    setError(null)
     setEnvios((n) => n + 1)
+    await ingresar(() => api.entrar(correo, clave))
+  }
+
+  /**
+   * Entra con la credencial de Google. Sin negocio creado (404 SIN_CUENTA), pasa al registro ya en modo Google,
+   * con lo que el servidor confirmó; los 401 y el 409 de una cuenta con contraseña dicen su motivo en el aviso.
+   */
+  function conGoogle(credencial) {
+    return ingresar(() => api.entrarConGoogle(credencial), (e) => {
+      if (e.codigo !== 'SIN_CUENTA') return false
+      const correo = correoDeSinCuenta(e)
+      // Sin el correo, el registro no tendría qué mostrar como cuenta elegida: mejor volver a elegirla.
+      if (!correo) setError(GOOGLE_SIN_CONFIRMAR)
+      else navegar('/registro', { state: { google: { credencial, correo, nombre: e.cuerpo?.nombre ?? '' } } })
+      return true
+    })
+  }
+
+  /** Lo común a los dos ingresos: una petición a la vez, la sesión guardada y el inicio según el rol, o el aviso. */
+  async function ingresar(pedirSesion, atenderError = () => false) {
+    if (enCurso.current) return
+    enCurso.current = true
+    setError(null)
     setEnviando(true)
     try {
-      const sesion = await api.entrar(correo, clave)
+      const sesion = await pedirSesion()
       guardarSesion(sesion)
       // El administrador entra al panel y los demás al catálogo. La
       // regla vive en `inicioSegunRol` porque hay tres sitios que la
@@ -57,11 +84,13 @@ export default function Acceso() {
       // llevaran a pantallas distintas.
       navegar(inicioSegunRol(sesion), { replace: true })
     } catch (e) {
+      if (e instanceof ErrorApi && atenderError(e)) return
       // El backend no distingue entre correo inexistente, clave errada y
       // cuenta bloqueada, y el front tampoco debe hacerlo: decir cuál falló
       // confirma qué correos están registrados. Su texto se muestra tal cual.
       setError(e instanceof ErrorApi ? e.message : 'No se pudo conectar con el servidor.')
     } finally {
+      enCurso.current = false
       setEnviando(false)
     }
   }
@@ -110,6 +139,7 @@ export default function Acceso() {
           <button className="boton" type="submit" disabled={enviando}>
             {enviando ? 'Iniciando sesión…' : 'Iniciar sesión'}
           </button>
+          <BotonGoogle accion="ingreso" alRecibir={conGoogle} />
           <p className="acceso-pie">¿No tienes cuenta? <Link className="enlace" to="/registro">Créala gratis</Link></p>
         </form>
       </section>

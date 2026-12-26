@@ -299,6 +299,32 @@ construir_backend() {
   BACK_JAR="$jar"
 }
 
+# Entrar con Google (ADR-0041): la primera línea de .muestra-datos/google-cliente-id.txt es el ID de
+# cliente. Se le quitan los espacios, el fin de línea de Windows y la marca BOM que puede dejar el Bloc
+# de notas. Imprime vacío si no hay archivo o si no queda nada: un archivo vacío es como no tenerlo.
+id_cliente_google() {
+  local f="$DATOS/google-cliente-id.txt" id=""
+  [[ -f "$f" ]] || return 0
+  IFS= read -r id <"$f"   # sin salto de línea final devuelve error, pero la línea queda leída
+  id="${id#$'\xEF\xBB\xBF'}"
+  printf '%s' "${id//[[:space:]]/}"
+}
+
+# El backend hereda el ID. Sin ID no se toca nada.
+cargar_cliente_google() {
+  local id
+  id=$(id_cliente_google)
+  [[ -z "$id" ]] || export SGIP_GOOGLE_CLIENTE_ID="$id"
+}
+
+# La dirección que se le da a la persona. Google solo admite su botón en el origen autorizado,
+# http://localhost:5173; con un ID se abre por ese nombre y no por 127.0.0.1.
+url_web() {
+  local anfitrion=127.0.0.1
+  [[ -z "$(id_cliente_google)" ]] || anfitrion=localhost
+  echo "http://$anfitrion:$WEB_PUERTO"
+}
+
 backend_responde() { # 401 sin sesión = el backend está arriba
   [[ "$(curl -s -m 3 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$BACK_PUERTO/api/v1/productos" 2>/dev/null)" == "401" ]]
 }
@@ -310,6 +336,7 @@ iniciar_backend() {
   decir "Iniciando el sistema (aplica las últimas migraciones)…"
   local url="jdbc:mysql://127.0.0.1:$MYSQL_PUERTO/sgip?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Bogota"
   export SGIP_ARCHIVOS_RAIZ="$(winpath "$DATOS/archivos")"
+  cargar_cliente_google
   # -Dmuestra.datos no lo lee nadie: solo deja la carpeta de datos en la
   # línea de comando para poder probar luego que el proceso es de la muestra.
   BACK_PID=$(lanzar_oculto "$JAVA_BIN" \
@@ -395,7 +422,7 @@ iniciar_web() {
 
 abrir_navegador() {
   [[ -n "${MUESTRA_SIN_NAVEGADOR:-}" ]] && return 0
-  cmd.exe //c start "" "http://127.0.0.1:$WEB_PUERTO" >/dev/null 2>&1
+  cmd.exe //c start "" "$(url_web)" >/dev/null 2>&1
   return 0
 }
 
@@ -421,7 +448,7 @@ arrancar() {
   leer_estado
   if en_marcha; then
     decir "La muestra ya está en marcha."
-    decir "Listo: abre http://127.0.0.1:$WEB_PUERTO"
+    decir "Listo: abre $(url_web)"
     abrir_navegador
     return 0
   fi
@@ -436,7 +463,7 @@ arrancar() {
     detener >/dev/null 2>&1
     return 1
   fi
-  decir "Listo: abre http://127.0.0.1:$WEB_PUERTO"
+  decir "Listo: abre $(url_web)"
   decir "(Usuarios y claves: muestra/LEEME.md. Para apagar todo: detener-muestra.cmd)"
   abrir_navegador
   return 0

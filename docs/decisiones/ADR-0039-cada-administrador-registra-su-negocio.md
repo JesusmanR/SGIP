@@ -157,3 +157,11 @@ publicar en internet».
   cuenta es de una empresa.
 - **Una segunda aceptación** cuando cambien los términos: la cuenta guarda la
   versión que aceptó al nacer y nadie le pide aceptar la nueva.
+
+## Nota posterior: Google (2026-12-24)
+
+Google ya no está en espera: se puede crear la cuenta del negocio e iniciar
+sesión con Gmail o Google Workspace cuando hay un ID de cliente configurado
+([ADR-0041](ADR-0041-entrada-con-google.md)). El registro con correo y
+contraseña no cambia, y la verificación de su correo sigue siendo condición
+para publicar.

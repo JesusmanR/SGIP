@@ -61,9 +61,29 @@ class AltaConSesionTest {
     }
 
     private ServicioAutenticacion.Ingreso crear() {
+        return crear(null);
+    }
+
+    private ServicioAutenticacion.Ingreso crear(String googleSub) {
         return alta.crear(new SolicitudRegistro("Tienda Ana S.A.S.", TipoDocumentoEmpresa.CC, "900123456",
                 "Bucaramanga", "3001234567", "Ana Pérez", "ana@tienda.co", "Clave2026xyz", "2026-12-21"),
-                DIRECCION, "Chrome");
+                DIRECCION, "Chrome", googleSub);
+    }
+
+    @Test
+    void conGoogleElAdministradorQuedaVinculadoASuSubEnLaMismaAlta() {
+        ServicioAutenticacion.Ingreso ingreso = crear("110169484474386276334");
+
+        assertEquals("110169484474386276334", ingreso.usuario().getGoogleSub());
+        assertEquals("2026-12-21", ana.getTerminosVersion());
+        assertEquals("token-nuevo", ingreso.token());
+    }
+
+    @Test
+    void sinGoogleElAdministradorNoQuedaVinculado() {
+        crear();
+
+        assertNull(ana.getGoogleSub());
     }
 
     @Test
@@ -104,7 +124,7 @@ class AltaConSesionTest {
     @Test
     void esUnaTransaccionConLecturaConfirmada() throws NoSuchMethodException {
         Transactional transaccional = AltaConSesion.class
-                .getMethod("crear", SolicitudRegistro.class, String.class, String.class)
+                .getMethod("crear", SolicitudRegistro.class, String.class, String.class, String.class)
                 .getAnnotation(Transactional.class);
 
         assertNotNull(transaccional);

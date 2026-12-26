@@ -24,6 +24,11 @@ import co.com.bspstore.sgip.logica.CorreoRepetidoException;
 import co.com.bspstore.sgip.logica.NitRepetidoException;
 import co.com.bspstore.sgip.logica.CredencialesInvalidasException;
 import co.com.bspstore.sgip.logica.CuentaBloqueadaException;
+import co.com.bspstore.sgip.logica.google.CorreoSinAutoridadGoogleException;
+import co.com.bspstore.sgip.logica.google.CredencialGoogleInvalidaException;
+import co.com.bspstore.sgip.logica.google.CuentaConClaveException;
+import co.com.bspstore.sgip.logica.google.CuentaNoUsableGoogleException;
+import co.com.bspstore.sgip.logica.google.SinCuentaGoogleException;
 import co.com.bspstore.sgip.logica.FiltroInvalidoException;
 import co.com.bspstore.sgip.logica.ImpuestoNoDisponibleException;
 import co.com.bspstore.sgip.logica.AlmacenArchivos;
@@ -166,6 +171,60 @@ public class ManejadorErrores {
         p.setDetail("El correo o la contraseña no son correctos. Si te equivocas varias veces, "
                 + "la cuenta se bloquea durante " + minutos
                 + (minutos == 1 ? " minuto." : " minutos."));
+        return p;
+    }
+
+    // ------------------------------------------------------------ la entrada con Google (ADR-0041)
+    //
+    // Todas llevan `codigo`, y el front decide por él. Los 401 de Google no borran la sesión guardada en el
+    // navegador: el front tiene estas rutas entre las públicas.
+
+    /** Traduce {@link CredencialGoogleInvalidaException} a 401 {@code CREDENCIAL_GOOGLE}. */
+    @ExceptionHandler(CredencialGoogleInvalidaException.class)
+    public ProblemDetail credencialGoogleInvalida(CredencialGoogleInvalidaException e) {
+        return problemaDeGoogle(HttpStatus.UNAUTHORIZED, "Cuenta de Google no confirmada", "CREDENCIAL_GOOGLE",
+                "No pudimos confirmar tu cuenta de Google. Vuelve a intentarlo.");
+    }
+
+    /** Traduce {@link CorreoSinAutoridadGoogleException} a 401 {@code SIN_AUTORIDAD_GOOGLE}. */
+    @ExceptionHandler(CorreoSinAutoridadGoogleException.class)
+    public ProblemDetail correoSinAutoridadGoogle(CorreoSinAutoridadGoogleException e) {
+        return problemaDeGoogle(HttpStatus.UNAUTHORIZED, "Correo no admitido", "SIN_AUTORIDAD_GOOGLE",
+                "Usa una cuenta de Gmail o de Google Workspace.");
+    }
+
+    /** Traduce {@link CuentaNoUsableGoogleException} a 401 {@code CUENTA_NO_USABLE}, sin decir si está inactiva o bloqueada. */
+    @ExceptionHandler(CuentaNoUsableGoogleException.class)
+    public ProblemDetail cuentaNoUsableGoogle(CuentaNoUsableGoogleException e) {
+        return problemaDeGoogle(HttpStatus.UNAUTHORIZED, "Ingreso no permitido", "CUENTA_NO_USABLE",
+                "No pudimos iniciar sesión con esa cuenta de Google.");
+    }
+
+    /**
+     * Traduce {@link SinCuentaGoogleException} a 404 {@code SIN_CUENTA} con el correo y el nombre, para que el front
+     * lleve al registro sin volver a elegir la cuenta. Solo lo recibe quien acaba de probar que el correo es suyo.
+     */
+    @ExceptionHandler(SinCuentaGoogleException.class)
+    public ProblemDetail sinCuentaGoogle(SinCuentaGoogleException e) {
+        ProblemDetail p = problemaDeGoogle(HttpStatus.NOT_FOUND, "Sin cuenta", "SIN_CUENTA",
+                "Aún no tienes un negocio creado con esta cuenta de Google.");
+        p.setProperty("correo", e.getCorreo());
+        p.setProperty("nombre", e.getNombre());
+        return p;
+    }
+
+    /** Traduce {@link CuentaConClaveException} a 409 {@code CUENTA_CON_CLAVE}: ese correo entra con su contraseña. */
+    @ExceptionHandler(CuentaConClaveException.class)
+    public ProblemDetail cuentaConClave(CuentaConClaveException e) {
+        return problemaDeGoogle(HttpStatus.CONFLICT, "El correo ya tiene cuenta", "CUENTA_CON_CLAVE",
+                "Ese correo ya tiene una cuenta con contraseña. Entra con tu correo y tu contraseña.");
+    }
+
+    private static ProblemDetail problemaDeGoogle(HttpStatus estado, String titulo, String codigo, String detalle) {
+        ProblemDetail p = ProblemDetail.forStatus(estado);
+        p.setTitle(titulo);
+        p.setDetail(detalle);
+        p.setProperty("codigo", codigo);
         return p;
     }
 

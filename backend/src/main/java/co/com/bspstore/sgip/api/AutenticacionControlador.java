@@ -1,17 +1,22 @@
 package co.com.bspstore.sgip.api;
 
+import co.com.bspstore.sgip.api.dto.ConfiguracionGooglePublica;
 import co.com.bspstore.sgip.api.dto.ConfirmacionRecuperacion;
 import co.com.bspstore.sgip.api.dto.MensajeRecuperacion;
 import co.com.bspstore.sgip.api.dto.RespuestaLogin;
 import co.com.bspstore.sgip.api.dto.SolicitudCambioClave;
+import co.com.bspstore.sgip.api.dto.SolicitudIngresoGoogle;
 import co.com.bspstore.sgip.api.dto.SolicitudLogin;
 import co.com.bspstore.sgip.api.dto.SolicitudRecuperacion;
 import co.com.bspstore.sgip.api.dto.SolicitudRegistro;
+import co.com.bspstore.sgip.api.dto.SolicitudRegistroGoogle;
 import co.com.bspstore.sgip.config.ContextoEmpresa;
 import co.com.bspstore.sgip.config.CookieDeSesion;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.logica.ServicioAutenticacion;
 import co.com.bspstore.sgip.logica.ServicioSesion;
+import co.com.bspstore.sgip.logica.google.IdentidadGoogle;
+import co.com.bspstore.sgip.logica.google.VerificadorGoogle;
 import co.com.bspstore.sgip.logica.recuperacion.ServicioRecuperacion;
 import co.com.bspstore.sgip.logica.registro.ServicioRegistro;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,6 +26,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -28,8 +34,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Puerta HTTP de la cuenta: ingreso, registro de un negocio propio, salida, cambio de clave y recuperación de la
- * contraseña ({@code /api/v1/auth}).
+ * Puerta HTTP de la cuenta: ingreso, registro de un negocio propio (con clave o con Google), salida, cambio de clave
+ * y recuperación de la contraseña ({@code /api/v1/auth}).
  *
  * Es una capa delgada del paquete {@code api}: recibe la petición, la valida con los DTO y delega en la lógica
  * ({@code ServicioAutenticacion}, {@code ServicioRegistro}, {@code ServicioSesion}, {@code ServicioRecuperacion}), que
@@ -47,6 +53,7 @@ public class AutenticacionControlador {
     private final ServicioSesion sesiones;
     private final ServicioRecuperacion recuperacion;
     private final ServicioRegistro registro;
+    private final VerificadorGoogle google;
     private final boolean cookieSegura;
 
     /**
@@ -55,11 +62,13 @@ public class AutenticacionControlador {
      */
     public AutenticacionControlador(ServicioAutenticacion servicio, ServicioSesion sesiones,
                                     ServicioRecuperacion recuperacion, ServicioRegistro registro,
+                                    VerificadorGoogle google,
                                     @Value("${sgip.sesion.cookie-segura:false}") boolean cookieSegura) {
         this.servicio = servicio;
         this.sesiones = sesiones;
         this.recuperacion = recuperacion;
         this.registro = registro;
+        this.google = google;
         this.cookieSegura = cookieSegura;
     }
 
@@ -95,6 +104,49 @@ public class AutenticacionControlador {
         ServicioAutenticacion.Ingreso ingreso = registro.registrar(solicitud, peticion.getRemoteAddr(),
                 peticion.getHeader(HttpHeaders.USER_AGENT));
         // 2. La cookie nueva reemplaza la que hubiera quedado de otra persona en este navegador.
+        respuesta.addHeader(HttpHeaders.SET_COOKIE, CookieDeSesion.emitir(ingreso.token(), cookieSegura).toString());
+        return RespuestaLogin.de(ingreso.usuario(), ingreso.token());
+    }
+
+    /**
+     * Lo que el front necesita para mostrar el botón de Google: el ID de cliente, o {@code null} si no hay. Pública.
+     */
+    @GetMapping("/google")
+    public ConfiguracionGooglePublica configuracionGoogle() {
+        return new ConfiguracionGooglePublica(google.clienteId().orElse(null));
+    }
+
+    /**
+     * Entrar con Google (ADR-0041). La credencial se verifica aquí, antes de la transacción del ingreso: la fila del
+     * usuario no queda tomada mientras se espera a Google. Responde igual que el ingreso con clave, con el token en
+     * el cuerpo y en la cookie. Sin cuenta vinculada responde 404 {@code SIN_CUENTA} o 409 {@code CUENTA_CON_CLAVE}
+     * (ver {@code ManejadorErrores}). Pública.
+     */
+    @PostMapping("/google/ingreso")
+    public RespuestaLogin ingresarConGoogle(@Valid @RequestBody SolicitudIngresoGoogle solicitud,
+                                            HttpServletRequest peticion, HttpServletResponse respuesta) {
+        // 1. Verificar la credencial; si no sirve, sale el 401 sin tocar la base.
+        IdentidadGoogle identidad = google.verificar(solicitud.credencial());
+        // 2. Entrar por el sub de Google y abrir la sesión, en una transacción.
+        ServicioAutenticacion.Ingreso ingreso = servicio.ingresarConGoogle(identidad, peticion.getRemoteAddr(),
+                peticion.getHeader(HttpHeaders.USER_AGENT));
+        // 3. La cookie, como en el ingreso con clave.
+        respuesta.addHeader(HttpHeaders.SET_COOKIE, CookieDeSesion.emitir(ingreso.token(), cookieSegura).toString());
+        return RespuestaLogin.de(ingreso.usuario(), ingreso.token());
+    }
+
+    /**
+     * Registrar un negocio con Google (ADR-0041): los datos del comercio y la credencial, sin correo ni contraseña.
+     * La credencial se verifica antes de contar el tope. El resto es el registro propio de siempre, y la cuenta queda
+     * vinculada a la de Google. Pública.
+     */
+    @PostMapping("/registro/google")
+    @ResponseStatus(HttpStatus.CREATED)
+    public RespuestaLogin registrarConGoogle(@Valid @RequestBody SolicitudRegistroGoogle solicitud,
+                                             HttpServletRequest peticion, HttpServletResponse respuesta) {
+        IdentidadGoogle identidad = google.verificar(solicitud.credencial());
+        ServicioAutenticacion.Ingreso ingreso = registro.registrarConGoogle(solicitud, identidad,
+                peticion.getRemoteAddr(), peticion.getHeader(HttpHeaders.USER_AGENT));
         respuesta.addHeader(HttpHeaders.SET_COOKIE, CookieDeSesion.emitir(ingreso.token(), cookieSegura).toString());
         return RespuestaLogin.de(ingreso.usuario(), ingreso.token());
     }

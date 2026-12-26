@@ -67,7 +67,8 @@ public record SolicitudRegistro(
     private static final String NO_VA_EN_UN_CORREO = "\\s@\\p{Cntrl}\\p{Z}\\p{C}"
             + "\\u034F\\u115F\\u1160\\u3164\\uFFA0\\uFE00-\\uFE0F";
 
-    private static final String CORREO_CON_DOMINIO = "(?:[^" + NO_VA_EN_UN_CORREO + "]+@[^" + NO_VA_EN_UN_CORREO
+    /** Pública para que la verificación de Google aplique la misma regla al correo que llega en el token. */
+    public static final String CORREO_CON_DOMINIO = "(?:[^" + NO_VA_EN_UN_CORREO + "]+@[^" + NO_VA_EN_UN_CORREO
             + "]+\\.[^." + NO_VA_EN_UN_CORREO + "]{2,})?";
 
     public SolicitudRegistro {

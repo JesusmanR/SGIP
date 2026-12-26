@@ -81,6 +81,10 @@ public class ConfiguracionSeguridad {
                         // Quien registra su propio negocio todavía no tiene cuenta. Una ruta exacta, solo POST; el
                         // tope por origen lo pone ServicioRegistro.
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/registro").permitAll()
+                        // La entrada con Google (ADR-0041): la configuración pública del botón, entrar y registrarse.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/google").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/google/ingreso").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/registro/google").permitAll()
                         // Salir es público para poder borrar siempre la cookie, también con la sesión ya caducada;
                         // el controlador solo cierra la sesión si el filtro resolvió un token válido.
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout").permitAll()

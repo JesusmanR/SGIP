@@ -89,6 +89,13 @@ public class Usuario {
     @Column(name = "terminos_aceptados_en")
     private LocalDateTime terminosAceptadosEn;
 
+    /**
+     * El identificador estable de la cuenta de Google con que se creó (V59). Nulo en todas las demás: las de clave,
+     * las del administrador y las de la plataforma no pueden entrar con Google.
+     */
+    @Column(name = "google_sub", length = 255, unique = true)
+    private String googleSub;
+
     @Column(name = "creado_en", insertable = false, updatable = false)
     private LocalDateTime creadoEn;
 
@@ -151,6 +158,18 @@ public class Usuario {
         this.terminosAceptadosEn = en;
     }
 
+    /**
+     * Vincula la cuenta de Google con que se creó ({@code sub}). Solo lo hace el registro con Google, al crear la
+     * cuenta: una cuenta existente nunca se vincula, porque quien creó una cuenta de Google con un correo ajeno
+     * entraría a la cuenta de esa persona (toma anticipada).
+     */
+    public void vincularGoogle(String sub) {
+        if (sub == null || sub.isBlank()) {
+            throw new IllegalArgumentException("El sub de Google no puede ser vacío.");
+        }
+        this.googleSub = sub;
+    }
+
     /** Desactiva la cuenta: ya no puede ingresar, pero su historial se conserva. */
     public void desactivar() {
         this.activo = false;
@@ -198,6 +217,7 @@ public class Usuario {
     public int getIntentosFallidos() { return intentosFallidos; }
     public boolean isCambioClaveRequerido() { return cambioClaveRequerido; }
     public String getTerminosVersion() { return terminosVersion; }
+    public String getGoogleSub() { return googleSub; }
     public LocalDateTime getTerminosAceptadosEn() { return terminosAceptadosEn; }
     public LocalDateTime getCreadoEn() { return creadoEn; }
 }

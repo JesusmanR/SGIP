@@ -3,6 +3,10 @@ package co.com.bspstore.sgip.logica;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.datos.AuditoriaAccesoRepositorio;
 import co.com.bspstore.sgip.datos.UsuarioRepositorio;
+import co.com.bspstore.sgip.logica.google.CuentaConClaveException;
+import co.com.bspstore.sgip.logica.google.CuentaNoUsableGoogleException;
+import co.com.bspstore.sgip.logica.google.IdentidadGoogle;
+import co.com.bspstore.sgip.logica.google.SinCuentaGoogleException;
 import co.com.bspstore.sgip.modelo.Rol;
 import co.com.bspstore.sgip.modelo.Usuario;
 import co.com.bspstore.sgip.util.Seguridad;
@@ -718,5 +722,134 @@ class ServicioAutenticacionTest {
 
         verify(usuarios).bloquearPorId(20);
         verify(usuarios, never()).findById(any());
+    }
+
+    // ------------------------------------------------ la entrada con Google: por el sub, nunca solo por el correo
+
+    private static final String SUB = "110169484474386276334";
+    private static final IdentidadGoogle GOOGLE = new IdentidadGoogle(CORREO, "Jesús en Google", SUB);
+
+    @Test
+    void conElSubVinculadoEntraAbreLaSesionYLoAudita() {
+        when(usuarios.bloquearPorGoogleSub(SUB)).thenReturn(Optional.of(usuario));
+        when(sesiones.abrir(usuario, "10.0.0.5", "Chrome")).thenReturn("token-nuevo");
+
+        ServicioAutenticacion.Ingreso ingreso = servicio.ingresarConGoogle(GOOGLE, "10.0.0.5", "Chrome");
+
+        assertSame(usuario, ingreso.usuario());
+        assertEquals("token-nuevo", ingreso.token());
+        verify(auditoria).save(argThat(a -> a.isExitoso() && "10.0.0.5".equals(a.getOrigen())));
+    }
+
+    @Test
+    void conGoogleLaFilaSeTomaPorElSubComoPrimeraLecturaYNoSeMiraElCorreo() {
+        when(usuarios.bloquearPorGoogleSub(SUB)).thenReturn(Optional.of(usuario));
+
+        servicio.ingresarConGoogle(GOOGLE, "10.0.0.5", "Chrome");
+
+        verify(usuarios).bloquearPorGoogleSub(SUB);
+        verify(usuarios, never()).bloquearPorCorreo(any());
+        verify(usuarios, never()).existsByCorreo(any());
+        verify(usuarios, never()).findById(any());
+    }
+
+    @Test
+    void conGoogleNoSeDerivaNingunaClave() {
+        ServicioAutenticacion espia = spy(servicio);
+        when(usuarios.bloquearPorGoogleSub(SUB)).thenReturn(Optional.of(usuario));
+
+        espia.ingresarConGoogle(GOOGLE, "10.0.0.5", "Chrome");
+        usuario.desactivar();
+        assertThrows(CuentaNoUsableGoogleException.class, () -> espia.ingresarConGoogle(GOOGLE, "10.0.0.5", "Chrome"));
+
+        verify(espia, never()).comprobarClave(any(), any());
+    }
+
+    @Test
+    void entrarConGoogleLimpiaLosIntentosFallidos() {
+        usuario.registrarIntentoFallido(5, AHORA);
+        usuario.registrarIntentoFallido(5, AHORA);
+        when(usuarios.bloquearPorGoogleSub(SUB)).thenReturn(Optional.of(usuario));
+
+        servicio.ingresarConGoogle(GOOGLE, "10.0.0.5", "Chrome");
+
+        assertEquals(0, usuario.getIntentosFallidos());
+    }
+
+    /** Toma anticipada: alguien creó una cuenta de Google con el correo de una cuenta con clave. No se vincula. */
+    @Test
+    void unSubDesconocidoConUnCorreoQueYaTieneCuentaEsCuentaConClaveYNoAbreSesion() {
+        when(usuarios.bloquearPorGoogleSub(SUB)).thenReturn(Optional.empty());
+        when(usuarios.existsByCorreo(CORREO)).thenReturn(true);
+
+        assertThrows(CuentaConClaveException.class, () -> servicio.ingresarConGoogle(GOOGLE, "10.0.0.5", "Chrome"));
+
+        verify(sesiones, never()).abrir(any(), any(), any());
+        verify(usuarios, never()).bloquearPorCorreo(any());
+    }
+
+    @Test
+    void sinSubNiCorreoConocidosNoHayCuentaYSeDevuelvenElCorreoYElNombre() {
+        when(usuarios.bloquearPorGoogleSub(SUB)).thenReturn(Optional.empty());
+        when(usuarios.existsByCorreo(CORREO)).thenReturn(false);
+
+        var e = assertThrows(SinCuentaGoogleException.class,
+                () -> servicio.ingresarConGoogle(GOOGLE, "10.0.0.5", "Chrome"));
+
+        assertEquals(CORREO, e.getCorreo());
+        assertEquals("Jesús en Google", e.getNombre());
+        verify(sesiones, never()).abrir(any(), any(), any());
+    }
+
+    @Test
+    void unaCuentaVinculadaPeroInactivaSeRechazaYLaBitacoraGuardaElMotivo() {
+        usuario.desactivar();
+        when(usuarios.bloquearPorGoogleSub(SUB)).thenReturn(Optional.of(usuario));
+
+        assertThrows(CuentaNoUsableGoogleException.class,
+                () -> servicio.ingresarConGoogle(GOOGLE, "10.0.0.5", "Chrome"));
+
+        verify(auditoria).save(argThat(a -> !a.isExitoso() && "CUENTA_INACTIVA".equals(a.getMotivo())
+                && CORREO.equals(a.getCorreo())));
+        verify(sesiones, never()).abrir(any(), any(), any());
+    }
+
+    @Test
+    void unaCuentaVinculadaPeroBloqueadaSeRechazaYLaBitacoraGuardaElMotivo() {
+        usuario.registrarIntentoFallido(1, AHORA);
+        when(usuarios.bloquearPorGoogleSub(SUB)).thenReturn(Optional.of(usuario));
+
+        assertThrows(CuentaNoUsableGoogleException.class,
+                () -> servicio.ingresarConGoogle(GOOGLE, "10.0.0.5", "Chrome"));
+
+        verify(auditoria).save(argThat(a -> !a.isExitoso() && "CUENTA_BLOQUEADA".equals(a.getMotivo())));
+        verify(sesiones, never()).abrir(any(), any(), any());
+        assertTrue(usuario.isBloqueado());
+    }
+
+    @Test
+    void alVencerElBloqueoLaCuentaVinculadaEntraConGoogle() {
+        usuario.registrarIntentoFallido(1, AHORA);
+        reloj.adelantarMinutos(MINUTOS_DE_BLOQUEO + 1);
+        when(usuarios.bloquearPorGoogleSub(SUB)).thenReturn(Optional.of(usuario));
+
+        servicio.ingresarConGoogle(GOOGLE, "10.0.0.5", "Chrome");
+
+        assertFalse(usuario.isBloqueado());
+        verify(sesiones).abrir(usuario, "10.0.0.5", "Chrome");
+    }
+
+    @Test
+    void entrarConGoogleEsUnaTransaccionConLecturaConfirmadaQueNoRevierteElRechazo() throws Exception {
+        Method ingresar = ServicioAutenticacion.class.getMethod("ingresarConGoogle", IdentidadGoogle.class,
+                String.class, String.class);
+
+        Transactional transaccional = ingresar.getAnnotation(Transactional.class);
+
+        assertNotNull(transaccional);
+        assertEquals(Isolation.READ_COMMITTED, transaccional.isolation());
+        // La bitácora del rechazo se confirma pese a la excepción.
+        assertTrue(java.util.Arrays.asList(transaccional.noRollbackFor())
+                .contains(CuentaNoUsableGoogleException.class));
     }
 }

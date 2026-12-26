@@ -214,6 +214,37 @@ class FiltroCambioClaveTest {
     }
 
     @Test
+    void entrarYRegistrarseConGoogleSiguenConElCambioPendienteYSoloConElPostExacto() throws Exception {
+        for (String ruta : List.of("/api/v1/auth/google/ingreso", "/api/v1/auth/registro/google")) {
+            comoUsuario(true);
+            var r = new MockHttpServletResponse();
+            var c = mock(FilterChain.class);
+
+            filtro.doFilter(peticion("POST", ruta), r, c);
+
+            verify(c).doFilter(any(), any());
+            assertEquals(200, r.getStatus(), ruta);
+            verificarRechazo(peticion("GET", ruta));
+            verificarRechazo(peticion("POST", ruta + "/"));
+            verificarRechazo(peticion("POST", ruta + "s"));
+        }
+    }
+
+    @Test
+    void leerLaConfiguracionDeGoogleSigueConElCambioPendienteYSoloConElGetExacto() throws Exception {
+        comoUsuario(true);
+
+        filtro.doFilter(peticion("GET", "/api/v1/auth/google"), respuesta, cadena);
+
+        verify(cadena).doFilter(any(), any());
+        assertEquals(200, respuesta.getStatus());
+        verificarRechazo(peticion("POST", "/api/v1/auth/google"));
+        verificarRechazo(peticion("GET", "/api/v1/auth/google/"));
+        verificarRechazo(peticion("GET", "/api/v1/auth/googles"));
+        verificarRechazo(peticion("GET", "/api/v1/auth/google/otra"));
+    }
+
+    @Test
     void cerrarSesionSigue() throws Exception {
         comoUsuario(true);
 

@@ -3,6 +3,10 @@ package co.com.bspstore.sgip.logica;
 import co.com.bspstore.sgip.config.ContextoEmpresa;
 import co.com.bspstore.sgip.datos.AuditoriaAccesoRepositorio;
 import co.com.bspstore.sgip.datos.UsuarioRepositorio;
+import co.com.bspstore.sgip.logica.google.CuentaConClaveException;
+import co.com.bspstore.sgip.logica.google.CuentaNoUsableGoogleException;
+import co.com.bspstore.sgip.logica.google.IdentidadGoogle;
+import co.com.bspstore.sgip.logica.google.SinCuentaGoogleException;
 import co.com.bspstore.sgip.modelo.AuditoriaAcceso;
 import co.com.bspstore.sgip.modelo.MotivoRechazo;
 import co.com.bspstore.sgip.modelo.Usuario;
@@ -111,6 +115,42 @@ public class ServicioAutenticacion {
     }
 
     /**
+     * La entrada con Google: la credencial ya la verificó quien llama, fuera de esta transacción, para no tener la fila
+     * tomada mientras se espera a Google.
+     *
+     * El vínculo es el {@code sub} de Google, nunca solo el correo (toma anticipada). La fila se toma con
+     * {@code SELECT ... FOR UPDATE} como primera lectura, igual que en {@link #ingresar}: un cambio de clave, una
+     * desactivación o un bloqueo en curso se esperan y se decide con lo confirmado. Las reglas de cuenta usable son las
+     * mismas del ingreso con clave; no hay clave que derivar.
+     *
+     * Sin cuenta vinculada no se escribe nada: si el correo ya tiene cuenta (con clave), {@link CuentaConClaveException};
+     * si no, {@link SinCuentaGoogleException}, para que el front lleve al registro.
+     *
+     * {@code noRollbackFor}: el rechazo de una cuenta inactiva o bloqueada confirma su bitácora pese a la excepción.
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED, noRollbackFor = CuentaNoUsableGoogleException.class)
+    public Ingreso ingresarConGoogle(IdentidadGoogle identidad, String origen, String dispositivo) {
+        // 1. La cuenta vinculada a ese sub, con su fila tomada.
+        Usuario usuario = usuarios.bloquearPorGoogleSub(identidad.sub()).orElse(null);
+        if (usuario == null) {
+            if (usuarios.existsByCorreo(identidad.correo())) {
+                throw new CuentaConClaveException();
+            }
+            throw new SinCuentaGoogleException(identidad.correo(), identidad.nombre());
+        }
+        // 2. Inactiva, vencimiento del bloqueo y bloqueada, como en el ingreso con clave.
+        exigirCuentaUsable(usuario, motivo -> {
+            auditoria.save(AuditoriaAcceso.fallido(usuario, usuario.getCorreo(), motivo, origen));
+            return new CuentaNoUsableGoogleException();
+        });
+        // 3. Ingreso correcto: se limpian los intentos, queda en la bitácora y se abre la sesión.
+        usuario.registrarIngresoExitoso();
+        auditoria.save(AuditoriaAcceso.exitoso(usuario, origen));
+        String token = sesiones.abrir(usuario, origen, dispositivo);
+        return new Ingreso(usuario, token);
+    }
+
+    /**
      * Las credenciales, sin transacción propia: se ejecuta dentro de la de {@link #ingresar}. Por eso
      * no es pública. Leer al usuario con {@code bloquearPorCorreo} tiene que ser la PRIMERA lectura
      * de la transacción: si la entidad ya estuviera en el contexto de persistencia, Hibernate
@@ -124,30 +164,48 @@ public class ServicioAutenticacion {
         //    lanzan la misma excepción, para no revelar qué correos existen.
         Usuario usuario = usuarios.bloquearPorCorreo(normalizado).orElse(null);
         if (usuario == null) {
-            rechazarSinClave(null, normalizado, MotivoRechazo.USUARIO_INEXISTENTE, clave, origen);
+            throw rechazarSinClave(null, normalizado, MotivoRechazo.USUARIO_INEXISTENTE, clave, origen);
         }
-        if (!usuario.isActivo()) {
-            rechazarSinClave(usuario, normalizado, MotivoRechazo.CUENTA_INACTIVA, clave, origen);
-        }
-        // 3. Se aplica el vencimiento del bloqueo y se rechaza si la cuenta sigue bloqueada.
-        // Al vencer el plazo la cuenta se limpia antes de mirar la clave: los
-        // intentos vuelven a cero y un error no la bloquea de inmediato otra vez.
-        if (bloqueo.vencido(usuario, ahora())) {
-            usuario.desbloquear();
-        }
-        if (usuario.isBloqueado()) {
-            rechazarSinClave(usuario, normalizado, MotivoRechazo.CUENTA_BLOQUEADA, clave, origen);
-        }
+        // 3. Inactiva, vencimiento del bloqueo y bloqueada: las reglas que comparte con la entrada con Google.
+        exigirCuentaUsable(usuario, motivo -> rechazarSinClave(usuario, normalizado, motivo, clave, origen));
         // 4. Se comprueba la clave; un fallo suma un intento y puede bloquear la cuenta.
         if (!comprobarClave(clave, usuario.getClaveHash())) {
             usuario.registrarIntentoFallido(intentosMaximos, ahora());
-            rechazar(usuario, normalizado, MotivoRechazo.CLAVE_INCORRECTA, origen);
+            throw rechazar(usuario, normalizado, MotivoRechazo.CLAVE_INCORRECTA, origen);
         }
 
         // 5. Ingreso correcto: se limpian los intentos y se deja constancia en la auditoría.
         usuario.registrarIngresoExitoso();
         auditoria.save(AuditoriaAcceso.exitoso(usuario, origen));
         return usuario;
+    }
+
+    /**
+     * Cómo rechaza cada puerta de ingreso una cuenta que no se puede usar: deja la bitácora y devuelve la excepción,
+     * que {@link #exigirCuentaUsable} lanza. Devolverla, y no lanzarla dentro, hace que el compilador garantice que
+     * el rechazo corta el ingreso. La del ingreso con clave gasta antes el tiempo de derivar una clave ficticia; la de
+     * Google no tiene clave que derivar.
+     */
+    @FunctionalInterface
+    interface Rechazo {
+        RuntimeException rechazar(MotivoRechazo motivo);
+    }
+
+    /**
+     * Las reglas de cuenta usable, en un solo lugar para el ingreso con clave y la entrada con Google: inactiva,
+     * vencimiento del bloqueo y bloqueada, en ese orden. Al vencer el plazo la cuenta se limpia antes de seguir: los
+     * intentos vuelven a cero y un error no la bloquea de inmediato otra vez.
+     */
+    private void exigirCuentaUsable(Usuario usuario, Rechazo rechazo) {
+        if (!usuario.isActivo()) {
+            throw rechazo.rechazar(MotivoRechazo.CUENTA_INACTIVA);
+        }
+        if (bloqueo.vencido(usuario, ahora())) {
+            usuario.desbloquear();
+        }
+        if (usuario.isBloqueado()) {
+            throw rechazo.rechazar(MotivoRechazo.CUENTA_BLOQUEADA);
+        }
     }
 
     /**
@@ -267,17 +325,22 @@ public class ServicioAutenticacion {
     /**
      * Rechaza una rama en la que no hay clave que comprobar, tras gastar el
      * mismo tiempo que la rama de la clave errada. Lo que se audita no cambia.
+     * Devuelve la excepción para que quien llama la lance.
      */
-    private void rechazarSinClave(Usuario usuario, String correo, MotivoRechazo motivo,
-                                  String clave, String origen) {
+    private CredencialesInvalidasException rechazarSinClave(Usuario usuario, String correo, MotivoRechazo motivo,
+                                                            String clave, String origen) {
         comprobarClave(clave, Seguridad.HASH_FICTICIO);
-        rechazar(usuario, correo, motivo, origen);
+        return rechazar(usuario, correo, motivo, origen);
     }
 
-    /** Deja el intento fallido en la auditoría y lanza la excepción única de credenciales inválidas. */
-    private void rechazar(Usuario usuario, String correo, MotivoRechazo motivo, String origen) {
+    /**
+     * Deja el intento fallido en la auditoría y devuelve la excepción única de credenciales inválidas, para que quien
+     * llama la lance.
+     */
+    private CredencialesInvalidasException rechazar(Usuario usuario, String correo, MotivoRechazo motivo,
+                                                    String origen) {
         auditoria.save(AuditoriaAcceso.fallido(usuario, correo, motivo, origen));
-        throw new CredencialesInvalidasException(bloqueo.minutos());
+        return new CredencialesInvalidasException(bloqueo.minutos());
     }
 
     /** La hora actual según el reloj de la aplicación. */

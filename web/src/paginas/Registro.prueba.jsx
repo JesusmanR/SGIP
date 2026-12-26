@@ -22,9 +22,18 @@ import { TERMINOS } from './publico/terminos.js'
 vi.mock('../servicios/api.js', async (original) => {
   // El mismo objeto `api`, no una copia: `empresaActual.js` se carga con el módulo real y guarda esa referencia.
   const real = await original()
-  Object.assign(real.api, { registrar: vi.fn(), panel: vi.fn(), informe: vi.fn(), empresa: vi.fn() })
+  Object.assign(real.api, {
+    registrar: vi.fn(), panel: vi.fn(), informe: vi.fn(), empresa: vi.fn(), entrarConGoogle: vi.fn(), registrarConGoogle: vi.fn(),
+  })
   return real
 })
+
+// El botón real depende de la configuración y del script de Google; aquí basta uno que entregue una credencial.
+vi.mock('../componentes/comun/BotonGoogle.jsx', () => ({
+  default: ({ accion, alRecibir }) => (
+    <button type="button" data-accion={accion} onClick={() => alRecibir('cred-prueba')}>Cuenta de prueba</button>
+  ),
+}))
 
 const SESION = {
   token: 'abc', usuarioId: 31, nombre: 'Ana Ruiz', correo: 'ana@tienda.co', rol: 'ADMINISTRADOR', debeCambiarClave: false,
@@ -39,11 +48,16 @@ function Llegada() {
   const { pathname, state } = useLocation()
   return <p>{`llegó a ${pathname} con ${JSON.stringify(state)}`}</p>
 }
-function pintar() {
+/** El estado de la navegación de la página en la que se está, para ver que el de Google se limpia. */
+function EstadoDeLaNavegacion() {
+  const { pathname, state } = useLocation()
+  return <output data-prueba="estado">{`${pathname} ${JSON.stringify(state)}`}</output>
+}
+function pintar(estado) {
   return render(
-    <MemoryRouter initialEntries={['/registro']}>
+    <MemoryRouter initialEntries={[estado === undefined ? '/registro' : { pathname: '/registro', state: estado }]}>
       <Routes>
-        <Route path="/registro" element={<Registro />} />
+        <Route path="/registro" element={<><Registro /><EstadoDeLaNavegacion /></>} />
         <Route path="*" element={<Llegada />} />
       </Routes>
     </MemoryRouter>,
@@ -377,5 +391,307 @@ describe('al terminar', () => {
     expect(screen.getByText('Tu cuenta quedó lista. Tienes todo SGIP gratis por 30 días.')).toBeInTheDocument()
     act(() => atras())
     expect(await screen.findByRole('heading', { level: 1, name: 'Términos de uso y política de datos' })).toBeInTheDocument()
+  })
+})
+
+describe('con Google', () => {
+  const GOOGLE = { credencial: 'cred-prueba', correo: 'ana@gmail.com', nombre: 'Ana Ruiz' }
+  const SIN_CUENTA = 'Aún no tienes un negocio creado con esta cuenta de Google.'
+  const CON_CLAVE = 'Ese correo ya tiene una cuenta con contraseña. Entra con tu correo y tu contraseña.'
+  const NEGOCIO = {
+    'Nombre del negocio': 'Tienda Ana', 'Número': '900.123.456', 'Ciudad (opcional)': 'Bucaramanga',
+    'Teléfono (opcional)': '6076111111',
+  }
+  const error = (estado, texto, codigo, extra = {}) =>
+    new ErrorApi(estado, texto, undefined, 'x', codigo, { detail: texto, codigo, ...extra })
+  const sinCuenta = (correo = 'ana@gmail.com', nombre = 'Ana Ruiz') => error(404, SIN_CUENTA, 'SIN_CUENTA', { correo, nombre })
+  const conClave = () => error(409, CON_CLAVE, 'CUENTA_CON_CLAVE')
+  const botonGoogle = () => screen.queryByRole('button', { name: 'Cuenta de prueba' })
+  const cuentaDeGoogle = () => screen.queryByText('Tu cuenta de Google: ana@gmail.com')
+  const llenarNegocio = (cambios = {}) => {
+    for (const [nombre, valor] of Object.entries({ ...NEGOCIO, ...cambios })) {
+      fireEvent.change(campo(nombre), { target: { value: valor } })
+    }
+    if (!casilla().checked) fireEvent.click(casilla())
+  }
+  const enviarGoogle = async (cambios) => {
+    llenarNegocio(cambios)
+    await userEvent.click(boton())
+  }
+  const enModoNormal = () => {
+    expect(cuentaDeGoogle()).not.toBeInTheDocument()
+    expect(campo('Correo')).toBeInTheDocument()
+    expect(campo('Contraseña')).toBeInTheDocument()
+    expect(campo('Repite la contraseña')).toBeInTheDocument()
+    expect(document.querySelector('[aria-invalid="true"]')).toBeNull()
+  }
+
+  beforeEach(() => {
+    api.registrarConGoogle.mockResolvedValue(SESION)
+    api.entrarConGoogle.mockRejectedValue(sinCuenta())
+  })
+
+  describe('el modo Google, al llegar con state.google', () => {
+    it('muestra la cuenta como texto fijo, sin correo ni contraseñas, y el nombre prellenado', () => {
+      pintar({ google: GOOGLE })
+      expect(cuentaDeGoogle()).toBeInTheDocument()
+      expect(cuentaDeGoogle().closest('.acceso-cuenta')).toHaveClass('acceso-cuenta--correo')
+      expect(screen.queryByLabelText('Correo')).not.toBeInTheDocument()
+      expect(screen.queryByLabelText('Contraseña')).not.toBeInTheDocument()
+      expect(screen.queryByLabelText('Repite la contraseña')).not.toBeInTheDocument()
+      expect(campo('Tu nombre')).toHaveValue('Ana Ruiz')
+      expect(screen.getByRole('button', { name: 'Usar otro correo' })).toBeInTheDocument()
+      // Ya se eligió la cuenta: el botón de Google no se vuelve a ofrecer.
+      expect(botonGoogle()).not.toBeInTheDocument()
+    })
+
+    it('la fila de la cuenta ocupa el sitio del botón de Google, arriba del formulario', () => {
+      pintar({ google: GOOGLE })
+      // Quien elige su cuenta ve de inmediato, donde estaba el botón, que quedó elegida.
+      expect(cuentaDeGoogle().compareDocumentPosition(campo('Nombre del negocio')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it('state.google se limpia tras leerse, y el modo se queda', async () => {
+      pintar({ google: GOOGLE })
+      await waitFor(() => expect(document.querySelector('[data-prueba="estado"]')).toHaveTextContent('/registro null'))
+      expect(cuentaDeGoogle()).toBeInTheDocument()
+    })
+
+    it('un state.google sin credencial no cuenta: queda el formulario normal', () => {
+      pintar({ google: { correo: 'ana@gmail.com' } })
+      enModoNormal()
+    })
+
+    it('enviar llama a /auth/registro/google con la credencial, sin correo ni clave, y va al panel con la bienvenida', async () => {
+      pintar({ google: GOOGLE })
+      await enviarGoogle()
+      expect(api.registrar).not.toHaveBeenCalled()
+      expect(api.registrarConGoogle.mock.calls).toHaveLength(1)
+      expect(api.registrarConGoogle.mock.calls[0]).toStrictEqual([{
+        credencial: 'cred-prueba', razonSocial: 'Tienda Ana', tipoDocumento: 'NIT', nit: '900123456', ciudad: 'Bucaramanga',
+        telefono: '6076111111', nombre: 'Ana Ruiz', terminosVersion: TERMINOS.version,
+      }])
+      expect(await screen.findByText('llegó a /panel con {"bienvenida":true}')).toBeInTheDocument()
+      expect(leerSesion()).toEqual({ ...SESION, token: undefined })
+    })
+
+    it('vacío no pide correo ni contraseñas: solo lo del negocio, el nombre y los términos', async () => {
+      pintar({ google: { ...GOOGLE, nombre: '' } })
+      await userEvent.click(boton())
+      expect(api.registrarConGoogle).not.toHaveBeenCalled()
+      seLee(campo('Nombre del negocio'), 'Escribe el nombre del negocio.')
+      seLee(campo('Tu nombre'), 'Escribe tu nombre.')
+      seLee(casilla(), 'Para crear tu cuenta tienes que aceptar los términos.')
+      expect(document.querySelectorAll('[aria-invalid="true"]')).toHaveLength(4)
+    })
+
+    it('«Usar otro correo» sale del modo: vuelven el correo, las contraseñas y el botón de Google, sin marcas rojas', async () => {
+      pintar({ google: GOOGLE })
+      await userEvent.click(boton())
+      await userEvent.click(screen.getByRole('button', { name: 'Usar otro correo' }))
+      enModoNormal()
+      expect(campo('Correo')).toHaveValue('')
+      // El foco no se pierde con la fila que desaparece: va al campo que aparece en su lugar.
+      expect(campo('Correo')).toHaveFocus()
+      expect(campo('Tu nombre')).toHaveValue('Ana Ruiz')
+      expect(botonGoogle()).toBeInTheDocument()
+      llenar()
+      await userEvent.click(boton())
+      expect(api.registrar).toHaveBeenCalledTimes(1)
+      expect(api.registrarConGoogle).not.toHaveBeenCalled()
+    })
+
+    it('«Usar otro correo» se lleva el aviso de la cuenta que se deja', async () => {
+      api.registrarConGoogle.mockRejectedValue(conClave())
+      pintar({ google: GOOGLE })
+      await enviarGoogle()
+      expect(await screen.findByRole('alert')).toHaveTextContent(CON_CLAVE)
+      await userEvent.click(screen.getByRole('button', { name: 'Usar otro correo' }))
+      expect(screen.queryByText(CON_CLAVE, { exact: false })).not.toBeInTheDocument()
+      enModoNormal()
+      expect(campo('Correo')).toHaveFocus()
+    })
+  })
+
+  describe('el botón de Google en el registro', () => {
+    it('es el de registro y va arriba del formulario', () => {
+      pintar()
+      expect(botonGoogle()).toHaveAttribute('data-accion', 'registro')
+      expect(botonGoogle().compareDocumentPosition(campo('Nombre del negocio')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it('si la cuenta ya existe, entra a su inicio sin la bienvenida y sin nada de quien usó antes el navegador', async () => {
+      guardarVentaPendiente({ clave: 'k', cuerpo: { claveIdempotencia: 'k' }, motivos: [] })
+      api.entrarConGoogle.mockResolvedValue({ ...SESION, rol: 'ADMINISTRADOR' })
+      pintar()
+      await userEvent.click(botonGoogle())
+      expect(api.entrarConGoogle).toHaveBeenCalledWith('cred-prueba')
+      expect(await screen.findByText('llegó a /panel con null')).toBeInTheDocument()
+      expect(leerSesion()).toEqual({ ...SESION, token: undefined })
+      expect(leerVentaPendiente()).toBeNull()
+    })
+
+    it('un vendedor que ya tiene cuenta va a la caja', async () => {
+      api.entrarConGoogle.mockResolvedValue({ ...SESION, rol: 'VENDEDOR' })
+      pintar()
+      await userEvent.click(botonGoogle())
+      expect(await screen.findByText('llegó a /caja con null')).toBeInTheDocument()
+    })
+
+    it('sin cuenta pasa al modo Google con lo que mandó el servidor, y luego se puede enviar', async () => {
+      pintar()
+      await userEvent.click(botonGoogle())
+      expect(await screen.findByText('Tu cuenta de Google: ana@gmail.com')).toBeInTheDocument()
+      expect(campo('Tu nombre')).toHaveValue('Ana Ruiz')
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      await enviarGoogle()
+      expect(api.registrarConGoogle).toHaveBeenCalledTimes(1)
+      expect(api.registrarConGoogle.mock.calls[0][0].credencial).toBe('cred-prueba')
+    })
+
+    it('un nombre ya escrito no se cambia por el de Google, y un nombre vacío de Google no borra nada', async () => {
+      pintar()
+      fireEvent.change(campo('Tu nombre'), { target: { value: 'Ana María' } })
+      await userEvent.click(botonGoogle())
+      await screen.findByText('Tu cuenta de Google: ana@gmail.com')
+      expect(campo('Tu nombre')).toHaveValue('Ana María')
+    })
+
+    it('tras un correo repetido en el formulario normal, el modo Google no queda bloqueado', async () => {
+      api.registrar.mockRejectedValueOnce(
+        new ErrorApi(409, 'Ese correo ya tiene una cuenta. Inicia sesión o recupera tu contraseña.', 'urn:sgip:correo-repetido'))
+      pintar()
+      await enviar()
+      await waitFor(() => expect(campo('Correo')).toHaveFocus())
+      await userEvent.click(botonGoogle())
+      await screen.findByText('Tu cuenta de Google: ana@gmail.com')
+      expect(document.querySelector('[aria-invalid="true"]')).toBeNull()
+      await userEvent.click(boton())
+      expect(api.registrarConGoogle).toHaveBeenCalledTimes(1)
+    })
+
+    it('un 409 CUENTA_CON_CLAVE se ve en el aviso general, ofrece «Iniciar sesión» y no cambia de modo', async () => {
+      api.entrarConGoogle.mockRejectedValue(conClave())
+      pintar()
+      await userEvent.click(botonGoogle())
+      const aviso = await screen.findByRole('alert')
+      expect(aviso).toHaveTextContent(CON_CLAVE)
+      expect(within(aviso).getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', '/acceso')
+      expect(aviso.parentElement).toHaveFocus()
+      expect(cuentaDeGoogle()).not.toBeInTheDocument()
+    })
+
+    it('al pasar al modo Google el foco va a la fila de la cuenta, que confirma cuál se eligió', async () => {
+      pintar()
+      await userEvent.click(botonGoogle())
+      const fila = await screen.findByRole('group', { name: 'Tu cuenta de Google: ana@gmail.com' })
+      expect(fila).toHaveClass('acceso-cuenta')
+      expect(fila).toHaveAttribute('tabindex', '-1')
+      expect(fila).toHaveFocus()
+    })
+
+    it('un SIN_CUENTA sin correo no entra al modo Google: pide volver a intentarlo', async () => {
+      api.entrarConGoogle.mockRejectedValue(error(404, SIN_CUENTA, 'SIN_CUENTA', { nombre: 'Ana Ruiz' }))
+      pintar()
+      await userEvent.click(botonGoogle())
+      expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos confirmar tu cuenta de Google. Vuelve a intentarlo.')
+      expect(screen.queryByText(/Tu cuenta de Google/)).not.toBeInTheDocument()
+      expect(campo('Correo')).toBeInTheDocument()
+    })
+
+    it('un 401 se ve en el aviso general', async () => {
+      api.entrarConGoogle.mockRejectedValue(error(401, 'Usa una cuenta de Gmail o de Google Workspace.', 'SIN_AUTORIDAD_GOOGLE'))
+      pintar()
+      await userEvent.click(botonGoogle())
+      expect(await screen.findByRole('alert')).toHaveTextContent('Usa una cuenta de Gmail o de Google Workspace.')
+    })
+
+    it('sin conexión lo dice, y el formulario sigue funcionando', async () => {
+      api.entrarConGoogle.mockRejectedValue(new TypeError('Failed to fetch'))
+      pintar()
+      await userEvent.click(botonGoogle())
+      expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar con el servidor.')
+      await enviar()
+      expect(api.registrar).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('lo que responde /auth/registro/google', () => {
+    it('un 409 CUENTA_CON_CLAVE reintenta una vez entrar; si tampoco, sale en el aviso general y un segundo envío vuelve a llamar', async () => {
+      api.registrarConGoogle.mockRejectedValue(conClave())
+      api.entrarConGoogle.mockRejectedValue(conClave())
+      pintar({ google: GOOGLE })
+      await enviarGoogle()
+      const aviso = await screen.findByRole('alert')
+      expect(aviso).toHaveTextContent(CON_CLAVE)
+      expect(within(aviso).getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', '/acceso')
+      expect(aviso.parentElement).toHaveFocus()
+      expect(api.entrarConGoogle).toHaveBeenCalledTimes(1)
+      expect(api.entrarConGoogle).toHaveBeenCalledWith('cred-prueba')
+      expect(cuentaDeGoogle()).toBeInTheDocument()
+      expect(boton()).toBeEnabled()
+      await userEvent.click(boton())
+      expect(api.registrarConGoogle).toHaveBeenCalledTimes(2)
+    })
+
+    it('si el reintento entra (el alta se hizo y se perdió la respuesta), va al inicio sin la bienvenida', async () => {
+      api.registrarConGoogle.mockRejectedValue(conClave())
+      api.entrarConGoogle.mockResolvedValue({ ...SESION, rol: 'ADMINISTRADOR' })
+      pintar({ google: GOOGLE })
+      await enviarGoogle()
+      expect(await screen.findByText('llegó a /panel con null')).toBeInTheDocument()
+      expect(leerSesion()).toEqual({ ...SESION, token: undefined })
+      expect(api.entrarConGoogle).toHaveBeenCalledTimes(1)
+    })
+
+    it.each([
+      ['un 401', () => error(401, 'No pudimos iniciar sesión con esa cuenta de Google.', 'CUENTA_NO_USABLE')],
+      ['sin conexión', () => new TypeError('Failed to fetch')],
+    ])('si el reintento falla con %s, el aviso es el de CUENTA_CON_CLAVE', async (_, fallo) => {
+      api.registrarConGoogle.mockRejectedValue(conClave())
+      api.entrarConGoogle.mockRejectedValue(fallo())
+      pintar({ google: GOOGLE })
+      await enviarGoogle()
+      expect(await screen.findByRole('alert')).toHaveTextContent(CON_CLAVE)
+      expect(cuentaDeGoogle()).toBeInTheDocument()
+      expect(leerSesion()).toBeNull()
+    })
+
+    it('un 401 sale del modo Google y pide volver a elegir la cuenta, sin marcas rojas', async () => {
+      api.registrarConGoogle.mockRejectedValue(error(401, 'No pudimos confirmar tu cuenta de Google. Vuelve a intentarlo.', 'CREDENCIAL_GOOGLE'))
+      pintar({ google: GOOGLE })
+      await enviarGoogle()
+      const aviso = await screen.findByRole('alert')
+      expect(aviso).toHaveTextContent('Vuelve a elegir tu cuenta de Google')
+      expect(aviso.parentElement).toHaveFocus()
+      enModoNormal()
+      expect(botonGoogle()).toBeInTheDocument()
+      expect(campo('Nombre del negocio')).toHaveValue('Tienda Ana')
+      expect(api.entrarConGoogle).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['un 400 de validación', new ErrorApi(400, 'nombre: Escribe tu nombre', 'about:blank'), 'nombre: Escribe tu nombre'],
+      ['un correo repetido (su campo no está a la vista)', new ErrorApi(409, 'Ese correo ya tiene una cuenta.', 'urn:sgip:correo-repetido'), 'Ese correo ya tiene una cuenta.'],
+      ['un 429', new ErrorApi(429, 'Hiciste muchos intentos de registro.', 'urn:sgip:registro:limite'), 'Hiciste muchos intentos de registro.'],
+    ])('%s sale en el aviso general y deja volver a enviar', async (_, fallo, texto) => {
+      api.registrarConGoogle.mockRejectedValueOnce(fallo)
+      pintar({ google: GOOGLE })
+      await enviarGoogle()
+      expect(await screen.findByRole('alert')).toHaveTextContent(texto)
+      expect(document.querySelector('[aria-invalid="true"]')).toBeNull()
+      expect(cuentaDeGoogle()).toBeInTheDocument()
+      await userEvent.click(boton())
+      expect(api.registrarConGoogle).toHaveBeenCalledTimes(2)
+    })
+
+    it('el documento repetido se sigue marcando en su campo', async () => {
+      api.registrarConGoogle.mockRejectedValue(
+        new ErrorApi(409, 'Ya hay un negocio registrado con ese número de documento.', 'urn:sgip:nit-repetido'))
+      pintar({ google: GOOGLE })
+      await enviarGoogle()
+      await waitFor(() => expect(campo('Número')).toHaveFocus())
+      seLee(campo('Número'), 'Ya hay un negocio registrado con ese número de documento.')
+    })
   })
 })

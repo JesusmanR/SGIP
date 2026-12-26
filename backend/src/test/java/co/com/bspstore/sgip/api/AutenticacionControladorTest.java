@@ -9,6 +9,7 @@ import co.com.bspstore.sgip.logica.CredencialesInvalidasException;
 import co.com.bspstore.sgip.logica.ServicioAutenticacion;
 import co.com.bspstore.sgip.logica.ServicioSesion;
 import co.com.bspstore.sgip.logica.recuperacion.ServicioRecuperacion;
+import co.com.bspstore.sgip.logica.google.VerificadorGoogle;
 import co.com.bspstore.sgip.logica.registro.ServicioRegistro;
 import co.com.bspstore.sgip.modelo.Rol;
 import co.com.bspstore.sgip.modelo.Usuario;
@@ -43,6 +44,7 @@ class AutenticacionControladorTest {
     @Mock ServicioSesion sesiones;
     @Mock ServicioRecuperacion recuperacion;
     @Mock ServicioRegistro registro;
+    @Mock VerificadorGoogle google;
 
     AutenticacionControlador controlador;
     MockHttpServletRequest peticion = new MockHttpServletRequest();
@@ -50,7 +52,7 @@ class AutenticacionControladorTest {
 
     @BeforeEach
     void preparar() {
-        controlador = new AutenticacionControlador(servicio, sesiones, recuperacion, registro, false);
+        controlador = new AutenticacionControlador(servicio, sesiones, recuperacion, registro, google, false);
         peticion.setRemoteAddr("10.0.0.5");
         var u = new UsuarioAutenticado(7, "ana@tienda.co", "VENDEDOR", 4, true);
         SecurityContext c = SecurityContextHolder.createEmptyContext();
@@ -165,12 +167,27 @@ class AutenticacionControladorTest {
 
     @Test
     void conLaPropiedadSeguraLaCookieDelIngresoLlevaSecure() {
-        var seguro = new AutenticacionControlador(servicio, sesiones, recuperacion, registro, true);
+        var seguro = new AutenticacionControlador(servicio, sesiones, recuperacion, registro, google, true);
         Usuario ana = new Usuario(new Rol("VENDEDOR", "Vendedor"), "Ana", "ana@tienda.co", "hash");
         when(servicio.ingresar("ana@tienda.co", "Clave2026xyz", "10.0.0.5", null))
                 .thenReturn(new ServicioAutenticacion.Ingreso(ana, "token-nuevo"));
 
         seguro.ingresar(new SolicitudLogin("ana@tienda.co", "Clave2026xyz"), peticion, respuestaHttp);
+
+        assertTrue(respuestaHttp.getHeader("Set-Cookie").contains("Secure"));
+    }
+
+    @Test
+    void conLaPropiedadSeguraLaCookieDeLaEntradaConGoogleLlevaSecure() {
+        var seguro = new AutenticacionControlador(servicio, sesiones, recuperacion, registro, google, true);
+        Usuario ana = new Usuario(new Rol("ADMINISTRADOR", "Operación"), "Ana", "ana@gmail.com", "hash");
+        var identidad = new co.com.bspstore.sgip.logica.google.IdentidadGoogle("ana@gmail.com", "Ana", "sub");
+        when(google.verificar("cred")).thenReturn(identidad);
+        when(servicio.ingresarConGoogle(identidad, "10.0.0.5", null))
+                .thenReturn(new ServicioAutenticacion.Ingreso(ana, "token-nuevo"));
+
+        seguro.ingresarConGoogle(new co.com.bspstore.sgip.api.dto.SolicitudIngresoGoogle("cred"), peticion,
+                respuestaHttp);
 
         assertTrue(respuestaHttp.getHeader("Set-Cookie").contains("Secure"));
     }

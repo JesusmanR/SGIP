@@ -1,6 +1,6 @@
 # Diccionario de datos
 
-Esquema **final** de la base `sgip` (MySQL 9.7, motor InnoDB, `utf8mb4`): el resultado de aplicar en orden todas las migraciones, las V1 a V31 de `database/migrations/` (las aplica `database/aplicar.sh`, con la V8 de datos de demostración) y las V32 a V58 de `backend/src/main/resources/db/migration/` (las aplica Flyway; ver ADR-0023). Son **50 tablas, 6 vistas y 4 funciones**.
+Esquema **final** de la base `sgip` (MySQL 9.7, motor InnoDB, `utf8mb4`): el resultado de aplicar en orden todas las migraciones, las V1 a V31 de `database/migrations/` (las aplica `database/aplicar.sh`, con la V8 de datos de demostración) y las V32 a V59 de `backend/src/main/resources/db/migration/` (las aplica Flyway; ver ADR-0023). Son **50 tablas, 6 vistas y 4 funciones**.
 
 Este documento se generó leyendo el `information_schema` de una base construida con esas migraciones (lo que ve aquí es lo que hay, no lo que se planeó); el propósito de cada tabla sale de los comentarios de las migraciones y del código del back. Las tablas que el back construido todavía no usa se marcan **esquema previsto, sin uso en el back**.
 
@@ -88,12 +88,14 @@ Quien entra al sistema. `empresa_id` es nulo solo en el super administrador, que
 | `pin_emision_bloqueada_en` | `datetime` | sí | — |  | Desde cuándo está bloqueado para pedir autorizaciones. |
 | `terminos_version` | `varchar(20)` | sí | — |  | Versión de los términos que aceptó al registrar su negocio: la fecha del texto (`2026-12-21`). Nula en los usuarios que creó otra persona (V58). |
 | `terminos_aceptados_en` | `datetime` | sí | — |  | Cuándo los aceptó (hora de Bogotá, la pone la aplicación, ADR-0030). Nula junto con la versión (V58). |
+| `google_sub` | `varchar(255)` (`utf8mb4_bin`) | sí | — | UQ | El `sub` de la cuenta de Google con que se creó este usuario (V59, ADR-0041). Solo lo llena el registro con Google; nulo en los demás, que no entran con Google. La colación binaria distingue mayúsculas. No se guarda ningún token. |
 
 **Clave primaria:** `(usuario_id)`
 
 **Índices únicos:**
 - `uq_usuarios_correo` `(correo)`
 - `uq_usuarios_empresa` `(empresa_id, usuario_id)`
+- `uq_usuarios_google_sub` `(google_sub)`
 
 **Otros índices:** `ix_usuarios_activo` `(activo, bloqueado)`; `ix_usuarios_rol` `(rol_id)`.
 

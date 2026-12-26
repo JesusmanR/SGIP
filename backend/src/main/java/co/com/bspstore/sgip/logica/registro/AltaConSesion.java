@@ -48,9 +48,11 @@ public class AltaConSesion {
      * @param s         ya normalizada y comprobada por {@link ServicioRegistro}
      * @param direccion la de la petición, completa: la sesión y el ingreso la guardan (y la recortan) como en el
      *                  ingreso normal. El bloque /64 de {@link OrigenDeRegistro} es solo para contar intentos.
+     * @param googleSub la cuenta de Google con que se registra, o nulo en el registro con clave
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public ServicioAutenticacion.Ingreso crear(SolicitudRegistro s, String direccion, String dispositivo) {
+    public ServicioAutenticacion.Ingreso crear(SolicitudRegistro s, String direccion, String dispositivo,
+                                               String googleSub) {
         // 1. La empresa y su administrador. Sin plan: nace en el de omisión, que es el más pequeño. El correo de
         //    contacto es el suyo, para que la plataforma sepa a quién escribir; lo puede cambiar en «Mi empresa».
         Usuario administrador = nucleo.crear(
@@ -60,6 +62,10 @@ public class AltaConSesion {
 
         // 2. Qué texto aceptó y cuándo.
         administrador.aceptarTerminos(TerminosDelServicio.VERSION, Hoy.ahora(reloj));
+        // Con Google, el vínculo nace con la cuenta y en su misma transacción: o quedan los dos, o ninguno.
+        if (googleSub != null) {
+            administrador.vincularGoogle(googleSub);
+        }
 
         // 3. La sesión abierta y su ingreso en la bitácora, como en cualquier otro ingreso correcto.
         String token = sesiones.abrir(administrador, direccion, dispositivo);

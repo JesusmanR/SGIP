@@ -8,7 +8,7 @@
  * intentar ser más útil con el usuario.
  */
 import { readFileSync } from 'node:fs'
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -27,8 +27,15 @@ vi.mock('../servicios/api.js', async (original) => {
   // ErrorApi es la clase real: la pantalla decide con `instanceof`, y una
   // copia local no lo cumpliría con los errores que lanza la API real.
   const real = await original()
-  return { api: { entrar: vi.fn() }, ErrorApi: real.ErrorApi }
+  return { api: { entrar: vi.fn(), entrarConGoogle: vi.fn() }, ErrorApi: real.ErrorApi }
 })
+
+// El botón real depende de la configuración y del script de Google; aquí basta uno que entregue una credencial.
+vi.mock('../componentes/comun/BotonGoogle.jsx', () => ({
+  default: ({ accion, alRecibir }) => (
+    <button type="button" data-accion={accion} onClick={() => alRecibir('cred-prueba')}>Cuenta de prueba</button>
+  ),
+}))
 
 async function entrar(correo = 'ana@bsp.com.co', clave = 'secreta') {
   const teclado = userEvent.setup()
@@ -164,6 +171,95 @@ describe('pantalla de acceso', () => {
     expect(screen.getByRole('button', { name: /iniciar sesión/i })).toBeEnabled()
   })
 
+  describe('con Google', () => {
+    const SIN_CUENTA = 'Aún no tienes un negocio creado con esta cuenta de Google.'
+    const CON_CLAVE = 'Ese correo ya tiene una cuenta con contraseña. Entra con tu correo y tu contraseña.'
+    const conGoogle = () => userEvent.setup().click(screen.getByRole('button', { name: 'Cuenta de prueba' }))
+
+    it('el botón de Google es el de ingreso y va bajo el botón de entrar, antes del pie', () => {
+      const google = screen.getByRole('button', { name: 'Cuenta de prueba' })
+      expect(google).toHaveAttribute('data-accion', 'ingreso')
+      const entrarBoton = screen.getByRole('button', { name: /iniciar sesión/i })
+      expect(entrarBoton.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      const pie = screen.getByText(/¿No tienes cuenta\?/)
+      expect(google.compareDocumentPosition(pie) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it('con la credencial y un 200 guarda la sesión y el vendedor entra a la caja', async () => {
+      api.entrarConGoogle.mockResolvedValue({ token: 'abc', usuarioId: 9, nombre: 'Ana', rol: 'VENDEDOR' })
+      await conGoogle()
+      expect(api.entrarConGoogle).toHaveBeenCalledWith('cred-prueba')
+      await waitFor(() => expect(navegar).toHaveBeenCalledWith('/caja', { replace: true }))
+      expect(leerSesion()).toMatchObject({ nombre: 'Ana', rol: 'VENDEDOR' })
+      expect(leerSesion()).not.toHaveProperty('token')
+    })
+
+    it('al administrador lo lleva al panel, como el ingreso con contraseña', async () => {
+      api.entrarConGoogle.mockResolvedValue({ usuarioId: 9, nombre: 'Ana', rol: 'ADMINISTRADOR' })
+      await conGoogle()
+      await waitFor(() => expect(navegar).toHaveBeenCalledWith('/panel', { replace: true }))
+    })
+
+    it('sin cuenta pasa al registro en modo Google, con la credencial, el correo y el nombre', async () => {
+      api.entrarConGoogle.mockRejectedValue(new ErrorApi(404, SIN_CUENTA, undefined, 'Sin cuenta', 'SIN_CUENTA',
+        { detail: SIN_CUENTA, codigo: 'SIN_CUENTA', correo: 'ana@gmail.com', nombre: 'Ana Ruiz' }))
+      await conGoogle()
+      await waitFor(() => expect(navegar).toHaveBeenCalledWith('/registro', {
+        state: { google: { credencial: 'cred-prueba', correo: 'ana@gmail.com', nombre: 'Ana Ruiz' } },
+      }))
+      expect(leerSesion()).toBeNull()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('con 409 muestra el texto exacto de CUENTA_CON_CLAVE en el aviso', async () => {
+      api.entrarConGoogle.mockRejectedValue(new ErrorApi(409, CON_CLAVE, undefined, 'El correo ya tiene cuenta', 'CUENTA_CON_CLAVE',
+        { detail: CON_CLAVE, codigo: 'CUENTA_CON_CLAVE' }))
+      await conGoogle()
+      expect(await screen.findByRole('alert')).toHaveTextContent(CON_CLAVE)
+      expect(navegar).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['CREDENCIAL_GOOGLE', 'No pudimos confirmar tu cuenta de Google. Vuelve a intentarlo.'],
+      ['SIN_AUTORIDAD_GOOGLE', 'Usa una cuenta de Gmail o de Google Workspace.'],
+      ['CUENTA_NO_USABLE', 'No pudimos iniciar sesión con esa cuenta de Google.'],
+    ])('con 401 %s muestra el texto del servidor y deja volver a intentarlo', async (codigo, texto) => {
+      api.entrarConGoogle.mockRejectedValue(new ErrorApi(401, texto, undefined, 'x', codigo, { detail: texto, codigo }))
+      await conGoogle()
+      expect(await screen.findByRole('alert')).toHaveTextContent(texto)
+      expect(screen.getByRole('button', { name: /iniciar sesión/i })).toBeEnabled()
+    })
+
+    it('un fallo de red con Google se dice como tal', async () => {
+      api.entrarConGoogle.mockRejectedValue(new TypeError('Failed to fetch'))
+      await conGoogle()
+      expect(await screen.findByRole('alert')).toHaveTextContent(/no se pudo conectar/i)
+    })
+
+    it('mientras entra con Google no deja enviar la contraseña a la vez', async () => {
+      let resolver
+      api.entrarConGoogle.mockReturnValue(new Promise((r) => { resolver = r }))
+      await conGoogle()
+      expect(screen.getByRole('button', { name: /iniciando sesión/i })).toBeDisabled()
+      // El botón deshabilitado no basta: un envío del formulario (Enter, un guion) tampoco debe llegar a /auth/login.
+      fireEvent.change(screen.getByLabelText(/correo/i), { target: { value: 'ana@bsp.com.co' } })
+      fireEvent.change(screen.getByLabelText(/contraseña/i), { target: { value: 'secreta' } })
+      act(() => { fireEvent.submit(screen.getByRole('button', { name: /iniciando sesión/i }).closest('form')) })
+      expect(api.entrar).not.toHaveBeenCalled()
+      await act(async () => { resolver({ usuarioId: 9, nombre: 'Ana', rol: 'VENDEDOR' }) })
+      expect(navegar).toHaveBeenCalledTimes(1)
+      expect(navegar).toHaveBeenCalledWith('/caja', { replace: true })
+    })
+
+    it('un SIN_CUENTA sin correo no pasa al registro: pide volver a intentarlo', async () => {
+      api.entrarConGoogle.mockRejectedValue(new ErrorApi(404, SIN_CUENTA, undefined, 'Sin cuenta', 'SIN_CUENTA',
+        { detail: SIN_CUENTA, codigo: 'SIN_CUENTA', nombre: 'Ana Ruiz' }))
+      await conGoogle()
+      expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos confirmar tu cuenta de Google. Vuelve a intentarlo.')
+      expect(navegar).not.toHaveBeenCalled()
+    })
+  })
+
   describe('diseño y teclado', () => {
     it('tiene un único h1 que dice qué se hace aquí', () => {
       const titulos = screen.getAllByRole('heading', { level: 1 })
@@ -182,7 +278,8 @@ describe('pantalla de acceso', () => {
     })
 
     it('ofrece crear la cuenta, y no otros accesos que no existen', () => {
-      expect(screen.queryByText(/google|mantener sesión|demostración/i)).not.toBeInTheDocument()
+      // Google sí existe (ADR-0041): su botón es el de `BotonGoogle`, que aquí está simulado.
+      expect(screen.queryByText(/mantener sesión|demostración/i)).not.toBeInTheDocument()
       expect(screen.getByText(/¿No tienes cuenta\?/)).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'Créala gratis' })).toHaveAttribute('href', '/registro')
       // Aparte de la marca (una en el panel y otra en el formulario), que lleva a la página principal.

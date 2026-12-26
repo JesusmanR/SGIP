@@ -184,6 +184,66 @@ describe('cliente del API', () => {
     expect(haySesion()).toBe(true)
   })
 
+  describe('la entrada con Google', () => {
+    it('pide el ID de cliente por GET, sin la cabecera de una sesión guardada', async () => {
+      guardarSesion({ usuarioId: 7, nombre: 'Ana' })
+      responder(200, { clienteId: 'id-de-prueba' })
+      await expect(api.configuracionGoogle()).resolves.toEqual({ clienteId: 'id-de-prueba' })
+      const [ruta, opciones] = global.fetch.mock.calls[0]
+      expect(ruta).toBe('/api/v1/auth/google')
+      expect(opciones.method).toBeUndefined()
+      expect(opciones.headers['X-SGIP-Usuario']).toBeUndefined()
+    })
+
+    it('entrar con Google manda solo la credencial', async () => {
+      responder(200, { usuarioId: 31, rol: 'ADMINISTRADOR' })
+      await api.entrarConGoogle('cred-prueba')
+      const [ruta, opciones] = global.fetch.mock.calls[0]
+      expect(ruta).toBe('/api/v1/auth/google/ingreso')
+      expect(opciones.method).toBe('POST')
+      expect(JSON.parse(opciones.body)).toEqual({ credencial: 'cred-prueba' })
+    })
+
+    it('un 401 de /auth/google/ingreso con una sesión guardada no la borra, no manda X-SGIP-Usuario ni habla de sesión', async () => {
+      guardarSesion({ usuarioId: 7, nombre: 'Ana' })
+      responder(401, { detail: 'No pudimos confirmar tu cuenta de Google. Vuelve a intentarlo.', codigo: 'CREDENCIAL_GOOGLE' })
+      const error = await api.entrarConGoogle('cred-prueba').catch((e) => e)
+      expect(error).toBeInstanceOf(ErrorApi)
+      expect(error).toMatchObject({ estado: 401, codigo: 'CREDENCIAL_GOOGLE' })
+      expect(error.message).toBe('No pudimos confirmar tu cuenta de Google. Vuelve a intentarlo.')
+      expect(global.fetch.mock.calls[0][1].headers['X-SGIP-Usuario']).toBeUndefined()
+      expect(haySesion()).toBe(true)
+    })
+
+    it('el ErrorApi trae el cuerpo completo: el 404 SIN_CUENTA conserva el correo y el nombre', async () => {
+      responder(404, { detail: 'Aún no tienes un negocio creado con esta cuenta de Google.', codigo: 'SIN_CUENTA', correo: 'ana@gmail.com', nombre: 'Ana Ruiz' })
+      const error = await api.entrarConGoogle('cred-prueba').catch((e) => e)
+      expect(error).toMatchObject({ estado: 404, codigo: 'SIN_CUENTA' })
+      expect(error.cuerpo.correo).toBe('ana@gmail.com')
+      expect(error.cuerpo.nombre).toBe('Ana Ruiz')
+    })
+
+    it('registrarse con Google va a su ruta, sin la cabecera de sesión, y un 401 no borra la sesión', async () => {
+      guardarSesion({ usuarioId: 7, nombre: 'Ana' })
+      responder(401, { detail: 'x', codigo: 'CREDENCIAL_GOOGLE' })
+      const datos = { credencial: 'cred-prueba', razonSocial: 'Tienda Ana' }
+      await expect(api.registrarConGoogle(datos)).rejects.toMatchObject({ estado: 401 })
+      const [ruta, opciones] = global.fetch.mock.calls[0]
+      expect(ruta).toBe('/api/v1/auth/registro/google')
+      expect(opciones.method).toBe('POST')
+      expect(opciones.headers['X-SGIP-Usuario']).toBeUndefined()
+      expect(JSON.parse(opciones.body)).toEqual(datos)
+      expect(haySesion()).toBe(true)
+    })
+
+    it('una respuesta de error sin cuerpo JSON deja `cuerpo` vacío', async () => {
+      global.fetch.mockResolvedValue({ ok: false, status: 500, json: async () => { throw new Error('sin cuerpo') } })
+      const error = await api.entrarConGoogle('x').catch((e) => e)
+      expect(error.cuerpo).toBeUndefined()
+      expect(error.message).toBe('No se pudo completar la operación.')
+    })
+  })
+
   it('una ruta parecida a las públicas, pero que no lo es, sí lleva el token', async () => {
     guardarSesion({ usuarioId: 7, nombre: 'Ana' })
     responder(200, {})
