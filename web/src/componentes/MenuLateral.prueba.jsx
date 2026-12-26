@@ -11,6 +11,7 @@ import { api } from '../servicios/api.js'
 import { obtenerLogo } from '../servicios/logo.js'
 import { vaciarEmpresaActual } from '../servicios/empresaActual.js'
 import { capturarInstalacion } from '../servicios/instalacion.js'
+import { guardarSesion } from '../servicios/sesion.js'
 
 /** Un `beforeinstallprompt` como el de Chrome: cancelable, con `prompt()` y `userChoice`. */
 function eventoInstalar() {
@@ -86,20 +87,21 @@ describe('menú lateral', () => {
     expect(within(container.querySelector('.menu-cabeza')).getByText('SGIP')).toHaveClass('menu-rotulo')
   })
 
-  it('la marca es un enlace a la página principal, sin title con el menú desplegado', async () => {
-    dibujar()
-    await screen.findByText('Tornillos del Sur')
+  it.each([
+    ['ADMINISTRADOR', '/panel'], ['VENDEDOR', '/caja'], ['CLIENTE', '/catalogo'], ['SUPER_ADMIN', '/plataforma/empresas'],
+  ])('con sesión de %s la marca lleva directo a %s, sin pasar por «/»', async (rol, inicio) => {
+    guardarSesion({ nombre: 'Ana', rol })
+    dibujar({ rol })
     const marca = screen.getByRole('link', { name: MARCA })
-    expect(marca).toHaveAttribute('href', '/')
+    expect(marca).toHaveAttribute('href', inicio)
     expect(marca).not.toHaveAttribute('title')
   })
 
   it('plegado, el enlace de la marca conserva el nombre accesible y lo lleva de title', async () => {
+    guardarSesion({ nombre: 'Ana', rol: 'ADMINISTRADOR' })
     dibujar({ plegado: true, alPlegar: () => {} })
     await screen.findByText('Tornillos del Sur')
-    const marca = screen.getByRole('link', { name: MARCA })
-    expect(marca).toHaveAttribute('href', '/')
-    expect(marca).toHaveAttribute('title', MARCA)
+    expect(screen.getByRole('link', { name: MARCA })).toHaveAttribute('title', MARCA)
   })
 
   it('muestra la tarjeta del negocio, salvo para SUPER_ADMIN', async () => {
