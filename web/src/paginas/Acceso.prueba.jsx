@@ -185,7 +185,9 @@ describe('pantalla de acceso', () => {
       expect(screen.queryByText(/google|mantener sesión|demostración/i)).not.toBeInTheDocument()
       expect(screen.getByText(/¿No tienes cuenta\?/)).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'Créala gratis' })).toHaveAttribute('href', '/registro')
-      expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/recuperar-clave', '/registro'])
+      // Aparte de la marca (una en el panel y otra en el formulario), que lleva a la página principal.
+      const enlaces = screen.getAllByRole('link').filter((a) => !a.classList.contains('marca-sgip'))
+      expect(enlaces.map((a) => a.getAttribute('href'))).toEqual(['/recuperar-clave', '/registro'])
     })
 
     it('«¿Olvidaste tu contraseña?» va junto al campo de la contraseña, pero tras él para no estorbar al teclear', () => {
@@ -245,6 +247,12 @@ describe('pantalla de acceso', () => {
       expect(campo).toHaveAttribute('spellcheck', 'false')
       expect(campo).toHaveAttribute('autocapitalize', 'none')
       expect(campo).toHaveAttribute('autocorrect', 'off')
+    })
+
+    it('en el HTML el panel va antes que el formulario: el teclado encuentra la marca donde se ve, al principio', () => {
+      const panel = document.querySelector('.acceso-marca')
+      const formulario = document.querySelector('.acceso-formulario')
+      expect(panel.compareDocumentPosition(formulario) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
     it('el formulario lleva la «S» de SGIP y el panel oscuro el ícono de la app, ambos decorativos', () => {
