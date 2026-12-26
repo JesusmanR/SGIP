@@ -205,6 +205,33 @@ web_compila "$P_ROTA" && fallo "con /src/main.jsx en 500 se da la pantalla por b
 web_compila "$P_BUENA" && ok "con /src/main.jsx en 200 la pantalla compila" || fallo "con /src/main.jsx en 200 no se da por buena"
 kill "$PID_ROTA" "$PID_BUENA" 2>/dev/null
 
+paso "0d. El ID de cliente de Google (ADR-0041): se lee del archivo y cambia la dirección que se abre"
+PRUEBA_RAIZ=$(mktemp -d)
+mkdir -p "$PRUEBA_RAIZ/.muestra-datos/registros"
+# Llama a iniciar_backend sin construir ni lanzar nada: el falso lanzar_oculto anota lo que heredaría el back.
+id_que_recibe_el_back() { # id_que_recibe_el_back carpeta_raíz
+  (
+    unset SGIP_GOOGLE_CLIENTE_ID
+    DATOS="$1/.muestra-datos"; ESTADO="$DATOS/estado"; JAVA_BIN=java; MYSQL_PUERTO=34000
+    construir_backend() { BACK_JAR="$DATOS/falso.jar"; }
+    lanzar_oculto() { printf '[%s]' "${SGIP_GOOGLE_CLIENTE_ID-sin}" >"$DATOS/heredado"; return 1; }
+    iniciar_backend >/dev/null 2>&1
+    cat "$DATOS/heredado"
+  )
+}
+direccion_de() { ( DATOS="$1/.muestra-datos"; WEB_PUERTO=5173; url_web ); }
+[[ "$(id_que_recibe_el_back "$PRUEBA_RAIZ")" == "[sin]" ]] && ok "sin el archivo, el back no recibe ningún ID" || fallo "sin el archivo, el back recibió un ID"
+[[ "$(direccion_de "$PRUEBA_RAIZ")" == "http://127.0.0.1:5173" ]] && ok "sin el archivo se abre 127.0.0.1" || fallo "sin el archivo la dirección es $(direccion_de "$PRUEBA_RAIZ")"
+# Como lo deja el Bloc de notas: marca BOM, espacios y fin de línea de Windows. La segunda línea no cuenta.
+printf '\xEF\xBB\xBF  123-abc.apps.googleusercontent.com \t\r\notra cosa\r\n' >"$PRUEBA_RAIZ/.muestra-datos/google-cliente-id.txt"
+RECIBIDO=$(id_que_recibe_el_back "$PRUEBA_RAIZ")
+[[ "$RECIBIDO" == "[123-abc.apps.googleusercontent.com]" ]] && ok "el back recibe la primera línea sin espacios" || fallo "el back recibió $RECIBIDO"
+[[ "$(direccion_de "$PRUEBA_RAIZ")" == "http://localhost:5173" ]] && ok "con el archivo se abre localhost" || fallo "con el archivo la dirección es $(direccion_de "$PRUEBA_RAIZ")"
+printf '456.apps.googleusercontent.com' >"$PRUEBA_RAIZ/.muestra-datos/google-cliente-id.txt"
+RECIBIDO=$(id_que_recibe_el_back "$PRUEBA_RAIZ")
+[[ "$RECIBIDO" == "[456.apps.googleusercontent.com]" ]] && ok "también sin salto de línea al final" || fallo "sin salto de línea el back recibió $RECIBIDO"
+rm -rf "$PRUEBA_RAIZ"
+
 paso "1. Detener y arrancar"
 bash "$LIB" detener >/dev/null 2>&1
 comprobar "arranca sin error" bash "$LIB" arrancar
@@ -298,7 +325,7 @@ SALIDA=$(bash "$LIB" arrancar 2>&1)
 echo "$SALIDA" | grep -qi "ya está en marcha" && ok "avisa que ya estaba en marcha" || fallo "no detectó el arranque doble"
 leer_estado
 [[ "$BACK_PID" == "$BACK_2" && "$WEB_PID" == "$WEB_2" ]] && ok "los procesos son los mismos" || fallo "se duplicaron procesos"
-echo "$SALIDA" | grep -q "http://127.0.0.1:$WEB_PUERTO" && ok "abre en 127.0.0.1" || fallo "la dirección no es http://127.0.0.1:$WEB_PUERTO"
+echo "$SALIDA" | grep -qF "$(url_web)" && ok "abre en $(url_web)" || fallo "la dirección no es $(url_web)"
 
 paso "7b. Detener"
 PUERTOS=("$MYSQL_PUERTO" "$BACK_PUERTO" "$WEB_PUERTO")
