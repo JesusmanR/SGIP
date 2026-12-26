@@ -68,6 +68,10 @@ test.describe('en el celular (390 px)', () => {
     await expect(menu).toHaveAttribute('aria-expanded', 'false')
     await expect(tema).toBeInViewport()
     await expect(menu).toBeInViewport()
+    // El Tab sigue el orden en que se ven: tema y después «Menú».
+    await tema.focus()
+    await page.keyboard.press('Tab')
+    await expect(menu).toBeFocused()
     const [a, b] = [await tema.boundingBox(), await menu.boundingBox()]
     expect(a.x + a.width).toBeLessThanOrEqual(b.x)
     await sinDesbordeHorizontal(page)

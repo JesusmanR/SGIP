@@ -4,9 +4,9 @@
  * los planes leídos de `planes.js` y que el video nunca rompe la página.
  */
 import { readFileSync } from 'node:fs'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import Landing from './Landing.jsx'
 import { PLANES } from './planes.js'
@@ -19,7 +19,25 @@ afterEach(() => {
   document.documentElement.removeAttribute('data-tema')
   document.documentElement.style.colorScheme = ''
   localStorage.removeItem('sgip.tema')
+  vi.unstubAllGlobals()
 })
+
+const CELULAR = '(max-width: 60rem)'
+
+/** Un `matchMedia` de mentira: jsdom no lo trae. `cambiar(valor)` avisa como al girar o redimensionar. */
+function simularAncho(enCelular) {
+  const oyentes = new Set()
+  let coincide = enCelular
+  vi.stubGlobal('matchMedia', (consulta) => ({
+    get matches() { return consulta === CELULAR && coincide },
+    addEventListener: (_, f) => oyentes.add(f),
+    removeEventListener: (_, f) => oyentes.delete(f),
+  }))
+  return (valor) => act(() => { coincide = valor; for (const f of oyentes) f() })
+}
+
+/** Si `a` va antes que `b` en el HTML, que es el orden en que los recorre Tab. */
+const vaAntes = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
 describe('landing: estructura', () => {
   it('tiene un solo h1, el de la portada', () => {
@@ -245,18 +263,30 @@ describe('landing: botón de tema', () => {
     expect(botones).toHaveLength(1)
     const menu = container.querySelector('#landing-menu')
     expect(menu).not.toContainElement(botones[0])
-    expect(menu.compareDocumentPosition(botones[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(vaAntes(menu, botones[0])).toBe(true)
+  })
+
+  it('en el celular va en el HTML antes de «Menú», como se ve; al ensanchar vuelve al final', () => {
+    const cambiar = simularAncho(true)
+    const { container } = pintar()
+    const tema = () => screen.getByRole('button', { name: /^Activar modo/ })
+    const menu = screen.getByRole('button', { name: 'Menú' })
+    expect(screen.getAllByRole('button', { name: /^Activar modo/ })).toHaveLength(1)
+    expect(vaAntes(tema(), menu)).toBe(true)
+    cambiar(false)
+    expect(screen.getAllByRole('button', { name: /^Activar modo/ })).toHaveLength(1)
+    expect(vaAntes(container.querySelector('#landing-menu'), tema())).toBe(true)
   })
 
   it('la landing importa la hoja del botón sin depender de la aplicación', () => {
     expect(readFileSync('src/landing/Landing.jsx', 'utf8')).toMatch(/import '\.\.\/estilos\/armazon\.css'/)
   })
 
-  it('en el celular el botón de tema va antes de «Menú», y los dos quedan a la derecha', () => {
+  it('en el celular el botón de tema y «Menú» quedan a la derecha, sin reordenarlos por CSS', () => {
     const hoja = css()
     const movil = hoja.slice(hoja.indexOf('@media (max-width: 60rem)'), hoja.indexOf('@media (max-width: 48rem)'))
     expect(movil).toMatch(/\.landing-cabecera \.boton-tema\s*\{[^}]*margin-left:\s*auto/)
-    expect(movil).toMatch(/\.landing-boton-menu\s*\{[^}]*order:\s*1/)
+    expect(hoja).not.toMatch(/[\s;{]order:/)
     expect(movil).not.toMatch(/\.landing-boton-menu\s*\{[^}]*margin-left:\s*auto/)
   })
 })

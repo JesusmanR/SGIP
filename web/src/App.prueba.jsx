@@ -343,13 +343,18 @@ describe('lo que el plan no incluye', () => {
   })
 })
 
-// La marca lleva a «/», que ya sabe a dónde va cada rol: no se repite esa lógica en la marca.
+// La marca del menú va directo al inicio del rol (`inicioSegunRol`), sin pasar por «/».
 describe('la marca del menú', () => {
-  it.each(ROLES)('lleva a %s a su inicio, no a la landing', async (rol) => {
+  // Cada rol parte de una sección suya que no es su inicio: si no, el clic no probaría nada.
+  it.each([
+    ['ADMINISTRADOR', '/mi-plan'], ['VENDEDOR', '/clientes'], ['CLIENTE', '/empresa'], ['SUPER_ADMIN', '/plataforma/tributario'],
+  ])('lleva a %s desde %s a su inicio, no a la landing', async (rol, partida) => {
     guardarSesion({ token: 't', nombre: 'Ana', rol })
-    ir('/mi-plan')
-    fireEvent.click(await screen.findByRole('link', { name: 'SGIP, ir a la página principal' }))
+    ir(partida)
+    expect(await screen.findByText(pagina(partida))).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: 'SGIP, ir a la página principal' }))
     expect(await screen.findByText(pagina(INICIO[rol]))).toBeInTheDocument()
+    expect(screen.queryByText(pagina(partida))).not.toBeInTheDocument()
     expect(screen.queryByText(pagina('/landing'))).not.toBeInTheDocument()
   })
 })

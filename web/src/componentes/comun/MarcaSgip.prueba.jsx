@@ -79,6 +79,13 @@ describe('MarcaSgip en comun.css', () => {
     expect(cuerpo('.marca-sgip')).toMatch(/gap:\s*var\(--espacio-2\)/)
   })
 
+  // Plegado el nombre está oculto: el cambio de color no se ve y hace falta un fondo.
+  it('con el menú plegado, al pasar el puntero se pinta el fondo de los enlaces del menú', () => {
+    const armazon = readFileSync('src/estilos/armazon.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(armazon).toMatch(/\.menu-lateral\.plegado \.marca-sgip--menu:hover\s*\{[^}]*background:\s*var\(--menu-hover\)/)
+    expect(armazon).toMatch(/\.menu-lateral\.plegado \.marca-sgip--menu\s*\{[^}]*width:\s*var\(--toque-minimo\)/)
+  })
+
   it('como enlace no se subraya, hereda el color y tiene las esquinas de un control', () => {
     const c = cuerpo('.marca-sgip')
     expect(c).toMatch(/text-decoration:\s*none/)
