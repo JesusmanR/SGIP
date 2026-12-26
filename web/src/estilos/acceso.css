@@ -76,8 +76,6 @@
 .acceso .acceso-cuenta--correo { justify-content: space-between; flex-wrap: wrap; }
 .acceso .acceso-cuenta--correo .acceso-nombre { overflow-wrap: anywhere; min-width: 0; }
 .acceso .acceso-cambiar { font-size: .85rem; min-height: var(--toque-minimo); }
-/* En el registro con Google la cuenta fija cierra su grupo: el mismo aire que deja el último campo. */
-.acceso .acceso-grupo > .acceso-cuenta--correo { margin-bottom: var(--espacio-4); }
 
 /* Requisitos de la clave nueva, pegados a su campo. */
 .acceso .requisitos { list-style: none; margin: calc(-1 * var(--espacio-2)) 0 var(--espacio-4); padding: 0; display: flex; flex-wrap: wrap; gap: var(--espacio-1) var(--espacio-4); }

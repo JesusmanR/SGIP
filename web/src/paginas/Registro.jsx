@@ -288,8 +288,15 @@ export default function Registro() {
           <h1>Crea tu cuenta gratis</h1>
           <p className="sub">30 días con todo incluido. Sin tarjeta.</p>
 
-          {/* Ya elegida la cuenta, el botón sobra: la fila de la cuenta de Google ocupa su lugar. */}
-          {!google && <BotonGoogle accion="registro" divisor="abajo" alRecibir={conGoogle} />}
+          {/* Ya elegida la cuenta, el botón sobra: la fila de la cuenta de Google ocupa su lugar, a la vista. */}
+          {google ? (
+            <div className="acceso-cuenta acceso-cuenta--correo">
+              <span className="acceso-nombre">{`Tu cuenta de Google: ${google.correo}`}</span>
+              <button type="button" className="enlace acceso-cambiar" onClick={dejarGoogle}>Usar otro correo</button>
+            </div>
+          ) : (
+            <BotonGoogle accion="registro" divisor="abajo" alRecibir={conGoogle} />
+          )}
 
           {error && (
             <div tabIndex={-1} ref={aviso} className="aviso-foco">
@@ -328,12 +335,7 @@ export default function Registro() {
             <Campo etiqueta="Tu nombre" motivo={ver('nombre')}>
               <input type="text" autoComplete="name" required {...control('nombre')} />
             </Campo>
-            {google ? (
-              <div className="acceso-cuenta acceso-cuenta--correo">
-                <span className="acceso-nombre">{`Tu cuenta de Google: ${google.correo}`}</span>
-                <button type="button" className="enlace acceso-cambiar" onClick={dejarGoogle}>Usar otro correo</button>
-              </div>
-            ) : (
+            {!google && (
               <>
                 <Campo etiqueta="Correo" motivo={conflictos.correo ? <>{conflictos.correo} {entrar}</> : ver('correo')}>
                   <input type="email" autoComplete="username" required {...control('correo')} />
