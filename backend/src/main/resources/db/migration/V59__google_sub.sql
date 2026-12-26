@@ -17,11 +17,14 @@
 --   Google.
 -- * Única: una cuenta de Google abre una sola cuenta de SGIP. MySQL admite
 --   varias filas nulas en un índice único.
+-- * Binaria (utf8mb4_bin): el `sub` de OIDC distingue mayúsculas, y con la
+--   intercalación de la tabla dos cuentas cuyo `sub` solo difiriera en
+--   mayúsculas chocarían en el índice o se confundirían al buscar.
 -- * No se guarda ningún token de Google.
 --
 -- Solo aditiva: ninguna fila cambia.
 -- =====================================================================
 
 ALTER TABLE usuarios
-  ADD COLUMN google_sub VARCHAR(255) NULL,
+  ADD COLUMN google_sub VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL,
   ADD CONSTRAINT uq_usuarios_google_sub UNIQUE (google_sub);

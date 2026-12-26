@@ -141,7 +141,7 @@ public class ServicioAutenticacion {
         // 2. Inactiva, vencimiento del bloqueo y bloqueada, como en el ingreso con clave.
         exigirCuentaUsable(usuario, motivo -> {
             auditoria.save(AuditoriaAcceso.fallido(usuario, usuario.getCorreo(), motivo, origen));
-            throw new CuentaNoUsableGoogleException();
+            return new CuentaNoUsableGoogleException();
         });
         // 3. Ingreso correcto: se limpian los intentos, queda en la bitácora y se abre la sesión.
         usuario.registrarIngresoExitoso();
@@ -164,14 +164,14 @@ public class ServicioAutenticacion {
         //    lanzan la misma excepción, para no revelar qué correos existen.
         Usuario usuario = usuarios.bloquearPorCorreo(normalizado).orElse(null);
         if (usuario == null) {
-            rechazarSinClave(null, normalizado, MotivoRechazo.USUARIO_INEXISTENTE, clave, origen);
+            throw rechazarSinClave(null, normalizado, MotivoRechazo.USUARIO_INEXISTENTE, clave, origen);
         }
         // 3. Inactiva, vencimiento del bloqueo y bloqueada: las reglas que comparte con la entrada con Google.
         exigirCuentaUsable(usuario, motivo -> rechazarSinClave(usuario, normalizado, motivo, clave, origen));
         // 4. Se comprueba la clave; un fallo suma un intento y puede bloquear la cuenta.
         if (!comprobarClave(clave, usuario.getClaveHash())) {
             usuario.registrarIntentoFallido(intentosMaximos, ahora());
-            rechazar(usuario, normalizado, MotivoRechazo.CLAVE_INCORRECTA, origen);
+            throw rechazar(usuario, normalizado, MotivoRechazo.CLAVE_INCORRECTA, origen);
         }
 
         // 5. Ingreso correcto: se limpian los intentos y se deja constancia en la auditoría.
@@ -181,12 +181,14 @@ public class ServicioAutenticacion {
     }
 
     /**
-     * Cómo rechaza cada puerta de ingreso una cuenta que no se puede usar. Siempre lanza: la del ingreso con clave
-     * gasta antes el tiempo de derivar una clave ficticia; la de Google no tiene clave que derivar.
+     * Cómo rechaza cada puerta de ingreso una cuenta que no se puede usar: deja la bitácora y devuelve la excepción,
+     * que {@link #exigirCuentaUsable} lanza. Devolverla, y no lanzarla dentro, hace que el compilador garantice que
+     * el rechazo corta el ingreso. La del ingreso con clave gasta antes el tiempo de derivar una clave ficticia; la de
+     * Google no tiene clave que derivar.
      */
     @FunctionalInterface
     interface Rechazo {
-        void rechazar(MotivoRechazo motivo);
+        RuntimeException rechazar(MotivoRechazo motivo);
     }
 
     /**
@@ -196,13 +198,13 @@ public class ServicioAutenticacion {
      */
     private void exigirCuentaUsable(Usuario usuario, Rechazo rechazo) {
         if (!usuario.isActivo()) {
-            rechazo.rechazar(MotivoRechazo.CUENTA_INACTIVA);
+            throw rechazo.rechazar(MotivoRechazo.CUENTA_INACTIVA);
         }
         if (bloqueo.vencido(usuario, ahora())) {
             usuario.desbloquear();
         }
         if (usuario.isBloqueado()) {
-            rechazo.rechazar(MotivoRechazo.CUENTA_BLOQUEADA);
+            throw rechazo.rechazar(MotivoRechazo.CUENTA_BLOQUEADA);
         }
     }
 
@@ -323,17 +325,22 @@ public class ServicioAutenticacion {
     /**
      * Rechaza una rama en la que no hay clave que comprobar, tras gastar el
      * mismo tiempo que la rama de la clave errada. Lo que se audita no cambia.
+     * Devuelve la excepción para que quien llama la lance.
      */
-    private void rechazarSinClave(Usuario usuario, String correo, MotivoRechazo motivo,
-                                  String clave, String origen) {
+    private CredencialesInvalidasException rechazarSinClave(Usuario usuario, String correo, MotivoRechazo motivo,
+                                                            String clave, String origen) {
         comprobarClave(clave, Seguridad.HASH_FICTICIO);
-        rechazar(usuario, correo, motivo, origen);
+        return rechazar(usuario, correo, motivo, origen);
     }
 
-    /** Deja el intento fallido en la auditoría y lanza la excepción única de credenciales inválidas. */
-    private void rechazar(Usuario usuario, String correo, MotivoRechazo motivo, String origen) {
+    /**
+     * Deja el intento fallido en la auditoría y devuelve la excepción única de credenciales inválidas, para que quien
+     * llama la lance.
+     */
+    private CredencialesInvalidasException rechazar(Usuario usuario, String correo, MotivoRechazo motivo,
+                                                    String origen) {
         auditoria.save(AuditoriaAcceso.fallido(usuario, correo, motivo, origen));
-        throw new CredencialesInvalidasException(bloqueo.minutos());
+        return new CredencialesInvalidasException(bloqueo.minutos());
     }
 
     /** La hora actual según el reloj de la aplicación. */

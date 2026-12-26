@@ -499,6 +499,22 @@ class RegistroConBaseTest {
                 () -> autenticacion.ingresarConGoogle(google(1), origen, "Chrome"));
     }
 
+    /** El sub de OIDC distingue mayúsculas: la columna es binaria (V59) y dos sub así son dos cuentas. */
+    @Test
+    void dosSubQueSoloDifierenEnMayusculasSonDosCuentas() {
+        Integer primero = registrarConGoogle(1).usuario().getId();
+        Integer segundo = registrarConGoogle(2).usuario().getId();
+
+        jdbc.sql("UPDATE usuarios SET google_sub = :sub WHERE usuario_id = :id")
+                .param("sub", "SUB-1-" + marca.toUpperCase()).param("id", segundo).update();
+
+        assertEquals(primero, autenticacion.ingresarConGoogle(google(1), origen, "Chrome").usuario().getId());
+        assertEquals("utf8mb4_bin", jdbc.sql("""
+                        SELECT collation_name FROM information_schema.columns
+                         WHERE table_schema = DATABASE() AND table_name = 'usuarios' AND column_name = 'google_sub'
+                        """).query(String.class).single());
+    }
+
     @Test
     void elSubEsUnicoEnLaBase() {
         registrarConGoogle(1);
