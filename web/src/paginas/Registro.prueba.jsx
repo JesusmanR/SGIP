@@ -438,6 +438,12 @@ describe('con Google', () => {
       expect(botonGoogle()).not.toBeInTheDocument()
     })
 
+    it('la fila de la cuenta ocupa el sitio del botón de Google, arriba del formulario', () => {
+      pintar({ google: GOOGLE })
+      // Quien elige su cuenta ve de inmediato, donde estaba el botón, que quedó elegida.
+      expect(cuentaDeGoogle().compareDocumentPosition(campo('Nombre del negocio')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
     it('state.google se limpia tras leerse, y el modo se queda', async () => {
       pintar({ google: GOOGLE })
       await waitFor(() => expect(document.querySelector('[data-prueba="estado"]')).toHaveTextContent('/registro null'))
