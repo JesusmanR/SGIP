@@ -291,8 +291,8 @@ Es una sola fuente de verdad: el volcado sale de la cadena de migraciones verdad
 
 | Capa | Herramienta | Qué cubre | Cómo se corre |
 |---|---|---|---|
-| Back | JUnit 5 con Spring Boot Test | 234 archivos de prueba (`*Test.java`) en `backend/src/test/java/.../{api,config,datos,logica,modelo,util}`. Las `*ConBaseTest` (82) prueban contra el esquema real; las demás son unitarias. | `cd backend && ./mvnw test` (`./mvnw verify` también empaqueta) |
-| Front, unitarias | Vitest y Testing Library | 155 archivos `*.prueba.js(x)` junto al código que prueban: componentes, servicios, cálculos y reglas de estilo. | `cd web && npm test` |
+| Back | JUnit 5 con Spring Boot Test | 237 archivos de prueba (`*Test.java`) en `backend/src/test/java/.../{api,config,datos,logica,modelo,util}`. Las `*ConBaseTest` (82) prueban contra el esquema real; las demás son unitarias. | `cd backend && ./mvnw test` (`./mvnw verify` también empaqueta) |
+| Front, unitarias | Vitest y Testing Library | 157 archivos `*.prueba.js(x)` junto al código que prueban: componentes, servicios, cálculos y reglas de estilo. | `cd web && npm test` |
 | Front, calidad | ESLint y comprobación de orden de estilos | Estilo del código y orden de las hojas CSS. | `npm run lint` y `npm run build` |
 | Front, navegador | Playwright (Chromium, escritorio y móvil) | 15 especificaciones en `web/e2e`: acceso, administrador, caja, informes, plataforma, permisos, robustez, accesibilidad, landing, menú plegable, planes, catálogo QR, registro propio, web instalable y entrada con Google sin ID de cliente. | `cd web && SGIP_E2E_URL=http://127.0.0.1:5173 npm run e2e` |
 | Base | Scripts `bash` | Aislamiento entre empresas, caja de punta a punta desde el JAR, kardex, panel, precios, importación, tributación y codificación. | `bash database/verificar_<nombre>.sh -u root -p` |
