@@ -500,6 +500,17 @@ describe('con Google', () => {
       expect(api.registrar).toHaveBeenCalledTimes(1)
       expect(api.registrarConGoogle).not.toHaveBeenCalled()
     })
+
+    it('«Usar otro correo» se lleva el aviso de la cuenta que se deja', async () => {
+      api.registrarConGoogle.mockRejectedValue(conClave())
+      pintar({ google: GOOGLE })
+      await enviarGoogle()
+      expect(await screen.findByRole('alert')).toHaveTextContent(CON_CLAVE)
+      await userEvent.click(screen.getByRole('button', { name: 'Usar otro correo' }))
+      expect(screen.queryByText(CON_CLAVE, { exact: false })).not.toBeInTheDocument()
+      enModoNormal()
+      expect(campo('Correo')).toHaveFocus()
+    })
   })
 
   describe('el botón de Google en el registro', () => {
@@ -573,7 +584,8 @@ describe('con Google', () => {
     it('al pasar al modo Google el foco va a la fila de la cuenta, que confirma cuál se eligió', async () => {
       pintar()
       await userEvent.click(botonGoogle())
-      const fila = (await screen.findByText('Tu cuenta de Google: ana@gmail.com')).closest('.acceso-cuenta')
+      const fila = await screen.findByRole('group', { name: 'Tu cuenta de Google: ana@gmail.com' })
+      expect(fila).toHaveClass('acceso-cuenta')
       expect(fila).toHaveAttribute('tabindex', '-1')
       expect(fila).toHaveFocus()
     })

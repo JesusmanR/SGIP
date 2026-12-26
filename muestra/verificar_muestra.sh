@@ -230,6 +230,14 @@ RECIBIDO=$(id_que_recibe_el_back "$PRUEBA_RAIZ")
 printf '456.apps.googleusercontent.com' >"$PRUEBA_RAIZ/.muestra-datos/google-cliente-id.txt"
 RECIBIDO=$(id_que_recibe_el_back "$PRUEBA_RAIZ")
 [[ "$RECIBIDO" == "[456.apps.googleusercontent.com]" ]] && ok "también sin salto de línea al final" || fallo "sin salto de línea el back recibió $RECIBIDO"
+# Un archivo sin ID (vacío, o solo marca BOM, espacios y fines de línea) es como no tenerlo.
+for CONTENIDO in '' '\xEF\xBB\xBF \t\r\n'; do
+  printf "$CONTENIDO" >"$PRUEBA_RAIZ/.muestra-datos/google-cliente-id.txt"
+  CASO="archivo ${CONTENIDO:+sin ID}"; [[ -n "$CONTENIDO" ]] || CASO="archivo vacío"
+  RECIBIDO=$(id_que_recibe_el_back "$PRUEBA_RAIZ")
+  [[ "$RECIBIDO" == "[sin]" ]] && ok "$CASO: el back no recibe ningún ID" || fallo "$CASO: el back recibió $RECIBIDO"
+  [[ "$(direccion_de "$PRUEBA_RAIZ")" == "http://127.0.0.1:5173" ]] && ok "$CASO: se abre 127.0.0.1" || fallo "$CASO: la dirección es $(direccion_de "$PRUEBA_RAIZ")"
+done
 rm -rf "$PRUEBA_RAIZ"
 
 paso "1. Detener y arrancar"
