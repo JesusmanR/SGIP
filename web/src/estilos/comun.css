@@ -355,3 +355,16 @@ a.boton.enlace-boton.secundario { color: var(--tinta); }
 .marca-sgip--acceso .marca-sgip__s { width: 40px; height: 40px; }
 .marca-sgip--landing { display: inline-flex; }
 .marca-sgip--landing .marca-sgip__s { width: 32px; height: 32px; }
+
+/* ── BotonGoogle: el botón oficial de Google, sin recolorear, separado del formulario por una línea con «o» ── */
+.google--divisor-arriba { margin-top: var(--espacio-4); }
+.google--divisor-abajo { margin-bottom: var(--espacio-4); }
+.google-divisor {
+  display: flex; align-items: center; gap: var(--espacio-3); margin: 0 0 var(--espacio-4);
+  color: var(--tinta-3); font-size: .85rem;
+}
+.google--divisor-abajo .google-divisor { margin: var(--espacio-4) 0 0; }
+.google-divisor::before, .google-divisor::after { content: ''; flex: 1; border-top: 1px solid var(--borde); }
+/* Google dibuja el botón en un marco propio de hasta 400 px: va centrado. `color-scheme: light` evita que, con el
+   tema oscuro de la raíz, el navegador le pinte un fondo blanco opaco alrededor. */
+.google-boton { display: flex; justify-content: center; min-height: var(--toque-minimo); color-scheme: light; }

@@ -28,13 +28,15 @@ export class ErrorApi extends Error {
    * (un 409 puede ser un código repetido o un producto que cambió), y el estado
    * solo no dice cuál: quien necesite distinguirlas mira el tipo.
    */
-  constructor(estado, detalle, tipo, titulo, codigo) {
+  constructor(estado, detalle, tipo, titulo, codigo, cuerpo) {
     super(detalle)
     this.estado = estado
     this.tipo = tipo
     this.titulo = titulo
     // `codigo` es el del cuerpo del error (PLAN_NO_INCLUYE, LIMITE_PLAN): distingue causas dentro de un mismo estado.
     this.codigo = codigo
+    // El ProblemDetail completo, para los datos que traen algunos errores (el correo y el nombre del 404 SIN_CUENTA).
+    this.cuerpo = cuerpo
   }
 }
 
@@ -172,7 +174,11 @@ function nombreDe(disposicion) {
  * podría autenticar con ella (y quien tiene el cambio de clave pendiente recibiría
  * un 403), justo cuando la persona intenta entrar, registrarse o recuperar su acceso.
  */
-const RUTAS_PUBLICAS = new Set(['/auth/login', '/auth/registro', '/auth/recuperacion', '/auth/recuperacion/confirmar'])
+const RUTAS_PUBLICAS = new Set([
+  '/auth/login', '/auth/registro', '/auth/recuperacion', '/auth/recuperacion/confirmar',
+  // La entrada con Google (ADR-0041): un 401 suyo es «esa cuenta de Google no sirvió», no «la sesión expiró».
+  '/auth/google', '/auth/google/ingreso', '/auth/registro/google',
+])
 
 /**
  * Llamada JSON al backend: agrega la cabecera del usuario, serializa el cuerpo y traduce los fallos.
@@ -216,8 +222,9 @@ export async function pedir(ruta, opciones = {}) {
     let tipo
     let titulo
     let codigo
+    let cuerpo
     try {
-      const cuerpo = await respuesta.json()
+      cuerpo = await respuesta.json()
       if (cuerpo?.detail) detalle = cuerpo.detail
       tipo = cuerpo?.type
       titulo = cuerpo?.title
@@ -230,7 +237,7 @@ export async function pedir(ruta, opciones = {}) {
     if (respuesta.status === 403 && codigo === 'PLAN_NO_INCLUYE') {
       globalThis.dispatchEvent?.(new Event(EVENTO_PLAN_RECHAZADO))
     }
-    throw new ErrorApi(respuesta.status, detalle, tipo, titulo, codigo)
+    throw new ErrorApi(respuesta.status, detalle, tipo, titulo, codigo, cuerpo ?? undefined)
   }
 
   // 3. Éxito: 204 no trae cuerpo; en cualquier otro caso se devuelve el JSON.
@@ -262,6 +269,12 @@ export const api = {
   entrar: (correo, clave) => pedir('/auth/login', { method: 'POST', body: { correo, clave } }),
   // Registrar el propio negocio (pública). Responde lo mismo que el ingreso: la persona queda dentro.
   registrar: (datos) => pedir('/auth/registro', { method: 'POST', body: datos }),
+  // La entrada con Google (públicas). La configuración trae `{ clienteId }`, null si no hay ID.
+  configuracionGoogle: () => pedir('/auth/google'),
+  // Con 200 la persona queda dentro, como en `entrar`; con 404 SIN_CUENTA aún no tiene negocio.
+  entrarConGoogle: (credencial) => pedir('/auth/google/ingreso', { method: 'POST', body: { credencial } }),
+  // Los datos del negocio con la credencial en lugar del correo y la clave.
+  registrarConGoogle: (datos) => pedir('/auth/registro/google', { method: 'POST', body: datos }),
 
   // El panel de indicadores (P-02) en una sola llamada. No son cinco,
   // una por tarjeta, para que las cinco cifras vengan del mismo
