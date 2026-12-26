@@ -72,6 +72,29 @@ describe('BotonGoogle', () => {
     expect(divisor.compareDocumentPosition(contenedor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('el divisor se anuncia como separador «o»', async () => {
+    conClienteId('id-de-prueba')
+    render(<BotonGoogle accion="ingreso" alRecibir={vi.fn()} />)
+    await cargarScript()
+    expect(screen.getByRole('separator', { name: 'o' })).toBeInTheDocument()
+  })
+
+  it('inicializa Google una sola vez por carga, y la credencial llega al botón que está en pantalla', async () => {
+    conClienteId('id-de-prueba')
+    const primero = vi.fn()
+    const { unmount } = render(<BotonGoogle accion="ingreso" alRecibir={primero} />)
+    await cargarScript()
+    unmount()
+    // Del acceso al registro: otro botón, la misma página y el mismo script.
+    const segundo = vi.fn()
+    render(<BotonGoogle accion="registro" alRecibir={segundo} />)
+    await waitFor(() => expect(id.renderButton).toHaveBeenCalledTimes(2))
+    expect(id.initialize).toHaveBeenCalledTimes(1)
+    act(() => { id.initialize.mock.calls[0][0].callback({ credential: 'cred-de-google' }) })
+    expect(segundo).toHaveBeenCalledWith('cred-de-google')
+    expect(primero).not.toHaveBeenCalled()
+  })
+
   it('en el registro dice «Registrarse con Google», y el divisor puede ir debajo', async () => {
     conClienteId('id-de-prueba')
     render(<BotonGoogle accion="registro" divisor="abajo" alRecibir={vi.fn()} />)

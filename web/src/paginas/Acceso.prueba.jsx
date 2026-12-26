@@ -8,7 +8,7 @@
  * intentar ser más útil con el usuario.
  */
 import { readFileSync } from 'node:fs'
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -241,7 +241,22 @@ describe('pantalla de acceso', () => {
       api.entrarConGoogle.mockReturnValue(new Promise((r) => { resolver = r }))
       await conGoogle()
       expect(screen.getByRole('button', { name: /iniciando sesión/i })).toBeDisabled()
+      // El botón deshabilitado no basta: un envío del formulario (Enter, un guion) tampoco debe llegar a /auth/login.
+      fireEvent.change(screen.getByLabelText(/correo/i), { target: { value: 'ana@bsp.com.co' } })
+      fireEvent.change(screen.getByLabelText(/contraseña/i), { target: { value: 'secreta' } })
+      act(() => { fireEvent.submit(screen.getByRole('button', { name: /iniciando sesión/i }).closest('form')) })
+      expect(api.entrar).not.toHaveBeenCalled()
       await act(async () => { resolver({ usuarioId: 9, nombre: 'Ana', rol: 'VENDEDOR' }) })
+      expect(navegar).toHaveBeenCalledTimes(1)
+      expect(navegar).toHaveBeenCalledWith('/caja', { replace: true })
+    })
+
+    it('un SIN_CUENTA sin correo no pasa al registro: pide volver a intentarlo', async () => {
+      api.entrarConGoogle.mockRejectedValue(new ErrorApi(404, SIN_CUENTA, undefined, 'Sin cuenta', 'SIN_CUENTA',
+        { detail: SIN_CUENTA, codigo: 'SIN_CUENTA', nombre: 'Ana Ruiz' }))
+      await conGoogle()
+      expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos confirmar tu cuenta de Google. Vuelve a intentarlo.')
+      expect(navegar).not.toHaveBeenCalled()
     })
   })
 

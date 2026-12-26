@@ -484,6 +484,8 @@ describe('con Google', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Usar otro correo' }))
       enModoNormal()
       expect(campo('Correo')).toHaveValue('')
+      // El foco no se pierde con la fila que desaparece: va al campo que aparece en su lugar.
+      expect(campo('Correo')).toHaveFocus()
       expect(campo('Tu nombre')).toHaveValue('Ana Ruiz')
       expect(botonGoogle()).toBeInTheDocument()
       llenar()
@@ -550,14 +552,32 @@ describe('con Google', () => {
       expect(api.registrarConGoogle).toHaveBeenCalledTimes(1)
     })
 
-    it('un 409 CUENTA_CON_CLAVE se ve en el aviso general y no cambia de modo', async () => {
+    it('un 409 CUENTA_CON_CLAVE se ve en el aviso general, ofrece «Iniciar sesión» y no cambia de modo', async () => {
       api.entrarConGoogle.mockRejectedValue(conClave())
       pintar()
       await userEvent.click(botonGoogle())
       const aviso = await screen.findByRole('alert')
       expect(aviso).toHaveTextContent(CON_CLAVE)
+      expect(within(aviso).getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', '/acceso')
       expect(aviso.parentElement).toHaveFocus()
       expect(cuentaDeGoogle()).not.toBeInTheDocument()
+    })
+
+    it('al pasar al modo Google el foco va a la fila de la cuenta, que confirma cuál se eligió', async () => {
+      pintar()
+      await userEvent.click(botonGoogle())
+      const fila = (await screen.findByText('Tu cuenta de Google: ana@gmail.com')).closest('.acceso-cuenta')
+      expect(fila).toHaveAttribute('tabindex', '-1')
+      expect(fila).toHaveFocus()
+    })
+
+    it('un SIN_CUENTA sin correo no entra al modo Google: pide volver a intentarlo', async () => {
+      api.entrarConGoogle.mockRejectedValue(error(404, SIN_CUENTA, 'SIN_CUENTA', { nombre: 'Ana Ruiz' }))
+      pintar()
+      await userEvent.click(botonGoogle())
+      expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos confirmar tu cuenta de Google. Vuelve a intentarlo.')
+      expect(screen.queryByText(/Tu cuenta de Google/)).not.toBeInTheDocument()
+      expect(campo('Correo')).toBeInTheDocument()
     })
 
     it('un 401 se ve en el aviso general', async () => {
@@ -585,6 +605,7 @@ describe('con Google', () => {
       await enviarGoogle()
       const aviso = await screen.findByRole('alert')
       expect(aviso).toHaveTextContent(CON_CLAVE)
+      expect(within(aviso).getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', '/acceso')
       expect(aviso.parentElement).toHaveFocus()
       expect(api.entrarConGoogle).toHaveBeenCalledTimes(1)
       expect(api.entrarConGoogle).toHaveBeenCalledWith('cred-prueba')
