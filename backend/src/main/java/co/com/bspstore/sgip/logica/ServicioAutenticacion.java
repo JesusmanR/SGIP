@@ -110,6 +110,11 @@ public class ServicioAutenticacion {
         return new Ingreso(usuario, token);
     }
 
+    public Ingreso ingresarConGoogle(co.com.bspstore.sgip.logica.google.IdentidadGoogle identidad, String origen,
+                                     String dispositivo) {
+        throw new UnsupportedOperationException("sin implementar");
+    }
+
     /**
      * Las credenciales, sin transacción propia: se ejecuta dentro de la de {@link #ingresar}. Por eso
      * no es pública. Leer al usuario con {@code bloquearPorCorreo} tiene que ser la PRIMERA lectura

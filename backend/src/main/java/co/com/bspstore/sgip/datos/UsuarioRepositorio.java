@@ -38,6 +38,15 @@ public interface UsuarioRepositorio extends JpaRepository<Usuario, Integer> {
     Optional<Usuario> bloquearPorCorreo(@Param("correo") String correo);
 
     /**
+     * Lo mismo que {@link #bloquearPorCorreo}, por el identificador de la cuenta de Google ({@code google_sub}, V59):
+     * la entrada con Google toma la fila antes de decidir, como el ingreso con clave. También debe ser la PRIMERA
+     * lectura del usuario en la transacción. Solo lo tienen las cuentas creadas con Google.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from Usuario u where u.googleSub = :sub")
+    Optional<Usuario> bloquearPorGoogleSub(@Param("sub") String sub);
+
+    /**
      * Lo mismo que {@link #bloquearPorCorreo} para quien ya sabe su identificador (el de su sesión):
      * el cambio de la propia contraseña toma la fila antes de cambiar la clave y cerrar las demás
      * sesiones. También debe ser la PRIMERA lectura del usuario en la transacción.

@@ -14,6 +14,7 @@ import co.com.bspstore.sgip.logica.ServicioAutenticacion;
 import co.com.bspstore.sgip.logica.ServicioSesion;
 import co.com.bspstore.sgip.logica.TerminosDesactualizadosException;
 import co.com.bspstore.sgip.logica.recuperacion.ServicioRecuperacion;
+import co.com.bspstore.sgip.logica.google.VerificadorGoogle;
 import co.com.bspstore.sgip.logica.registro.ServicioRegistro;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
 import co.com.bspstore.sgip.modelo.Rol;
@@ -78,6 +79,7 @@ class RegistroControladorTest {
     @Autowired MockMvc mvc;
 
     @MockitoBean ServicioRegistro registro;
+    @MockitoBean VerificadorGoogle google;
     @MockitoBean ServicioAutenticacion autenticacion;
     @MockitoBean ServicioRecuperacion recuperacion;
     @MockitoBean ServicioSesion sesiones;

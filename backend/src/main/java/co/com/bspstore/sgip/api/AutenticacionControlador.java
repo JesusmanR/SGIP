@@ -55,6 +55,7 @@ public class AutenticacionControlador {
      */
     public AutenticacionControlador(ServicioAutenticacion servicio, ServicioSesion sesiones,
                                     ServicioRecuperacion recuperacion, ServicioRegistro registro,
+                                    co.com.bspstore.sgip.logica.google.VerificadorGoogle google,
                                     @Value("${sgip.sesion.cookie-segura:false}") boolean cookieSegura) {
         this.servicio = servicio;
         this.sesiones = sesiones;
@@ -97,6 +98,11 @@ public class AutenticacionControlador {
         // 2. La cookie nueva reemplaza la que hubiera quedado de otra persona en este navegador.
         respuesta.addHeader(HttpHeaders.SET_COOKIE, CookieDeSesion.emitir(ingreso.token(), cookieSegura).toString());
         return RespuestaLogin.de(ingreso.usuario(), ingreso.token());
+    }
+
+    public RespuestaLogin ingresarConGoogle(co.com.bspstore.sgip.api.dto.SolicitudIngresoGoogle solicitud,
+                                            HttpServletRequest peticion, HttpServletResponse respuesta) {
+        throw new UnsupportedOperationException("sin implementar");
     }
 
     /**

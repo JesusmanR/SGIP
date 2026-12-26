@@ -151,6 +151,9 @@ public class Usuario {
         this.terminosAceptadosEn = en;
     }
 
+    public void vincularGoogle(String sub) {
+    }
+
     /** Desactiva la cuenta: ya no puede ingresar, pero su historial se conserva. */
     public void desactivar() {
         this.activo = false;
@@ -198,6 +201,7 @@ public class Usuario {
     public int getIntentosFallidos() { return intentosFallidos; }
     public boolean isCambioClaveRequerido() { return cambioClaveRequerido; }
     public String getTerminosVersion() { return terminosVersion; }
+    public String getGoogleSub() { return null; }
     public LocalDateTime getTerminosAceptadosEn() { return terminosAceptadosEn; }
     public LocalDateTime getCreadoEn() { return creadoEn; }
 }

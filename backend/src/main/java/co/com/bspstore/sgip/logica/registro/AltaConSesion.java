@@ -50,7 +50,8 @@ public class AltaConSesion {
      *                  ingreso normal. El bloque /64 de {@link OrigenDeRegistro} es solo para contar intentos.
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public ServicioAutenticacion.Ingreso crear(SolicitudRegistro s, String direccion, String dispositivo) {
+    public ServicioAutenticacion.Ingreso crear(SolicitudRegistro s, String direccion, String dispositivo,
+                                               String googleSub) {
         // 1. La empresa y su administrador. Sin plan: nace en el de omisión, que es el más pequeño. El correo de
         //    contacto es el suyo, para que la plataforma sepa a quién escribir; lo puede cambiar en «Mi empresa».
         Usuario administrador = nucleo.crear(

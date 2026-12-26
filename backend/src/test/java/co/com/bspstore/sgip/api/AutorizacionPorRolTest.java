@@ -14,6 +14,7 @@ import co.com.bspstore.sgip.logica.ServicioProducto;
 import co.com.bspstore.sgip.logica.ServicioProveedor;
 import co.com.bspstore.sgip.logica.ServicioSesion;
 import co.com.bspstore.sgip.logica.recuperacion.ServicioRecuperacion;
+import co.com.bspstore.sgip.logica.google.VerificadorGoogle;
 import co.com.bspstore.sgip.logica.registro.ServicioRegistro;
 import co.com.bspstore.sgip.modelo.EstadoEmpresa;
 import co.com.bspstore.sgip.modelo.Producto;
@@ -81,6 +82,7 @@ class AutorizacionPorRolTest {
     @MockitoBean ServicioAutenticacion autenticacion;
     @MockitoBean ServicioRecuperacion recuperacion;
     @MockitoBean ServicioRegistro registro;
+    @MockitoBean VerificadorGoogle google;
     // Dependencias de los filtros: con ellas simuladas, los filtros son los
     // de verdad y lo único que se finge es la base de datos.
     @MockitoBean ServicioSesion sesiones;

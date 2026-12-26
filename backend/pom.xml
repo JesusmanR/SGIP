@@ -59,6 +59,16 @@
 		</dependency>
 
 		<!--
+			Entrada con Google (ADR-0041): verifica el ID token que entrega el botón de Google con las llaves
+			públicas de Google (NimbusJwtDecoder). Trae nimbus-jose-jwt. Sin el módulo de resource server, no
+			cambia la seguridad de la API. Versión heredada del parent.
+		-->
+		<dependency>
+			<groupId>org.springframework.security</groupId>
+			<artifactId>spring-security-oauth2-jose</artifactId>
+		</dependency>
+
+		<!--
 			Lectura de hojas de cálculo para la importación de listas de
 			precios (RF-24). El formato .xlsx es un ZIP de XML y se podría
 			recorrer con la biblioteca estándar, pero sería código propio

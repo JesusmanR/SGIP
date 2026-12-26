@@ -70,6 +70,12 @@ public class ServicioRegistro {
 
         // 4. El alta y la sesión, juntas en una transacción.
         return alta.crear(new SolicitudRegistro(s.razonSocial(), s.tipoDocumento(), nit, s.ciudad(), s.telefono(),
-                s.nombre(), correo, s.clave(), s.terminosVersion()), direccion, dispositivo);
+                s.nombre(), correo, s.clave(), s.terminosVersion()), direccion, dispositivo, null);
+    }
+
+    public ServicioAutenticacion.Ingreso registrarConGoogle(co.com.bspstore.sgip.api.dto.SolicitudRegistroGoogle s,
+                                                            co.com.bspstore.sgip.logica.google.IdentidadGoogle identidad,
+                                                            String direccion, String dispositivo) {
+        throw new UnsupportedOperationException("sin implementar");
     }
 }

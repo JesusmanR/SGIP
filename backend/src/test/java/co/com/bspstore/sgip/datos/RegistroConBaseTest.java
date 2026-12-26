@@ -3,6 +3,7 @@ package co.com.bspstore.sgip.datos;
 import co.com.bspstore.sgip.api.dto.RespuestaLogin;
 import co.com.bspstore.sgip.api.dto.SolicitudAltaEmpresa;
 import co.com.bspstore.sgip.api.dto.SolicitudRegistro;
+import co.com.bspstore.sgip.api.dto.SolicitudRegistroGoogle;
 import co.com.bspstore.sgip.config.UsuarioAutenticado;
 import co.com.bspstore.sgip.logica.CorreoRepetidoException;
 import co.com.bspstore.sgip.logica.LimiteDeRegistroException;
@@ -10,6 +11,10 @@ import co.com.bspstore.sgip.logica.NitRepetidoException;
 import co.com.bspstore.sgip.logica.ServicioAutenticacion;
 import co.com.bspstore.sgip.logica.ServicioPlataforma;
 import co.com.bspstore.sgip.logica.ServicioSesion;
+import co.com.bspstore.sgip.logica.google.CuentaConClaveException;
+import co.com.bspstore.sgip.logica.google.CuentaNoUsableGoogleException;
+import co.com.bspstore.sgip.logica.google.IdentidadGoogle;
+import co.com.bspstore.sgip.logica.google.SinCuentaGoogleException;
 import co.com.bspstore.sgip.logica.registro.OrigenDeRegistro;
 import co.com.bspstore.sgip.logica.registro.ServicioRegistro;
 import co.com.bspstore.sgip.logica.registro.TerminosDelServicio;
@@ -22,6 +27,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.UncategorizedSQLException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -420,5 +426,86 @@ class RegistroConBaseTest {
             }
         }
         assertEquals(8, empresasDeLaPrueba());
+    }
+
+    // ------------------------------------------------------------------ con Google (V59)
+
+    private IdentidadGoogle google(int cual) {
+        return new IdentidadGoogle(correo(cual), "Ana en Google", "sub-" + cual + "-" + marca);
+    }
+
+    private ServicioAutenticacion.Ingreso registrarConGoogle(int cual) {
+        return registro.registrarConGoogle(new SolicitudRegistroGoogle("cred", "Tienda " + marca,
+                TipoDocumentoEmpresa.NIT, String.valueOf(documento(cual)), "Bucaramanga", "3001234567", "Ana Pérez",
+                TerminosDelServicio.VERSION), google(cual), origen, "Chrome");
+    }
+
+    @Test
+    void conGoogleGuardaElSubYAbreLaSesionSinPedirCambioDeClave() {
+        ServicioAutenticacion.Ingreso ingreso = registrarConGoogle(1);
+        Integer id = ingreso.usuario().getId();
+
+        assertEquals("sub-1-" + marca, jdbc.sql("SELECT google_sub FROM usuarios WHERE usuario_id = :id")
+                .param("id", id).query(String.class).single());
+        assertFalse(jdbc.sql("SELECT cambio_clave_req FROM usuarios WHERE usuario_id = :id")
+                .param("id", id).query(Boolean.class).single());
+        assertTrue(sesiones.validar(ingreso.token()).isPresent());
+    }
+
+    @Test
+    void despuesDeRegistrarseConGoogleEntraConElMismoSub() {
+        Integer id = registrarConGoogle(1).usuario().getId();
+
+        ServicioAutenticacion.Ingreso ingreso = autenticacion.ingresarConGoogle(google(1), origen, "Chrome");
+
+        assertEquals(id, ingreso.usuario().getId());
+        assertTrue(sesiones.validar(ingreso.token()).isPresent());
+    }
+
+    /** La bitácora del rechazo se confirma pese a la excepción (noRollbackFor). */
+    @Test
+    void unaCuentaDeGoogleInactivaSeRechazaYSuBitacoraQueda() {
+        Integer id = registrarConGoogle(1).usuario().getId();
+        jdbc.sql("UPDATE usuarios SET activo = 0 WHERE usuario_id = :id").param("id", id).update();
+
+        assertThrows(CuentaNoUsableGoogleException.class,
+                () -> autenticacion.ingresarConGoogle(google(1), origen, "Chrome"));
+
+        assertEquals(1, jdbc.sql("""
+                        SELECT COUNT(*) FROM auditoria_accesos
+                         WHERE usuario_id = :id AND exitoso = 0 AND motivo = 'CUENTA_INACTIVA'
+                        """).param("id", id).query(Integer.class).single());
+    }
+
+    /** Toma anticipada: una cuenta con clave no se vincula a Google, ni al entrar ni al registrarse. */
+    @Test
+    void unCorreoConCuentaDeClaveNoSeVinculaAGoogle() {
+        Integer id = registrar(1).usuario().getId();
+
+        assertThrows(CuentaConClaveException.class,
+                () -> autenticacion.ingresarConGoogle(google(1), origen, "Chrome"));
+        assertThrows(CuentaConClaveException.class, () -> registro.registrarConGoogle(new SolicitudRegistroGoogle(
+                "cred", "Tienda " + marca, TipoDocumentoEmpresa.NIT, String.valueOf(documento(2)), null, null,
+                "Ana", TerminosDelServicio.VERSION), google(1), origen, "Chrome"));
+
+        assertEquals(null, jdbc.sql("SELECT google_sub FROM usuarios WHERE usuario_id = :id")
+                .param("id", id).query(String.class).optional().orElse(null));
+        assertEquals(1, empresasDeLaPrueba());
+    }
+
+    @Test
+    void sinSubNiCorreoConocidosNoHayCuenta() {
+        assertThrows(SinCuentaGoogleException.class,
+                () -> autenticacion.ingresarConGoogle(google(1), origen, "Chrome"));
+    }
+
+    @Test
+    void elSubEsUnicoEnLaBase() {
+        registrarConGoogle(1);
+        Integer segundo = registrarConGoogle(2).usuario().getId();
+
+        assertThrows(DataIntegrityViolationException.class, () ->
+                jdbc.sql("UPDATE usuarios SET google_sub = :sub WHERE usuario_id = :id")
+                        .param("sub", "sub-1-" + marca).param("id", segundo).update());
     }
 }
