@@ -3,7 +3,7 @@
  * secciones. Las páginas se sustituyen por marcas: lo que se comprueba
  * es qué se monta y qué no, no lo que cada página hace por dentro.
  */
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -340,5 +340,21 @@ describe('lo que el plan no incluye', () => {
     guardarSesion({ usuarioId: 1, nombre: 'Ana', rol: 'ADMINISTRADOR' })
     ir('/caja/domicilios')
     expect(await screen.findByText('pagina:/caja/domicilios')).toBeInTheDocument()
+  })
+})
+
+// La marca del menú va directo al inicio del rol (`inicioSegunRol`), sin pasar por «/».
+describe('la marca del menú', () => {
+  // Cada rol parte de una sección suya que no es su inicio: si no, el clic no probaría nada.
+  it.each([
+    ['ADMINISTRADOR', '/mi-plan'], ['VENDEDOR', '/clientes'], ['CLIENTE', '/empresa'], ['SUPER_ADMIN', '/plataforma/tributario'],
+  ])('lleva a %s desde %s a su inicio, no a la landing', async (rol, partida) => {
+    guardarSesion({ token: 't', nombre: 'Ana', rol })
+    ir(partida)
+    expect(await screen.findByText(pagina(partida))).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: 'SGIP, ir a la página principal' }))
+    expect(await screen.findByText(pagina(INICIO[rol]))).toBeInTheDocument()
+    expect(screen.queryByText(pagina(partida))).not.toBeInTheDocument()
+    expect(screen.queryByText(pagina('/landing'))).not.toBeInTheDocument()
   })
 })

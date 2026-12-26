@@ -37,7 +37,6 @@ html:has(.landing-pagina) { scroll-padding-top: 84px; }
 /* ── Marca ─────────────────────────────────────────────────────────── */
 /* La letra del nombre junto a la «S» (MarcaSgip; la «S» y su tamaño, en comun.css). */
 .marca-sgip--landing { font: 800 21px/1 var(--familia-titulo); letter-spacing: -.035em; color: var(--tinta); }
-.landing-enlace-marca { display: inline-flex; border-radius: var(--radio-control); text-decoration: none; }
 
 /* ── Botones ───────────────────────────────────────────────────────── */
 .landing-boton {
@@ -74,6 +73,8 @@ html:has(.landing-pagina) { scroll-padding-top: 84px; }
 }
 .landing-menu-enlaces a:hover { color: var(--acento); }
 .landing-menu-acciones { display: flex; align-items: center; gap: 10px; }
+/* El botón de tema de la app, vestido como los controles de esta cabecera y junto a sus acciones. */
+.landing-cabecera .boton-tema { margin-left: -12px; border-color: var(--borde-control); border-radius: var(--radio-tarjeta); }
 
 /* ── Portada ───────────────────────────────────────────────────────── */
 .landing-portada {
@@ -279,8 +280,11 @@ html:has(.landing-pagina) { scroll-padding-top: 84px; }
 
 /* El menú superior se pliega en «Menú» antes de que sus enlaces se amontonen. */
 @media (max-width: 60rem) {
+  /* [marca] ··· [tema] [Menú] */
+  .landing-cabecera-fila { gap: var(--espacio-2); }
+  .landing-cabecera .boton-tema { margin-left: auto; }
   .landing-boton-menu {
-    display: inline-flex; align-items: center; gap: 8px; margin-left: auto;
+    display: inline-flex; align-items: center; gap: 8px;
     min-height: var(--toque-minimo); padding: 0 14px;
     border: 1px solid var(--borde-control); border-radius: var(--radio-tarjeta);
     background: var(--tarjeta); color: var(--tinta); font-size: 15px; font-weight: 600;

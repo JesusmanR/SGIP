@@ -11,6 +11,7 @@ import { api } from '../servicios/api.js'
 import { obtenerLogo } from '../servicios/logo.js'
 import { vaciarEmpresaActual } from '../servicios/empresaActual.js'
 import { capturarInstalacion } from '../servicios/instalacion.js'
+import { guardarSesion } from '../servicios/sesion.js'
 
 /** Un `beforeinstallprompt` como el de Chrome: cancelable, con `prompt()` y `userChoice`. */
 function eventoInstalar() {
@@ -26,6 +27,13 @@ function dibujar(props = {}) {
       <MenuLateral id="m" rol="ADMINISTRADOR" abierto nombre="Ana Pérez" alSalir={() => {}} {...props} />
     </MemoryRouter>,
   )
+}
+
+const MARCA = 'SGIP, ir a la página principal'
+
+/** Los enlaces a las secciones: los de la `nav`, sin el de la marca. */
+function enlacesDeSecciones() {
+  return within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link')
 }
 
 describe('menú lateral', () => {
@@ -53,7 +61,7 @@ describe('menú lateral', () => {
   it('cada enlace lleva un ícono decorativo', async () => {
     dibujar()
     await screen.findByText('Tornillos del Sur')
-    const enlaces = screen.getAllByRole('link')
+    const enlaces = enlacesDeSecciones()
     expect(enlaces.length).toBeGreaterThan(5)
     for (const a of enlaces) {
       const svg = a.querySelector('svg')
@@ -77,6 +85,23 @@ describe('menú lateral', () => {
     await screen.findByText('Tornillos del Sur')
     expect(container.querySelector('.menu-cabeza img[src="/marca/sgip-s.svg"]')).not.toBeNull()
     expect(within(container.querySelector('.menu-cabeza')).getByText('SGIP')).toHaveClass('menu-rotulo')
+  })
+
+  it.each([
+    ['ADMINISTRADOR', '/panel'], ['VENDEDOR', '/caja'], ['CLIENTE', '/catalogo'], ['SUPER_ADMIN', '/plataforma/empresas'],
+  ])('con sesión de %s la marca lleva directo a %s, sin pasar por «/»', async (rol, inicio) => {
+    guardarSesion({ nombre: 'Ana', rol })
+    dibujar({ rol })
+    const marca = screen.getByRole('link', { name: MARCA })
+    expect(marca).toHaveAttribute('href', inicio)
+    expect(marca).not.toHaveAttribute('title')
+  })
+
+  it('plegado, el enlace de la marca conserva el nombre accesible y lo lleva de title', async () => {
+    guardarSesion({ nombre: 'Ana', rol: 'ADMINISTRADOR' })
+    dibujar({ plegado: true, alPlegar: () => {} })
+    await screen.findByText('Tornillos del Sur')
+    expect(screen.getByRole('link', { name: MARCA })).toHaveAttribute('title', MARCA)
   })
 
   it('muestra la tarjeta del negocio, salvo para SUPER_ADMIN', async () => {
@@ -199,7 +224,7 @@ describe('menú lateral', () => {
       const { container } = dibujar({ plegado: false, alPlegar: () => {} })
       await screen.findByText('Tornillos del Sur')
       expect(container.querySelector('aside')).not.toHaveClass('plegado')
-      for (const a of screen.getAllByRole('link')) expect(a).not.toHaveAttribute('title')
+      for (const a of enlacesDeSecciones()) expect(a).not.toHaveAttribute('title')
     })
 
     it('el botón avisa con alPlegar', async () => {
@@ -213,7 +238,7 @@ describe('menú lateral', () => {
     it('plegado, cada enlace conserva su nombre accesible y lleva un title con el rótulo', async () => {
       dibujar({ plegado: true, alPlegar: () => {} })
       await screen.findByText('Tornillos del Sur')
-      const enlaces = screen.getAllByRole('link')
+      const enlaces = enlacesDeSecciones()
       expect(enlaces.length).toBeGreaterThan(5)
       for (const a of enlaces) {
         const rotulo = a.textContent.trim()
@@ -238,11 +263,23 @@ describe('menú lateral', () => {
     describe('trampa de foco del cajón en el celular', () => {
       afterEach(() => vi.restoreAllMocks())
 
+      it('el enlace de la marca es el primero del ciclo: Tab desde «Salir» va a él y Shift+Tab vuelve', async () => {
+        dibujar()
+        await screen.findByText('Tornillos del Sur')
+        const marca = screen.getByRole('link', { name: MARCA })
+        const salir = screen.getByRole('button', { name: 'Salir' })
+        salir.focus()
+        fireEvent.keyDown(salir, { key: 'Tab' })
+        expect(marca).toHaveFocus()
+        fireEvent.keyDown(marca, { key: 'Tab', shiftKey: true })
+        expect(salir).toHaveFocus()
+      })
+
       it('con el foco en el propio menú (tras instalar), Tab va al primero y Shift+Tab al último', async () => {
         const { container } = dibujar()
         await screen.findByText('Tornillos del Sur')
         const menu = container.querySelector('aside.menu-lateral')
-        const primero = screen.getByRole('button', { name: 'Contraer menú' })
+        const primero = screen.getByRole('link', { name: MARCA })
         const salir = screen.getByRole('button', { name: 'Salir' })
         menu.focus()
         fireEvent.keyDown(menu, { key: 'Tab', shiftKey: true })
@@ -252,11 +289,12 @@ describe('menú lateral', () => {
         expect(primero).toHaveFocus()
       })
 
-      it('el botón de plegar oculto (display:none) no cuenta: Shift+Tab en «Cerrar» salta al último y Tab desde él vuelve a «Cerrar»', async () => {
+      // Se oculta también la marca para que «Cerrar» quede de extremo; el ciclo con la marca se prueba arriba.
+      it('el botón de plegar oculto (display:none) no cuenta: Tab no se detiene en él al dar la vuelta', async () => {
         const real = window.getComputedStyle
         vi.spyOn(window, 'getComputedStyle').mockImplementation((el, ...r) => {
           const estilo = real(el, ...r)
-          return el.classList?.contains('menu-plegar') ? { ...estilo, display: 'none', getPropertyValue: () => 'none' } : estilo
+          return el.matches?.('.menu-plegar, .menu-cabeza a') ? { ...estilo, display: 'none', getPropertyValue: () => 'none' } : estilo
         })
         dibujar({ plegado: false, alPlegar: () => {} })
         await screen.findByText('Tornillos del Sur')

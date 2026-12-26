@@ -313,6 +313,9 @@ export default function Registro() {
 
   return (
     <main className="acceso acceso--ingreso acceso--registro">
+      {/* Antes que el formulario: se ve a la izquierda y su marca es un enlace, así el teclado sigue ese orden. */}
+      <PanelDeMarca />
+
       <section className="acceso-formulario">
         <MarcaSgip variante="acceso" />
         <form onSubmit={enviar} noValidate ref={formulario}>
@@ -410,8 +413,6 @@ export default function Registro() {
           <p className="acceso-pie">¿Ya tienes cuenta? <Link className="enlace" to="/acceso">Inicia sesión</Link></p>
         </form>
       </section>
-
-      <PanelDeMarca />
     </main>
   )
 }

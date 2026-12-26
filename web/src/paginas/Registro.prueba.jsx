@@ -120,6 +120,13 @@ describe('la pantalla', () => {
     expect(within(s.closest('.marca-sgip')).getByText('SGIP')).toBeVisible()
   })
 
+  it('en el HTML el panel de marca va antes que el formulario, en el mismo orden en que se ven', () => {
+    const { container } = pintar()
+    const panel = container.querySelector('.acceso-marca')
+    const formulario = container.querySelector('.acceso-formulario')
+    expect(panel.compareDocumentPosition(formulario) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('los términos se abren en otra pestaña, y el enlace lo dice', () => {
     pintar()
     const enlace = screen.getByRole('link', { name: 'términos de uso y la política de datos (se abre en otra pestaña)' })
