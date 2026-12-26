@@ -61,6 +61,8 @@ de los menús pueden cambiar un poco.
    - `http://localhost`
    - `http://localhost:5173`
 5. No llenes «URI de redireccionamiento». Pulsa **Crear**.
+   Google puede tardar desde unos minutos hasta unas horas en aplicar una
+   dirección nueva. Si el botón falla justo después, espera y vuelve a probar.
 6. Copia el **ID de cliente**: termina en `.apps.googleusercontent.com`.
 
 Si tu aplicación queda en estado «Prueba» (en **Público**), igual debería dejar
@@ -70,7 +72,9 @@ Google lo impide, agrega tu correo en **Usuarios de prueba**.
 ### 2. Ponerlo en la muestra
 
 1. Si nunca la has encendido, enciéndela una vez para que se cree la carpeta
-   `.muestra-datos`.
+   `.muestra-datos`. Queda en la carpeta principal del proyecto, al lado de las
+   carpetas `muestra`, `web` y `backend`. **No está dentro de `muestra`:** desde
+   `arrancar-muestra.cmd` hay que subir una carpeta para verla.
 2. Con el Bloc de notas, crea dentro de esa carpeta un archivo llamado
    `google-cliente-id.txt` y pega el ID de cliente en la primera línea. Cuida
    que no quede como `google-cliente-id.txt.txt`.

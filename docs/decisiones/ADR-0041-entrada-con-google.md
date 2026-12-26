@@ -35,8 +35,8 @@ la de siempre (token opaco y cookie, ADR-0037).
 **Qué se comprueba de la credencial:** la firma, el vencimiento (`exp` es
 obligatorio), el emisor (`accounts.google.com`, con o sin `https://`), que la
 audiencia sea nuestro ID de cliente, `email_verified` verdadero y un correo
-con la misma regla y el mismo tope que el del registro. El JWKS se lee con
-5 segundos de espera como máximo.
+con la misma regla y el mismo tope que el del registro. Al pedir el JWKS se
+esperan 5 segundos para conectar y 5 segundos para leer la respuesta.
 
 **Qué llega de Google y qué se guarda.** Llegan el correo, el nombre y el
 `sub` (el identificador estable de la cuenta). Se guardan los tres en el
