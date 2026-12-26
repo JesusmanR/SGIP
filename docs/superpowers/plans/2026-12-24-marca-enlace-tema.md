@@ -94,3 +94,9 @@
    - Se verifica a 390 px y a 1440 px.
 6. **Prueba de marca de la landing.** Se busca dentro de `banner` (cabecera) y `contentinfo` (pie) con `within`, para
    evitar la coincidencia doble del nombre nuevo.
+7. **Decisión posterior del orquestador (2026-12-26): la marca del menú lleva al inicio del rol.**
+   - En el menú con sesión, la marca lleva a `inicioSegunRol(leerSesion())` y no a `/`.
+   - Motivo: el cajero que la toca estando en `/caja` navega a la misma ruta, react-router no vuelve a montar la Caja
+     y la venta en curso se conserva.
+   - Si el cajón del celular está abierto, se cierra.
+   - Fuera de la app sigue llevando a `/`, y en la landing a `#inicio`.

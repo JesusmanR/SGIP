@@ -25,6 +25,9 @@ oscuro debe poderse activar desde la página principal».
    - Las capturas del panel (portada y póster del video) cambian al instante con el tema. Hoy lo leen una sola vez
      (`useState(temaOscuro)`). Se cambia por un hook `useTemaOscuro()` que observa `data-tema` en `<html>`.
 
+> **Ajuste del 2026-12-26:** en el menú con sesión, la marca lleva directo al inicio del rol
+> (`inicioSegunRol`) para no volver a montar la Caja y perder la venta en curso. Ver la decisión 7 del plan.
+
 ## Fuera de alcance
 
 - Botón de tema en `/acceso`, `/registro` y el resto de pantallas sin sesión. El usuario pidió «la página principal».
