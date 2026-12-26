@@ -197,7 +197,10 @@ html { scroll-padding-top: var(--alto-barra-real, var(--alto-barra)); }
     clip-path: inset(50%); white-space: nowrap; border: 0;
   }
   .menu-lateral.plegado .menu-cabeza { flex-direction: column; gap: var(--espacio-3); padding: 0 0 16px; }
-  .menu-lateral.plegado .marca-sgip--menu { gap: 0; }
+  /* Solo se ve la «S»: su cuadro y su hover son los de un enlace del menú, porque el nombre que cambia de color
+     está oculto. */
+  .menu-lateral.plegado .marca-sgip--menu { gap: 0; justify-content: center; width: var(--toque-minimo); min-height: var(--toque-minimo); }
+  .menu-lateral.plegado .marca-sgip--menu:hover { background: var(--menu-hover); }
   .menu-lateral.plegado .menu-negocio { display: none; }
   /* Plegado no hay fila: el candado, pequeño, se posa en la esquina superior derecha del ícono. */
   .menu-lateral.plegado nav a { position: relative; }

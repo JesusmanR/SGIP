@@ -284,7 +284,7 @@ html:has(.landing-pagina) { scroll-padding-top: 84px; }
   .landing-cabecera-fila { gap: var(--espacio-2); }
   .landing-cabecera .boton-tema { margin-left: auto; }
   .landing-boton-menu {
-    order: 1; display: inline-flex; align-items: center; gap: 8px;
+    display: inline-flex; align-items: center; gap: 8px;
     min-height: var(--toque-minimo); padding: 0 14px;
     border: 1px solid var(--borde-control); border-radius: var(--radio-tarjeta);
     background: var(--tarjeta); color: var(--tinta); font-size: 15px; font-weight: 600;

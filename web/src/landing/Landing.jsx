@@ -6,6 +6,7 @@ import { Link } from 'react-router'
 import BotonTema from '../componentes/BotonTema.jsx'
 import Icono from '../componentes/comun/Icono.jsx'
 import MarcaSgip from '../componentes/comun/MarcaSgip.jsx'
+import { useMedia } from '../hooks/useMedia.js'
 import { useTemaOscuro } from '../hooks/useTemaOscuro.js'
 import { PESOS, pesosAbreviados } from '../servicios/formato.js'
 import { BENEFICIOS, MODULOS } from './contenido.js'
@@ -42,6 +43,9 @@ function capturaDelPanel(oscuro) {
 function Cabecera() {
   const [abierto, setAbierto] = useState(false)
   const botonMenu = useRef(null)
+  // El botón de tema se ve junto a «Menú» en el celular y al final en escritorio. Va en el HTML en ese mismo
+  // lugar, para que Tab siga el orden de la vista. La consulta es la del menú plegable de landing.css.
+  const enCelular = useMedia('(max-width: 60rem)')
 
   // Escape cierra el menú del celular, como cualquier menú desplegable, y el foco vuelve al botón
   // que lo abrió: si se quedara en un enlace que acaba de ocultarse, el teclado no sabría dónde está.
@@ -63,6 +67,8 @@ function Cabecera() {
     <header className="landing-cabecera">
       <div className="landing-ancho landing-cabecera-fila">
         <Marca />
+        {/* Fuera del menú plegable: se ve en el celular sin abrir «Menú». */}
+        {enCelular && <BotonTema />}
         <button
           ref={botonMenu}
           type="button"
@@ -87,8 +93,7 @@ function Cabecera() {
             <ComenzarGratis className="landing-boton-compacto" />
           </div>
         </div>
-        {/* Fuera del menú plegable: se ve en el celular sin abrir «Menú». */}
-        <BotonTema />
+        {!enCelular && <BotonTema />}
       </div>
     </header>
   )
