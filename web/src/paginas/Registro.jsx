@@ -6,6 +6,7 @@ import Campo from '../componentes/comun/Campo.jsx'
 import MarcaSgip from '../componentes/comun/MarcaSgip.jsx'
 import { api, ErrorApi } from '../servicios/api.js'
 import { FORMA_DE_CORREO_DE_CUENTA } from '../servicios/correo.js'
+import { correoDeSinCuenta, GOOGLE_SIN_CONFIRMAR } from '../servicios/google.js'
 import { borrarSesion, guardarSesion, inicioSegunRol } from '../servicios/sesion.js'
 import EntradaClave from './acceso/EntradaClave.jsx'
 import PanelDeMarca from './acceso/PanelDeMarca.jsx'
@@ -26,6 +27,9 @@ const CAMPO_POR_TIPO = {
 
 /** El 409 de un dato repetido que solo vio la base: el único, además del correo repetido, que ofrece entrar. */
 const DATO_REPETIDO = 'urn:sgip:dato-repetido'
+
+/** El 409 de Google cuando ese correo ya entra con contraseña: también ofrece ir a iniciar sesión. */
+const CUENTA_CON_CLAVE = 'CUENTA_CON_CLAVE'
 
 /** El documento como lo guarda el servidor: sin los puntos ni los espacios con que se suele escribir. */
 const sinSeparadores = (documento) => documento.replace(/[.\s]/g, '')
@@ -133,6 +137,10 @@ export default function Registro() {
   const aviso = useRef(null)
   const enCurso = useRef(false)
   const idTerminos = useId()
+  // Al cambiar de modo, lo enfocado desaparece: el foco va a lo que aparece en su lugar (`'cuenta'` o `'correo'`).
+  const filaCuenta = useRef(null)
+  const campoCorreo = useRef(null)
+  const focoTrasCambio = useRef(null)
 
   // `state.google` se lee una vez y se limpia: al recargar, la credencial ya no estaría vigente.
   const limpiado = useRef(false)
@@ -154,6 +162,14 @@ export default function Registro() {
     if (error) aviso.current?.focus()
   }, [error])
 
+  // Solo cuando lo pidió quien cambió de modo: tras un 401 el foco es del aviso, y al llegar del acceso, de nadie.
+  useEffect(() => {
+    const destino = focoTrasCambio.current
+    focoTrasCambio.current = null
+    if (destino === 'cuenta') filaCuenta.current?.focus()
+    else if (destino === 'correo') campoCorreo.current?.focus()
+  }, [google])
+
   const cambiar = (campo) => (e) => {
     const valor = e.target.type === 'checkbox' ? e.target.checked : e.target.value
     setDatos((d) => ({ ...d, [campo]: valor }))
@@ -171,12 +187,22 @@ export default function Registro() {
     navegar(destino, { replace: true, state: estado })
   }
 
-  /** Entra al modo Google: sin los motivos ni los conflictos de los campos que se esconden. */
+  /**
+   * Entra al modo Google: sin los motivos ni los conflictos de los campos que se esconden. El foco va a la fila de la
+   * cuenta, que ocupa el sitio del botón: el lector anuncia qué cuenta quedó elegida.
+   */
   function usarGoogle(cuenta) {
+    focoTrasCambio.current = 'cuenta'
     setGoogle(cuenta)
     setDatos((d) => conNombreDeGoogle(d, cuenta))
     setConflictos(sinConflictosDeCuenta)
     setIntentos(0)
+  }
+
+  /** «Usar otro correo»: sale del modo Google y el foco va al campo del correo, que aparece en lugar de la fila. */
+  function usarOtroCorreo() {
+    focoTrasCambio.current = 'correo'
+    dejarGoogle()
   }
 
   /** Sale del modo Google: vuelven el correo y las contraseñas, vacíos y sin marcas rojas. */
@@ -200,10 +226,15 @@ export default function Registro() {
       entrarCon(sesion, inicioSegunRol(sesion), null)
     } catch (err) {
       soltar()
-      if (err instanceof ErrorApi && err.codigo === 'SIN_CUENTA') {
-        usarGoogle({ credencial, correo: err.cuerpo?.correo ?? '', nombre: err.cuerpo?.nombre ?? '' })
+      if (!(err instanceof ErrorApi)) {
+        setError({ texto: 'No se pudo conectar con el servidor.' })
+      } else if (err.codigo !== 'SIN_CUENTA') {
+        setError({ texto: err.message, entrar: err.codigo === CUENTA_CON_CLAVE })
       } else {
-        setError({ texto: err instanceof ErrorApi ? err.message : 'No se pudo conectar con el servidor.' })
+        const correo = correoDeSinCuenta(err)
+        // Sin el correo no hay qué mostrar como cuenta elegida: mejor volver a elegirla que un modo a medias.
+        if (correo) usarGoogle({ credencial, correo, nombre: err.cuerpo?.nombre ?? '' })
+        else setError({ texto: GOOGLE_SIN_CONFIRMAR })
       }
     }
   }
@@ -246,10 +277,10 @@ export default function Registro() {
       setIntentos(0)
       entrarCon(sesion, '/panel', { bienvenida: true })
     } catch (err) {
-      if (google && err instanceof ErrorApi && err.codigo === 'CUENTA_CON_CLAVE') {
+      if (google && err instanceof ErrorApi && err.codigo === CUENTA_CON_CLAVE) {
         if (await reintentarEntrada()) return
         soltar()
-        setError({ texto: err.message })
+        setError({ texto: err.message, entrar: true })
         return
       }
       soltar()
@@ -290,9 +321,9 @@ export default function Registro() {
 
           {/* Ya elegida la cuenta, el botón sobra: la fila de la cuenta de Google ocupa su lugar, a la vista. */}
           {google ? (
-            <div className="acceso-cuenta acceso-cuenta--correo">
+            <div className="acceso-cuenta acceso-cuenta--correo" tabIndex={-1} ref={filaCuenta}>
               <span className="acceso-nombre">{`Tu cuenta de Google: ${google.correo}`}</span>
-              <button type="button" className="enlace acceso-cambiar" onClick={dejarGoogle}>Usar otro correo</button>
+              <button type="button" className="enlace acceso-cambiar" onClick={usarOtroCorreo}>Usar otro correo</button>
             </div>
           ) : (
             <BotonGoogle accion="registro" divisor="abajo" alRecibir={conGoogle} />
@@ -338,7 +369,7 @@ export default function Registro() {
             {!google && (
               <>
                 <Campo etiqueta="Correo" motivo={conflictos.correo ? <>{conflictos.correo} {entrar}</> : ver('correo')}>
-                  <input type="email" autoComplete="username" required {...control('correo')} />
+                  <input type="email" autoComplete="username" required ref={campoCorreo} {...control('correo')} />
                 </Campo>
                 <div className="acceso-fila">
                   <Campo etiqueta="Contraseña" ayuda="Al menos 8 caracteres." motivo={ver('clave')}>

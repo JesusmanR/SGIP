@@ -8,6 +8,20 @@ const ANCHO_MAXIMO = 400
 
 const TEXTO = { ingreso: 'signin_with', registro: 'signup_with' }
 
+// Google pide un solo `initialize` por página: se hace una vez por ID de cliente y por carga, y la credencial se
+// entrega al botón que esté en pantalla (el del acceso o el del registro) a través de `receptor`.
+let inicializadoCon = null
+let receptor = null
+
+function inicializar(clienteId) {
+  if (inicializadoCon === clienteId) return
+  globalThis.google.accounts.id.initialize({
+    client_id: clienteId,
+    callback: (respuesta) => receptor?.(respuesta?.credential),
+  })
+  inicializadoCon = clienteId
+}
+
 /**
  * El botón oficial de Google («Iniciar sesión con Google» o «Registrarse con Google»), con su divisor «o».
  *
@@ -38,12 +52,19 @@ export default function BotonGoogle({ accion, alRecibir, divisor = 'arriba' }) {
     return () => { vigente = false }
   }, [])
 
+  // Efecto: mientras este botón está en pantalla, es él quien recibe la credencial.
+  useEffect(() => {
+    const propio = (credencial) => recibir.current?.(credencial)
+    receptor = propio
+    return () => { if (receptor === propio) receptor = null }
+  }, [])
+
   // Efecto: con el contenedor ya en la página, Google dibuja ahí su botón.
   useEffect(() => {
     const destino = contenedor.current
     if (!clienteId || !destino) return
+    inicializar(clienteId)
     const id = globalThis.google.accounts.id
-    id.initialize({ client_id: clienteId, callback: (respuesta) => recibir.current?.(respuesta?.credential) })
     const medido = destino.clientWidth || ANCHO_MAXIMO
     const oscuro = document.documentElement.getAttribute('data-tema') === 'oscuro'
     destino.replaceChildren()
@@ -60,7 +81,8 @@ export default function BotonGoogle({ accion, alRecibir, divisor = 'arriba' }) {
   }, [clienteId, accion])
 
   if (!clienteId) return null
-  const linea = <p className="google-divisor"><span>o</span></p>
+  // Un separador con nombre: el lector dice «separador, o» y no lee una «o» suelta.
+  const linea = <div className="google-divisor" role="separator" aria-label="o"><span>o</span></div>
   return (
     <div className={`google--divisor-${divisor}`}>
       {divisor === 'arriba' && linea}

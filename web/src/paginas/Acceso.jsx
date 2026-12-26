@@ -5,6 +5,7 @@ import BotonGoogle from '../componentes/comun/BotonGoogle.jsx'
 import Campo from '../componentes/comun/Campo.jsx'
 import MarcaSgip from '../componentes/comun/MarcaSgip.jsx'
 import { api, ErrorApi } from '../servicios/api.js'
+import { correoDeSinCuenta, GOOGLE_SIN_CONFIRMAR } from '../servicios/google.js'
 import { guardarSesion, inicioSegunRol } from '../servicios/sesion.js'
 import EntradaClave from './acceso/EntradaClave.jsx'
 import PanelDeMarca from './acceso/PanelDeMarca.jsx'
@@ -60,7 +61,10 @@ export default function Acceso() {
   function conGoogle(credencial) {
     return ingresar(() => api.entrarConGoogle(credencial), (e) => {
       if (e.codigo !== 'SIN_CUENTA') return false
-      navegar('/registro', { state: { google: { credencial, correo: e.cuerpo?.correo, nombre: e.cuerpo?.nombre ?? '' } } })
+      const correo = correoDeSinCuenta(e)
+      // Sin el correo, el registro no tendría qué mostrar como cuenta elegida: mejor volver a elegirla.
+      if (!correo) setError(GOOGLE_SIN_CONFIRMAR)
+      else navegar('/registro', { state: { google: { credencial, correo, nombre: e.cuerpo?.nombre ?? '' } } })
       return true
     })
   }

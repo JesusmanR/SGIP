@@ -6,6 +6,18 @@ import { api } from './api.js'
 
 const SCRIPT_GOOGLE = 'https://accounts.google.com/gsi/client'
 
+/** Lo que se dice si la respuesta de Google llega incompleta: lo mismo que el servidor ante una credencial dudosa. */
+export const GOOGLE_SIN_CONFIRMAR = 'No pudimos confirmar tu cuenta de Google. Vuelve a intentarlo.'
+
+/**
+ * El correo que trae un 404 SIN_CUENTA, o null si no trae uno utilizable. Sin él no se entra al modo Google: no
+ * habría qué mostrar como cuenta elegida. Lo usan el acceso y el registro, para que decidan igual.
+ */
+export function correoDeSinCuenta(error) {
+  const correo = error?.cuerpo?.correo
+  return typeof correo === 'string' && correo.trim() !== '' ? correo : null
+}
+
 // Las dos se recuerdan por carga de la página. Un fallo no se recuerda: la próxima pantalla lo vuelve a intentar.
 let configuracion = null
 let carga = null
