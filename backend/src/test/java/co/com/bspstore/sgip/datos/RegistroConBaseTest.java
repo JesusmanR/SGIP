@@ -488,8 +488,8 @@ class RegistroConBaseTest {
                 "cred", "Tienda " + marca, TipoDocumentoEmpresa.NIT, String.valueOf(documento(2)), null, null,
                 "Ana", TerminosDelServicio.VERSION), google(1), origen, "Chrome"));
 
-        assertEquals(null, jdbc.sql("SELECT google_sub FROM usuarios WHERE usuario_id = :id")
-                .param("id", id).query(String.class).optional().orElse(null));
+        assertEquals(1, jdbc.sql("SELECT COUNT(*) FROM usuarios WHERE usuario_id = :id AND google_sub IS NULL")
+                .param("id", id).query(Integer.class).single());
         assertEquals(1, empresasDeLaPrueba());
     }
 

@@ -3,6 +3,10 @@ package co.com.bspstore.sgip.logica;
 import co.com.bspstore.sgip.config.ContextoEmpresa;
 import co.com.bspstore.sgip.datos.AuditoriaAccesoRepositorio;
 import co.com.bspstore.sgip.datos.UsuarioRepositorio;
+import co.com.bspstore.sgip.logica.google.CuentaConClaveException;
+import co.com.bspstore.sgip.logica.google.CuentaNoUsableGoogleException;
+import co.com.bspstore.sgip.logica.google.IdentidadGoogle;
+import co.com.bspstore.sgip.logica.google.SinCuentaGoogleException;
 import co.com.bspstore.sgip.modelo.AuditoriaAcceso;
 import co.com.bspstore.sgip.modelo.MotivoRechazo;
 import co.com.bspstore.sgip.modelo.Usuario;
@@ -110,9 +114,40 @@ public class ServicioAutenticacion {
         return new Ingreso(usuario, token);
     }
 
-    public Ingreso ingresarConGoogle(co.com.bspstore.sgip.logica.google.IdentidadGoogle identidad, String origen,
-                                     String dispositivo) {
-        throw new UnsupportedOperationException("sin implementar");
+    /**
+     * La entrada con Google: la credencial ya la verificó quien llama, fuera de esta transacción, para no tener la fila
+     * tomada mientras se espera a Google.
+     *
+     * El vínculo es el {@code sub} de Google, nunca solo el correo (toma anticipada). La fila se toma con
+     * {@code SELECT ... FOR UPDATE} como primera lectura, igual que en {@link #ingresar}: un cambio de clave, una
+     * desactivación o un bloqueo en curso se esperan y se decide con lo confirmado. Las reglas de cuenta usable son las
+     * mismas del ingreso con clave; no hay clave que derivar.
+     *
+     * Sin cuenta vinculada no se escribe nada: si el correo ya tiene cuenta (con clave), {@link CuentaConClaveException};
+     * si no, {@link SinCuentaGoogleException}, para que el front lleve al registro.
+     *
+     * {@code noRollbackFor}: el rechazo de una cuenta inactiva o bloqueada confirma su bitácora pese a la excepción.
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED, noRollbackFor = CuentaNoUsableGoogleException.class)
+    public Ingreso ingresarConGoogle(IdentidadGoogle identidad, String origen, String dispositivo) {
+        // 1. La cuenta vinculada a ese sub, con su fila tomada.
+        Usuario usuario = usuarios.bloquearPorGoogleSub(identidad.sub()).orElse(null);
+        if (usuario == null) {
+            if (usuarios.existsByCorreo(identidad.correo())) {
+                throw new CuentaConClaveException();
+            }
+            throw new SinCuentaGoogleException(identidad.correo(), identidad.nombre());
+        }
+        // 2. Inactiva, vencimiento del bloqueo y bloqueada, como en el ingreso con clave.
+        exigirCuentaUsable(usuario, motivo -> {
+            auditoria.save(AuditoriaAcceso.fallido(usuario, usuario.getCorreo(), motivo, origen));
+            throw new CuentaNoUsableGoogleException();
+        });
+        // 3. Ingreso correcto: se limpian los intentos, queda en la bitácora y se abre la sesión.
+        usuario.registrarIngresoExitoso();
+        auditoria.save(AuditoriaAcceso.exitoso(usuario, origen));
+        String token = sesiones.abrir(usuario, origen, dispositivo);
+        return new Ingreso(usuario, token);
     }
 
     /**

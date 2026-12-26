@@ -104,9 +104,12 @@ class RutasPublicasTest {
                         + "a propósito, cámbiala aquí, en ConfiguracionSeguridad y en docs/api.md");
     }
 
-    /** Las de la cuenta: cinco son públicas y cambiar la clave no. Una nueva se decide a propósito, aquí también. */
+    /**
+     * Las de la cuenta: ocho son públicas (las tres de Google, ADR-0041) y cambiar la clave no. Una nueva se decide a
+     * propósito, aquí también.
+     */
     @Test
-    void lasRutasDeLaCuentaSonExactamenteEstasSeis() {
+    void lasRutasDeLaCuentaSonExactamenteEstasNueve() {
         Set<String> deLaCuenta = new TreeSet<>();
         for (String ruta : rutasDeLaAplicacion()) {
             if (ruta.substring(ruta.indexOf(' ') + 1).startsWith("/api/v1/auth")) {
@@ -120,7 +123,10 @@ class RutasPublicasTest {
                 "POST /api/v1/auth/clave",
                 "POST /api/v1/auth/recuperacion",
                 "POST /api/v1/auth/recuperacion/confirmar",
-                "POST /api/v1/auth/registro")), deLaCuenta);
+                "POST /api/v1/auth/registro",
+                "GET /api/v1/auth/google",
+                "POST /api/v1/auth/google/ingreso",
+                "POST /api/v1/auth/registro/google")), deLaCuenta);
     }
 
     @Test
