@@ -202,6 +202,8 @@ export default function Registro() {
   /** «Usar otro correo»: sale del modo Google y el foco va al campo del correo, que aparece en lugar de la fila. */
   function usarOtroCorreo() {
     focoTrasCambio.current = 'correo'
+    // El aviso era de la cuenta que se deja. No va en `dejarGoogle`: el 401 sale del modo y pone el suyo.
+    setError(null)
     dejarGoogle()
   }
 
@@ -324,7 +326,13 @@ export default function Registro() {
 
           {/* Ya elegida la cuenta, el botón sobra: la fila de la cuenta de Google ocupa su lugar, a la vista. */}
           {google ? (
-            <div className="acceso-cuenta acceso-cuenta--correo" tabIndex={-1} ref={filaCuenta}>
+            <div
+              className="acceso-cuenta acceso-cuenta--correo"
+              role="group"
+              aria-label={`Tu cuenta de Google: ${google.correo}`}
+              tabIndex={-1}
+              ref={filaCuenta}
+            >
               <span className="acceso-nombre">{`Tu cuenta de Google: ${google.correo}`}</span>
               <button type="button" className="enlace acceso-cambiar" onClick={usarOtroCorreo}>Usar otro correo</button>
             </div>

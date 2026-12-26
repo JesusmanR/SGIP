@@ -299,23 +299,29 @@ construir_backend() {
   BACK_JAR="$jar"
 }
 
-# Entrar con Google (ADR-0041): si existe .muestra-datos/google-cliente-id.txt, su primera línea es el
-# ID de cliente y el backend lo hereda. Se le quitan los espacios, el fin de línea de Windows y la marca
-# BOM que puede dejar el Bloc de notas. Sin el archivo no se toca nada.
-cargar_cliente_google() {
+# Entrar con Google (ADR-0041): la primera línea de .muestra-datos/google-cliente-id.txt es el ID de
+# cliente. Se le quitan los espacios, el fin de línea de Windows y la marca BOM que puede dejar el Bloc
+# de notas. Imprime vacío si no hay archivo o si no queda nada: un archivo vacío es como no tenerlo.
+id_cliente_google() {
   local f="$DATOS/google-cliente-id.txt" id=""
   [[ -f "$f" ]] || return 0
   IFS= read -r id <"$f"   # sin salto de línea final devuelve error, pero la línea queda leída
   id="${id#$'\xEF\xBB\xBF'}"
-  id="${id//[[:space:]]/}"
+  printf '%s' "${id//[[:space:]]/}"
+}
+
+# El backend hereda el ID. Sin ID no se toca nada.
+cargar_cliente_google() {
+  local id
+  id=$(id_cliente_google)
   [[ -z "$id" ]] || export SGIP_GOOGLE_CLIENTE_ID="$id"
 }
 
 # La dirección que se le da a la persona. Google solo admite su botón en el origen autorizado,
-# http://localhost:5173; con el archivo del ID se abre por ese nombre y no por 127.0.0.1.
+# http://localhost:5173; con un ID se abre por ese nombre y no por 127.0.0.1.
 url_web() {
   local anfitrion=127.0.0.1
-  [[ -f "$DATOS/google-cliente-id.txt" ]] && anfitrion=localhost
+  [[ -z "$(id_cliente_google)" ]] || anfitrion=localhost
   echo "http://$anfitrion:$WEB_PUERTO"
 }
 
