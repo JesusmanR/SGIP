@@ -1,14 +1,11 @@
 package co.com.bspstore.sgip.logica.google;
 
+import com.nimbusds.jose.util.DefaultResourceRetriever;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.web.client.RestTemplate;
 
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
@@ -20,13 +17,12 @@ class ConfiguracionGoogleTest {
     private final ConfiguracionGoogle configuracion = new ConfiguracionGoogle();
 
     @Test
-    void lasLlavesSeLeenConCincoSegundosDeConexionYCincoDeLectura() {
-        RestTemplate cliente = ConfiguracionGoogle.clienteConTiempos();
+    void lasLlavesSeLeenConCincoSegundosDeConexionYCincoDeLecturaYConTope() {
+        DefaultResourceRetriever recuperador = ConfiguracionGoogle.recuperadorConTiempos();
 
-        SimpleClientHttpRequestFactory fabrica =
-                assertInstanceOf(SimpleClientHttpRequestFactory.class, cliente.getRequestFactory());
-        assertEquals(5000, ReflectionTestUtils.getField(fabrica, "connectTimeout"));
-        assertEquals(5000, ReflectionTestUtils.getField(fabrica, "readTimeout"));
+        assertEquals(5000, recuperador.getConnectTimeout());
+        assertEquals(5000, recuperador.getReadTimeout());
+        assertEquals(50 * 1024, recuperador.getSizeLimit());
     }
 
     @Test

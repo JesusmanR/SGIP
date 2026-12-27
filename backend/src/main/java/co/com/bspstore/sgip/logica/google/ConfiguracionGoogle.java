@@ -6,7 +6,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-import org.springframework.web.client.RestOperations;
 import org.springframework.web.client.RestTemplate;
 
 import java.time.Duration;
@@ -30,7 +29,7 @@ public class ConfiguracionGoogle {
 
     @Bean
     VerificadorGoogle verificadorGoogle(@Value("${sgip.google.cliente-id:}") String clienteId) {
-        return new VerificadorGoogleJwt(decodificador(clienteConTiempos()), clienteId);
+        return new VerificadorGoogleJwt(decodificador(LLAVES_DE_GOOGLE), clienteId);
     }
 
     static RestTemplate clienteConTiempos() {
@@ -41,7 +40,7 @@ public class ConfiguracionGoogle {
     }
 
     /** RS256, el algoritmo con que firma Google; sin descubrir algoritmos, que pediría las llaves al arrancar. */
-    private static JwtDecoder decodificador(RestOperations cliente) {
-        return NimbusJwtDecoder.withJwkSetUri(LLAVES_DE_GOOGLE).restOperations(cliente).build();
+    static JwtDecoder decodificador(String urlDeLasLlaves) {
+        return NimbusJwtDecoder.withJwkSetUri(urlDeLasLlaves).restOperations(clienteConTiempos()).build();
     }
 }
