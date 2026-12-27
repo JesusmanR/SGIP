@@ -25,7 +25,8 @@ import java.time.Duration;
  * configuración pública responde {@code null}, así el front no muestra ningún botón.
  *
  * El decodificador lee las llaves públicas de Google la primera vez que las necesita, no al arrancar, las guarda en
- * caché y no las vuelve a pedir antes de 30 segundos, ni ante un {@code kid} desconocido. No se expone como bean: un {@code JwtDecoder} en el contexto invitaría a usarlo para otra cosa.
+ * caché y no las vuelve a pedir antes de 30 segundos, ni ante un {@code kid} desconocido. No se expone como bean: un
+ * {@code JwtDecoder} en el contexto invitaría a usarlo para otra cosa.
  */
 @Configuration
 public class ConfiguracionGoogle {
