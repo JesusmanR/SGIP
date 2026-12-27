@@ -41,8 +41,10 @@ esperan 5 segundos para conectar y 5 segundos para leer la respuesta.
 **Las llaves se guardan 1 hora y se piden como máximo una vez cada 30
 segundos** (tope de 50 KB), también cuando llega un `kid` desconocido o la
 descarga falla: sin ese límite, tokens inventados forzaban una llamada a
-Google por petición. A cambio, tras un fallo de red el ingreso con Google puede
-seguir respondiendo 401 hasta 30 segundos.
+Google por petición. **Si las llaves no se pueden descargar, se siguen usando
+las últimas buenas durante 12 horas** (con la caché, unas 13 como máximo): los
+tokens con una llave ya conocida entran y los demás se rechazan. El ingreso
+solo responde 401 por esto si nunca se descargaron o la caída dura más.
 
 **Qué llega de Google y qué se guarda.** Llegan el correo, el nombre y el
 `sub` (el identificador estable de la cuenta). Se guardan los tres en el
