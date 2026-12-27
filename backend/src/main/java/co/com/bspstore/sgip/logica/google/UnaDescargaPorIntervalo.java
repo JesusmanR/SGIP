@@ -9,6 +9,7 @@ import com.nimbusds.jose.proc.SecurityContext;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.util.function.LongSupplier;
 
 /**
  * Como máximo una descarga de llaves por intervalo, la pida quien la pida: un {@code kid} inventado no puede forzar
@@ -26,14 +27,16 @@ class UnaDescargaPorIntervalo implements JWKSetSource<SecurityContext> {
 
     private final JWKSetSource<SecurityContext> origen;
     private final long intervalo;
+    private final LongSupplier reloj;
     /** Nulo mientras no se haya intentado ninguna descarga. */
     private Long ultimoIntento;
     /** Nulas si la última descarga falló. */
     private JWKSet ultimas;
 
-    UnaDescargaPorIntervalo(JWKSetSource<SecurityContext> origen, Duration intervalo) {
+    UnaDescargaPorIntervalo(JWKSetSource<SecurityContext> origen, Duration intervalo, LongSupplier reloj) {
         this.origen = origen;
         this.intervalo = intervalo.toMillis();
+        this.reloj = reloj;
     }
 
     @Override

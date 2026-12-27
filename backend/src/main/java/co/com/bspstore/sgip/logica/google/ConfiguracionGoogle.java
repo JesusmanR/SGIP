@@ -43,14 +43,14 @@ public class ConfiguracionGoogle {
      * aceptando una llave que Google retiró. Una hora, lo que dura un ID token, son a lo sumo 24 descargas al día por
      * esta causa.
      */
-    private static final Duration VIGENCIA_DE_LAS_LLAVES = Duration.ofHours(1);
+    static final Duration VIGENCIA_DE_LAS_LLAVES = Duration.ofHours(1);
     /** La ventana del límite: corta, para que una llave nueva o un fallo de red no dejen a nadie fuera mucho rato. */
-    private static final Duration ENTRE_DESCARGAS = Duration.ofSeconds(30);
+    static final Duration ENTRE_DESCARGAS = Duration.ofSeconds(30);
     /**
      * Cuánto se siguen usando las últimas llaves buenas si no se pueden descargar, contado desde la última descarga que
      * funcionó; la caché puede añadir hasta su propio plazo. Así una caída corta no deja a nadie sin entrar.
      */
-    private static final Duration TOLERANCIA_A_CAIDAS = Duration.ofHours(12);
+    static final Duration TOLERANCIA_A_CAIDAS = Duration.ofHours(12);
     /**
      * Lo que un ingreso espera la descarga que ya hace otro antes de rendirse. No acota al que descarga: la espera de
      * lectura cuenta por cada lectura y la búsqueda DNS no tiene límite, así que puede tardar más de 10 segundos.
@@ -93,7 +93,8 @@ public class ConfiguracionGoogle {
             throw new IllegalStateException("La dirección de las llaves de Google no es válida", e);
         }
         return JWKSourceBuilder.create(new UnaDescargaPorIntervalo(
-                        new URLBasedJWKSetSource<>(url, recuperadorConTiempos()), entreDescargas))
+                        new URLBasedJWKSetSource<>(url, recuperadorConTiempos()), entreDescargas,
+                        System::currentTimeMillis))
                 .cache(vigencia.toMillis(), ESPERA_DE_TURNO.toMillis())
                 .outageTolerant(tolerancia.toMillis())
                 .rateLimited(false)

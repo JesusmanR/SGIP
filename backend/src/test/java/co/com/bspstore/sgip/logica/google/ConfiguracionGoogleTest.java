@@ -3,6 +3,7 @@ package co.com.bspstore.sgip.logica.google;
 import com.nimbusds.jose.util.DefaultResourceRetriever;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -28,6 +29,13 @@ class ConfiguracionGoogleTest {
     @Test
     void lasLlavesSonLasPublicasDeGoogle() {
         assertEquals("https://www.googleapis.com/oauth2/v3/certs", ConfiguracionGoogle.LLAVES_DE_GOOGLE);
+    }
+
+    @Test
+    void lasLlavesSeGuardanUnaHoraToleranDoceDeCaidaYNoSePidenAntesDeTreintaSegundos() {
+        assertEquals(Duration.ofHours(1), ConfiguracionGoogle.VIGENCIA_DE_LAS_LLAVES);
+        assertEquals(Duration.ofHours(12), ConfiguracionGoogle.TOLERANCIA_A_CAIDAS);
+        assertEquals(Duration.ofSeconds(30), ConfiguracionGoogle.ENTRE_DESCARGAS);
     }
 
     @Test
