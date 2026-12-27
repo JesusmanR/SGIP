@@ -38,6 +38,12 @@ audiencia sea nuestro ID de cliente, `email_verified` verdadero y un correo
 con la misma regla y el mismo tope que el del registro. Al pedir el JWKS se
 esperan 5 segundos para conectar y 5 segundos para leer la respuesta.
 
+**Las llaves se guardan 1 hora y se piden como máximo una vez cada 30
+segundos** (tope de 50 KB), también cuando llega un `kid` desconocido o la
+descarga falla: sin ese límite, tokens inventados forzaban una llamada a
+Google por petición. A cambio, tras un fallo de red el ingreso con Google puede
+seguir respondiendo 401 hasta 30 segundos.
+
 **Qué llega de Google y qué se guarda.** Llegan el correo, el nombre y el
 `sub` (el identificador estable de la cuenta). Se guardan los tres en el
 usuario: correo y nombre como en cualquier cuenta (el nombre se puede editar
