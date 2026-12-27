@@ -21,16 +21,19 @@ import org.springframework.security.oauth2.jwt.JwtValidationException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
@@ -84,8 +87,20 @@ class LlavesDeGoogleTest {
     }
 
     private JwtDecoder decodificador() {
-        return ConfiguracionGoogle.decodificador(
-                "http://" + servidor.getAddress().getHostString() + ":" + servidor.getAddress().getPort() + "/certs");
+        return ConfiguracionGoogle.decodificador(direccion());
+    }
+
+    private JwtDecoder decodificador(Duration entreDescargas, Duration vigencia, Duration tolerancia) {
+        return ConfiguracionGoogle.decodificador(direccion(), entreDescargas, vigencia, tolerancia);
+    }
+
+    private String direccion() {
+        return "http://" + servidor.getAddress().getHostString() + ":" + servidor.getAddress().getPort() + "/certs";
+    }
+
+    /** Un token que dice usar la llave vigente pero lo firmó otro. */
+    private static String falsificado() throws Exception {
+        return firmar(ajena, llave.getKeyID(), JWSAlgorithm.RS256, Instant.now().plusSeconds(3600));
     }
 
     private static String firmar(RSAKey con, String kid, JWSAlgorithm algoritmo, Instant vence) throws Exception {
@@ -165,6 +180,79 @@ class LlavesDeGoogleTest {
         }
 
         assertEquals(1, descargas.get());
+    }
+
+    @Test
+    void losKidInventadosSimultaneosProvocanUnaSolaDescarga() throws Exception {
+        demora = 300;
+        JwtDecoder decodificador = decodificador();
+
+        List<Future<?>> intentos = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            String token = conKidInventado(i);
+            intentos.add(hilos.submit(() -> decodificador.decode(token)));
+        }
+        for (Future<?> intento : intentos) {
+            ExecutionException fallo = assertThrows(ExecutionException.class, intento::get);
+            assertInstanceOf(BadJwtException.class, fallo.getCause());
+        }
+
+        assertEquals(1, descargas.get());
+    }
+
+    @Test
+    void conGoogleCaidoYLaCacheVencidaSiguenEntrandoLosKidConocidos() throws Exception {
+        JwtDecoder decodificador = decodificador(Duration.ZERO, Duration.ofMillis(200), Duration.ofHours(1));
+        decodificador.decode(bueno());
+
+        estado = 500;
+        Thread.sleep(300);
+
+        assertEquals("123", decodificador.decode(bueno()).getSubject());
+        assertEquals(2, descargas.get(), "tiene que haber intentado refrescar");
+        String falso = falsificado();
+        assertThrows(BadJwtException.class, () -> decodificador.decode(falso));
+        String inventado = conKidInventado(1);
+        assertThrows(BadJwtException.class, () -> decodificador.decode(inventado));
+    }
+
+    @Test
+    void conGoogleCaidoUnKidDesconocidoSigueSiendoUnTokenMalo() throws Exception {
+        JwtDecoder decodificador = decodificador(Duration.ZERO, Duration.ofHours(1), Duration.ofHours(1));
+        decodificador.decode(bueno());
+        estado = 500;
+
+        String inventado = conKidInventado(1);
+        assertThrows(BadJwtException.class, () -> decodificador.decode(inventado));
+
+        assertEquals(2, descargas.get());
+        assertEquals("123", decodificador.decode(bueno()).getSubject());
+    }
+
+    /** Dentro de la ventana no hay nueva descarga: la tolerancia recibe el aviso de la anterior que falló. */
+    @Test
+    void trasUnaDescargaFallidaNoInsisteYSigueConLasUltimasBuenas() throws Exception {
+        JwtDecoder decodificador = decodificador(Duration.ofSeconds(2), Duration.ofMillis(200), Duration.ofHours(1));
+        decodificador.decode(bueno());
+        estado = 500;
+        Thread.sleep(2100);
+        assertEquals("123", decodificador.decode(bueno()).getSubject());
+
+        Thread.sleep(300);
+
+        assertEquals("123", decodificador.decode(bueno()).getSubject());
+        assertEquals(2, descargas.get());
+    }
+
+    @Test
+    void pasadaLaToleranciaYaNoSeUsanLasLlavesViejas() throws Exception {
+        JwtDecoder decodificador = decodificador(Duration.ZERO, Duration.ofMillis(200), Duration.ofSeconds(1));
+        decodificador.decode(bueno());
+        estado = 500;
+        Thread.sleep(1300);
+
+        String token = bueno();
+        assertThrows(JwtException.class, () -> decodificador.decode(token));
     }
 
     /** Las llaves de Google pesan unos pocos KB; 50 KB es el tope. */

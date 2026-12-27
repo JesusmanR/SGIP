@@ -44,6 +44,8 @@ public class ConfiguracionGoogle {
     private static final Duration VIGENCIA_DE_LAS_LLAVES = Duration.ofHours(1);
     /** La ventana del límite: corta, para que una llave nueva o un fallo de red no dejen a nadie fuera mucho rato. */
     private static final Duration ENTRE_DESCARGAS = Duration.ofSeconds(30);
+    /** Cuánto se siguen usando las últimas llaves buenas si Google no responde. */
+    private static final Duration TOLERANCIA_A_CAIDAS = Duration.ofHours(12);
     /** Lo que un ingreso espera la descarga que ya hace otro; más que conectar y leer juntos. */
     private static final Duration ESPERA_DE_TURNO = Duration.ofSeconds(15);
 
@@ -59,7 +61,13 @@ public class ConfiguracionGoogle {
 
     /** RS256, el algoritmo con que firma Google; sin descubrir algoritmos, que pediría las llaves al arrancar. */
     static JwtDecoder decodificador(String urlDeLasLlaves) {
-        return NimbusJwtDecoder.withJwkSource(llavesEnCache(urlDeLasLlaves))
+        return decodificador(urlDeLasLlaves, ENTRE_DESCARGAS, VIGENCIA_DE_LAS_LLAVES, TOLERANCIA_A_CAIDAS);
+    }
+
+    /** Con los plazos a la mano, para que las pruebas no esperen los de producción. */
+    static JwtDecoder decodificador(String urlDeLasLlaves, Duration entreDescargas, Duration vigencia,
+                                    Duration tolerancia) {
+        return NimbusJwtDecoder.withJwkSource(llavesEnCache(urlDeLasLlaves, entreDescargas, vigencia))
                 .jwsAlgorithm(SignatureAlgorithm.RS256)
                 .build();
     }
@@ -68,7 +76,8 @@ public class ConfiguracionGoogle {
      * La caché de Nimbus sobre una descarga con tope. Sin su límite propio (ver {@link UnaDescargaPorIntervalo}) y sin
      * refresco adelantado, que abre un ejecutor de fondo para ahorrar la espera de un solo ingreso por hora.
      */
-    private static JWKSource<SecurityContext> llavesEnCache(String urlDeLasLlaves) {
+    private static JWKSource<SecurityContext> llavesEnCache(String urlDeLasLlaves, Duration entreDescargas,
+                                                            Duration vigencia) {
         URL url;
         try {
             url = URI.create(urlDeLasLlaves).toURL();
@@ -76,8 +85,8 @@ public class ConfiguracionGoogle {
             throw new IllegalStateException("La dirección de las llaves de Google no es válida", e);
         }
         return JWKSourceBuilder.create(new UnaDescargaPorIntervalo(
-                        new URLBasedJWKSetSource<>(url, recuperadorConTiempos()), ENTRE_DESCARGAS))
-                .cache(VIGENCIA_DE_LAS_LLAVES.toMillis(), ESPERA_DE_TURNO.toMillis())
+                        new URLBasedJWKSetSource<>(url, recuperadorConTiempos()), entreDescargas))
+                .cache(vigencia.toMillis(), ESPERA_DE_TURNO.toMillis())
                 .rateLimited(false)
                 .refreshAheadCache(false)
                 .build();
