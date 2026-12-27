@@ -6,6 +6,8 @@ import com.nimbusds.jose.jwk.source.JWKSetCacheRefreshEvaluator;
 import com.nimbusds.jose.jwk.source.JWKSetSource;
 import com.nimbusds.jose.jwk.source.JWKSetUnavailableException;
 import com.nimbusds.jose.proc.SecurityContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.time.Duration;
@@ -21,9 +23,12 @@ import java.util.function.LongSupplier;
  * Dentro de la ventana devuelve las últimas llaves descargadas: el token queda sin llave que coincida y se rechaza
  * como cualquier token malo, sin un aviso en el registro por cada intento. Si la última descarga falló, lanza
  * {@code JWKSetUnavailableException}: la tolerancia a caídas de encima usa entonces las últimas llaves buenas y, si no
- * las hay, se avisa que no se pudieron leer.
+ * las hay, se avisa que no se pudieron leer. Como esa tolerancia oculta la caída a quien entra, cada descarga fallida
+ * deja su aviso en el registro: a lo sumo uno por ventana.
  */
 class UnaDescargaPorIntervalo implements JWKSetSource<SecurityContext> {
+
+    private static final Logger LOG = LoggerFactory.getLogger(UnaDescargaPorIntervalo.class);
 
     private final JWKSetSource<SecurityContext> origen;
     private final long intervalo;
@@ -42,20 +47,25 @@ class UnaDescargaPorIntervalo implements JWKSetSource<SecurityContext> {
     @Override
     public synchronized JWKSet getJWKSet(JWKSetCacheRefreshEvaluator evaluador, long ahora, SecurityContext contexto)
             throws KeySourceException {
-        // El valor absoluto: si el reloj del servidor se atrasa, no se queda esperando a que alcance la hora anterior.
-        // Un ingreso que esperó su turno trae una hora anterior a la del último intento y también cae dentro de la
-        // ventana: funciona porque la espera del lock (15 s) es menor que la ventana (30 s). Un ingreso puede esperar dos
-        // veces con la misma hora, así que al subir la espera, su doble no debe pasar de la ventana.
-        if (ultimoIntento != null && Math.abs(ahora - ultimoIntento) < intervalo) {
+        // El reloj propio y no «ahora»: la caché toma esa hora antes de esperar su turno y llega atrasada.
+        long instante = reloj.getAsLong();
+        // Un transcurrido negativo es un reloj del servidor que se atrasó: se descarga en vez de esperar a que alcance.
+        long transcurrido = ultimoIntento == null ? intervalo : instante - ultimoIntento;
+        if (transcurrido >= 0 && transcurrido < intervalo) {
             if (ultimas == null) {
                 throw new JWKSetUnavailableException("la última descarga de las llaves falló hace poco");
             }
             return ultimas;
         }
         // Antes de descargar: un intento que falla también gasta la ventana.
-        ultimoIntento = ahora;
+        ultimoIntento = instante;
         ultimas = null;
-        ultimas = origen.getJWKSet(evaluador, ahora, contexto);
+        try {
+            ultimas = origen.getJWKSet(evaluador, ahora, contexto);
+        } catch (KeySourceException | RuntimeException e) {
+            LOG.warn("No se pudieron descargar las llaves de Google: {}", e.getMessage());
+            throw e;
+        }
         return ultimas;
     }
 
