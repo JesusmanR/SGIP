@@ -25,8 +25,9 @@ import java.time.Duration;
  * configuración pública responde {@code null}, así el front no muestra ningún botón.
  *
  * El decodificador lee las llaves públicas de Google la primera vez que las necesita, no al arrancar, las guarda en
- * caché y no las vuelve a pedir antes de 30 segundos, ni ante un {@code kid} desconocido. No se expone como bean: un
- * {@code JwtDecoder} en el contexto invitaría a usarlo para otra cosa.
+ * caché y no las vuelve a pedir antes de 30 segundos, ni ante un {@code kid} desconocido. Si Google no responde, sigue
+ * con las últimas que descargó. No se expone como bean: un {@code JwtDecoder} en el contexto invitaría a usarlo para
+ * otra cosa.
  */
 @Configuration
 public class ConfiguracionGoogle {
@@ -38,15 +39,22 @@ public class ConfiguracionGoogle {
     private static final int LLAVES_BYTES_MAXIMOS = 50 * 1024;
     /**
      * Cuánto se guardan las llaves. Google las rota cada pocos días y publica la nueva antes de firmar con ella, y un
-     * {@code kid} desconocido ya adelanta la descarga: este plazo solo decide cuánto se sigue aceptando una llave que
-     * Google retiró. Una hora, lo que dura un ID token, son a lo sumo 24 descargas al día por esta causa.
+     * {@code kid} desconocido ya adelanta la descarga: con Google disponible, este plazo solo decide cuánto se sigue
+     * aceptando una llave que Google retiró. Una hora, lo que dura un ID token, son a lo sumo 24 descargas al día por
+     * esta causa.
      */
     private static final Duration VIGENCIA_DE_LAS_LLAVES = Duration.ofHours(1);
     /** La ventana del límite: corta, para que una llave nueva o un fallo de red no dejen a nadie fuera mucho rato. */
     private static final Duration ENTRE_DESCARGAS = Duration.ofSeconds(30);
-    /** Cuánto se siguen usando las últimas llaves buenas si Google no responde. */
+    /**
+     * Cuánto se siguen usando las últimas llaves buenas si no se pueden descargar, contado desde la última descarga que
+     * funcionó; la caché puede añadir hasta su propio plazo. Así una caída corta no deja a nadie sin entrar.
+     */
     private static final Duration TOLERANCIA_A_CAIDAS = Duration.ofHours(12);
-    /** Lo que un ingreso espera la descarga que ya hace otro; más que conectar y leer juntos. */
+    /**
+     * Lo que un ingreso espera la descarga que ya hace otro antes de rendirse. No acota al que descarga: la espera de
+     * lectura cuenta por cada lectura y la búsqueda DNS no tiene límite, así que puede tardar más de 10 segundos.
+     */
     private static final Duration ESPERA_DE_TURNO = Duration.ofSeconds(15);
 
     @Bean
@@ -67,7 +75,7 @@ public class ConfiguracionGoogle {
     /** Con los plazos a la mano, para que las pruebas no esperen los de producción. */
     static JwtDecoder decodificador(String urlDeLasLlaves, Duration entreDescargas, Duration vigencia,
                                     Duration tolerancia) {
-        return NimbusJwtDecoder.withJwkSource(llavesEnCache(urlDeLasLlaves, entreDescargas, vigencia))
+        return NimbusJwtDecoder.withJwkSource(llavesEnCache(urlDeLasLlaves, entreDescargas, vigencia, tolerancia))
                 .jwsAlgorithm(SignatureAlgorithm.RS256)
                 .build();
     }
@@ -77,7 +85,7 @@ public class ConfiguracionGoogle {
      * refresco adelantado, que abre un ejecutor de fondo para ahorrar la espera de un solo ingreso por hora.
      */
     private static JWKSource<SecurityContext> llavesEnCache(String urlDeLasLlaves, Duration entreDescargas,
-                                                            Duration vigencia) {
+                                                            Duration vigencia, Duration tolerancia) {
         URL url;
         try {
             url = URI.create(urlDeLasLlaves).toURL();
@@ -87,6 +95,7 @@ public class ConfiguracionGoogle {
         return JWKSourceBuilder.create(new UnaDescargaPorIntervalo(
                         new URLBasedJWKSetSource<>(url, recuperadorConTiempos()), entreDescargas))
                 .cache(vigencia.toMillis(), ESPERA_DE_TURNO.toMillis())
+                .outageTolerant(tolerancia.toMillis())
                 .rateLimited(false)
                 .refreshAheadCache(false)
                 .build();

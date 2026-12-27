@@ -18,8 +18,9 @@ import java.time.Duration;
  * {@code kid} inventado gastaba las dos.
  *
  * Dentro de la ventana devuelve las últimas llaves descargadas: el token queda sin llave que coincida y se rechaza
- * como cualquier token malo, sin un aviso en el registro por cada intento. Si la última descarga falló, no hay qué
- * devolver y se avisa que no se pudieron leer.
+ * como cualquier token malo, sin un aviso en el registro por cada intento. Si la última descarga falló, lanza
+ * {@code JWKSetUnavailableException}: la tolerancia a caídas de encima usa entonces las últimas llaves buenas y, si no
+ * las hay, se avisa que no se pudieron leer.
  */
 class UnaDescargaPorIntervalo implements JWKSetSource<SecurityContext> {
 
@@ -39,6 +40,8 @@ class UnaDescargaPorIntervalo implements JWKSetSource<SecurityContext> {
     public synchronized JWKSet getJWKSet(JWKSetCacheRefreshEvaluator evaluador, long ahora, SecurityContext contexto)
             throws KeySourceException {
         // El valor absoluto: si el reloj del servidor se atrasa, no se queda esperando a que alcance la hora anterior.
+        // Un ingreso que esperó su turno trae una hora algo anterior a la del último intento y también cae dentro de la
+        // ventana: funciona porque la espera del lock (15 s) es menor que la ventana (30 s).
         if (ultimoIntento != null && Math.abs(ahora - ultimoIntento) < intervalo) {
             if (ultimas == null) {
                 throw new JWKSetUnavailableException("la última descarga de las llaves falló hace poco");
