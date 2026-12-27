@@ -94,6 +94,26 @@ test.describe('en el celular (390 px)', () => {
   })
 })
 
+test.describe('al cambiar de página', () => {
+  // Ventana baja: así /registro no cabe entero y heredar el desplazamiento se notaría.
+  test.use({ viewport: { width: 390, height: 500 } })
+
+  test('desde el final de la landing, crear cuenta abre /registro arriba del todo', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1, name: TITULO })).toBeVisible()
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    // El «Comenzar gratis» del cierre, el último de la página.
+    const crear = page.getByRole('link', { name: 'Comenzar gratis' }).last()
+    await crear.scrollIntoViewIfNeeded()
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+    await crear.click()
+    await expect(page).toHaveURL(/\/registro$/)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)).toBe(true)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  })
+})
+
 test('axe sin violaciones serias en la landing (claro)', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: TITULO })).toBeVisible()
