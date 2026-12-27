@@ -358,3 +358,17 @@ describe('la marca del menú', () => {
     expect(screen.queryByText(pagina('/landing'))).not.toBeInTheDocument()
   })
 })
+
+// Basta una redirección para saber que App monta `ArribaAlNavegar`; el detalle se prueba junto al componente.
+describe('desplazamiento al navegar', () => {
+  it('al pasar a otra ruta, la página empieza arriba', async () => {
+    const subir = vi.spyOn(window, 'scrollTo')
+    try {
+      ir('/no-existe')
+      expect(await screen.findByText('pagina:/acceso')).toBeInTheDocument()
+      expect(subir).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' })
+    } finally {
+      subir.mockRestore()
+    }
+  })
+})
