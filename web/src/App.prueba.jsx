@@ -363,9 +363,12 @@ describe('la marca del menú', () => {
 describe('desplazamiento al navegar', () => {
   it('al pasar a otra ruta, la página empieza arriba', async () => {
     const subir = vi.spyOn(window, 'scrollTo')
-    ir('/no-existe')
-    expect(await screen.findByText('pagina:/acceso')).toBeInTheDocument()
-    expect(subir).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' })
-    subir.mockRestore()
+    try {
+      ir('/no-existe')
+      expect(await screen.findByText('pagina:/acceso')).toBeInTheDocument()
+      expect(subir).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' })
+    } finally {
+      subir.mockRestore()
+    }
   })
 })

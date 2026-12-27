@@ -1,5 +1,5 @@
 // Al pasar a otra página, la ventana no debe heredar el desplazamiento de la anterior. App lo monta una vez,
-// antes de las rutas. La ventana es el único contenedor que se desplaza, también dentro del armazón.
+// antes de las rutas. El contenido principal se desplaza en la ventana, también dentro del armazón.
 import { useLayoutEffect, useRef } from 'react'
 import { useLocation, useNavigationType } from 'react-router'
 

@@ -108,7 +108,7 @@ test.describe('al cambiar de página', () => {
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
     await crear.click()
     await expect(page).toHaveURL(/\/registro$/)
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Crea tu cuenta gratis' })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)).toBe(true)
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
   })
