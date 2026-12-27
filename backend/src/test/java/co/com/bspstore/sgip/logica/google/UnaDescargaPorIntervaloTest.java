@@ -4,13 +4,14 @@ import com.nimbusds.jose.KeySourceException;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.source.JWKSetCacheRefreshEvaluator;
 import com.nimbusds.jose.jwk.source.JWKSetSource;
-import com.nimbusds.jose.jwk.source.RateLimitReachedException;
+import com.nimbusds.jose.jwk.source.JWKSetUnavailableException;
 import com.nimbusds.jose.proc.SecurityContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -68,7 +69,9 @@ class UnaDescargaPorIntervaloTest {
                 .thenThrow(new KeySourceException("sin red")).thenReturn(segundas);
 
         assertThrows(KeySourceException.class, () -> pedir(INICIO));
-        assertThrows(RateLimitReachedException.class, () -> pedir(INICIO + 29_999));
+        JWKSetUnavailableException aviso =
+                assertThrows(JWKSetUnavailableException.class, () -> pedir(INICIO + 29_999));
+        assertNotNull(aviso.getMessage(), "el registro tiene que decir por qué no se leyeron");
         descargas(1);
 
         assertSame(segundas, pedir(INICIO + 30_000));
