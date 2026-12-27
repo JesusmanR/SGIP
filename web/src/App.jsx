@@ -4,6 +4,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import Armazon from './componentes/Armazon.jsx'
+import ArribaAlNavegar from './componentes/ArribaAlNavegar.jsx'
 import EstadoCarga from './componentes/comun/EstadoCarga.jsx'
 import Acceso from './paginas/Acceso.jsx'
 import Registro from './paginas/Registro.jsx'
@@ -166,32 +167,35 @@ function RegistroSinSesion() {
 /** Árbol de rutas: públicas, de cambio de clave y las secciones protegidas dentro del armazón. */
 export default function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Principal />} />
-      {/* Entrada de la app instalada (start_url del manifiesto). El comodín ya la cubre; queda explícita para que no se pierda. */}
-      <Route path="/app" element={<IrAlInicio />} />
-      <Route path="/acceso" element={<Acceso />} />
-      <Route path="/registro" element={<RegistroSinSesion />} />
-      <Route path="/recuperar-clave" element={<RecuperarClave />} />
-      <Route path="/terminos" element={<Terminos />} />
-      <Route path="/c/:clave" element={<Vitrina />} />
-      <Route path="/cambiar-clave" element={<SoloConSesion><CambiarClave /></SoloConSesion>} />
-      <Route element={<ArmazonConSesion />}>
-        {/* Una ruta por sección de la tabla `paginas`; `/*` deja que cada sección maneje sus subrutas. */}
-        {Object.entries(paginas).map(([ruta, Pagina]) => (
-          <Route
-            key={ruta}
-            path={`${ruta}/*`}
-            element={(
-              <RutaDeSeccion ruta={ruta}>
-                <SegunPlan ruta={ruta}><Suspense fallback={<EstadoCarga />}><Pagina /></Suspense></SegunPlan>
-              </RutaDeSeccion>
-            )}
-          />
-        ))}
-      </Route>
-      {/* Cualquier ruta desconocida lleva al inicio que corresponde a la sesión. */}
-      <Route path="*" element={<IrAlInicio />} />
-    </Routes>
+    <>
+      <ArribaAlNavegar />
+      <Routes>
+        <Route path="/" element={<Principal />} />
+        {/* Entrada de la app instalada (start_url del manifiesto). El comodín ya la cubre; queda explícita para que no se pierda. */}
+        <Route path="/app" element={<IrAlInicio />} />
+        <Route path="/acceso" element={<Acceso />} />
+        <Route path="/registro" element={<RegistroSinSesion />} />
+        <Route path="/recuperar-clave" element={<RecuperarClave />} />
+        <Route path="/terminos" element={<Terminos />} />
+        <Route path="/c/:clave" element={<Vitrina />} />
+        <Route path="/cambiar-clave" element={<SoloConSesion><CambiarClave /></SoloConSesion>} />
+        <Route element={<ArmazonConSesion />}>
+          {/* Una ruta por sección de la tabla `paginas`; `/*` deja que cada sección maneje sus subrutas. */}
+          {Object.entries(paginas).map(([ruta, Pagina]) => (
+            <Route
+              key={ruta}
+              path={`${ruta}/*`}
+              element={(
+                <RutaDeSeccion ruta={ruta}>
+                  <SegunPlan ruta={ruta}><Suspense fallback={<EstadoCarga />}><Pagina /></Suspense></SegunPlan>
+                </RutaDeSeccion>
+              )}
+            />
+          ))}
+        </Route>
+        {/* Cualquier ruta desconocida lleva al inicio que corresponde a la sesión. */}
+        <Route path="*" element={<IrAlInicio />} />
+      </Routes>
+    </>
   )
 }
