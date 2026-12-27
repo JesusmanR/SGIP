@@ -40,8 +40,9 @@ class UnaDescargaPorIntervalo implements JWKSetSource<SecurityContext> {
     public synchronized JWKSet getJWKSet(JWKSetCacheRefreshEvaluator evaluador, long ahora, SecurityContext contexto)
             throws KeySourceException {
         // El valor absoluto: si el reloj del servidor se atrasa, no se queda esperando a que alcance la hora anterior.
-        // Un ingreso que esperó su turno trae una hora algo anterior a la del último intento y también cae dentro de la
-        // ventana: funciona porque la espera del lock (15 s) es menor que la ventana (30 s).
+        // Un ingreso que esperó su turno trae una hora anterior a la del último intento y también cae dentro de la
+        // ventana: funciona porque la espera del lock (15 s) es menor que la ventana (30 s). Un ingreso puede esperar dos
+        // veces con la misma hora, así que al subir la espera, su doble no debe pasar de la ventana.
         if (ultimoIntento != null && Math.abs(ahora - ultimoIntento) < intervalo) {
             if (ultimas == null) {
                 throw new JWKSetUnavailableException("la última descarga de las llaves falló hace poco");
